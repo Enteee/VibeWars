@@ -6706,7 +6706,7 @@ async function main() {
       await syncSkills(cfg);
       lastBudgetCheck = Date.now();
     }
-    await sleep(300);
+    await sleep(Number(process.env.HUBD_LOOP_MS ?? 300));
   }
 }
 

@@ -17,7 +17,7 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, describe, expect, it, TestRunner } from "vitest";
+import { afterAll, afterEach, describe, expect, it, TestRunner } from "vitest";
 
 import { HUBD_ALIVE, parseAlive } from "./hub-health.mjs";
 import { ROLES } from "./hub-policy.mjs";
@@ -252,19 +252,49 @@ if (group === "api" && sub === "graphql" && argv.some((word) => word.startsWith(
 console.log("ok");
 `;
 
-/** @type {{ child: import("node:child_process").ChildProcess, dir: string }[]} */
+/** @typedef {{ child: import("node:child_process").ChildProcess, dir: string }} Running */
+
+/** @type {Running[]} the current test's own daemons */
 const running = [];
 
-// Wait for hubd to exit before removing its directory: its heartbeat timer
-// writes there until it does, and rmSync would meet a file mid-write (#496).
+/** @type {{ hubd: Awaited<ReturnType<typeof startHubd>>, running: Running } | null} */
+let shared = null;
+
+/** @param {import("node:child_process").ChildProcess} child */
+const isUp = (child) => child.exitCode === null && child.signalCode === null;
+
+/**
+ * Wait for hubd to exit before removing its directory: its heartbeat timer
+ * writes there until it does, and rmSync would meet a file mid-write (#496).
+ *
+ * @param {Running} daemon
+ */
+async function end({ child, dir }) {
+  if (isUp(child)) {
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    child.kill("SIGTERM");
+    await exited;
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 afterEach(async () => {
-  for (const { child, dir } of running.splice(0)) {
-    if (child.exitCode === null && child.signalCode === null) {
-      const exited = new Promise((resolve) => child.once("exit", resolve));
-      child.kill("SIGTERM");
-      await exited;
-    }
-    fs.rmSync(dir, { recursive: true, force: true });
+  for (const daemon of running.splice(0)) {
+    await end(daemon);
+  }
+  if (shared !== null && !isUp(shared.running.child)) {
+    // The next test starts another; this one killed the daemon.
+    const { hubd, running: dead } = shared;
+    shared = null;
+    await end(dead);
+    throw new Error(`the shared hubd died, stderr tail: ${hubd.stderr().slice(-1000)}`);
+  }
+});
+
+afterAll(async () => {
+  if (shared !== null) {
+    await end(shared.running);
+    shared = null;
   }
 });
 
@@ -317,6 +347,26 @@ function employ(root, more) {
 }
 
 /**
+ * The file's one daemon, for a test that does not care how hubd started: its
+ * files, its spools and its fake GitHub are as new, and it reads the board
+ * again. What hubd keeps only in memory stays: a budget seen empty (so a test
+ * that calls `setRemaining(0)` starts its own), and issues it has yet to
+ * tell the manager about.
+ *
+ * @returns {ReturnType<typeof startHubd>}
+ */
+async function sharedHubd() {
+  if (shared === null) {
+    const hubd = await startHubd(5000);
+    // Not the test's to stop.
+    shared = { hubd, running: /** @type {Running} */ (running.pop()) };
+  } else {
+    await shared.hubd.reset();
+  }
+  return shared.hubd;
+}
+
+/**
  * Start a daemon with its own root and fake GitHub.
  *
  * @param {number} remaining the GraphQL budget GitHub claims to have left
@@ -335,32 +385,7 @@ async function startHubd(remaining, before, extra) {
     fs.mkdirSync(d, { recursive: true });
   }
   fs.writeFileSync(path.join(bin, "gh"), FAKE_GH, { mode: 0o755 });
-  fs.writeFileSync(path.join(state, "remaining"), String(remaining));
-  fs.writeFileSync(path.join(state, "reset"), String(Math.floor(Date.now() / 1000) + 3600));
-  fs.writeFileSync(path.join(state, "calls.log"), "");
-  fs.writeFileSync(
-    path.join(root, "company.json"),
-    JSON.stringify({
-      repo: "Enteee/VibeWars",
-      project: 2,
-      projectId: "PVT_2",
-      statusField: {
-        id: "F_status",
-        options: {
-          Backlog: "o_backlog",
-          Ready: "o_ready",
-          "In Review": "o_review",
-          Done: "o_done",
-          Blocked: "o_blocked",
-        },
-      },
-      columns: [],
-      expectedChecks: [],
-      maxRunners: 0,
-    }),
-  );
-
-  employ(root, []);
+  plant(root, state, remaining);
   before?.({ root, repo, remote: path.join(dir, "remote.git") });
   const env = {
     ...process.env,
@@ -383,6 +408,7 @@ async function startHubd(remaining, before, extra) {
     // Short, for the test of a child that never returns (#496).
     HUBD_CHILD_TIMEOUT_MS: "1500",
     HUBD_HEARTBEAT_MS: "200",
+    HUBD_LOOP_MS: "20",
     // Short, so a batch of new issues reaches the manager in the test (#550).
     HUBD_NEW_ISSUES_WINDOW_MS: "4000",
     // Short, so a watch answers within the test (#736).
@@ -393,6 +419,7 @@ async function startHubd(remaining, before, extra) {
     HUBD_HOST_ROOM: JSON.stringify({ freeBytes: 64 * 1024 ** 3, load1: 0, cpus: 64 }),
     ...extra?.({ root, remote: path.join(dir, "remote.git") }),
   };
+  if (process.env.ZZSPAWN) fs.appendFileSync(process.env.ZZSPAWN, "x\n");
   const child = spawn(process.execPath, [HUBD], { env, stdio: ["ignore", "ignore", "pipe"] });
   running.push({ child, dir });
   let stderr = "";
@@ -409,7 +436,24 @@ async function startHubd(remaining, before, extra) {
   );
 
   let next = 0;
+  let stderrFrom = 0;
   return {
+    /** Back to how `startHubd(5000)` leaves it, but for hubd's memory. */
+    async reset() {
+      // A command hubd cannot read the effect of: it drops its board copy.
+      await this.request("manager", "gh", ["project", "item-create", "2"]);
+      for (const name of fs.readdirSync(state)) {
+        fs.rmSync(path.join(state, name), { recursive: true, force: true });
+      }
+      plant(root, state, 5000);
+      clearRoot(root);
+      for (const name of [repo, path.join(dir, "remote.git"), path.join(hub, ".git-mirror")]) {
+        fs.rmSync(name, { recursive: true, force: true });
+      }
+      fs.mkdirSync(repo);
+      sh(["init", "--bare", "-q", path.join(hub, ".git-mirror")], dir);
+      stderrFrom = stderr.length;
+    },
     root,
     hub,
     state,
@@ -502,7 +546,7 @@ async function startHubd(remaining, before, extra) {
     },
     /** What hubd has logged so far. */
     stderr() {
-      return stderr;
+      return stderr.slice(stderrFrom);
     },
     until,
     /** The heartbeat as hubd last wrote it. */
@@ -569,6 +613,72 @@ async function startHubd(remaining, before, extra) {
       return readJson(res);
     },
   };
+}
+
+/**
+ * What a company starts from: its config, its staff and a fake GitHub with
+ * nothing on it but the budget.
+ *
+ * @param {string} root
+ * @param {string} state
+ * @param {number} remaining
+ */
+function plant(root, state, remaining) {
+  fs.writeFileSync(path.join(state, "remaining"), String(remaining));
+  fs.writeFileSync(path.join(state, "reset"), String(Math.floor(Date.now() / 1000) + 3600));
+  fs.writeFileSync(path.join(state, "calls.log"), "");
+  writeAtomic(
+    root,
+    "company.json",
+    JSON.stringify({
+      repo: "Enteee/VibeWars",
+      project: 2,
+      projectId: "PVT_2",
+      statusField: {
+        id: "F_status",
+        options: {
+          Backlog: "o_backlog",
+          Ready: "o_ready",
+          "In Review": "o_review",
+          Done: "o_done",
+          Blocked: "o_blocked",
+        },
+      },
+      columns: [],
+      expectedChecks: [],
+      maxRunners: 0,
+    }),
+  );
+  employ(root, []);
+}
+
+/** What a running hubd holds open or made once at its start. */
+const KEPT_IN_HUB = new Set([HUBD_ALIVE, "hubd.lock", ".git-mirror", ".gh-cwd", "_operator"]);
+
+/**
+ * Empties a running hubd's root down to what `plant` writes and hubd holds.
+ *
+ * @param {string} root
+ */
+function clearRoot(root) {
+  for (const name of fs.readdirSync(root)) {
+    if (!["hub", "company.json", "staff.json"].includes(name)) {
+      fs.rmSync(path.join(root, name), { recursive: true, force: true });
+    }
+  }
+  const hub = path.join(root, "hub");
+  const seats = new Set(Object.keys(seedStaff(ROLES, 1).employees));
+  for (const name of fs.readdirSync(hub)) {
+    if (seats.has(name)) {
+      for (const spool of ["req", "res"]) {
+        for (const file of fs.readdirSync(path.join(hub, name, spool))) {
+          fs.rmSync(path.join(hub, name, spool, file), { recursive: true, force: true });
+        }
+      }
+    } else if (!KEPT_IN_HUB.has(name) && !name.endsWith(".part")) {
+      fs.rmSync(path.join(hub, name), { recursive: true, force: true });
+    }
+  }
 }
 
 /**
@@ -707,7 +817,7 @@ describe("hubd works on GitHub as the company (#866)", () => {
 
 describe("hubd and the GraphQL budget", () => {
   it("serves every agent's board read from one snapshot", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const first = await hubd.request("developer", "gh", BOARD_READ);
     const second = await hubd.request("lead-dev", "gh", BOARD_READ);
@@ -740,7 +850,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("applies a move it ran to its copy, so the move shows at once and costs no re-read", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     await hubd.request("developer", "gh", BOARD_READ);
     await hubd.request("developer", "gh", MOVE_8_TO_DONE);
@@ -751,7 +861,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("refuses a sign-off without an area, or into a taken lane (#3124)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     /** @param {string} option */
     const move = (option) => [
       "project",
@@ -802,7 +912,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 30_000);
 
   it("has no sign-off by item-add: the architect may not add a card (#3124)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("architect", "gh", [
       "project",
@@ -819,7 +929,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("keeps the sign-off to the architect, refusing and auditing the rest (#349)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     /** @param {string} option */
     const move = (option) => [
       "project",
@@ -866,7 +976,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 30_000);
 
   it("refuses an item-edit whose flags gh and hubd could read differently (#349)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const base = ["project", "item-edit", "--project-id", "PVT_2"];
     const attempts = [
       [
@@ -931,7 +1041,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 30_000);
 
   it("ranks a card for the manager with one mutation, and reorders its copy (#351)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     await hubd.request("manager", "board", ["ls"]);
     const top = await hubd.request("manager", "rank", ["10", "top"]);
@@ -955,7 +1065,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("refuses a rank by anyone but the manager, or of a card after itself (#351)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const architect = await hubd.request("architect", "rank", ["8", "top"]);
     const itself = await hubd.request("manager", "rank", ["8", "after", "8"]);
@@ -969,7 +1079,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("refuses an item-edit that is not a Status move (#349)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const field = await hubd.request("manager", "gh", [
       "project",
@@ -997,7 +1107,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("re-reads only the one issue an item-add put on the board", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     await hubd.request("developer", "board", ["ls"]);
     const added = await hubd.request("manager", "gh", [
@@ -1022,7 +1132,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("puts the issue it creates in Backlog, whoever created it (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "board", ["ls"]);
 
     const created = await hubd.request("architect", "gh", ["issue", "create", "--title", "t"]);
@@ -1039,7 +1149,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("keeps the issue it created, and says so, when it cannot place it (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.state, "edit-fails"), "");
     await hubd.request("developer", "board", ["ls"]);
 
@@ -1062,7 +1172,7 @@ describe("hubd and the GraphQL budget", () => {
       .map(({ message }) => ({ to: message.to, text: message.text }));
 
   it("tells the manager, once its minute is up, about an issue a colleague filed (#550)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "board", ["ls"]);
 
     await hubd.request("architect", "gh", ["issue", "create", "--title", "Music: loop"]);
@@ -1075,7 +1185,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("names two issues filed in one window in one message (#550)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "board", ["ls"]);
 
     await hubd.request("architect", "gh", ["issue", "create", "--title", "Music: a"]);
@@ -1088,7 +1198,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("says an issue it could not land is not on the board (#550)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.state, "edit-fails"), "");
     await hubd.request("developer", "board", ["ls"]);
 
@@ -1101,7 +1211,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("does not tell the manager about an issue the manager filed (#550)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "board", ["ls"]);
 
     await hubd.request("manager", "gh", ["issue", "create", "--title", "t"]);
@@ -1113,7 +1223,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("lands an added card that has no column, and leaves one that has (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.state, "no-status-7"), "");
     await hubd.request("developer", "board", ["ls"]);
     const add = (/** @type {number} */ n) => [
@@ -1139,7 +1249,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("lets the manager land a pull request in In Review, with --column kept from gh (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.state, "no-status-9"), "");
     fs.writeFileSync(path.join(hubd.state, "pull-9"), "");
     await hubd.request("developer", "board", ["ls"]);
@@ -1162,7 +1272,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("does not land a card that GitHub resolved to something other than the URL's kind (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.state, "no-status-9"), "");
     await hubd.request("developer", "board", ["ls"]);
 
@@ -1179,7 +1289,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("refuses to land a card in Ready, or in a column that is not one, before gh runs (#517)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const add = (/** @type {string} */ kind, /** @type {string[]} */ column) => [
       "project",
       "item-add",
@@ -1202,7 +1312,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("answers board ls with one column, and changes with only what moved", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const ready = printed(await hubd.request("qa-tester", "board", ["ls", "Ready"]));
     expect(ready.cards.map((card) => card.number)).toEqual([8, 10]);
@@ -1222,7 +1332,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("starts from the board.json it left, without reading the board again", async () => {
-    const first = await startHubd(5000);
+    const first = await sharedHubd();
     await first.request("developer", "board", ["ls"]);
     const saved = fs.readFileSync(path.join(first.hub, "board.json"), "utf8");
 
@@ -1254,7 +1364,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("keeps answering board reads from its copy while the budget is gone", async () => {
-    const first = await startHubd(5000);
+    const first = await sharedHubd();
     await first.request("developer", "board", ["ls"]);
     const saved = readJson(path.join(first.hub, "board.json"));
 
@@ -1340,7 +1450,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("kills a child that outlives its deadline and serves the next request (#496)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const hung = await hubd.request("developer", "gh", ["run", "list", "--hang"]);
     const next = await hubd.request("developer@2", "gh", ["run", "list", "--limit", "1"]);
@@ -1353,7 +1463,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 20_000);
 
   it("kills the whole process group, so a grandchild holding the pipes cannot hang the answer (#496)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const started = Date.now();
 
     const hung = await hubd.request("developer", "gh", ["run", "list", "--grandchild"]);
@@ -1363,7 +1473,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 30_000);
 
   it("keeps the heartbeat fresh and names the request in flight while a child hangs (#496)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const alivePath = path.join(hubd.hub, HUBD_ALIVE);
     const request = hubd.request("developer", "gh", ["run", "list", "--hang"]);
 
@@ -1382,7 +1492,7 @@ describe("hubd and the GraphQL budget", () => {
   }, 30_000);
 
   it("never echoes a peer's argv into the heartbeat (#496)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const alivePath = path.join(hubd.hub, HUBD_ALIVE);
     const request = hubd.request("developer", "gh", [
       "run",
@@ -1430,7 +1540,7 @@ describe("hubd and the GraphQL budget", () => {
 
 describe("hubd answering issue and PR reads from REST", () => {
   it("serves issue view as gh's exact JSON, without a GraphQL call", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "issue",
@@ -1452,7 +1562,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   }, 20_000);
 
   it("serves the plain comments view from REST", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", ["issue", "view", "7", "--comments"]);
 
@@ -1462,7 +1572,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   }, 20_000);
 
   it("serves pr view with gh's names for mergeability", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "pr",
@@ -1484,7 +1594,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   it("refuses a request carrying an output filter, and never runs it", async () => {
     // hub strips filters; these did not come through hub. The glued form is
     // the one found in review of #32.
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     for (const filter of [["--jq", "$ENV"], ["-q$ENV"], ["-cq$ENV"]]) {
       const answer = await hubd.request("developer", "gh", [
@@ -1504,7 +1614,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   it.skipIf(JQ === "")(
     "lets hub apply --jq in the jail, where hubd's environment is out of reach",
     async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       /** @param {string} filter */
       const hub = (filter) =>
         new Promise((resolve) => {
@@ -1534,7 +1644,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   );
 
   it("serves issue list from REST and leaves pull requests out of it", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "issue",
@@ -1561,7 +1671,7 @@ describe("hubd answering issue and PR reads from REST", () => {
   }, 20_000);
 
   it("leaves what REST cannot answer to gh", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     await hubd.request("developer", "gh", ["pr", "view", "9", "--json", "reviewDecision"]);
 
@@ -1574,7 +1684,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
     "[hidden by hub: comment by @drive-by (NONE), who has no role in this project. Not shown to agents. The operator can read it on GitHub.]";
 
   it("shows the project's comments and hides a stranger's", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", ["issue", "view", "7", "--comments"]);
 
@@ -1588,7 +1698,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
   }, 20_000);
 
   it("answers a pull request's comments by URL from REST, reviews included", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "pr",
@@ -1608,7 +1718,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
   }, 20_000);
 
   it("refuses a --comments form it cannot answer itself, rather than ask gh", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", ["issue", "view", "7", "-cw"]);
 
@@ -1617,7 +1727,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
   }, 20_000);
 
   it("scrubs gh's JSON comments and reviews", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "pr",
@@ -1638,7 +1748,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
   }, 20_000);
 
   it("refuses gh's answer when it cannot read it, and a field it does not know", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.setGhJson("stranger comment, not JSON");
 
     const garbled = await hubd.request("developer", "gh", [
@@ -1679,7 +1789,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
   }, 20_000);
 
   it("scrubs a list that gh answers", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "gh", [
       "issue",
@@ -1702,7 +1812,7 @@ describe("hubd hiding comments by people with no role in the project (#394)", ()
 
 describe("hubd running once, and saying how it is (#23)", () => {
   it("refuses to start a second hubd on the same spool", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const second = hubd.secondHubd();
 
@@ -1711,7 +1821,7 @@ describe("hubd running once, and saying how it is (#23)", () => {
   }, 30_000);
 
   it("writes a heartbeat with its pid, start, and what it served and refused", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "gh", ["issue", "view", "7"]);
     await hubd.request("developer", "gh", ["pr", "merge", "1"]);
 
@@ -1762,7 +1872,7 @@ describe("hubd and what a jail plants in its spool (#329)", () => {
   }, 20_000);
 
   it("drops a request whose name is no request id, and one that is a symlink", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const target = outside(hubd.root);
     const req = path.join(hubd.hub, "developer", "req");
     await hubd.until(() => fs.existsSync(req), "the spool");
@@ -1791,7 +1901,7 @@ describe("hubd and what a jail plants in its spool (#329)", () => {
 
 describe("hubd serving one spool per employee (#62)", () => {
   it("gives a second employee its role's permissions, and its own push prefix", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.employ("developer@3");
 
     const read = await hubd.request("developer@3", "board", ["ls", "Ready"]);
@@ -1812,7 +1922,7 @@ describe("hubd serving one spool per employee (#62)", () => {
   }, 20_000);
 
   it("refuses a spool nobody is employed under, and serves a hire at once", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     // Made by hand, or left by a fired employee: hubd makes no spool for it.
     expect(fs.existsSync(path.join(hubd.hub, "qa-tester@2"))).toBe(false);
     fs.mkdirSync(path.join(hubd.hub, "qa-tester@2", "req"), { recursive: true });
@@ -1828,7 +1938,7 @@ describe("hubd serving one spool per employee (#62)", () => {
   }, 20_000);
 
   it("keeps serving the employees it knows while staff.json is broken", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     fs.writeFileSync(path.join(hubd.root, "staff.json"), "{");
     await hubd.until(() => hubd.stderr().includes("staff.json: "), "hubd to read the broken staff");
 
@@ -1851,7 +1961,7 @@ describe("hubd serving hub alerts (#184)", () => {
   };
 
   it("reads main's alerts from REST and prints one line each", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.setAlerts({ code: 0, stdout: JSON.stringify([alert]), stderr: "" });
 
     const answer = await hubd.request("developer", "alerts", []);
@@ -1863,7 +1973,7 @@ describe("hubd serving hub alerts (#184)", () => {
   }, 20_000);
 
   it("says CodeQL has not run, never that there are no alerts, on a 404", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.setAlerts({ code: 1, stdout: "", stderr: "gh: no analysis found (HTTP 404)" });
 
     const answer = await hubd.request("developer", "alerts", []);
@@ -1873,7 +1983,7 @@ describe("hubd serving hub alerts (#184)", () => {
   }, 20_000);
 
   it("says the token cannot read code scanning on a 403", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.setAlerts({
       code: 1,
       stdout: "",
@@ -1890,7 +2000,7 @@ describe("hubd serving hub alerts (#184)", () => {
   }, 20_000);
 
   it("refuses the alerts of a pull request the company cannot see", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "alerts", ["--pr", "4242"]);
 
@@ -1901,7 +2011,7 @@ describe("hubd serving hub alerts (#184)", () => {
 
 describe("hubd pushing through its own mirror", () => {
   it("runs nothing the agent planted, ignores its remote, and still pushes", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo, remote } = hubd;
     const decoy = path.join(hubd.root, "decoy.git");
     sh(["init", "--bare", "-q", remote], hubd.root);
@@ -1950,7 +2060,7 @@ describe("hubd pushing through its own mirror", () => {
   }, 20_000);
 
   it("tags a push as a gate change when it cannot tell what changed", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo, remote } = hubd;
     // A remote with no main: fetching it fails, so there is nothing to diff
     // against. cicd-engineer, because its pushes carry no guard: any other
@@ -2012,7 +2122,7 @@ describe("hubd pushing through its own mirror", () => {
 describe("hubd and workflows (#116)", () => {
   /** A remote whose main has CI's workflow and its local action. */
   const withCi = async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo, remote } = hubd;
     sh(["init", "--bare", "-q", remote], hubd.root);
     sh(["init", "-q", "-b", "main", repo], hubd.root);
@@ -2095,7 +2205,7 @@ describe("hubd and workflows (#116)", () => {
   }, 30_000);
 
   it("refuses when main cannot be fetched", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     sh(["init", "--bare", "-q", hubd.remote], hubd.root);
     sh(["init", "-q", "-b", "bot/developer/y", hubd.repo], hubd.root);
     fs.writeFileSync(path.join(hubd.repo, "README.md"), "x\n");
@@ -2253,7 +2363,7 @@ const greenPull = (hubd, branch, files, { crossRepository = false } = {}) => {
 
 describe("hubd recording verdicts and merging", () => {
   it("records a verdict only for the commit that was reviewed, if it is still the head", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const ledger = path.join(hubd.hub, "approvals.jsonl");
 
     const stale = await hubd.request("lead-dev", "review", ["approve", "9", "--sha", "def4567"]);
@@ -2285,7 +2395,7 @@ describe("hubd recording verdicts and merging", () => {
      * @param {boolean} hired
      */
     const lendHat = async (hired) => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       const cfg = readJson(path.join(hubd.root, "company.json"));
       writeAtomic(
         hubd.root,
@@ -2357,7 +2467,7 @@ describe("hubd recording verdicts and merging", () => {
   });
 
   it("merges exactly the pull request the guards checked, squashed, pinned to its head", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     // Both sign-offs on the current head and CI green on it, so the gate is open.
     const sha = greenPull(hubd, "bot/developer/x", ["src/a.ts"]);
 
@@ -2372,7 +2482,7 @@ describe("hubd recording verdicts and merging", () => {
       "--id PVTI_7 --project-id PVT_2 --field-id F_status --single-select-option-id o_done";
 
     it("moves the card of a closed pull request, once, and says so", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       fs.writeFileSync(path.join(hubd.state, "no-status-9"), "");
       await hubd.request("developer", "board", ["ls"]);
       fs.writeFileSync(path.join(hubd.state, "pull-9"), "");
@@ -2396,7 +2506,7 @@ describe("hubd recording verdicts and merging", () => {
     }, 20_000);
 
     it("moves a closed issue's card out of Blocked and forgets where it came from", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       await hubd.request("developer", "board", ["ls"]);
       await hubd.request("manager", "gh", [
         "project",
@@ -2431,7 +2541,7 @@ describe("hubd recording verdicts and merging", () => {
     }, 20_000);
 
     it("still closes when the move fails, and says the sweep will move it", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       await hubd.request("developer", "board", ["ls"]);
       await hubd.request("manager", "gh", [
         "project",
@@ -2449,7 +2559,7 @@ describe("hubd recording verdicts and merging", () => {
     }, 20_000);
 
     it("does not move a card that is already in Done, or one that is not on the board", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       await hubd.request("developer", "board", ["ls"]);
       await hubd.request("manager", "gh", [
         "project",
@@ -2473,7 +2583,7 @@ describe("hubd recording verdicts and merging", () => {
   });
 
   it("refuses a pull request into a release branch, which would skip the pick check (#2707)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const sha = greenPull(hubd, "bot/developer/x", ["src/a.ts"]);
     const pull = readJson(path.join(hubd.state, "pull-9.json"));
     fs.writeFileSync(
@@ -2492,7 +2602,7 @@ describe("hubd recording verdicts and merging", () => {
   }, 20_000);
 
   it("merges a workflow change only from a cicd-engineer branch of this repository (#1897)", async () => {
-    const owned = await startHubd(5000);
+    const owned = await sharedHubd();
     const sha = greenPull(owned, "bot/cicd-engineer@2/ci", [".github/workflows/ci.yml"]);
     await owned.employ("cicd-engineer@2");
 
@@ -2500,7 +2610,7 @@ describe("hubd recording verdicts and merging", () => {
     expect(merged.code, String(merged.reason)).toBe(0);
     expect(owned.calls(`pr merge 9 --squash --match-head-commit ${sha}`)).toBe(1);
 
-    const developer = await startHubd(5000);
+    const developer = await sharedHubd();
     greenPull(developer, "bot/developer/x", ["src/a.ts", ".github/actions/devenv/action.yml"]);
 
     const refused = await developer.request("qa-tester", "gh", ["pr", "merge", "9"]);
@@ -2510,7 +2620,7 @@ describe("hubd recording verdicts and merging", () => {
     );
     expect(developer.calls("pr merge")).toBe(0);
 
-    const fork = await startHubd(5000);
+    const fork = await sharedHubd();
     greenPull(fork, "bot/cicd-engineer/ci", [".github/workflows/ci.yml"], {
       crossRepository: true,
     });
@@ -2522,7 +2632,7 @@ describe("hubd recording verdicts and merging", () => {
   }, 40_000);
 
   it("refuses a merge whose changes it cannot list (#1897)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     greenPull(hubd, "bot/developer/x", ["src/a.ts"]);
     fs.rmSync(hubd.remote, { recursive: true });
 
@@ -2573,7 +2683,7 @@ describe("hubd recording verdicts and merging", () => {
   };
 
   it("reads the jobs of the commit it pinned, from REST, never gh pr checks", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     greenPull(hubd, "bot/developer/x", ["src/a.ts"]);
     // Whatever a newer head says must not matter: only the pinned SHA is read.
     hubd.setCi("fffffff000", "ci.yml", { id: 300, jobs: [job("ci", "failure")] });
@@ -2649,7 +2759,7 @@ describe("hubd recording verdicts and merging", () => {
   }, 20_000);
 
   it("merges after a close and reopen made a second green run of the commit", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const sha = greenPull(hubd, "bot/developer/x", ["src/a.ts"]);
     hubd.addRun(sha, "ci.yml", { id: 101, jobs: [job("ci")] });
 
@@ -2807,7 +2917,7 @@ describe("hubd scheduling a company reboot", () => {
     );
 
   it("proposes a reboot to the operator, and schedules it only once they approve", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "scripts/bots/new.mjs", HOUR);
     const record = path.join(hubd.root, reboots);
     const main = sh(["rev-parse", "HEAD"], hubd.repo).trim();
@@ -2886,7 +2996,7 @@ describe("hubd scheduling a company reboot", () => {
   }, 20_000);
 
   it("tells the manager of a rejection, and schedules nothing", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "scripts/bots/new.mjs", HOUR);
     await hubd.request("manager", "reboot", ["request", "x"]);
     const { id } = proposalOf(hubd);
@@ -2914,7 +3024,7 @@ describe("hubd scheduling a company reboot", () => {
   }, 20_000);
 
   it("withdraws an open proposal on --abort, and a late approval of it schedules nothing", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "scripts/bots/new.mjs", HOUR);
     await hubd.request("manager", "reboot", ["request", "x"]);
     const { id } = proposalOf(hubd);
@@ -2940,7 +3050,7 @@ describe("hubd scheduling a company reboot", () => {
   }, 20_000);
 
   it("schedules nothing for an operator-looking line in the manager's inbox", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "scripts/bots/new.mjs", HOUR);
     await hubd.request("manager", "reboot", ["request", "x"]);
     const { id } = proposalOf(hubd);
@@ -2957,12 +3067,12 @@ describe("hubd scheduling a company reboot", () => {
   }, 20_000);
 
   it("refuses when main changed no company code, or inside the cooldown", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "apps/web/src/new.ts", HOUR);
     const game = await hubd.request("manager", "reboot", ["request", "x"]);
     expect(String(game.reason)).toMatch(/no company code changes/);
 
-    const recent = await startHubd(5000);
+    const recent = await sharedHubd();
     company(recent, "scripts/bots/new.mjs", 60_000);
     const early = await recent.request("manager", "reboot", ["request", "x"]);
     expect(String(early.reason)).toMatch(/next reboot is possible at/);
@@ -2970,7 +3080,7 @@ describe("hubd scheduling a company reboot", () => {
   }, 20_000);
 
   it("refuses anyone but the manager", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     company(hubd, "scripts/bots/new.mjs", HOUR);
     const answer = await hubd.request("developer", "reboot", ["request", "x"]);
     expect(answer.allow).toBe(false);
@@ -3027,7 +3137,7 @@ describe("hubd hiring and firing", () => {
     outboxEntries(hubd).map(({ message }) => ("text" in message ? String(message.text) : ""));
 
   it("serves the operator's spool: no cooldowns, --over-cap, and nothing but staff", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 2);
 
     const capped = await hubd.request("_operator", "staff", ["hire", "qa-tester", "load"]);
@@ -3084,7 +3194,7 @@ describe("hubd hiring and firing", () => {
   };
 
   it("company load: prints the table with an idle employee on the roster (#5018)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 5);
     const roster = path.join(hubd.root, "bus", "roster");
     fs.mkdirSync(roster, { recursive: true });
@@ -3099,7 +3209,7 @@ describe("hubd hiring and firing", () => {
   });
 
   it("company runners: the manager sets the target within the max, and reads the status", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     capRunners(hubd, 2);
     const state = path.join(path.dirname(hubd.root), "runners");
 
@@ -3155,7 +3265,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("company runners: a cap changed without a restart holds to the lower of company.json's and the supervisor's (#2764)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const state = path.join(path.dirname(hubd.root), "runners");
     fs.mkdirSync(state, { recursive: true });
     /** @param {number} max the running supervisor's */
@@ -3197,7 +3307,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("company runners: refused while company.json has no maxRunners (#2764)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     capRunners(hubd, null);
     for (const argv of [[], ["1"]]) {
       const answer = await hubd.request("manager", "runners", argv);
@@ -3208,7 +3318,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("company runners logs: the cicd-engineer reads the supervisor's log and a runner's, redacted", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const hub = path.join(hubd.root, "hub");
     fs.mkdirSync(path.join(hub, "runners"), { recursive: true });
     fs.writeFileSync(path.join(hub, "runner-supervisor.log"), "runners: started r-1\n");
@@ -3230,7 +3340,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("records a hire and a fire in staff.json, and tells the company", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 4);
 
     const hired = await hubd.request("manager", "staff", ["hire", "qa-tester", "QA column at 4"]);
@@ -3264,7 +3374,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("refuses a hire while kpis.json projects the 7-day budget to run out (#2992)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 9);
     const kpis = path.join(hubd.hub, "kpis.json");
     // hubd writes its own on the first tick, then not for 5 min.
@@ -3284,7 +3394,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("tells the operator once per window when a hire is refused for the 7-day budget (#5724)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 9);
     const kpis = path.join(hubd.hub, "kpis.json");
     await until(() => fs.existsSync(kpis), "kpis.json");
@@ -3306,7 +3416,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("does not tell the operator of a hire refused for another reason (#5724)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 4);
     await hubd.request("manager", "staff", ["fire", "qa-tester", "no QA work"]);
     const again = await hubd.request("manager", "staff", ["fire", "qa-tester", "x"]);
@@ -3316,7 +3426,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("tells a fired employee alone to wrap up, and records its company ready (#383)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 4);
     await hubd.request("manager", "staff", ["fire", "qa-tester", "no QA work"]);
 
@@ -3337,7 +3447,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("stops only the fired seat, seat 1 included, not the role's other seats (#756)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 4);
     const seeded = staff(hubd);
     seeded.employees["qa-tester@2"] = { ...seeded.employees["qa-tester"], role: "qa-tester" };
@@ -3365,7 +3475,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("refuses every request while company.json has no maxAgents", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, null);
     const before = fs.readFileSync(path.join(hubd.root, "staff.json"), "utf8");
     const answer = await hubd.request("manager", "staff", ["hire", "qa-tester", "x"]);
@@ -3375,7 +3485,7 @@ describe("hubd hiring and firing", () => {
   }, 20_000);
 
   it("refuses anyone but the manager, and a malformed staff.json", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     employ(hubd, 9);
     const answer = await hubd.request("qa-tester", "staff", ["hire", "qa-tester", "x"]);
     expect(answer.allow).toBe(false);
@@ -3417,7 +3527,7 @@ describe("hub schedule (#678)", () => {
   };
 
   it("adds, lists and removes live, keeping the clock in step", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const added = await hubd.request("architect", "schedule", [
       "add",
       "check-qa",
@@ -3521,7 +3631,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   const watchesFile = (hubd) => path.join(hubd.hub, "watches.json");
 
   it("answers at once, then tells the asker once when CI passes, with the note", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.expectChecks(["ci"]);
     ran(hubd, "abc1234def", { running: true });
 
@@ -3544,7 +3654,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   }, 30_000);
 
   it("answers when a path filter left e2e-repeat unstarted", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.expectChecks(["ci"]);
     ran(hubd, "abc1234def", { unfiltered: true });
 
@@ -3554,7 +3664,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   }, 30_000);
 
   it("names the failing job and the e2e specs its log names", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     hubd.expectChecks(["ci", "e2e"]);
     ran(hubd, "abc1234def", { e2e: job("e2e", "failure", "completed", 7) });
     fs.writeFileSync(
@@ -3577,7 +3687,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   }, 30_000);
 
   it("follows a new push, saying so, and ends when the pull request closes", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     ran(hubd, "abc1234def", { running: true });
     await hubd.request("developer", "watch", ["ci", "9"]);
 
@@ -3599,7 +3709,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   }, 30_000);
 
   it("reads one head once a poll for two employees watching it", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     ran(hubd, "abc1234def", { running: true });
     await hubd.request("developer", "watch", ["ci", "9"]);
     await hubd.request("developer@2", "watch", ["ci", "9"]);
@@ -3651,7 +3761,7 @@ describe("hubd watching CI for an agent (#736)", () => {
   }, 30_000);
 
   it("refuses bad words, and removes only the asker's own watch", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     ran(hubd, "abc1234def", { running: true });
     expect((await hubd.request("developer", "watch", ["ci", "nine"])).code).toBe(77);
     expect((await hubd.request("developer", "watch", ["run", "echo"])).code).toBe(77);
@@ -3717,7 +3827,7 @@ describe("hubd and the In Review gate (#736)", () => {
   };
 
   it("refuses a card no open pull request of the company's closes", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     // An outsider's PR that says it closes #8 does not count: it could
     // otherwise hold any card out of In Review.
     fs.writeFileSync(
@@ -3733,7 +3843,7 @@ describe("hubd and the In Review gate (#736)", () => {
   }, 20_000);
 
   it("refuses while CI is red or running, naming hub watch ci, and moves it once green", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     // The board stays known: only the expected checks change.
     const config = path.join(hubd.root, "company.json");
     fs.writeFileSync(config, JSON.stringify({ ...readJson(config), expectedChecks: ["ci"] }));
@@ -3826,7 +3936,7 @@ describe("hubd serving hub wiki (#1380)", () => {
   }, 30_000);
 
   it("refuses bad words with the usage", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
 
     const answer = await hubd.request("developer", "wiki", ["get", "Fireball", "--at", "soon"]);
 
@@ -3900,7 +4010,7 @@ describe("release branches (#2707)", () => {
   const remoteHead = (hubd) => sh(["rev-parse", "refs/heads/release/0.1.0"], hubd.remote).trim();
 
   it("starts from main, then takes cherry-picks of main and nothing else", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     sh(["checkout", "-q", "-b", "release/0.1.0"], repo);
@@ -3935,7 +4045,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("starts a new branch at the next version, no earlier than the last release did", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     const old = sh(["rev-parse", "HEAD"], repo).trim();
@@ -3956,7 +4066,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("keeps a release head pushed while CI on another is being read", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     fs.writeFileSync(path.join(hubd.state, "release-hold"), "");
@@ -3991,7 +4101,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("refuses a release started or published within 48 h of the last one (#2891)", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     const latest = path.join(hubd.state, "release-latest.json");
@@ -4087,7 +4197,7 @@ describe("release branches (#2707)", () => {
     }
 
     it("closes the company's tracking issue when its release is published, and no stranger's", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       plantIssues(hubd, [
         { number: 40, title: "Release 0.1.0", login: company },
         { number: 41, title: "Release 0.1.0", login: "stranger" },
@@ -4102,7 +4212,7 @@ describe("release branches (#2707)", () => {
     }, 30_000);
 
     it("says so when no tracking issue is open", async () => {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       plantIssues(hubd, [{ number: 41, title: "Release 0.2.0", login: company }]);
       expect(await publish(hubd)).toContain('no open tracking issue "Release 0.1.0"');
       expect(hubd.callLog()).not.toContain("issue close");
@@ -4127,7 +4237,7 @@ describe("release branches (#2707)", () => {
   });
 
   it("refuses a new branch that does not start on main", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     sh(["checkout", "-q", "-b", "release/0.1.0"], repo);
@@ -4140,7 +4250,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("is published only at the head qa-tester signed off, which hub pins as the target", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo } = hubd;
     seed(hubd);
     sh(["checkout", "-q", "-b", "release/0.1.0"], repo);
@@ -4188,7 +4298,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("seeds the release manager's own schedules when one is hired", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const cfg = readJson(path.join(hubd.root, "company.json"));
     writeAtomic(hubd.root, "company.json", JSON.stringify({ ...cfg, maxAgents: 20 }));
     const first = {
@@ -4233,7 +4343,7 @@ describe("release branches (#2707)", () => {
       .filter((message) => message.to === "release-manager");
 
   it("tells the release manager once when a listed issue reaches Done", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     tracking(hubd, "vibewars-company", "## Features\n- [ ] #8\n");
     await hubd.request("developer", "gh", BOARD_READ);
     await hubd.request("developer", "gh", MOVE_8_TO_DONE);
@@ -4246,7 +4356,7 @@ describe("release branches (#2707)", () => {
       ["vibewars-company", "## Features\n- [ ] #9\n"],
       ["stranger", "## Features\n- [ ] #8\n"],
     ]) {
-      const hubd = await startHubd(5000);
+      const hubd = await sharedHubd();
       tracking(hubd, author, body);
       await hubd.request("developer", "gh", BOARD_READ);
       await hubd.request("developer", "gh", MOVE_8_TO_DONE);
@@ -4257,7 +4367,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("lets qa-tester edit an open tracking issue the company wrote, and no other issue", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     // #8 and #10 are on the board, #7 is the project's own: all visible.
     const plant = (/** @type {number} */ number, /** @type {Record<string, unknown>} */ issue) => {
       fs.writeFileSync(
@@ -4291,7 +4401,7 @@ describe("release branches (#2707)", () => {
   }, 30_000);
 
   it("tells the release manager of a sign-off once, however often it is recorded", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     const { repo, remote } = hubd;
     sh(["init", "--bare", "-q", remote], hubd.root);
     sh(["init", "-q", "-b", "main", repo], hubd.root);
@@ -4315,7 +4425,7 @@ describe("release branches (#2707)", () => {
 describe("hubd deleting an approved branch proposal (#4518)", () => {
   // #4518: 89 branches approved in Telegram held every agent and deleted none.
   it("serves agents while it deletes, goes on past a failure, and reports k of n", async () => {
-    const hubd = await startHubd(5000);
+    const hubd = await sharedHubd();
     await hubd.request("developer", "gh", BOARD_READ);
     // Named with letters: a number would read as a card, and the board keeps #8 and #10 in Ready.
     const names = Array.from({ length: 12 }, (_, i) => `feat/old-${String.fromCharCode(97 + i)}`);
