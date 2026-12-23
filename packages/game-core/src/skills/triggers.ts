@@ -8,10 +8,12 @@ import {
   splashesAroundTarget,
   type CombatEvent,
 } from "./effects.js";
+import type { RechargeContext } from "./recharge.js";
 import {
   getStatusDefinition,
   triggerAnswersWeapon,
   type EchoEffect,
+  type SpentTrigger,
   type SpreadGainedConditionEffect,
   type StatusChange,
   type StatusId,
@@ -337,11 +339,24 @@ export function fireChangeTriggers(
     case "hit-by-attack":
     case "targeted-by-foe":
     case "healed-by-skill":
-    case "blocked":
     case "health-dropped":
     case "fatal-negated":
       return change.fired.flatMap(({ statusId, sourceId, trigger }) =>
         fire(trigger, statusId, sourceId, bearer, change.offenderId, undefined, context),
+      );
+    // The block spent its status's trigger as it was made (#5812).
+    case "blocked":
+      return change.fired.flatMap(({ statusId, sourceId, trigger }) =>
+        fire(
+          trigger,
+          statusId,
+          sourceId,
+          bearer,
+          change.offenderId,
+          undefined,
+          context,
+          change.spent?.statusId === statusId ? change.spent : undefined,
+        ),
       );
     // The skill interrupted is the one the trigger answers (#2132).
     case "interrupted":
@@ -566,9 +581,10 @@ function reflectNext(
  * spread with nothing gained does nothing. A status that ends when
  * triggered (#1022), or has fired as many times as it may (#1423), then
  * ends, logged as its expiry, and fires no more: a second record of the
- * same tick, as a dagger's second strike, finds it gone (#2432). The
- * status itself is the effects' firing status (#1473), which "another
- * hex" leaves out.
+ * same tick, as a dagger's second strike, finds it gone (#2432). A
+ * trigger `spent` as its event happened (#5812) is not spent again, and
+ * fires though that ended its status. The status itself is the effects'
+ * firing status (#1473), which "another hex" leaves out.
  */
 function fire(
   trigger: StatusTrigger,
@@ -578,12 +594,15 @@ function fire(
   otherId: string | undefined,
   spread: ((effect: SpreadGainedConditionEffect, caster: Combatant) => CombatEvent[]) | undefined,
   { sourceOf, rng, rules, surroundings, usedSkill, heldSeconds }: TriggerContext,
+  spent?: SpentTrigger,
 ): FiredTrigger[] {
   const source = sourceOf(sourceId);
+  const { endsWhenTriggered, endsAfterTriggers } = getStatusDefinition(statusId);
   if (
     source === undefined ||
     (trigger.on !== "ends" &&
-      getStatusDefinition(statusId).endsWhenTriggered &&
+      spent === undefined &&
+      (endsWhenTriggered || endsAfterTriggers !== undefined) &&
       !bearer.statuses.has(statusId))
   ) {
     return [];
@@ -638,7 +657,7 @@ function fire(
       );
     } else if (effect.kind === "cancel-attack") {
       flush();
-      events.push(...cancelAttack(trigger, sourceId, bearer));
+      events.push(...cancelAttack(trigger, sourceId, bearer, { rng, surroundings }));
     } else if (effect.kind === "pay-energy-or-end") {
       flush();
       if (source.dead || source.energy < effect.amount) {
@@ -653,10 +672,10 @@ function fire(
     }
   }
   flush();
-  if (getStatusDefinition(statusId).endsWhenTriggered && bearer.statuses.has(statusId)) {
+  if (endsWhenTriggered && bearer.statuses.has(statusId)) {
     bearer.statuses.end(statusId);
     events.push({ kind: "status-expired", targetId: bearer.id, statusId });
-  } else if (bearer.statuses.spendTrigger(statusId)) {
+  } else if (spent === undefined ? bearer.statuses.spendTrigger(statusId) : spent.ended) {
     events.push({ kind: "status-expired", targetId: bearer.id, statusId });
   }
   return events.length === 0
@@ -700,13 +719,18 @@ function areaRound(
  * swing, which begins while nothing is cast, says so, and the simulation
  * drops the blow. Answering any other event, nothing is beginning.
  */
-function cancelAttack(trigger: StatusTrigger, sourceId: string, bearer: Combatant): CombatEvent[] {
+function cancelAttack(
+  trigger: StatusTrigger,
+  sourceId: string,
+  bearer: Combatant,
+  context: RechargeContext,
+): CombatEvent[] {
   const events: CombatEvent[] = [];
   if (trigger.on !== "bearer-attack-begins") {
     return events;
   }
   if (bearer.cast.isCasting) {
-    interruptAttackSkill(bearer, sourceId, events);
+    interruptAttackSkill(bearer, sourceId, events, context);
   } else {
     events.push({ kind: "attack-interrupted", targetId: bearer.id });
   }

@@ -283,6 +283,26 @@ describe("Oath Shot and missChanceAtOrBelowRank (#2133)", () => {
     expect(waits.get(OATH_SHOT) ?? 0).toBeGreaterThan(20);
   });
 
+  it("a miss as it lands disables every skill too: Shadow Form gained in flight (#5812)", () => {
+    const sim = match({ foe: spec("f", 1, vec2(900, 0)) });
+    sim.setTarget("r", "f");
+    expect(sim.requestSkill("r", BAR.indexOf(OATH_SHOT))?.check).toEqual({ ok: true });
+    for (let tick = 0; tick < 5 * RULES.tickRateHz && sim.projectiles.length === 0; tick += 1) {
+      sim.step(DT);
+    }
+    expect(sim.projectiles).toHaveLength(1);
+    get(sim, "f").combatant.statuses.apply("shadow-form", 1000, "f", NO_RANKS);
+    const landed: CombatEvent[] = [];
+    while (sim.projectiles.length > 0) {
+      landed.push(...events(sim.step(DT).log));
+    }
+    expect(landed.some((event) => event.kind === "attack-missed")).toBe(true);
+    const waits = get(sim, "r").combatant.cast.rechargeRemaining;
+    for (const id of BAR.filter((id) => id !== OATH_SHOT)) {
+      expect(waits.get(id), id).toBeGreaterThan(4.5);
+    }
+  });
+
   it("misses about half its blows at Expertise 7, none at 8", () => {
     const misses = (expertise: number): number => {
       const caster = get(match({ expertise }), "r").combatant;

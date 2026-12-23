@@ -157,6 +157,37 @@ describe("Shield Guardian (#1974)", () => {
     expect(get(sim, "w").statuses.has("shield-guardian")).toBe(false);
     expect(get(sim, "a").statuses.has("shield-guardian")).toBe(true);
   });
+
+  it("two attacks in one tick: the first block ends it, so the second lands and one heal is told (#5812)", () => {
+    let together = 0;
+    for (let seed = 0; seed < 10; seed += 1) {
+      const sim = match(
+        [
+          body("w", 0, vec2(0, 0)),
+          body("mo", 0, vec2(-5000, 0), undefined, [], new Map([["monk.protection-prayers", 12]])),
+          body("f", 1, vec2(RANGE_MELEE / 2, 0), SWORD),
+          body("g", 1, vec2(0, RANGE_MELEE / 2), SWORD),
+        ],
+        `guardian-${String(seed)}`,
+      );
+      get(sim, "w").health = 5e5;
+      get(sim, "w").statuses.apply("shield-guardian", 1000, "mo", NO_RANKS);
+      expect(sim.requestAttack("g", "w")).toEqual({ ok: true });
+      const log = attackUntil(sim, "f", "w", (entries) => blocksOn(entries, "w") > 0);
+      const last = log.filter(({ tick }) => tick === log.at(-1)?.tick);
+      const told = last.flatMap((entry) => entry.events);
+      expect(blocksOn(last, "w")).toBe(1);
+      expect(told.filter((event) => event.kind === "heal")).toHaveLength(1);
+      expect(told.filter((event) => event.kind === "status-expired")).toHaveLength(1);
+      // The first of the two blocked, so the other came after it.
+      const blows = last.filter((entry) => entry.sourceId === "f" || entry.sourceId === "g");
+      if (blows.length === 2 && blows[0]?.events.some(({ kind }) => kind === "attack-blocked")) {
+        together += 1;
+        expect(blows[1]?.events.some(({ kind }) => kind === "damage")).toBe(true);
+      }
+    }
+    expect(together).toBeGreaterThan(0);
+  });
 });
 
 describe("blocked attack skills (#1974)", () => {

@@ -2739,6 +2739,8 @@ export type StatusChange =
       readonly kind: "blocked";
       readonly offenderId: string;
       readonly fired: readonly AnsweringTrigger[];
+      /** What the block spent (#5812); `undefined`: its status fires without limit, or not at all. */
+      readonly spent: SpentTrigger | undefined;
     }
   /**
    * `offenderId` interrupted the bearer (#1473), with the triggers that
@@ -2776,6 +2778,12 @@ export interface AnsweringTrigger {
   readonly statusId: StatusId;
   readonly sourceId: string;
   readonly trigger: StatusTrigger;
+}
+
+/** A trigger of `statusId` spent as its event happened, before it fires (#5812), and whether that ended it. */
+export interface SpentTrigger {
+  readonly statusId: StatusId;
+  readonly ended: boolean;
 }
 
 /** A share of maximum health a status takes, at most `cap` (GW1's deep wound). */
@@ -3468,18 +3476,25 @@ export class StatusSet {
    * (#1329), recorded only if that status answers it, with its triggers:
    * another blocking status on the bearer does not. Every status that
    * answers any block (#1403), or any of this kind (#1549), does, after it.
+   * One that ends after so many triggers spends one now (#5812), so an
+   * attack later in the tick does not meet a status that has ended.
    */
   public recordBlock(statusId: StatusId, offenderId: string, kind: "melee" | "projectile"): void {
+    const own = this.#answering(
+      kind === "melee" ? "bearer-blocks-melee" : "bearer-blocks-projectile",
+    ).filter((answering) => answering.statusId === statusId);
     const fired = [
-      ...this.#answering(
-        kind === "melee" ? "bearer-blocks-melee" : "bearer-blocks-projectile",
-      ).filter((answering) => answering.statusId === statusId),
+      ...own,
       ...this.#answering("bearer-blocks").filter(
         ({ trigger }) => trigger.blocked === undefined || trigger.blocked === kind,
       ),
     ];
     if (fired.length > 0) {
-      this.#changes.push({ kind: "blocked", offenderId, fired });
+      const spent =
+        own.length > 0 && getStatusDefinition(statusId).endsAfterTriggers !== undefined
+          ? { statusId, ended: this.spendTrigger(statusId) }
+          : undefined;
+      this.#changes.push({ kind: "blocked", offenderId, fired, spent });
     }
   }
 
