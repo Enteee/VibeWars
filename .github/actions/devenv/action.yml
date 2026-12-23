@@ -154,6 +154,13 @@ runs:
         key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'devenv.lock') }}-${{ steps.tsc-files.outputs.hash }}-${{ github.sha }}
         restore-keys: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'devenv.lock') }}-${{ steps.tsc-files.outputs.hash }}-
 
+    # tsc compares a source's content only if it is newer than the
+    # .tsbuildinfo. Another run's output, saved after this checkout, would hide
+    # every change, so make every source newer than what was just restored.
+    - name: Touch the sources
+      shell: bash
+      run: git ls-files -z | xargs -0 touch -c
+
     # Realises the shell, writes .pre-commit-config.yaml and runs
     # `pnpm install` (frozen, because CI=true), all once, up front, so the
     # first real check is not charged for it.
