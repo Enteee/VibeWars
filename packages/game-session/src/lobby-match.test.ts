@@ -215,6 +215,67 @@ describe("a lobby's own match", () => {
     expect(lobby.matches[0]?.host.draining).toBe(false);
   });
 
+  /** A 10 s match whose guest's connection drops at 5 s and is still down at the end. */
+  async function endedWhileAway() {
+    const { lobby, members } = await lobbyOf([0, 1, 1], (n) =>
+      n === 0 ? { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 10 } : ANNIHILATION_MATCH_RULES,
+    );
+    await start(lobby);
+    await play(lobby.host);
+    const guest = at(members, 1);
+    const match = await play(guest);
+    await play(at(members, 2));
+    const states: string[] = [];
+    match.onConnectionChange((state) => states.push(state));
+    await lobby.step(5);
+    lobby.network.partition(lobby.room.selfId, guest.transport.selfId);
+    await lobby.step(5);
+    expect(lobby.host.connection.getSnapshot().phase).toBe("waiting");
+    expect(match.getSnapshot().phase).toBe("active");
+    expect(states).toEqual(["reconnecting"]);
+    return { lobby, members, guest, match, states };
+  }
+
+  it("gives a player whose connection dropped across the end the result on its return (#5808)", async () => {
+    const { lobby, guest, match, states } = await endedWhileAway();
+    const closed: string[] = [];
+    guest.connection.onClosed((reason) => closed.push(reason));
+    await lobby.step(3);
+    lobby.network.heal();
+    await until(() => match.getSnapshot().phase === "finished");
+
+    const { summary, chart } = match.getSnapshot();
+    expect(summary?.map(({ id }) => id)).toContain(match.selfSessionId);
+    expect(chart).toBeDefined();
+    // The lobby has it again too, as any joiner.
+    await lobby.step(1);
+    expect(match.getSnapshot().phase).toBe("finished");
+    expect(states).toEqual(["reconnecting", "online"]);
+    expect(closed).toEqual([]);
+    expect(playersOf(lobby.host).map(({ name }) => name)).toContain("Guest 1");
+  });
+
+  it("leaves a match's room once no player can be back for its result (#5808)", async () => {
+    const { lobby, match } = await endedWhileAway();
+    expect(lobby.matches[0]?.host.holding).toBe(true);
+    await lobby.step(RECONNECT_WINDOW_SECONDS);
+    expect(lobby.matches[0]?.host.holding).toBe(false);
+    lobby.network.heal();
+    await lobby.step(1);
+    expect(match.getSnapshot().phase).toBe("active");
+  });
+
+  it("answers nobody for a match over once the next one is on (#5808)", async () => {
+    const { lobby, members, match } = await endedWhileAway();
+    await seat([lobby.host, at(members, 2)], [0, 1]);
+    await start(lobby);
+    expect(lobby.matches).toHaveLength(2);
+    expect(lobby.matches[0]?.host.holding).toBe(false);
+    lobby.network.heal();
+    await lobby.step(1);
+    expect(match.getSnapshot().phase).toBe("active");
+  });
+
   it("hands a member the match on now to watch, and none while the lobby waits (#480)", async () => {
     const { lobby, members } = await lobbyOf([0, null]);
     const spectator = at(members, 1);

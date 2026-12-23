@@ -143,6 +143,7 @@ function fakeMatch(): FakeMatch {
     replay: null,
     ending: null,
     draining: false,
+    holding: false,
     retire: () => undefined,
     close: () => Promise.resolve(),
     finish(winningTeam) {

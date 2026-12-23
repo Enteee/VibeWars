@@ -483,7 +483,8 @@ What it does not defend against:
   result and its chart, with no proof asked (#5808): every player is sent
   the same. It goes once per connection, so a short hello cannot be cycled
   for a long chart, and never to a spectator, whose result waits for the
-  observers' delay.
+  observers' delay. A lobby's host answers so for 30 s after the end, or
+  until its next match starts, if that is sooner.
 - A host that dropped a seat tells that peer id so when it is heard again
   (`seat-dropped`, #3772), since a page that stalled may never have seen
   the host go. It goes only to the peer id that sat there, carries only

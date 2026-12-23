@@ -378,6 +378,12 @@ export interface MatchHost {
    */
   readonly draining: boolean;
   /**
+   * Finished less than `RECONNECT_WINDOW_SECONDS` ago and not retired: keep
+   * advancing it, and its room open, so a player whose connection dropped
+   * across the end still gets the result (#5808).
+   */
+  readonly holding: boolean;
+  /**
    * The room is the next match's now (#480): a draining match answers
    * nobody again, so it never turns away a player or a viewer of the one
    * after it on the same channels. Only its observers' stream runs on,
@@ -768,6 +774,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   };
   /** Handed its room on: see `MatchHost.retire`. */
   let retired = false;
+  /** Seconds since the end: the match clock stands still after it. */
+  let sinceEnd = 0;
   /** Its replay hashing, not yet sent (#3572): the room stays until it is. */
   let replaySending = false;
   /** The peers watching (#480): no seat, and nothing sent but `delayed`. */
@@ -1310,14 +1318,17 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
 
   /**
    * The result to a peer asking for `held` back after the end, once. Never
-   * to a spectator: its result comes with the observers' delay.
+   * to a spectator: its result comes with the observers' delay. The peer
+   * that played the seat is none, whatever the lobby has it as by now.
    */
   const tellEnded = (held: Seat | undefined, from: string): void => {
     if (
       held !== undefined &&
       claimable(held, from) &&
       !observers.has(from) &&
-      !options.isSpectator(from) &&
+      (droppedPeers.get(from) === held.playerId ||
+        seatOfPeer.get(from) === held ||
+        !options.isSpectator(from)) &&
       !toldEnded.has(from)
     ) {
       toldEnded.add(from);
@@ -1547,8 +1558,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       unobserve(from);
       return;
     }
-    // A player's bye, once retired, is meant for the match after this one.
-    if (seat === undefined || retired) {
+    // Over, a player's bye frees nothing; once retired, it is meant for the
+    // match after this one.
+    if (seat === undefined || finished) {
       return;
     }
     // The player meant to go: there is nothing to hold the seat for.
@@ -1955,6 +1967,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
 
   return {
     advance(seconds) {
+      if (finished) {
+        sinceEnd += seconds;
+      }
       if (finished && delayed.length === 0) {
         return;
       }
@@ -1999,6 +2014,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     },
     get draining() {
       return finished && (delayed.length > 0 || replaySending);
+    },
+    get holding() {
+      return finished && !retired && sinceEnd < RECONNECT_WINDOW_SECONDS;
     },
     retire() {
       retired = true;
