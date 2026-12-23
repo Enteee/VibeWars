@@ -125,6 +125,23 @@ above `main`'s are the bar. The counts are deterministic, so a
 difference is a real one, but a seed set is small: read a few deaths
 either way as noise.
 
+The script runs
+`BENCH_BOTS=1 vitest run packages/game-core/src/tools/bot-bench.test.ts`.
+Under `BENCH_BOTS` it also
+times the ticks of one 8v8 on seed `a`, 90 s long (#5794), and prints their
+p50, p95 and max without the first 50, which hold the JIT's warm-up:
+
+```text
+8v8 bots, ticks 50–N: p50 x ms, p95 y ms, max z ms
+```
+
+A change to how bots think posts this line from before and after, taken on
+the same machine in the same session, beside the death counts. Deaths stay
+the bar; the tick line is the perf evidence. The match is deterministic, so
+a run is noisy only in time, not in what happens. Single runs were still
+too noisy to judge #5794 by: its PR (#5825) took each tick's minimum over
+eight alternating runs a side.
+
 ## The ranking bench
 
 `pnpm run bench:ranking` (#3571) rates 10 000 2v2 receipts among 400
