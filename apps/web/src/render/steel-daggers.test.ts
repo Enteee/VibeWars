@@ -266,6 +266,51 @@ describe("the landing (#5691)", () => {
   });
 });
 
+describe("the kept landing among moving bodies (#5691)", () => {
+  it.each(SEVEN)("%s: nothing while a body moves under it, then the kept turn again", (id) => {
+    const seed = 80 + SEVEN.indexOf(id);
+    const first = lead(0.01, {}, { ...standing(120, 34), seed });
+    const turned = landingTurn(first, first.hits[0] ?? hit());
+    const land = landingOf(first, first.hits[0] ?? hit());
+    expect(land).toBeDefined();
+    // A bystander, struck for nothing, walks in under the kept landing.
+    const under = (dy: number): ImpactFrame =>
+      lead(
+        0.2,
+        {},
+        {
+          ...standing(120, 34),
+          seed,
+          hits: [
+            hit({ at: FOE_AT, targeted: true }),
+            hit({ at: { x: land?.at.x ?? 0, y: (land?.at.y ?? 0) + dy }, damage: 0 }),
+          ],
+        },
+      );
+    const dy = [10, 20, 30, 40, 50, 60].find((y) => {
+      const frame = under(y);
+      return inBands(land?.at ?? FOE_AT, bandsOf(frame), 1.5);
+    });
+    expect(dy).toBeDefined();
+    const moved = under(dy ?? 0);
+    expect(landingOf(moved, moved.hits[0] ?? hit())).toBeUndefined();
+    const bodies = bodiesOf(moved);
+    for (const point of painted(id, moved).flatMap((mark) => mark.points)) {
+      for (const body of bodies) {
+        if (Math.abs(point.x - body.at.x) <= ACTOR_RADIUS + 8) {
+          expect(point.y, JSON.stringify(point)).toBeGreaterThanOrEqual(lineY(body));
+        }
+      }
+    }
+    // The bystander gone and the Assassin due north: the kept turn, not a fresh one.
+    const later = lead(0.3, {}, { ...ASSASSIN_NORTH, seed });
+    expect(landingOf(later, later.hits[0] ?? hit())?.angle).toBeCloseTo(
+      -Math.PI / 2 + (turned ?? 0),
+      6,
+    );
+  });
+});
+
 describe("the bars and the bounds (#5691)", () => {
   const AGES = [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.59, 0.7];
   const RIDERS: Partial<ImpactHit> = {

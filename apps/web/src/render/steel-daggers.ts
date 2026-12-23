@@ -200,7 +200,8 @@ const turns = new Map<string, KeptTurn>();
  * The landing on `hit`, its turn chosen once, on the strike's first painted
  * frame, and kept for its life, applied to each frame's live bodies. A frame
  * of the same strike at the same age or earlier, or past its life, is a
- * fresh strike and chooses again. None when no turn clears.
+ * fresh strike and chooses again. None when no turn clears, nor when the
+ * kept one lies in a band of bodies that moved since it was chosen.
  */
 export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefined {
   const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
@@ -218,7 +219,8 @@ export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefin
     return undefined;
   }
   const angle = towardAngle(frame, hit) + chosen;
-  return { at: landingAt(chestAt(hit.at, hit.tall), angle), angle };
+  const at = landingAt(chestAt(hit.at, hit.tall), angle);
+  return inBands(at, bandsOf(frame), LANDING_REACH) ? undefined : { at, angle };
 }
 
 // --- The thrust -------------------------------------------------------------------------
