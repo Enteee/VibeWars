@@ -1,3 +1,4 @@
+import { findStatusDefinition } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { STANCE_COLOUR } from "./body-rings.js";
 import type { Box } from "./graphics-cull.js";
@@ -6,10 +7,20 @@ import {
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyArt,
+  type OnBodyFrame,
   type Point,
   type SignaturePainter,
 } from "./skill-signatures.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import {
+  bodyArt,
+  hit,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  type Mark,
+} from "./signatures/test-support.js";
 import { CRIT_FLASH } from "./steel-axe.js";
 import {
   BLOW_SECONDS,
@@ -21,16 +32,26 @@ import {
   swingOf,
 } from "./steel-blows.js";
 import {
+  COWARD,
   DISTRACTING_BLOW,
   feintOf,
+  FLURRY,
+  FOR_GREAT_JUSTICE,
+  FRENZIED_DEFENSE,
   GRAPPLE,
+  ON_YOUR_KNEES,
   parryPoints,
   placeParry,
   SKULL_CRACK,
   SYMBOLIC_STRIKE,
   TRIES,
   WILD_BLOW,
+  YOURE_ALL_ALONE,
 } from "./steel-brawl.js";
+import { type GuardKind, wornGuard } from "./steel-blocks.js";
+import { glyphOf, rally, sweep } from "./steel-shouts.js";
+import { bark } from "./steel-signets.js";
+import { steelStance } from "./steel-stances.js";
 import { clampOf, FLATTENS, ownHit, paintClampedFall, paintSelfFall } from "./steel-footing.js";
 import { bandsOf } from "./steel-hammers.js";
 import {
@@ -721,6 +742,252 @@ describe("the six and the boards before them (#5649)", () => {
     if (id === CLINCH) {
       expect(rings(groundOf(id, still(0.01)))).toHaveLength(2);
       expect(pushes(airOf(id, still(0.01)))).toHaveLength(2);
+    }
+  });
+});
+
+const FRENZIED = "warrior.frenzied-defense";
+const FLURRY_ID = "warrior.flurry";
+const JUSTICE = "warrior.for-great-justice";
+const COWARD_ID = "warrior.coward";
+const ALONE = "warrior.youre-all-alone";
+const KNEES = "warrior.on-your-knees";
+const STANCES = [FRENZIED, FLURRY_ID] as const;
+const BARKS = [JUSTICE, COWARD_ID, ALONE, KNEES] as const;
+const EIGHT: readonly Point[] = Array.from({ length: 8 }, (_, index) => ({
+  x: Math.cos((index * Math.PI) / 4),
+  y: Math.sin((index * Math.PI) / 4),
+}));
+
+function wornOf(art: OnBodyArt, frame: OnBodyFrame): Mark[] {
+  return marks((painter) => {
+    art.paintUnder(painter, frame);
+    art.paintOver(painter, frame);
+  });
+}
+
+function endOf(art: OnBodyArt, frame: OnBodyFrame, t: number): Mark[] {
+  return marks((painter) => art.end?.paint(painter, frame, t));
+}
+
+function drawnBy(art: ImpactArt, frame: ImpactFrame): Mark[] {
+  return marks((painter) => {
+    art.paintGround(painter, frame);
+    art.paintAir(painter, frame);
+  });
+}
+
+/** The shout on the foe at 300, 300 from `place`, the Warrior facing it, with `others` standing by. */
+function shout(
+  age: number,
+  at: Partial<ImpactHit> = {},
+  place: { caster: Point; casterFeet: Point } = WARRIOR,
+  others: readonly ImpactHit[] = [],
+): ImpactFrame {
+  const way = { x: 300 - place.casterFeet.x, y: 300 - place.casterFeet.y };
+  const length = Math.hypot(way.x, way.y);
+  const facing = { x: way.x / length, y: way.y / length };
+  return strike(age, {
+    radius: 14,
+    ...place,
+    hits: [hit({ ...FOE, ...at }), ...others],
+    shoutedFrom: { at: place.casterFeet, facing, radius: 14 },
+  });
+}
+
+const AIMED = bark("take", true);
+const ORDER = bark("order");
+
+describe("the stance and the voice (#5650)", () => {
+  it("maps Frenzied Defense and Flurry to an onBody alone off their statuses; the shouts' impacts as the card says", () => {
+    for (const id of STANCES) {
+      const signature = signatureOf(id);
+      expect(signature?.onBody?.end, id).toBeDefined();
+      expect(signature?.impact, id).toBeUndefined();
+      expect(statusOf(id), id).toBe(id.slice("warrior.".length));
+      expect(findStatusDefinition(statusOf(id))?.category, id).toBe("stance");
+    }
+    for (const id of BARKS) {
+      const signature = signatureOf(id);
+      expect(signature?.impact?.casterBounds !== undefined, id).toBe(true);
+      expect(signature?.onBody !== undefined, id).toBe(id === JUSTICE);
+      expect(signature?.impact?.emptyTarget !== undefined, id).toBe(
+        id === COWARD_ID || id === ALONE,
+      );
+      expect(signature?.impact?.hitBounds !== undefined, id).toBe(id === COWARD_ID);
+      expect(signature?.impact?.energyOnly, id).toBeUndefined();
+      expect(signature?.impact?.removalHits, id).toBeUndefined();
+    }
+    for (const id of [...STANCES, ...BARKS]) {
+      expect(signatureOf(id)?.cast, id).toBeUndefined();
+      expect(signatureOf(id)?.groundPulse, id).toBeUndefined();
+    }
+    expect(statusOf(JUSTICE)).toBe("for-great-justice");
+    expect(findStatusDefinition("for-great-justice")?.category).toBe("shout");
+    expect(signatureOf(FRENZIED)).toBe(FRENZIED_DEFENSE);
+    expect(signatureOf(FLURRY_ID)).toBe(FLURRY);
+    expect(signatureOf(JUSTICE)).toBe(FOR_GREAT_JUSTICE);
+    expect(signatureOf(COWARD_ID)).toBe(COWARD);
+    expect(signatureOf(ALONE)).toBe(YOURE_ALL_ALONE);
+    expect(signatureOf(KNEES)).toBe(ON_YOUR_KNEES);
+  });
+
+  it("Frenzied Defense: J's guard with the swallowtail, a tenth outline, fixed at J's places whatever the facing, no nick", () => {
+    const art = bodyArt(FRENZIED);
+    const guard = wornGuard("swallowtail");
+    const north = wornOf(art, onBody(12, { facing: { x: 0, y: -1 } }));
+    for (const facing of EIGHT) {
+      for (const guardBeat of [undefined, { kind: "blocked" as const, at: 12 }]) {
+        const frame = onBody(12.1, { facing, guardBeat });
+        expect(wornOf(art, frame)).toEqual(wornOf(guard, frame));
+        expect(endOf(art, frame, 0.5)).toEqual(endOf(guard, frame, 0.5));
+      }
+      // The swallowtails never turn with the facing: B's nicks would.
+      expect(wornOf(art, onBody(12, { facing }))).toEqual(north);
+    }
+    // Not an elite: no hairline.
+    expect(north.filter((mark) => mark.colour === ELITE_GOLD)).toEqual([]);
+    const outline = (kind: GuardKind) =>
+      JSON.stringify(
+        wornOf(wornGuard(kind), onBody(12, { worn: ["call-of-haste"] }))
+          .filter((mark) => mark.colour === STEEL)
+          .map((mark) => mark.points),
+      );
+    const kinds: GuardKind[] = [
+      "stud",
+      "wedge",
+      "buckler",
+      "bars",
+      "bell",
+      "lens",
+      "lozenge",
+      "slant",
+      "hook",
+      "swallowtail",
+    ];
+    expect(new Set(kinds.map(outline)).size).toBe(kinds.length);
+  });
+
+  it("Flurry: B's plain tooth, frame for frame", () => {
+    const art = bodyArt(FLURRY_ID);
+    const tooth = steelStance({ teeth: "tooth", elite: false });
+    for (const facing of EIGHT) {
+      for (const clock of [10.05, 12]) {
+        const frame = onBody(clock, { facing });
+        expect(wornOf(art, frame)).toEqual(wornOf(tooth, frame));
+        expect(endOf(art, frame, 0.5)).toEqual(endOf(tooth, frame, 0.5));
+        const spent = { ...frame, spentBy: "warrior.frenzy" };
+        expect(endOf(art, spent, 0.2)).toEqual(endOf(tooth, spent, 0.2));
+      }
+    }
+  });
+
+  it('"For Great Justice!": the order bark and the crossed-blades plate under L\'s owner rule', () => {
+    const art = bodyArt(JUSTICE);
+    const plate = rally("justice");
+    for (const facing of EIGHT) {
+      const frame = onBody(12, {
+        facing,
+        statusId: "for-great-justice",
+        worn: ["for-great-justice"],
+      });
+      expect(wornOf(art, frame).length).toBeGreaterThan(0);
+      expect(wornOf(art, frame)).toEqual(wornOf(plate, frame));
+      expect(endOf(art, frame, 0.5)).toEqual(endOf(plate, frame, 0.5));
+    }
+    // "Charge!" or "Fear Me!" worn own the plate; behind the rest it is the crossed blades'.
+    for (const other of ["charge", "fear-me"]) {
+      const worn = [other, "for-great-justice"].sort();
+      expect(wornOf(art, onBody(12, { statusId: "for-great-justice", worn }))).toEqual([]);
+    }
+    for (const other of ["retreat", "shields-up", "to-the-limit", "watch-yourself"]) {
+      const worn = ["for-great-justice", other];
+      expect(
+        wornOf(art, onBody(12, { statusId: "for-great-justice", worn })).length,
+      ).toBeGreaterThan(0);
+    }
+    // The crossed blades: two iron strokes through the plate's middle, the only shape that crosses itself.
+    const blades = glyphOf("justice", onBody(12), 0);
+    expect(blades).toHaveLength(2);
+    for (const frame of [shout(0.05), shout(0.2, {}, EAST), shout(0.1, {}, FOE_NORTH)]) {
+      expect(drawnBy(impactOf(JUSTICE), frame)).toEqual(drawnBy(ORDER, frame));
+    }
+  });
+
+  it('"On Your Knees!": the order bark along the facing, every time, nothing more', () => {
+    for (const place of PLACES) {
+      for (const age of [0.02, 0.1, 0.3]) {
+        const frame = shout(age, {}, place);
+        expect(drawnBy(impactOf(KNEES), frame)).toEqual(drawnBy(ORDER, frame));
+        expect(gold(drawnBy(impactOf(KNEES), frame))).toEqual([]);
+      }
+    }
+  });
+
+  it('"You\'re All Alone!": the aimed bark with the hairline, the same with or without its conditions', () => {
+    for (const place of PLACES) {
+      for (const age of [0.02, 0.1, 0.3]) {
+        const lone = shout(age, { applied: ["crippled", "weakness"] }, place);
+        const company = shout(age, {}, place);
+        expect(drawnBy(impactOf(ALONE), lone)).toEqual(drawnBy(AIMED, lone));
+        expect(drawnBy(impactOf(ALONE), lone)).toEqual(drawnBy(impactOf(ALONE), company));
+      }
+    }
+    expect(gold(drawnBy(impactOf(ALONE), shout(0.05))).length).toBeGreaterThan(0);
+  });
+
+  it('"Coward!": the aimed bark with the hairline; the sweep only under a knocked foe', () => {
+    for (const place of PLACES) {
+      for (const age of [0.02, 0.1, 0.3]) {
+        const standing = shout(age, {}, place);
+        expect(drawnBy(impactOf(COWARD_ID), standing)).toEqual(drawnBy(AIMED, standing));
+        const fell = shout(age, { knocked: true }, place);
+        expect(drawnBy(impactOf(COWARD_ID), fell)).toEqual(drawnBy(sweep(AIMED), fell));
+      }
+    }
+    const fell = shout(FALL_AT + 0.05, { knocked: true });
+    expect(added(drawnBy(impactOf(COWARD_ID), fell), drawnBy(AIMED, fell)).length).toBeGreaterThan(
+      0,
+    );
+    expect(gold(drawnBy(impactOf(COWARD_ID), shout(0.05))).length).toBeGreaterThan(0);
+    expect(impactOf(COWARD_ID).life(fell)).toBeGreaterThanOrEqual(FALL_SECONDS);
+  });
+
+  it('"Coward!": inside its bounds and over no body\'s r+8 line, alone and in the crowd, on any frame', () => {
+    const art = impactOf(COWARD_ID);
+    for (const place of PLACES) {
+      for (const others of [[], CROWD]) {
+        for (const age of [0.02, FALL_AT, FALL_AT + 0.1, FALL_SECONDS - 0.02]) {
+          const frame = shout(age, { knocked: true }, place, others);
+          const drawn = drawnBy(art, frame);
+          // The fall, clamped as L's sweep, against every body; the bark lies on the
+          // renderer's ground ring, as C2 holds it.
+          expect(over(added(drawn, drawnBy(AIMED, frame)), bodiesOf(frame))).toEqual([]);
+          const boxes: Box[] = [
+            art.bounds(frame.at.x, frame.at.y, frame.radius),
+            ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+            ...frame.hits.map((each) => art.hitBounds?.(each.at)),
+          ].filter((box): box is Box => box !== undefined);
+          for (const p of points(drawn)) {
+            expect(
+              boxes.some((box) => inside(box, p)),
+              JSON.stringify(p),
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("change with no amount, and hold a still under reduced motion", () => {
+    for (const id of STANCES) {
+      expect(wornOf(bodyArt(id), onBody(12, { endsAt: 30 }))).toEqual(
+        wornOf(bodyArt(id), onBody(12)),
+      );
+    }
+    for (const id of BARKS) {
+      const still = (age: number) => drawnBy(impactOf(id), { ...shout(age), reducedMotion: true });
+      expect(still(0.3)).toEqual(still(0.05));
     }
   });
 });

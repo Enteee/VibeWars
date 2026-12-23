@@ -73,10 +73,11 @@ const LIMIT = "warrior.to-the-limit";
 const FEAR = "warrior.fear-me";
 const VICTORY = "warrior.victory-is-mine";
 const NONE_SHALL_PASS = "warrior.none-shall-pass";
+const JUSTICE = "warrior.for-great-justice";
 const FOUR = [WATCH, CHARGE, RETREAT, SHIELDS] as const;
-/** The party shouts and the self shouts (#5630): every skill with a rally plate. */
-const SIX = [...FOUR, LIMIT, FEAR] as const;
-type Rally = (typeof SIX)[number];
+/** The party shouts, the self shouts (#5630) and "For Great Justice!" (#5650): every skill with a rally plate. */
+const SEVEN = [...FOUR, LIMIT, FEAR, JUSTICE] as const;
+type Rally = (typeof SEVEN)[number];
 /** Each skill's status and the shape its plate engraves. */
 const STATUS: Readonly<Record<Rally, string>> = {
   [WATCH]: "watch-yourself",
@@ -85,6 +86,7 @@ const STATUS: Readonly<Record<Rally, string>> = {
   [SHIELDS]: "shields-up",
   [LIMIT]: "to-the-limit",
   [FEAR]: "fear-me",
+  [JUSTICE]: "for-great-justice",
 };
 const KIND: Readonly<Record<string, RallyKind>> = {
   "watch-yourself": "watch",
@@ -93,6 +95,7 @@ const KIND: Readonly<Record<string, RallyKind>> = {
   "shields-up": "shields",
   "to-the-limit": "limit",
   "fear-me": "fear",
+  "for-great-justice": "justice",
 };
 const SKILL_OF: Readonly<Record<string, Rally>> = {
   "watch-yourself": WATCH,
@@ -101,17 +104,19 @@ const SKILL_OF: Readonly<Record<string, Rally>> = {
   "shields-up": SHIELDS,
   "to-the-limit": LIMIT,
   "fear-me": FEAR,
+  "for-great-justice": JUSTICE,
 };
 const RALLY_IDS = [
   "charge",
   "fear-me",
+  "for-great-justice",
   "retreat",
   "shields-up",
   "to-the-limit",
   "watch-yourself",
 ] as const;
-/** A shout with no plate of its own. */
-const UNREGISTERED = "for-great-justice";
+/** A shout with no plate of its own: C2's stitches. */
+const UNREGISTERED = "i-will-avenge-you";
 
 /** test-support's body: feet at 200, 300, radius 14. */
 const FEET = { x: 200, y: 300 };
@@ -197,7 +202,7 @@ const coloured = (painted: readonly Mark[], colour: number): Mark[] =>
 
 describe("the party shouts (#5629)", () => {
   it("are each an impact and an onBody from their own status; none casts, pulses, targets empty or waits on Energy", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const signature = signatureOf(skill);
       expect(signature?.impact, skill).toBeDefined();
       expect(signature?.onBody?.end, skill).toBeDefined();
@@ -209,7 +214,7 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only the six with a look.
+    // The owner list holds only the seven with a look.
     expect([...RALLY.keys()]).toEqual([...RALLY_IDS]);
   });
 });
@@ -227,7 +232,7 @@ describe("the order bark (#5629)", () => {
             hits: [hit({ at }), hit({ at: { x: 260, y: 300 } })],
             shoutedFrom: { at: FROM, facing, radius: ACTOR_RADIUS },
           });
-          for (const skill of SIX) {
+          for (const skill of SEVEN) {
             const painted = drawn(skill, frame);
             const arc = steelOf(painted);
             expect(arc, skill).toHaveLength(1);
@@ -273,7 +278,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it('paints once, never per hit, and alone at the caster with no hit ("Retreat!" with nobody dead)', () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const one = drawn(skill, strike(0.1, { hits: [hit()] }));
       expect(drawn(skill, strike(0.1, { hits: [hit(), hit(), hit()] })), skill).toEqual(one);
       expect(drawn(skill, strike(0.1, { hits: [] })), skill).toEqual(one);
@@ -300,7 +305,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it("stays inside its caster bounds, the ring at earshot", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       for (const age of [0, 0.1, 0.2, 0.29]) {
         for (const facing of EIGHT) {
           const frame = strike(age, {
@@ -316,7 +321,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it("holds C2's still bark under reduced motion: half earshot, 0.5 s, then gone", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const still = (age: number) => drawn(skill, strike(age, { hits: [], reducedMotion: true }));
       expect(still(0.05), skill).toEqual(still(0.45));
       for (const p of points(steelOf(still(0.05)))) {
@@ -386,7 +391,7 @@ describe("the rally plate (#5629)", () => {
   it("lies only inside r-4.5..r-0.5 and ±0.24 rad round its places, every facing", () => {
     for (const facing of facings(3)) {
       const places = rallyPlaces(facing);
-      for (const skill of SIX) {
+      for (const skill of SEVEN) {
         for (const moving of [undefined, facing]) {
           const painted = worn(skill, frameOf(skill, { facing, moving }));
           expect(plates(painted).length, skill).toBe(places.length);
@@ -418,9 +423,9 @@ describe("the rally plate (#5629)", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("is iron-outlined steel, lit on its outer edge; the six shapes distinct in data, Charge's with the hairline", () => {
+  it("is iron-outlined steel, lit on its outer edge; the seven shapes distinct in data, Charge's with the hairline", () => {
     const shapes = new Set<string>();
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const painted = worn(skill, frameOf(skill, { facing: { x: 0, y: 1 } }));
       expect(plates(painted), skill).toHaveLength(1);
       expect(
@@ -439,9 +444,17 @@ describe("the rally plate (#5629)", () => {
       // Drawn at one angle so only the shape tells them apart.
       shapes.add(JSON.stringify(glyphOf(kind, frame, 0)));
     }
-    expect(shapes.size).toBe(6);
+    expect(shapes.size).toBe(7);
     // The engraved strokes sit round the plate's middle, r-2.5, inside the plate.
-    for (const kind of ["watch", "charge", "retreat", "shields", "limit", "fear"] as const) {
+    for (const kind of [
+      "watch",
+      "charge",
+      "retreat",
+      "shields",
+      "limit",
+      "fear",
+      "justice",
+    ] as const) {
       for (const p of glyphOf(kind, onBody(WORN), 1).flat()) {
         const { angle, inset } = polar(p);
         expect(inset).toBeGreaterThan(RIM_OUT);
@@ -451,7 +464,7 @@ describe("the rally plate (#5629)", () => {
     }
   });
 
-  it("stacks: for every set of the six worn, exactly one look paints, in the first id's shape", () => {
+  it("stacks: for every set of the seven worn, exactly one look paints, in the first id's shape", () => {
     for (let mask = 1; mask < 1 << RALLY_IDS.length; mask += 1) {
       const set = RALLY_IDS.filter((_, index) => (mask & (1 << index)) !== 0);
       // C2's stitches and pennant and a stance beside, sorted as the renderer sorts.
@@ -476,7 +489,7 @@ describe("the rally plate (#5629)", () => {
   });
 
   it("lights its outer edge spark-white only while moving, and only Charge's and Retreat's", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       for (const facing of EIGHT) {
         const standing = worn(skill, frameOf(skill, { facing }));
         const moving = worn(skill, frameOf(skill, { facing, moving: { x: 0, y: 1 } }));
@@ -518,14 +531,14 @@ describe("the rally plate (#5629)", () => {
   });
 
   it("changes with no amount: the same plate however long it has left", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       expect(worn(skill, frameOf(skill, { endsAt: 40 }))).toEqual(worn(skill, frameOf(skill)));
       expect(worn(skill, frameOf(skill, { endsAt: null }))).toEqual(worn(skill, frameOf(skill)));
     }
   });
 
   it("holds still under reduced motion, the moving edge a state", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       for (const moving of [undefined, { x: 1, y: 0 }]) {
         const at = (clock: number) =>
           worn(skill, frameOf(skill, { clock, moving, reducedMotion: true }));
@@ -568,7 +581,7 @@ describe("the rally plate's ends (#5629)", () => {
   });
 
   it("fades otherwise, C2's 300 ms, only when no other rally status is left", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const ways: Partial<OnBodyFrame>[] = skill === WATCH ? [{}] : [{}, ...spentWays];
       for (const way of ways) {
         const last = frameOf(skill, way);
@@ -598,7 +611,7 @@ describe("the rally plate's ends (#5629)", () => {
       expect(ending(WATCH, last, 0.2 / FADE_SECONDS)).toEqual(held);
       expect(ending(WATCH, last, (BREAK_SECONDS + 0.01) / FADE_SECONDS)).toEqual([]);
     }
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       expect(ending(skill, frameOf(skill, { reducedMotion: true }), 0.5), skill).toEqual([]);
     }
   });
@@ -606,7 +619,7 @@ describe("the rally plate's ends (#5629)", () => {
 
 describe("the rally plate's reach (#5629)", () => {
   it("paints inside its bounds, worn and ending, facing and moving every way", () => {
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       const box = bodyArt(skill).bounds(FEET.x, FEET.y, 14, R);
       for (const facing of facings(5)) {
         for (const moving of [undefined, facing]) {
@@ -633,7 +646,7 @@ describe("the rally plate's reach (#5629)", () => {
       at: { x: FEET.x + way.x * 2 * R, y: FEET.y + way.y * 2 * R },
       tall,
     });
-    for (const skill of SIX) {
+    for (const skill of SEVEN) {
       for (const facing of facings(2)) {
         for (const moving of [undefined, facing]) {
           for (const tall of [14, FIGURE]) {

@@ -79,9 +79,10 @@ import {
 
 /**
  * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
- * in and bracket, and the two self shouts' capped bar and sawtooth (#5630).
+ * in and bracket, the two self shouts' capped bar and sawtooth (#5630), and
+ * "For Great Justice!"'s crossed blades (#5650).
  */
-export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "fear";
+export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice";
 
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
@@ -91,6 +92,7 @@ export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["charge", "charge"],
   ["fear-me", "fear"],
+  ["for-great-justice", "justice"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
   ["to-the-limit", "limit"],
@@ -281,6 +283,12 @@ export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[]
     return [
       [p(0, -1.3), p(0, 1)],
       [p(-1.5, 1), p(1.5, 1)],
+    ];
+  }
+  if (kind === "justice") {
+    return [
+      [p(-1.5, -1.1), p(1.5, 1.1)],
+      [p(-1.5, 1.1), p(1.5, -1.1)],
     ];
   }
   return [[p(-1.8, -0.7), p(-0.9, 0.9), p(0, -0.7), p(0.9, 0.9), p(1.8, -0.7)]];
@@ -493,34 +501,39 @@ function fallBox(at: Point) {
 }
 
 /**
- * "None Shall Pass!"'s sweep (#5630): the order bark, then A's fall under
- * each knocked foe with A's timing, its ticks thrown away from where the
- * Warrior shouted, under K's clamp against the Warrior and every hit.
- * Nobody moving: the bark alone.
+ * The sweep (#5630): `shout`'s bark, then A's fall under each knocked foe
+ * with A's timing, its ticks thrown away from where the Warrior shouted,
+ * under K's clamp against the Warrior and every hit. Nobody knocked: the
+ * bark alone.
  */
-export const SWEEP: ImpactArt = {
-  ...ORDER_BARK,
-  life: (frame) =>
-    frame.hits.some((hit) => hit.knocked)
-      ? Math.max(ORDER_BARK.life(frame), FALL_SECONDS)
-      : ORDER_BARK.life(frame),
-  paintGround(painter, frame) {
-    ORDER_BARK.paintGround(painter, frame);
-    for (const hit of frame.hits) {
-      if (hit.knocked) {
-        paintClampedFall(painter, frame, hit.at, sweepFrom(frame, hit));
+export function sweep(shout: ImpactArt): ImpactArt {
+  return {
+    ...shout,
+    life: (frame) =>
+      frame.hits.some((hit) => hit.knocked)
+        ? Math.max(shout.life(frame), FALL_SECONDS)
+        : shout.life(frame),
+    paintGround(painter, frame) {
+      shout.paintGround(painter, frame);
+      for (const hit of frame.hits) {
+        if (hit.knocked) {
+          paintClampedFall(painter, frame, hit.at, sweepFrom(frame, hit));
+        }
       }
-    }
-  },
-  bounds(x, y, radius) {
-    const ring = ORDER_BARK.bounds(x, y, radius);
-    const fall = fallBox({ x, y });
-    return {
-      left: Math.min(ring.left, fall.left),
-      top: Math.min(ring.top, fall.top),
-      right: Math.max(ring.right, fall.right),
-      bottom: Math.max(ring.bottom, fall.bottom),
-    };
-  },
-  hitBounds: fallBox,
-};
+    },
+    bounds(x, y, radius) {
+      const ring = shout.bounds(x, y, radius);
+      const fall = fallBox({ x, y });
+      return {
+        left: Math.min(ring.left, fall.left),
+        top: Math.min(ring.top, fall.top),
+        right: Math.max(ring.right, fall.right),
+        bottom: Math.max(ring.bottom, fall.bottom),
+      };
+    },
+    hitBounds: fallBox,
+  };
+}
+
+/** "None Shall Pass!"'s sweep (#5630): the order bark's. */
+export const SWEEP = sweep(ORDER_BARK);

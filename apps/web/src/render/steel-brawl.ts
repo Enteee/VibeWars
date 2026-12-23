@@ -2,7 +2,9 @@
  * The Warrior's board M, the steel and the clinch (#5649, epic #5273):
  * Distracting Blow and Distracting Strike's feint, Skull Crack, Wild Blow,
  * Symbolic Strike and Grapple, as the asset-designer's study draws them
- * (docs/art/5273-steel-brawl-study.md, #5637). 1M2 adds its six here.
+ * (docs/art/5273-steel-brawl-study.md, #5637). 1M2 (#5650) adds its six: Frenzied Defense, Flurry, "For Great Justice!",
+ * "Coward!", "You're All Alone!" and "On Your Knees!", J's, B's and L's marks
+ * with a tenth guard and a seventh plate.
  *
  * Every look is board A's, E's or 1K2's, re-placed; the one new piece is
  * the feint's clamp, which moves A's parry out of every bar band: as drawn,
@@ -41,8 +43,12 @@ import {
   paintSelfFall,
   pushOf,
 } from "./steel-footing.js";
+import { wornGuard } from "./steel-blocks.js";
 import { bandsOf, type Band } from "./steel-hammers.js";
 import { heldStance, paintBreaker, throwOf } from "./steel-sweeps.js";
+import { rally, sweep } from "./steel-shouts.js";
+import { bark } from "./steel-signets.js";
+import { steelStance } from "./steel-stances.js";
 import { along, lerpPoint, overBand } from "./steel-vocab.js";
 
 // --- The feint's clamp ----------------------------------------------------------------
@@ -238,3 +244,23 @@ export const SYMBOLIC_STRIKE = capped({ impact: blowImpact(PLAIN) });
 
 /** Grapple (#5649): the clinch. */
 export const GRAPPLE = capped({ impact: CLINCH });
+
+// --- The stance and the voice ---------------------------------------------------------
+
+/** Frenzied Defense (#5650): J's guard with the swallowtail, J's flare on a block, no nicks. */
+export const FRENZIED_DEFENSE = capped({ onBody: wornGuard("swallowtail") });
+
+/** Flurry (#5650): B's plain tooth. */
+export const FLURRY = capped({ onBody: steelStance({ teeth: "tooth", elite: false }) });
+
+/** "For Great Justice!" (#5650): L's order bark and the crossed-blades plate. */
+export const FOR_GREAT_JUSTICE = capped({ impact: bark("order"), onBody: rally("justice") });
+
+/** "Coward!" (#5650, elite): the bark at the named foe with the hairline, and L's sweep under it when it fell. */
+export const COWARD = capped({ impact: sweep(bark("take", true)) });
+
+/** "You're All Alone!" (#5650, elite): the bark at the named foe; the Crippled and Weakness cues are the renderer's. */
+export const YOURE_ALL_ALONE = capped({ impact: bark("take", true) });
+
+/** "On Your Knees!" (#5650): the order bark along the facing, nothing more. */
+export const ON_YOUR_KNEES = capped({ impact: bark("order") });
