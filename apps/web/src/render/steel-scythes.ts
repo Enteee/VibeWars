@@ -3,7 +3,9 @@
  * Zealous Sweep, Chilling Victory, Crippling Sweep, Reap Impurities,
  * Crippling Victory, Lyssa's Assault, Radiant Scythe and Farmer's Scythe, as
  * the asset-designer's study draws them (docs/art/5273-steel-scythes-study.md,
- * #5730). Board B, the release, adds its eight here.
+ * #5730). Board B, the release (#5758): Wounding Strike, Eremite's Attack,
+ * Reaper's Sweep, Pious Assault, Wearying Strike, Irresistible Sweep, Rending
+ * Sweep and Twin Moon Sweep (docs/art/5273-steel-releases-study.md, #5745).
  *
  * One idea across all nine: a scythe hits whoever stands in its crescent.
  * One translucent steel crescent, low at the feet, sweeps from the scythe
@@ -18,9 +20,16 @@
  * out. The side is chosen from the clear samples alone, never from the
  * weapon pose. No amount drives a look: only `damage` past 0 and 2, and
  * `healed`, `removed`, `applied`, `interrupted`, `critical` and `energy`.
+ *
+ * Board B takes all of that unchanged and adds what the Dervish paid: the
+ * release, a ring of sand grains shed off her as the message spends her
+ * enchantment (`casterRemoved`, once per message); the strip, a steel sliver
+ * peeled off a struck foe's far rim; the elite hairline on the crescent; and
+ * two borrowed marks, the renderer's gold star again and K's fall.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { AIR_CAP, capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
@@ -31,21 +40,31 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-import { paintGlint, paintParry, strikeBounds, struck, swingOf } from "./steel-blows.js";
+import {
+  FALL_SECONDS,
+  paintGlint,
+  paintParry,
+  strikeBounds,
+  struck,
+  swingOf,
+} from "./steel-blows.js";
 import { feintOf } from "./steel-brawl.js";
-import { paintCritFlash } from "./steel-sweeps.js";
+import { paintClampedFall } from "./steel-footing.js";
+import { heldStance, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import { MOTION } from "./steel-swords.js";
 import {
   along,
   type BarBody,
   CASTER_TALL,
   chestAt,
+  ELITE_GOLD,
   IRON,
   IRON_DARK,
   lerpPoint,
   overBand,
   STEEL,
   STEEL_EDGE,
+  star,
   step,
   stroke,
   SWING_REACH,
@@ -115,11 +134,49 @@ const DRAW_LIFT = 2;
 /** The draw-in's faint wash on the chest, its radius; left out where it would reach a band. */
 const DRAW_WASH = ACTOR_RADIUS - 3;
 
+/** The release: its grains round the Dervish's feet, where the ring starts and ends past her rim, how far in every other grain sits, the tail. */
+export const GRAINS = 14;
+export const RING_FROM = 2;
+export const RING_TO = 6;
+const RING_IN = 1.2;
+const TAIL = 3.2;
+/** A grain's radius as the ring sets out, and how much it loses by full spread: 1.1 there. */
+const GRAIN_FIRST = 1.45;
+const GRAIN_LOSS = 0.35;
+/** How far a grain is grown against the bands: its shade dot's offset and a little; its tail's end. */
+const GRAIN_REACH = 0.4;
+const TAIL_REACH = 0.6;
+
+/** The strip: its half-span along the rim, rad; its half-thickness at the middle and at the ends; its lift and its ends' curl. */
+const STRIP_HALF = 0.3;
+const STRIP_THICK = 1.3;
+const STRIP_THIN = 0.2;
+const STRIP_LIFT = 3.5;
+const STRIP_CURL = 1.6;
+/** The notch: how far inside the rim it lies, and its share of the strip's span. */
+const NOTCH_IN = 0.6;
+const NOTCH_SPAN = 0.8;
+/** How far the strip's points are grown against the bands. */
+const STRIP_REACH = 0.6;
+
+/** The elite hairline: how far inside the lit edge, where the lune is thicker than `HAIR_THICK`, its reach against the bands. */
+const HAIR_IN = 1.3;
+const HAIR_THICK = 2.2;
+const HAIR_REACH = 0.5;
+
+/** The second star: where the renderer's star sits out along the bite's normal, Assassin B's step past it, its radius and reach. */
+const STAR_AT = 4.2;
+export const STAR_STEP = 5;
+const STAR_RADIUS = 2.6;
+const STAR_REACH = STAR_RADIUS + 0.2;
+
 // --- Timing, s --------------------------------------------------------------------------
 
 /** The reap and its bites are whole this long, then fade over `FADE`: inside `AIR_CAP`. */
 export const WHOLE = 0.4;
 const FADE = 0.2;
+/** The release travels out over this, then fades with the reap. */
+export const RELEASE_OUT = 0.3;
 /** The round, ground art: the study's 0.7 s; under reduced motion whole until `AIR_CAP`, then gone. */
 export const ROUND_SECONDS = 0.7;
 
@@ -568,6 +625,149 @@ function glintClear(frame: ImpactFrame, bodies: readonly BarBody[]): boolean {
   );
 }
 
+/** The release's travel at `age`: 0 at r+2, 1 at full spread (r+6); full spread under reduced motion. */
+export function releaseTravel(age: number, reducedMotion: boolean): number {
+  return reducedMotion ? 1 : clamp01(age / RELEASE_OUT);
+}
+
+/** One grain of the release: where it is, its radius, and its tail's far end, toward the body. */
+export interface Grain {
+  readonly at: Point;
+  readonly radius: number;
+  readonly tail: Point;
+}
+
+/**
+ * The release's grains at travel `k`: `GRAINS` round `feet`, every other
+ * one `RING_IN` in, turned a quarter step so none sits on the vertical.
+ * A grain or its tail that would reach any band is left out; the rest stay.
+ */
+export function releaseGrains(feet: Point, bodies: readonly BarBody[], k: number): Grain[] {
+  const out: Grain[] = [];
+  const radius = GRAIN_FIRST - GRAIN_LOSS * k;
+  for (let index = 0; index < GRAINS; index += 1) {
+    const a = ((index + 0.25) * 2 * Math.PI) / GRAINS;
+    const reach =
+      ACTOR_RADIUS + RING_FROM + (RING_TO - RING_FROM) * k - (index % 2 === 1 ? RING_IN : 0);
+    const at = on(feet, reach, a);
+    const tail = on(feet, reach - TAIL, a);
+    if (banded(at, bodies, radius + GRAIN_REACH) || banded(tail, bodies, TAIL_REACH)) continue;
+    out.push({ at, radius, tail });
+  }
+  return out;
+}
+
+/** The release: each grain over its shade dot, a shade tail back toward the body. Matte: no glow, no wash. */
+function paintRelease(
+  painter: SignaturePainter,
+  feet: Point,
+  bodies: readonly BarBody[],
+  k: number,
+  alpha: number,
+): void {
+  for (const grain of releaseGrains(feet, bodies, k)) {
+    stroke(painter, [grain.tail, grain.at], 0.8, SAND_SHADE, 0.8 * alpha);
+    painter.fillStyle(SAND_SHADE, 0.75 * alpha);
+    painter.fillCircle(grain.at.x + 0.25, grain.at.y + 0.35, grain.radius);
+    painter.fillStyle(SAND_GRAIN, 0.95 * alpha);
+    painter.fillCircle(grain.at.x, grain.at.y, grain.radius);
+  }
+}
+
+/** The strip's shape at rim `angle` round `chest`: the sliver's outer and inner edges, and the notch. */
+export interface StripShape {
+  readonly outer: readonly Point[];
+  readonly inner: readonly Point[];
+  readonly notch: readonly Point[];
+}
+
+function stripShape(chest: Point, angle: number): StripShape {
+  const outer: Point[] = [];
+  const inner: Point[] = [];
+  const notch: Point[] = [];
+  for (let index = 0; index <= 8; index += 1) {
+    const k = index / 8;
+    const b = angle - STRIP_HALF + 2 * STRIP_HALF * k;
+    const thick = STRIP_THICK * Math.sin(Math.PI * k) + STRIP_THIN;
+    const mid = ACTOR_RADIUS + STRIP_LIFT + STRIP_CURL * (Math.abs(k - 0.5) * 2) ** 2;
+    outer.push(on(chest, mid + thick, b));
+    inner.push(on(chest, mid - thick, b));
+    notch.push(
+      on(
+        chest,
+        ACTOR_RADIUS - NOTCH_IN,
+        angle - STRIP_HALF * NOTCH_SPAN + 2 * STRIP_HALF * NOTCH_SPAN * k,
+      ),
+    );
+  }
+  return { outer, inner, notch };
+}
+
+/**
+ * Where the strip sits on `hit`: its far rim from `from`, the upward lean
+ * clamped as E's unstance, slid down the rim in `SLIDE` steps both ways,
+ * only ever downward on screen, until the sliver and its notch clear every
+ * band; undefined when none does.
+ */
+export function stripOf(
+  from: Point,
+  hit: ImpactHit,
+  bodies: readonly BarBody[],
+): StripShape | undefined {
+  const chest = chestAt(hit.at, hit.tall);
+  const away = throwOf(from, hit.at);
+  const a1 = Math.atan2(away.y, away.x);
+  for (let index = 0; index <= SLIDES; index += 1) {
+    for (const sign of [1, -1]) {
+      const angle = a1 + sign * SLIDE * index;
+      if (index > 0 && Math.sin(angle) < Math.sin(a1) - 0.01) continue;
+      const shape = stripShape(chest, angle);
+      if (
+        [...shape.outer, ...shape.inner, ...shape.notch].every(
+          (p) => !banded(p, bodies, STRIP_REACH),
+        )
+      ) {
+        return shape;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The strip: the dark notch on the rim, the steel sliver lifted off it, iron-outlined, lit outside. */
+function paintStrip(painter: SignaturePainter, shape: StripShape, alpha: number): void {
+  stroke(painter, shape.notch, 1.4, IRON_DARK, 0.95 * alpha);
+  const sliver = [...shape.outer, ...[...shape.inner].reverse()];
+  painter.fillStyle(STEEL, 0.95 * alpha);
+  painter.fillPoints(sliver, true);
+  painter.lineStyle(0.7, IRON, alpha);
+  painter.strokePoints(sliver, true);
+  stroke(painter, shape.outer.slice(1, -1), 0.7, STEEL_EDGE, 0.95 * alpha);
+}
+
+/** The elite hairline's stretches: just inside the lit edge where the lune is thick enough, in its clear runs only. */
+export function hairlineOf(path: ReapPath, bodies: readonly BarBody[]): Point[][] {
+  return runs(path, bodies)
+    .map((run) =>
+      run
+        .filter((j) => halfWidth(path.ks[j] ?? 0) > HAIR_THICK)
+        .map((j) =>
+          on(
+            path.centre,
+            (path.radii[j] ?? 0) + halfWidth(path.ks[j] ?? 0) - HAIR_IN,
+            path.angles[j] ?? 0,
+          ),
+        )
+        .filter((p) => !banded(p, bodies, HAIR_REACH)),
+    )
+    .filter((points) => points.length >= SHORTEST_RUN);
+}
+
+/** Where the second star sits past a bite at rim `angle` round `chest`: the renderer's star, `STAR_STEP` further out. */
+export function secondStarAt(chest: Point, angle: number): Point {
+  return on(chest, RIM + STAR_AT + STAR_STEP, angle);
+}
+
 // --- The impact -------------------------------------------------------------------------
 
 /** What a reap pays off over the shared crescent and bites. */
@@ -582,6 +782,17 @@ export interface ReapPayoffs {
   readonly glint?: true;
   /** A's parry, clamped, on each `interrupted` hit. */
   readonly parry?: true;
+  /** Board B's release on the frame's `casterRemoved`, and its opt-in for a spend with no hit. */
+  readonly release?: true;
+  readonly releaseAlone?: true;
+  /** The elite hairline on the crescent: Wounding Strike, Reaper's Sweep. */
+  readonly hairline?: true;
+  /** The struck hits the strip is peeled off. */
+  readonly strips?: (hit: ImpactHit) => boolean;
+  /** The renderer's gold star again on each struck hit with `damage` 2: Twin Moon Sweep. */
+  readonly secondStar?: true;
+  /** K's fall at each struck hit with `knocked`: Reaper's Sweep. */
+  readonly fall?: true;
 }
 
 /** The farthest the reap reaches from the Dervish's hand: its own body, the first foe at melee, the crescent's half-width. */
@@ -613,9 +824,14 @@ function casterBounds(hand: Point): Box {
 /** The reap's impact: the crescent through every crescent body, a bite on each, and `payoffs` over them. */
 export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
   const crippledOnly = payoffs.crippledOnly === true;
+  const knocked = (frame: ImpactFrame): ImpactHit[] =>
+    payoffs.fall === true ? struck(frame).filter((hit) => hit.knocked) : [];
   return {
-    life: () => ROUND_SECONDS,
+    life: (frame) => (knocked(frame).length > 0 ? FALL_SECONDS : ROUND_SECONDS),
     paintGround(painter, frame) {
+      for (const hit of knocked(frame)) {
+        paintClampedFall(painter, frame, hit.at, centreFor(frame, hit));
+      }
       const alpha = roundAlpha(frame.age, frame.reducedMotion);
       if (payoffs.rounds === undefined || alpha <= 0) {
         return;
@@ -635,6 +851,9 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
       const key = String(frame.seed);
       const chosen = crescent.length === 0 ? undefined : keptReap(frame, crescent, key);
       const feet = frame.casterFeet;
+      if (payoffs.release === true && feet !== undefined && frame.casterRemoved.length > 0) {
+        paintRelease(painter, feet, bodies, releaseTravel(frame.age, frame.reducedMotion), alpha);
+      }
       if (chosen !== undefined && feet !== undefined) {
         const path = reapPath(
           feet,
@@ -643,6 +862,11 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
         );
         const k = frame.reducedMotion ? 0 : clamp01(frame.age / WHOLE);
         paintReap(painter, path, bodies, k, alpha);
+        if (payoffs.hairline === true) {
+          for (const hair of hairlineOf(path, bodies)) {
+            stroke(painter, hair, 0.7, ELITE_GOLD, alpha);
+          }
+        }
       }
       for (const hit of crescent) {
         const angle = chosen?.angles.get(frame.hits.indexOf(hit));
@@ -653,6 +877,20 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
         paintSlit(painter, slitOf(at, chest), alpha);
         if (hit.critical && !banded(at, bodies, CRIT_REACH)) {
           paintCritFlash(painter, at, CRIT_WEIGHT, alpha);
+        }
+        if (payoffs.secondStar === true && hit.damage === 2) {
+          const second = secondStarAt(chest, angle);
+          if (!banded(second, bodies, STAR_REACH)) {
+            star(painter, second, STAR_RADIUS, ATTACK_STAR_COLOUR, alpha);
+          }
+        }
+      }
+      if (payoffs.strips !== undefined) {
+        for (const hit of crescent.filter(payoffs.strips)) {
+          const shape = stripOf(centreFor(frame, hit), hit, bodies);
+          if (shape !== undefined) {
+            paintStrip(painter, shape, alpha);
+          }
         }
       }
       if (payoffs.parry === true) {
@@ -680,6 +918,7 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
     bounds: strikeBounds,
     casterBounds,
     hitBounds,
+    ...(payoffs.releaseAlone === true ? { casterRemovedOnly: true } : {}),
   };
 }
 
@@ -713,3 +952,28 @@ export const CRIPPLING_VICTORY = reapSignature({ rounds: spared, crippledOnly: t
 export const LYSSAS_ASSAULT = reapSignature({ parry: true });
 export const RADIANT_SCYTHE = reapSignature({ glint: true });
 export const FARMERS_SCYTHE = reapSignature();
+
+/** Pious Assault's rounds are Chilling Victory's: under each hit the splash added to, `damage` 2 or more. */
+const splashed = chilled;
+/** Irresistible Sweep's strip: off each struck hit it took a stance from, by the stance's category. */
+const unstanced = (hit: ImpactHit): boolean => heldStance(hit.removedIds);
+/** Rending Sweep's strip: off each struck hit it took an enchantment from. */
+const unenchanted = (hit: ImpactHit): boolean => hit.removedEnchantments >= 1;
+
+// Board B, the release (#5758): A's reap, the ring on a spend; the four that spend on a miss ring alone.
+export const WOUNDING_STRIKE = reapSignature({ release: true, hairline: true });
+export const EREMITES_ATTACK = reapSignature({ release: true });
+export const REAPERS_SWEEP = reapSignature({ release: true, hairline: true, fall: true });
+export const PIOUS_ASSAULT = reapSignature({ release: true, releaseAlone: true, rounds: splashed });
+export const WEARYING_STRIKE = reapSignature({ release: true, releaseAlone: true });
+export const IRRESISTIBLE_SWEEP = reapSignature({
+  release: true,
+  releaseAlone: true,
+  strips: unstanced,
+});
+export const RENDING_SWEEP = reapSignature({ release: true, strips: unenchanted });
+export const TWIN_MOON_SWEEP = reapSignature({
+  release: true,
+  releaseAlone: true,
+  secondStar: true,
+});
