@@ -9945,10 +9945,12 @@ export class MatchSimulation {
     const { skill } = resolution;
     const spread = skill.projectile?.spread === true;
     const victims = spread ? resolution.targets : resolution.targets.slice(0, 1);
+    // A spread spell lands on each victim alone, with no area of its own.
+    const { area: _area, ...spreadSkill } = skill;
     const shots = skill.projectile?.shots ?? 1;
     const spellHit: SpellHit = {
       kind: "spell",
-      skill: spread ? { ...skill, area: undefined } : skill,
+      skill: spread ? spreadSkill : skill,
       caster: record.combatant,
       own: resolution.own,
       loan,

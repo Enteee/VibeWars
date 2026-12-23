@@ -101,6 +101,7 @@ describe("interrupt mechanic", () => {
       targetId: "victim",
       refusedSkillId: null,
     });
+    expect(events).not.toContainEqual(expect.objectContaining({ kind: "interrupted" }));
   });
 
   it("applies Dazed whether or not the interrupt itself landed", () => {

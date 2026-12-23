@@ -317,7 +317,6 @@ describe("Burning Shield (#2500)", () => {
     expect(skill(BURNING)).toMatchObject({
       gwId: 2208,
       type: "skill",
-      flash: false,
       elite: false,
       attributeId: "paragon.leadership",
       cost: { kind: "energy", amount: 5 },

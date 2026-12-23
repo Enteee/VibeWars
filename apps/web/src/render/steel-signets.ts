@@ -590,8 +590,11 @@ const BREATH_NEAR = 3;
 /** How far over the hand a bark's box reaches, u: the ring at earshot, the wedge over it, the caster's height. */
 export const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_TALL + 1;
 
-/** Which of the four Strength shouts barks, or a Tactics order (#5629), along the facing. */
-export type Shout = "die" | "survive" | "avenge" | "meant" | "order";
+/**
+ * Which of the four Strength shouts barks, or a Tactics order (#5629), along
+ * the facing, or Victory Is Mine!'s take (#5630), at the foe it named.
+ */
+export type Shout = "die" | "survive" | "avenge" | "meant" | "order" | "take";
 
 /** How long a still bark holds under reduced motion, s: a beat past the still ring's 0.3 s. */
 export const STILL_BARK_SECONDS = 0.5;
@@ -616,13 +619,14 @@ export function ringAge(frame: ImpactFrame, still = 0.5): number {
   return frame.reducedMotion ? still : clamp01(frame.age / SHOUT_RING_SECONDS);
 }
 
-/** Which way a shout barks (#5503): at the foe You Will Die named, or along the caster's facing. */
+/** Which way a shout barks (#5503): at the foe You Will Die or the take (#5630) named, or along the caster's facing. */
 export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
   const from = frame.shoutedFrom;
   if (from === undefined) {
     return undefined;
   }
-  const named = shout === "die" ? frame.hits.find((hit) => hit.targeted) : undefined;
+  const named =
+    shout === "die" || shout === "take" ? frame.hits.find((hit) => hit.targeted) : undefined;
   return named === undefined ? from.facing : along(from.at, named.at);
 }
 
@@ -751,7 +755,8 @@ function paintThreads(
  * Will Die adds the sight on the foe it named; I Will Avenge You the
  * threads to each dead ally; I Meant to Do That from the floor stands the
  * wedge in place of the arc. A Tactics order (#5629) barks along the
- * facing; `elite` ("Charge!") adds A's gold hairline.
+ * facing; `elite` ("Charge!") adds A's gold hairline. The take (#5630)
+ * barks at the foe it named, without the sight.
  */
 export function bark(shout: Shout, elite = false): ImpactArt {
   const art: ImpactArt = {
@@ -824,7 +829,7 @@ export function bark(shout: Shout, elite = false): ImpactArt {
       };
     },
   };
-  if (shout === "die") {
+  if (shout === "die" || shout === "take") {
     return { ...art, emptyTarget: true };
   }
   if (shout === "avenge") {

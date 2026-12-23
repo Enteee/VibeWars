@@ -131,7 +131,6 @@ describe("the six are the corpus's (#2500)", () => {
         elite,
         attributeId,
         cost: { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range: RANGE_SPELL,

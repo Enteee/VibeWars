@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  parseOperatorNotice,
   ASKERS,
   MAX_MESSAGE_CHARS,
   MAX_USER_CHARS,
@@ -2045,5 +2046,14 @@ describe("wakes", () => {
 describe("ASKERS", () => {
   it("lets the release manager ask the operator (#2707), and no implementer", () => {
     expect(ASKERS).toEqual(["manager", "architect", "lead-dev", "release-manager"]);
+  });
+});
+
+describe("parseOperatorNotice (#5724)", () => {
+  it("takes one plain line, and nothing else", () => {
+    expect(parseOperatorNotice({ operatorNotice: "hello" })).toEqual({ operatorNotice: "hello" });
+    expect(parseOperatorNotice({ operatorNotice: "" })).toBeNull();
+    expect(parseOperatorNotice({ operatorNotice: "x", to: "all" })).toBeNull();
+    expect(parseOperatorNotice({ text: "x" })).toBeNull();
   });
 });

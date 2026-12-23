@@ -69,7 +69,7 @@ describe("corpusSkills (#1220)", () => {
     );
     for (const skill of IMPLEMENTED_SKILLS) {
       if (skill.gwId !== undefined && byId.has(skill.gwId)) {
-        expect(skill.flash, skill.id).toBe(flash.has(skill.gwId));
+        expect(skill.flash === true, skill.id).toBe(flash.has(skill.gwId));
       }
     }
   });

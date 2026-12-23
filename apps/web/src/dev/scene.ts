@@ -435,6 +435,14 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   const fireHits = Number(query.get("firehits") ?? 3);
   const fireHealed = query.has("firehealed") ? 1 : 0;
   const fireInterrupted = query.has("fireinterrupted");
+  const fireCritical = query.has("firecrit");
+  // `?firefrom=n[,m]` strikes from the actor n (then m) after the target, a melee neighbour; else from across the crowd.
+  const fireFrom = (query.get("firefrom") ?? "")
+    .split(",")
+    .filter((n) => n !== "")
+    .map(Number);
+  // `?firetarget=i` strikes actor i every time, rather than each in turn.
+  const fireTarget = query.has("firetarget") ? Number(query.get("firetarget")) : undefined;
   const fireRemoved = Number(query.get("fireremoved") ?? 0);
   const fireEvery = Number(query.get("fireevery") ?? 0) * 1000;
   let firedAt = -Infinity;
@@ -510,6 +518,17 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   let pounceRound = -1;
   let pounceLanded = 0;
   let maulLed = false;
+  // `?companions` casts board P's heals and raises (#5682): each of the four by its own Ranger
+  // at its own pet, the pet west of her one round and east the next, through the match's
+  // feedback path. On a second pair of rounds Comfort Animal raises its dead pet rather than
+  // heal it, Companionship heals the pet rather than the Ranger, and Heal as One raises its dead
+  // pet and heals the Ranger rather than heal both; Revive Animal always raises its own pet and
+  // an ally's. `?companions=a,b` casts only those.
+  const companions = live && query.has("companions");
+  const companionsPicked = (query.get("companions") ?? "").split(",").filter((id) => id !== "");
+  const companionKinds = companionsPicked.length > 0 ? companionsPicked : COMPANION_SKILLS;
+  let companionRound = -1;
+  let companionLanded = 0;
   // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
   // `RITUAL_CYCLE` one leaves the snapshot and comes back (a plain end, then an arrival), every
   // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
@@ -582,11 +601,12 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
         firedAt = performance.now();
         hits += 1;
         const count = scene.actors.length;
-        const target = hits % count;
+        const target = fireTarget ?? hits % count;
         const at = scene.actors[target];
+        const from = fireFrom[hits % Math.max(1, fireFrom.length)] ?? count / 2;
         viewport.scene.addSignatureStrike({
           skillId: fireSkills[hits % fireSkills.length] ?? "elementalist.fireball",
-          casterId: `scene-${String((target + count / 2) % count)}`,
+          casterId: `scene-${String((target + from) % count)}`,
           area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
           onCaster: false,
           hits: Array.from({ length: fireHits }, (_, index) => target + index).map((index) => ({
@@ -612,7 +632,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             raised: false,
             targeted: index === target && query.has("firehits"),
             blocked: false,
-            critical: false,
+            critical: fireCritical,
           })),
           energy: hits % 3 === 0,
           lengthened: false,
@@ -620,6 +640,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           casterPaid: 0,
           casterLost: false,
           casterApplied: [],
+          casterRemoved: [],
           spentId: undefined,
           stepped: false,
           casterDown: false,
@@ -762,8 +783,37 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           pounceLanded += 1;
         }
       }
+      if (companions && base !== undefined) {
+        const centre = { x: scene.camera.x, y: scene.camera.y + POUNCE_DROP };
+        actors = companionBeat(actors ?? base.actors, clock, companionKinds, centre);
+        const round = Math.floor(clock / COMPANION_CYCLE);
+        if (round !== companionRound) {
+          companionRound = round;
+          companionLanded = 0;
+        }
+        const into = clock - round * COMPANION_CYCLE;
+        const match = connection.getSnapshot();
+        while (
+          companionLanded < companionKinds.length &&
+          companionLands(companionKinds, companionLanded) <= into
+        ) {
+          const skillId = companionKinds[companionLanded] ?? "ranger.comfort-animal";
+          showCombatFeedback(
+            viewport.scene,
+            message(
+              `scene-${String(POUNCE_FOES + companionLanded)}`,
+              skillId,
+              companionEvents(skillId, companionLanded, secondRound(round), companionKinds),
+            ),
+            match,
+            ground,
+            { floatingText: true },
+          );
+          companionLanded += 1;
+        }
+      }
       if (
-        (fireAreas || statusLooks || locks || rituals || pounces) &&
+        (fireAreas || statusLooks || locks || rituals || pounces || companions) &&
         base !== undefined &&
         actors !== undefined
       ) {
@@ -985,6 +1035,188 @@ const RITUAL_BACK = 2.2;
 const RITUAL_PAY = 0.8;
 /** How long `?rituals`' Ranger plants for, s: a nature ritual's 2 s cast. */
 const RITUAL_CAST = 2;
+
+/** `?companions`' skills (#5682): board P's heals and raises, and each one's cast, s. */
+const COMPANION_SKILLS: readonly string[] = [
+  "ranger.comfort-animal",
+  "ranger.revive-animal",
+  "ranger.companionship",
+  "ranger.heal-as-one",
+];
+const COMPANION_CASTS: Readonly<Record<string, number>> = {
+  "ranger.comfort-animal": 1,
+  "ranger.revive-animal": 0.25,
+  "ranger.companionship": 2,
+  "ranger.heal-as-one": 1,
+};
+/** `?companions`' cycle, s, when the first cast starts, s in, how far apart the next start, s, and how far apart each pair stands, px. */
+const COMPANION_CYCLE = 4.5;
+const COMPANION_AT = 0.3;
+const COMPANION_APART = 0.15;
+const COMPANION_PAIRS = 110;
+
+/** When pair `pair` of `kinds` starts its cast, s into the round. */
+function companionStarts(pair: number): number {
+  return COMPANION_AT + pair * COMPANION_APART;
+}
+
+/** When pair `pair`'s cast of `kinds` lands, s into the round. */
+function companionLands(kinds: readonly string[], pair: number): number {
+  return companionStarts(pair) + (COMPANION_CASTS[kinds[pair] ?? ""] ?? 1);
+}
+
+/** Whether pair `pair`'s pet lies dead until its cast lands on a round's `second` case. */
+function companionDown(skillId: string, second: boolean): boolean {
+  return (
+    skillId === "ranger.revive-animal" ||
+    (second && (skillId === "ranger.comfort-animal" || skillId === "ranger.heal-as-one"))
+  );
+}
+
+/** Whether a `skillId` pair's Ranger (`ranger`) or pet stands hurt until its cast lands on a round's `second` case. */
+function companionHurt(skillId: string, second: boolean, ranger: boolean): boolean {
+  switch (skillId) {
+    case "ranger.comfort-animal":
+      return !ranger && !second;
+    case "ranger.companionship":
+      return ranger !== second;
+    case "ranger.heal-as-one":
+      return ranger || !second;
+    default:
+      return false;
+  }
+}
+
+/** A hurt `?companions` body's health: two fifths of its `maxHealth`. */
+function companionWounded(actor: RenderableActor): number {
+  return Math.round(actor.maxHealth * 0.4);
+}
+
+/**
+ * `?companions`' bodies at `clock` (#5682): each of `kinds` a pair, an enemy-row body standing
+ * as an allied Ranger casting it and a crowd creature as her pet beside her, west of her on even
+ * rounds and east on odd ones, facing each other, in one row under the camera's `centre`. A pet
+ * the cast raises lies dead until it lands; Revive Animal's pair has a second pet, an ally's,
+ * on her other side, dead too. The other creatures are gone.
+ */
+function companionBeat(
+  bodies: readonly RenderableActor[],
+  clock: number,
+  kinds: readonly string[],
+  centre: { readonly x: number; readonly y: number },
+): RenderableActor[] {
+  const round = Math.floor(clock / COMPANION_CYCLE);
+  const into = clock - round * COMPANION_CYCLE;
+  const side = round % 2 === 0 ? -1 : 1;
+  const second = secondRound(round);
+  const revived = kinds.indexOf("ranger.revive-animal");
+  const pairAt = (pair: number): number =>
+    centre.x + (pair - (kinds.length - 1) / 2) * COMPANION_PAIRS;
+  const out: RenderableActor[] = [];
+  for (const [index, actor] of bodies.entries()) {
+    const creature = actor.id.startsWith("scene-creature-")
+      ? Number(actor.id.replace("scene-creature-", ""))
+      : -1;
+    if (creature >= 0) {
+      const spare = creature === kinds.length && revived >= 0;
+      const pair = spare ? revived : creature;
+      if (pair >= kinds.length) {
+        continue;
+      }
+      const skillId = kinds[pair] ?? "";
+      const way = spare ? -side : side;
+      out.push({
+        ...actor,
+        creatureLook: "beast",
+        creatureSkillId: undefined,
+        team: "ally",
+        radius: CREATURE_DRAWN_RADIUS.beast,
+        position: { x: pairAt(pair) + way * POUNCE_OFF, y: centre.y },
+        facing: way < 0 ? 0 : Math.PI,
+        dead: companionDown(skillId, second) && into < companionLands(kinds, pair),
+        health:
+          !spare && companionHurt(skillId, second, false) && into < companionLands(kinds, pair)
+            ? companionWounded(actor)
+            : actor.health,
+      });
+      continue;
+    }
+    const pair = index - POUNCE_FOES;
+    if (actor.team !== "enemy" || pair < 0 || pair >= kinds.length) {
+      if (actor.team !== "enemy") {
+        out.push(actor);
+      }
+      continue;
+    }
+    const skillId = kinds[pair] ?? "";
+    const starts = companionStarts(pair);
+    const casting = into >= starts && into < companionLands(kinds, pair);
+    out.push({
+      ...actor,
+      team: "ally",
+      position: { x: pairAt(pair), y: centre.y },
+      facing: side < 0 ? Math.PI : 0,
+      spellCast: casting
+        ? { skillId, elapsed: into - starts, total: COMPANION_CASTS[skillId] ?? 1 }
+        : undefined,
+      health:
+        companionHurt(skillId, second, true) && into < companionLands(kinds, pair)
+          ? companionWounded(actor)
+          : actor.health,
+    });
+  }
+  return out;
+}
+
+/**
+ * The landing of `skillId` by pair `pair`'s Ranger, as the core logs it (#5682): the use, then
+ * each heal and raise. Revive Animal's use is on the Ranger and raises its own pet and the ally's
+ * beside it; Companionship's is on her too and heals the Ranger, or the pet on a `second` round.
+ */
+function companionEvents(
+  skillId: string,
+  pair: number,
+  second: boolean,
+  kinds: readonly string[],
+): LockEvent[] {
+  const ranger = `scene-${String(POUNCE_FOES + pair)}`;
+  const pet = `scene-creature-${String(pair)}`;
+  const used = (targetId: string): LockEvent => ({
+    kind: "skill-used",
+    casterId: ranger,
+    skillId,
+    targetId,
+  });
+  const heal = (targetId: string, amount: number): LockEvent => ({
+    kind: "heal",
+    targetId,
+    amount,
+  });
+  const raise = (targetId: string, healthFraction: number): LockEvent => ({
+    kind: "resurrected",
+    targetId,
+    healthFraction,
+    energyFraction: 0,
+  });
+  switch (skillId) {
+    case "ranger.comfort-animal":
+      return second ? [used(pet), raise(pet, 0.484)] : [used(pet), heal(pet, 104)];
+    case "ranger.revive-animal":
+      return [
+        used(ranger),
+        raise(pet, 0.772),
+        raise(`scene-creature-${String(kinds.length)}`, 0.772),
+      ];
+    case "ranger.companionship":
+      return [used(ranger), heal(second ? pet : ranger, 102)];
+    case "ranger.heal-as-one":
+      return second
+        ? [used(pet), heal(ranger, 121), raise(pet, 0.5)]
+        : [used(pet), heal(pet, 121), heal(ranger, 121)];
+    default:
+      return [used(pet)];
+  }
+}
 
 /** `?pounces`' skills (#5642): board M, the seven pet attacks named a Pounce or a Lunge. */
 const POUNCE_SKILLS: readonly string[] = [

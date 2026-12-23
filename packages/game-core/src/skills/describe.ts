@@ -5457,7 +5457,8 @@ function costText(say: Say, skill: Skill, ranks: ReadonlyMap<string, number>): s
 /** ", 5 overcast" after an energy cost (#461), or nothing for a skill without. */
 export function overcastText(skill: Skill, words: DescribeWords): string {
   const say = { words };
-  return skill.overcast > 0 ? say.words.overcast({ overcast: String(skill.overcast) }) : "";
+  const overcast = skill.overcast ?? 0;
+  return overcast > 0 ? say.words.overcast({ overcast: String(overcast) }) : "";
 }
 
 /** "1.1s (2s)": how long it activates at these ranks, with no status on, the base in brackets when they differ. */
@@ -5939,7 +5940,11 @@ export function describeSkill(
   return {
     id: skill.id,
     name: say.names.skill(skill.id),
-    typeText: say.words.eliteFlash({ elite: skill.elite, flash: skill.flash, type: skill.type }),
+    typeText: say.words.eliteFlash({
+      elite: skill.elite,
+      flash: skill.flash === true,
+      type: skill.type,
+    }),
     elite: skill.elite,
     weaponText: skill.attack === undefined ? undefined : say.words.weaponText[skill.attack.weapon],
     attributeId: skill.attributeId,

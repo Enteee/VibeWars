@@ -604,9 +604,9 @@ export function payCost(
       ({ id }) => getStatusDefinition(id).nextSpells?.noOvercast === true,
     );
   if (!noOvercast) {
-    addOvercast(caster, skill.overcast);
+    addOvercast(caster, skill.overcast ?? 0);
   }
-  return !noOvercast && skill.overcast > 0;
+  return !noOvercast && (skill.overcast ?? 0) > 0;
 }
 
 /**

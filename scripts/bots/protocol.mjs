@@ -1916,3 +1916,20 @@ function mapVisible(text, lineBreak) {
   }
   return out;
 }
+
+/**
+ * A system outbox entry that is one plain line for the operator (#5724), or
+ * `null` if it is not one: `{ operatorNotice }`. Only hubd writes these, to
+ * the host-only system outbox.
+ *
+ * @param {unknown} raw the outbox file's contents
+ * @returns {{ operatorNotice: string } | null}
+ */
+export function parseOperatorNotice(raw) {
+  const entry = obj(raw);
+  return Object.keys(entry).length === 1 &&
+    typeof entry.operatorNotice === "string" &&
+    entry.operatorNotice !== ""
+    ? { operatorNotice: entry.operatorNotice }
+    : null;
+}

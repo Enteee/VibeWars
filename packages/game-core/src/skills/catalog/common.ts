@@ -12,25 +12,16 @@ export const COMMON_SKILLS: readonly Skill[] = [
     gwId: 2,
     type: "signet",
     elite: false,
-    flash: false,
-    disabledAfterUseSeconds: undefined,
     profession: "common",
     attributeId: undefined,
     cost: undefined,
-    overcast: 0,
     activationSeconds: 3,
     rechargeSeconds: 0,
     // "This signet only recharges when you gain a morale boost."
     rechargesOnMoraleBoost: true,
     range: RANGE_SPELL,
     target: "single-dead-ally",
-    area: undefined,
     attack: undefined,
-    whileActivating: undefined,
-    corpse: undefined,
-    companion: undefined,
-    petAttack: undefined,
-    projectile: undefined,
     // "Resurrect target party member. That party member is returned to
     // life with 100% Health and 25% Energy."
     effects: [

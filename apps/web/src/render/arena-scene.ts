@@ -5597,6 +5597,7 @@ export class ArenaScene extends Phaser.Scene {
       casterPaid: strike.casterPaid,
       casterLost: strike.casterLost,
       casterApplied: strike.casterApplied,
+      casterRemoved: strike.casterRemoved,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
@@ -5647,7 +5648,10 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * Where the minion `id` stands, or last stood if it left at the last
    * snapshot change (#5408): a spent minion's message may come either side
-   * of the snapshot it leaves in. `undefined` for no id, or one never seen.
+   * of the snapshot it leaves in. A spent binding spirit (#5681) has always
+   * left by its message: where it stood is read off the spirits that left
+   * at the last change, then off the winds still blowing, by its id.
+   * `undefined` for no id, or one never seen.
    */
   private spentAt(id: string | undefined): Point | undefined {
     if (id === undefined) {
@@ -5655,7 +5659,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     return (
       this.drawnActors.find((drawn) => drawn.id === id)?.position ??
-      this.risenGone.get(id)?.position
+      this.risenGone.get(id)?.position ??
+      this.spiritGone.get(id)?.position ??
+      this.spiritWinds.find((wind) => wind.seen.id === id)?.seen.position
     );
   }
 
