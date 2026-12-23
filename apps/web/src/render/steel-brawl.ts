@@ -148,7 +148,7 @@ export function feintOf(frame: ImpactFrame, swing: Swing): ParryShape | undefine
 }
 
 /** A's parry, clamped, when the hit cut a swing short: the feint's, and Skull Crack's. */
-const clampedParry: Payoff = (painter, frame, hit, swing) => {
+export const clampedParry: Payoff = (painter, frame, hit, swing) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
   if (!hit.interrupted || alpha <= 0) {
     return;

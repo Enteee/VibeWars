@@ -372,7 +372,7 @@ export function foeHand(chest: Point, toward: Point): Point {
 }
 
 /** A way round the body, seen on the level: flattened as the floor is. */
-function level(way: Point): Point {
+export function level(way: Point): Point {
   return { x: way.x, y: way.y * HAND_FLAT };
 }
 

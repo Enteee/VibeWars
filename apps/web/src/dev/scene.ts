@@ -434,6 +434,14 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   const fireHits = Number(query.get("firehits") ?? 3);
   const fireHealed = query.has("firehealed") ? 1 : 0;
   const fireInterrupted = query.has("fireinterrupted");
+  const fireCritical = query.has("firecrit");
+  // `?firefrom=n[,m]` strikes from the actor n (then m) after the target, a melee neighbour; else from across the crowd.
+  const fireFrom = (query.get("firefrom") ?? "")
+    .split(",")
+    .filter((n) => n !== "")
+    .map(Number);
+  // `?firetarget=i` strikes actor i every time, rather than each in turn.
+  const fireTarget = query.has("firetarget") ? Number(query.get("firetarget")) : undefined;
   const fireRemoved = Number(query.get("fireremoved") ?? 0);
   const fireEvery = Number(query.get("fireevery") ?? 0) * 1000;
   let firedAt = -Infinity;
@@ -591,11 +599,12 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
         firedAt = performance.now();
         hits += 1;
         const count = scene.actors.length;
-        const target = hits % count;
+        const target = fireTarget ?? hits % count;
         const at = scene.actors[target];
+        const from = fireFrom[hits % Math.max(1, fireFrom.length)] ?? count / 2;
         viewport.scene.addSignatureStrike({
           skillId: fireSkills[hits % fireSkills.length] ?? "elementalist.fireball",
-          casterId: `scene-${String((target + count / 2) % count)}`,
+          casterId: `scene-${String((target + from) % count)}`,
           area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
           onCaster: false,
           hits: Array.from({ length: fireHits }, (_, index) => target + index).map((index) => ({
@@ -621,7 +630,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             raised: false,
             targeted: index === target && query.has("firehits"),
             blocked: false,
-            critical: false,
+            critical: fireCritical,
           })),
           energy: hits % 3 === 0,
           lengthened: false,
