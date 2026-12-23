@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { joinFriend } from "./helpers/menu.js";
 import { hostLobby, openPeers } from "./helpers/peers.js";
-import { namePlayer } from "./helpers/player.js";
+import { openMenu } from "./helpers/player.js";
 
 /** Everything a page let out: the URLs it asked for, its WebSocket frames and its console. */
 function listen(page: Page, out: string[]): void {
@@ -12,13 +12,6 @@ function listen(page: Page, out: string[]): void {
   page.on("websocket", (socket) => {
     socket.on("framesent", ({ payload }) => out.push(String(payload)));
   });
-}
-
-/** The menu, as `name`. */
-async function openMenu(page: Page, name: string): Promise<void> {
-  await page.goto("./");
-  await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
-  await namePlayer(page, name);
 }
 
 /** The secret's hex as stored, and the other ways a slip could write it. */

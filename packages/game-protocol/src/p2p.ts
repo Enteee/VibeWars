@@ -53,6 +53,18 @@ import {
   type TicketClaim,
 } from "./queue.js";
 import {
+  fields,
+  type Fields,
+  HEX_16_BYTES,
+  HEX_32_BYTES,
+  HEX_64_BYTES,
+  HEX_8_BYTES,
+  isCount,
+  isNumber,
+  isString as isBoundedString,
+  parseArray,
+} from "./wire-validate.js";
+import {
   MAX_RANKED_SEATS,
   parseRankedReceipt,
   parseRankedResult,
@@ -478,10 +490,10 @@ export type JsonValue =
   null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
 /** A rejoin token, or a rejoin challenge's nonce: 128 random bits, as 32 lowercase hex digits. */
-const REJOIN_TOKEN = /^[0-9a-f]{32}$/;
+const REJOIN_TOKEN = HEX_16_BYTES;
 
 /** A rejoin proof: an HMAC-SHA-256, as 64 lowercase hex digits. */
-const REJOIN_PROOF = /^[0-9a-f]{64}$/;
+const REJOIN_PROOF = HEX_32_BYTES;
 
 /** Client to host, first: who is joining, and with what build. */
 export interface PeerHello {
@@ -2048,16 +2060,8 @@ export interface WireMatchStart {
   readonly teamPlanRejected: boolean;
 }
 
-type Fields = Record<string, unknown>;
-
-function fields(value: unknown): Fields | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Fields)
-    : undefined;
-}
-
 function isString(value: unknown, max = MAX_WIRE_STRING): value is string {
-  return typeof value === "string" && value.length <= max;
+  return isBoundedString(value, max);
 }
 
 /** A Team Build's name (#4941): 1 to `MAX_TEAM_BUILD_NAME_WIRE` units, no control character. */
@@ -2068,14 +2072,6 @@ function isTeamBuildName(value: unknown): value is string {
     value.length <= MAX_TEAM_BUILD_NAME_WIRE &&
     !/\p{Cc}/u.test(value)
   );
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
-function isCount(value: unknown): value is number {
-  return isNumber(value) && Number.isInteger(value) && value >= 0;
 }
 
 /** Whether `value` is a Heroes' Ascent round (#1996), or `null` for none. */
@@ -2133,29 +2129,6 @@ function isNullableString(value: unknown): value is string | null {
 
 function isOneOf<T extends string>(value: unknown, options: readonly T[]): value is T {
   return options.some((option) => option === value);
-}
-
-/**
- * Each element of `value` through `parse`, or `undefined` if `value` is not
- * an array of at most `max`, or any element fails.
- */
-function parseArray<T>(
-  value: unknown,
-  max: number,
-  parse: (item: unknown) => T | undefined,
-): T[] | undefined {
-  if (!Array.isArray(value) || value.length > max) {
-    return undefined;
-  }
-  const parsed: T[] = [];
-  for (const item of value as unknown[]) {
-    const one = parse(item);
-    if (one === undefined) {
-      return undefined;
-    }
-    parsed.push(one);
-  }
-  return parsed;
 }
 
 function parseStatus(value: unknown): WireStatus | undefined {
@@ -3778,8 +3751,8 @@ function parseLobbyCharacter(value: unknown): WireLobbyCharacter | null | undefi
     : undefined;
 }
 
-const TICKET_ID = /^[0-9a-f]{64}$/;
-const TICKET_SIG = /^[0-9a-f]{128}$/;
+const TICKET_ID = HEX_32_BYTES;
+const TICKET_SIG = HEX_64_BYTES;
 
 export function isTicketId(value: unknown): value is string {
   return typeof value === "string" && TICKET_ID.test(value);
@@ -4486,7 +4459,7 @@ export function parseWireMatchReplayPart(value: unknown): WireMatchReplayPart | 
   const raw = fields(value);
   return raw !== undefined &&
     typeof raw.hash === "string" &&
-    /^[0-9a-f]{64}$/.test(raw.hash) &&
+    HEX_32_BYTES.test(raw.hash) &&
     isCount(raw.of) &&
     raw.of >= 1 &&
     raw.of <= MAX_REPLAY_PARTS &&
@@ -4551,8 +4524,8 @@ export interface WireRankedCancel {
   readonly matchId: string;
 }
 
-const RANKED_HASH = /^[0-9a-f]{64}$/;
-const RANKED_WORK = /^[0-9a-f]{16}$/;
+const RANKED_HASH = HEX_32_BYTES;
+const RANKED_WORK = HEX_8_BYTES;
 
 /** The `"ranked-start"` channel. */
 export function parseWireRankedStart(value: unknown): WireRankedStart | undefined {

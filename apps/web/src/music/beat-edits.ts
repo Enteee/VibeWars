@@ -1,3 +1,4 @@
+import { HEX_32_BYTES } from "@vibewars/game-protocol";
 import { t } from "../i18n/index.js";
 import { STORAGE_NAMESPACE } from "../storage/namespace.js";
 
@@ -47,7 +48,7 @@ function isEdit(value: unknown): value is BeatEdit {
     return false;
   }
   const { shippedHash: hash, source } = value as Record<string, unknown>;
-  return typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash) && typeof source === "string";
+  return typeof hash === "string" && HEX_32_BYTES.test(hash) && typeof source === "string";
 }
 
 /** A stored map of edits, or none for anything that is not exactly one. */

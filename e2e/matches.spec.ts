@@ -12,7 +12,7 @@ import {
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, playOwnTeams } from "./helpers/peers.js";
-import { namePlayer } from "./helpers/player.js";
+import { openMenu } from "./helpers/player.js";
 
 const played = (index: number): string => {
   const build = STARTER_BUILDS[index];
@@ -188,13 +188,6 @@ test("shows only the 50 most recent matches of the past 7 days (#3133), with no 
   await expect(page.locator(".match-duration").last()).toHaveText("1:49");
   await expect(page.locator(".matches-recent")).toHaveCount(0);
 });
-
-/** `page` on the menu, playing as `name`. */
-async function openMenu(page: Page, name: string): Promise<void> {
-  await page.goto("./");
-  await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
-  await namePlayer(page, name);
-}
 
 test("My matches keeps the ended match: builds, scores and charts; not one left before its end (#3848, #3903)", async ({
   browser,
