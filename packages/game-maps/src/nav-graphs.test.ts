@@ -1,4 +1,5 @@
 import {
+  buildNavGraph,
   createPathFinder,
   createRng,
   distancePointToSegment,
@@ -15,11 +16,12 @@ import {
 } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { shapeVertices } from "./geometry.js";
+import { allWallSegments, shapeVertices } from "./geometry.js";
 import { layeredFinder } from "./layered-finder.test-support.js";
 import { loadAllMaps, loadMap } from "./loader.js";
 import { mapsIn } from "./maps-in.test-support.js";
 import { mapNavGraphs, unlinkedTransitions } from "./nav-graphs.js";
+import { MAX_NAV_NODES } from "./tools/roughen-map.js";
 
 const RADIUS = MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius;
 
@@ -135,8 +137,44 @@ describe("the nav graph's corner nodes (#3451)", () => {
   );
 });
 
+/** The maps whose shapes `roughen-map` roughened. */
+const ROUGHENED = ["blackwater-ford", "ember-pits", "moss-vale"].map((id) => loadMap(id));
+
+/** Every map's walk graph within the bots' node budget (#2544). */
+describe("the nav node budgets", () => {
+  /** A map kept under a budget of its own, below every map's `MAX_NAV_NODES`. */
+  const TIGHT = 600;
+  const causeway = loadMap("brazen-causeway");
+
+  it.each([
+    ...[...loadAllMaps(), ...mapsIn("training"), ...mapsIn("tutorial")].map((map) => ({
+      name: map.id,
+      map,
+      harmful: false,
+      limit: MAX_NAV_NODES,
+    })),
+    ...ROUGHENED.flatMap((map) => [
+      { name: `${map.id}, roughened`, map, harmful: false, limit: TIGHT },
+      { name: `${map.id}, roughened, round harm`, map, harmful: true, limit: TIGHT },
+    ]),
+    {
+      name: "brazen-causeway, gates shut",
+      map: { ...causeway, walls: [...causeway.walls, ...causeway.gates.map(({ wall }) => wall)] },
+      harmful: false,
+      limit: TIGHT,
+    },
+  ])("$name has at most $limit nav nodes", ({ map, harmful, limit }) => {
+    expect(layeredFinder(map, RADIUS, { harmful }).nodeCount).toBeLessThanOrEqual(limit);
+  });
+
+  it("cinder-sanctum's walls alone, as one layer, have at most 600 nav nodes", () => {
+    const { walls, width, height } = loadMap("cinder-sanctum");
+    const graph = buildNavGraph(allWallSegments(walls), { width, height }, RADIUS, []);
+    expect(graph.nodes.length).toBeLessThanOrEqual(TIGHT);
+  });
+});
+
 describe("the roughened maps' nav copies (#4303)", () => {
-  const ROUGHENED = ["blackwater-ford", "ember-pits", "moss-vale"].map((id) => loadMap(id));
   const covered = (point: Vec2, polygon: readonly Vec2[]): boolean =>
     pointInPolygon(point, polygon) ||
     polygon.some(
@@ -165,14 +203,6 @@ describe("the roughened maps' nav copies (#4303)", () => {
         map.id,
       ).toEqual([]);
       expect(inner.length, map.id).toBeLessThan(edge.length / 3);
-    }
-  });
-
-  it("keeps each map's walk graph within the bots' budget", () => {
-    for (const map of ROUGHENED) {
-      for (const harmful of [false, true]) {
-        expect(layeredFinder(map, RADIUS, { harmful }).nodeCount, map.id).toBeLessThanOrEqual(600);
-      }
     }
   });
 

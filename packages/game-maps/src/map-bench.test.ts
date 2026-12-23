@@ -1,24 +1,15 @@
-import {
-  MINIMAL_GW_INSPIRED_PVP_V1,
-  runTickBench,
-  tickStats,
-  type BenchField,
-  type Vec2,
-} from "@vibewars/game-core";
+import { runTickBench, tickStats, type BenchField, type Vec2 } from "@vibewars/game-core";
 
 import { describe, expect, it } from "vitest";
 
 import { allWallSegments } from "./geometry.js";
-import { layeredFinder } from "./layered-finder.test-support.js";
-import { mapsIn } from "./maps-in.test-support.js";
-import { loadAllMaps, loadMap } from "./loader.js";
+import { loadMap } from "./loader.js";
 import type { MapData } from "./schema.js";
 import { timeMatchTicks } from "./tools/map-balance.js";
-import { MAX_NAV_NODES } from "./tools/roughen-map.js";
 
 /**
  * The tick bench (#542) on an arena (#444): `BENCH_MAP=arena-long-hall
- * pnpm run bench:ticks`. Always a short smoke run on every arena; the
+ * pnpm run bench:ticks`. Always a short smoke run on one arena; the
  * timed run only when asked for. No timing assertion: CI machines vary.
  */
 
@@ -59,21 +50,19 @@ function mapBenchField(map: MapData): BenchField {
 }
 
 describe("the tick bench on an arena (#444)", () => {
-  it.each(loadAllMaps().map((map) => [map.id, map] as const))(
-    "runs an 8v8 on %s, and every fighter moves",
-    (_, map) => {
-      const { moved } = runTickBench({
-        ticks: 40,
-        seed: "bench",
-        now,
-        field: mapBenchField(map),
-        crowd: "fighters",
-      });
-      for (const [id, { from, to }] of moved) {
-        expect(Math.hypot(to.x - from.x, to.y - from.y), id).toBeGreaterThan(0);
-      }
-    },
-  );
+  // That bots leave their spawns on every map is `bots.test.ts`'s.
+  it("runs an 8v8 on arena-canyon, and every fighter moves", () => {
+    const { moved } = runTickBench({
+      ticks: 40,
+      seed: "bench",
+      now,
+      field: mapBenchField(loadMap("arena-canyon")),
+      crowd: "fighters",
+    });
+    for (const [id, { from, to }] of moved) {
+      expect(Math.hypot(to.x - from.x, to.y - from.y), id).toBeGreaterThan(0);
+    }
+  });
 
   const ticks = Number(process.env.BENCH_TICKS ?? "0");
   const mapId = process.env.BENCH_MAP ?? "dense";
@@ -122,15 +111,4 @@ describe("the host tick on a whole map (#3240)", () => {
       expect(tickMs.length).toBeGreaterThan(WARM_UP);
     },
   );
-});
-
-describe("the nav graph on every map (#2544)", () => {
-  it.each(
-    [...loadAllMaps(), ...mapsIn("training"), ...mapsIn("tutorial")].map(
-      (map) => [map.id, map] as const,
-    ),
-  )(`%s has at most ${String(MAX_NAV_NODES)} nav nodes`, (_, map) => {
-    const finder = layeredFinder(map, MINIMAL_GW_INSPIRED_PVP_V1.collision.playerRadius);
-    expect(finder.nodeCount).toBeLessThanOrEqual(MAX_NAV_NODES);
-  });
 });

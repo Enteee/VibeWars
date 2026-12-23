@@ -15,7 +15,7 @@ import {
   LEVER_WORTH_UNITS,
   type ParticipantSpec,
 } from "@vibewars/game-core";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { allWallSegments } from "./geometry.js";
 import { matchGates, matchLayers, matchSwitches } from "./layers.js";
@@ -52,8 +52,16 @@ const SPIKE_RUNS = Array.from({ length: 64 }, (_, i) => ({
 /** No warrior: nobody here closes in because their weapon is melee. */
 const CASTERS = ["Barrage (R)", "Signet of Suffering (N/A)", "Double Dragon (E)"];
 
+/** Ticks after which every bot has left its spawn. */
+const MOVED_BY = 40;
+
 describe.each(loadAllMaps().map((map) => [map.id, map] as const))("%s bots", (_, map) => {
-  it("a caster mirror on the map's spawns deals damage within 30 s", () => {
+  // One caster mirror on the map's spawns, run once for both tests: to the first damage, at most 30 s.
+  let damaged = false;
+  /** How far each bot stands from its spawn after `MOVED_BY` ticks. */
+  const moved = new Map<string, number>();
+
+  beforeAll(() => {
     const participants = casterBots(map, CASTERS.length);
     const sim = new MatchSimulation({
       seed: map.id,
@@ -64,13 +72,27 @@ describe.each(loadAllMaps().map((map) => [map.id, map] as const))("%s bots", (_,
       matchRules: ANNIHILATION_MATCH_RULES,
       participants,
     });
-    let damaged = false;
-    for (let t = 0; t < 30 && !damaged; t += DT) {
-      damaged = sim
-        .step(DT)
-        .log.some((entry) => entry.events.some((event) => event.kind === "damage"));
+    for (let tick = 1; tick * DT <= 30 && !(damaged && tick > MOVED_BY); tick += 1) {
+      const { log } = sim.step(DT);
+      damaged ||= log.some((entry) => entry.events.some((event) => event.kind === "damage"));
+      if (tick === MOVED_BY) {
+        for (const { id, spawn } of participants) {
+          const at = sim.get(id)?.position ?? spawn;
+          moved.set(id, Math.hypot(at.x - spawn.x, at.y - spawn.y));
+        }
+      }
     }
+  }, 60_000);
+
+  it("a caster mirror on the map's spawns deals damage within 30 s", () => {
     expect(damaged).toBe(true);
+  });
+
+  it("every caster of the mirror has left its spawn after 40 ticks", () => {
+    expect(moved.size).toBe(2 * CASTERS.length);
+    for (const [id, distance] of moved) {
+      expect(distance, id).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -495,13 +517,6 @@ describe("The Brazen Causeway (#3435)", () => {
       ["east-bronze-gate"],
       ["west-bronze-gate"],
     ]);
-  });
-
-  it("keeps its nav graph to 600 nodes", () => {
-    const closed = { ...map, walls: [...map.walls, ...map.gates.map(({ wall }) => wall)] };
-    expect(layeredFinder(closed, RULESET.collision.playerRadius).nodeCount).toBeLessThanOrEqual(
-      600,
-    );
   });
 
   // #3521: the marsh is the slow way, so a lever is worth the walk to a team.

@@ -26,7 +26,7 @@ import {
   setTeamSize,
 } from "./helpers/peers.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
-import { namePlayer, ownPlayerKey } from "./helpers/player.js";
+import { namePlayer, openMenu, ownPlayerKey } from "./helpers/player.js";
 import { expectTopbarFits } from "./helpers/topbar.js";
 import { key } from "./keys.js";
 
@@ -40,13 +40,6 @@ import { key } from "./keys.js";
  * it; what is shared is only storage, not a connection, so each page
  * still joins the other's room exactly as a browser across the room does.
  */
-
-async function openMenu(page: Page, playerName: string): Promise<void> {
-  await page.goto("./");
-  await expect(page).toHaveTitle("VibeWars");
-  await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
-  await namePlayer(page, playerName);
-}
 
 /** Host a lobby and return the invite link the host sends its friends (#2100). */
 async function hostLobby(page: Page, playerName: string): Promise<string> {

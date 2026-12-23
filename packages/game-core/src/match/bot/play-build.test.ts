@@ -6,6 +6,7 @@ import {
   BOT_REACTION,
   createCursor,
   decide,
+  decideNow,
   INSTANT_REACTION,
   NO_OBJECTIVES,
   type Behaviour,
@@ -34,6 +35,7 @@ import {
   starter,
 } from "./rules/test-support.js";
 import { REGROUP_SPREAD, reactionSeconds } from "./rules/shared.js";
+import { pace } from "./play-build.js";
 import {
   PLAN_SECONDS,
   escortSpot,
@@ -220,6 +222,50 @@ describe("play-build's reaction time (#2606)", () => {
       expect((to - from) * DT).toBeLessThanOrEqual(0.4 + 1e-9);
       for (let tick = from + 1; tick < to; tick += 1) expect(moves[tick]).toEqual(moves[from]);
     }
+  });
+
+  it.each([
+    ["in a fight", undefined],
+    ["before the start", { secondsLeft: 60 }],
+  ])("paced before its context is built, decides the same %s (#5794)", (_, preMatch) => {
+    const fight = () =>
+      match([
+        fighter("ranger", 0, RANGER, vec2(400, 400)),
+        fighter("foe", 1, WARRIOR, vec2(900, 400)),
+      ]);
+    const [whole, split] = [fight(), fight()];
+    const [wholeCursor, splitCursor] = [createCursor(), createCursor()];
+    let held = 0;
+    for (let tick = 0; tick < 200; tick += 1) {
+      const context = contextFor(split, "ranger", { preMatch });
+      const paced = pace(BOT, splitCursor, context.self, DT, preMatch !== undefined);
+      if (paced !== undefined) held += 1;
+      expect(paced ?? decideNow(BOT, splitCursor, context)).toEqual(
+        decide(BOT, wholeCursor, contextFor(whole, "ranger", { preMatch })),
+      );
+      whole.step(DT);
+      split.step(DT);
+    }
+    expect(splitCursor).toEqual(wholeCursor);
+    expect(held).toBeGreaterThan(100);
+  });
+
+  it("leaves a guard's pace to its own decision (#5794)", () => {
+    const sim = match([fighter("ranger", 0, RANGER, vec2(400, 400))]);
+    const { self } = contextFor(sim, "ranger");
+    const post: Behaviour = {
+      kind: "guard",
+      post: vec2(400, 400),
+      aggroUnits: 300,
+      leashUnits: 300,
+      thinkSeconds: 1,
+      rooted: false,
+    };
+    const cursor = createCursor();
+    cursor.waitSeconds = 1;
+    const before = { ...cursor };
+    expect(pace(post, cursor, self, DT, true)).toBeUndefined();
+    expect(cursor).toEqual(before);
   });
 
   it("decides every tick with no reaction time", () => {

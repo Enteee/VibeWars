@@ -859,10 +859,12 @@ type GroundEffect = Extract<Skill["effects"][number], { kind: "create-ground-eff
  * gives its caster's pet (#5666), and the one its ground aura gives
  * those inside (#5384), and what any of those projects on allies (#5601),
  * but no condition, which a
- * great many skills share (Burning Speed sets you on fire).
+ * great many skills share (Burning Speed sets you on fire). The pet's come
+ * last (#5668): the first is the one the caster or the target wears.
  */
 export function ownStatusesOf(skill: Skill): string[] {
   const found: string[] = [];
+  const pets: string[] = [];
   const walk = (
     effect:
       | EffectTree
@@ -880,7 +882,7 @@ export function ownStatusesOf(skill: Skill): string[] {
       "statusId" in effect
     ) {
       if (findStatusDefinition(effect.statusId)?.category !== "condition") {
-        found.push(effect.statusId);
+        (effect.kind === "companion-gains-status" ? pets : found).push(effect.statusId);
       }
     } else if ("act" in effect) {
       if (
@@ -896,13 +898,13 @@ export function ownStatusesOf(skill: Skill): string[] {
   skill.effects.forEach(walk);
   // What a found status projects on others wears its look too (#5601):
   // Protector's Defense's block on each ally.
-  for (const id of [...found]) {
+  for (const id of [...found, ...pets]) {
     const projected = findStatusDefinition(id)?.projectsAura?.statusId;
     if (projected !== undefined) {
       found.push(projected);
     }
   }
-  return [...new Set(found)];
+  return [...new Set([...found, ...pets])];
 }
 
 /** The skill whose `onBody` art each status wears, built once from the catalog (#5283). */

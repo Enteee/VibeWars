@@ -278,6 +278,17 @@ export function spreadBounds(at: Point): Box {
   return pounceBounds(at.x, at.y, ACTOR_RADIUS);
 }
 
+/**
+ * The hobble on `hit` alone (board O, #5668): Maiming Strike's dust at the
+ * frame's age, its side read from `casterFeet` as the strike reads it, for a
+ * message whose crippled hit took no damage of its own.
+ */
+export function hobble(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const index = frame.hits.indexOf(hit);
+  const t = progressOf(frame, HOBBLE_SECONDS, HOBBLE_STILL);
+  paintHobble(painter, foeOf(frame, hit, readAt(frame, hit, index)), t);
+}
+
 function land(strike: Strike): ImpactArt {
   const seconds = Math.max(
     TEAR_SECONDS,

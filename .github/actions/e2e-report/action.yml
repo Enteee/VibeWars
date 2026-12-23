@@ -1,0 +1,23 @@
+name: e2e-report
+description: On a red e2e job, print each failed test into the log and upload Playwright's output.
+inputs:
+  name: { description: Artifact name., required: true }
+runs:
+  using: composite
+  steps:
+    - name: Print failed tests
+      shell: bash
+      # Ends red on purpose: `hub run view --log-failed` shows only failed
+      # steps. The caller's job is already red (if: failure()), so this decides nothing.
+      run: |
+        node scripts/ci/print-failures.mjs || true
+        exit 1
+    - name: Upload Playwright output
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: ${{ inputs.name }}
+        path: |
+          playwright-report/
+          test-results/
+        if-no-files-found: ignore

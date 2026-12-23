@@ -295,7 +295,7 @@ import { copiesSkill, isEchoStatus } from "../skills/stand-in.js";
 import { add, distance, normalize, scale, sub, vec2, ZERO, type Vec2 } from "../vec2.js";
 import {
   createCursor,
-  decide,
+  decideNow,
   nearestLiving,
   NO_OBJECTIVES,
   type Behaviour,
@@ -309,6 +309,7 @@ import {
   idleAt,
 } from "./behaviour.js";
 import { hostileGroundOf } from "./bot/hostile-ground.js";
+import { pace } from "./bot/play-build.js";
 import { flankWaypoint, PLAN_SECONDS, planPhase, teamPlan } from "./bot/plan.js";
 import { LEVER_WORTH_UNITS } from "./bot/rules/levers.js";
 import { nextPlan, stalemate, type PlanOverride, type StalemateState } from "./bot/stalemate.js";
@@ -5796,75 +5797,82 @@ export class MatchSimulation {
     }
     this.#refreshBotWays();
     const centroids = this.#centroids.get(record.combatant.team);
-    const intent = decide(behaviour, record.cursor, {
-      self: record,
-      participants: [...this.#participants.values()],
-      dt,
-      // The same slowed speed advanceMovement will move it at, so a
-      // crippled dummy plans with the step it will really take.
-      stepUnits: this.#walk.stepUnits(record, dt),
-      touchUnits: (other) => this.#radiusOf(record) + this.#radiusOf(other),
-      check: (skillId, targetId) => {
-        const skill = getSkill(skillId);
-        return skill === undefined
-          ? { ok: false, reason: "skill-not-on-bar" }
-          : this.#check(record, skill, targetId);
-      },
-      isBot: (participantId) =>
-        this.#participants.get(participantId)?.behaviour?.kind === "play-build",
-      isIdle: (participantId) => {
-        const other = this.#participants.get(participantId);
-        return (
-          other !== undefined &&
-          other.behaviour?.kind !== "play-build" &&
-          idleAt(other.lastCommandAt, this.#elapsedSeconds)
-        );
-      },
-      calledTargetId: this.#calledTargets.get(record.combatant.team),
-      jammedGoal:
-        record.jammedGoal !== undefined && this.#elapsedSeconds < record.jammedGoal.until
-          ? record.jammedGoal
-          : undefined,
-      sees: (point, layer = record.layer) =>
-        this.#seesAcross(record.position, record.layer, point, layer),
-      seesBetween: (from, to, fromLayer, toLayer) => this.#seesAcross(from, fromLayer, to, toLayer),
-      deckHides: (from, to, fromLayer, toLayer) =>
-        deckBlocksSight(this.#standingDecks, from, fromLayer, to, toLayer),
-      walkable: (point) =>
-        isStandable(this.#walk.graphOn(record.layer), point) &&
-        walkIsClear(this.#walk.graphOn(record.layer), record.position, point),
-      speedOf: (participantId) => this.moveSpeedFactorOf(participantId),
-      headingOf: (participantId) => this.headingOf(participantId),
-      foeCentroid: centroids !== undefined && centroids.foes.count > 0 ? centroids.foes : undefined,
-      objectives: this.#botObjectives,
-      projectiles: this.#projectiles,
-      seed: this.#seed,
-      now: this.#elapsedSeconds,
-      preMatch: this.#held ? { secondsLeft: this.#heldSecondsLeft } : undefined,
-      highGround: this.#highGround,
-      cover: this.#cover,
-      routeLength: (to, layer) => {
-        const route = this.#paths.find(record.position, record.layer, to, layer);
-        return route === undefined ? Number.POSITIVE_INFINITY : walkLength(record.position, route);
-      },
-      teamSpawn: (team) => this.#teamSpawn(team),
-      standableNear: (point, layer) => nearestStandable(this.#walk.graphOn(layer), point),
-      planOverride: (team) => this.planOverride(team),
-      leverHolder: (targetId) => {
-        for (const other of this.#participants.values()) {
-          if (
-            other.combatant.team === record.combatant.team &&
-            !other.combatant.dead &&
-            other.behaviour?.kind === "play-build" &&
-            other.cursor.lever?.targetId === targetId &&
-            other.cursor.lever.until > this.#elapsedSeconds
-          ) {
-            return other.id;
+    // The context is built only for a think: most of a bot's ticks hold (#5794).
+    const intent =
+      pace(behaviour, record.cursor, record, dt, this.#held) ??
+      decideNow(behaviour, record.cursor, {
+        self: record,
+        participants: [...this.#participants.values()],
+        dt,
+        // The same slowed speed advanceMovement will move it at, so a
+        // crippled dummy plans with the step it will really take.
+        stepUnits: this.#walk.stepUnits(record, dt),
+        touchUnits: (other) => this.#radiusOf(record) + this.#radiusOf(other),
+        check: (skillId, targetId) => {
+          const skill = getSkill(skillId);
+          return skill === undefined
+            ? { ok: false, reason: "skill-not-on-bar" }
+            : this.#check(record, skill, targetId);
+        },
+        isBot: (participantId) =>
+          this.#participants.get(participantId)?.behaviour?.kind === "play-build",
+        isIdle: (participantId) => {
+          const other = this.#participants.get(participantId);
+          return (
+            other !== undefined &&
+            other.behaviour?.kind !== "play-build" &&
+            idleAt(other.lastCommandAt, this.#elapsedSeconds)
+          );
+        },
+        calledTargetId: this.#calledTargets.get(record.combatant.team),
+        jammedGoal:
+          record.jammedGoal !== undefined && this.#elapsedSeconds < record.jammedGoal.until
+            ? record.jammedGoal
+            : undefined,
+        sees: (point, layer = record.layer) =>
+          this.#seesAcross(record.position, record.layer, point, layer),
+        seesBetween: (from, to, fromLayer, toLayer) =>
+          this.#seesAcross(from, fromLayer, to, toLayer),
+        deckHides: (from, to, fromLayer, toLayer) =>
+          deckBlocksSight(this.#standingDecks, from, fromLayer, to, toLayer),
+        walkable: (point) =>
+          isStandable(this.#walk.graphOn(record.layer), point) &&
+          walkIsClear(this.#walk.graphOn(record.layer), record.position, point),
+        speedOf: (participantId) => this.moveSpeedFactorOf(participantId),
+        headingOf: (participantId) => this.headingOf(participantId),
+        foeCentroid:
+          centroids !== undefined && centroids.foes.count > 0 ? centroids.foes : undefined,
+        objectives: this.#botObjectives,
+        projectiles: this.#projectiles,
+        seed: this.#seed,
+        now: this.#elapsedSeconds,
+        preMatch: this.#held ? { secondsLeft: this.#heldSecondsLeft } : undefined,
+        highGround: this.#highGround,
+        cover: this.#cover,
+        routeLength: (to, layer) => {
+          const route = this.#paths.find(record.position, record.layer, to, layer);
+          return route === undefined
+            ? Number.POSITIVE_INFINITY
+            : walkLength(record.position, route);
+        },
+        teamSpawn: (team) => this.#teamSpawn(team),
+        standableNear: (point, layer) => nearestStandable(this.#walk.graphOn(layer), point),
+        planOverride: (team) => this.planOverride(team),
+        leverHolder: (targetId) => {
+          for (const other of this.#participants.values()) {
+            if (
+              other.combatant.team === record.combatant.team &&
+              !other.combatant.dead &&
+              other.behaviour?.kind === "play-build" &&
+              other.cursor.lever?.targetId === targetId &&
+              other.cursor.lever.until > this.#elapsedSeconds
+            ) {
+              return other.id;
+            }
           }
-        }
-        return undefined;
-      },
-    });
+          return undefined;
+        },
+      });
     this.setInputDirection(record.id, intent.moveDirection);
     const following = record.followGoal !== undefined;
     record.followGoal =

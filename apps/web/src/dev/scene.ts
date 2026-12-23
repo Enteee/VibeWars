@@ -394,7 +394,8 @@ async function mountMap(
  * other body walks to and fro: their looks on a crowd, still and moving (#5293);
  * `&facings` turns them east, south, west and north in turn (#5616).
  * `?statuses=<status>,<status>,...` keeps to those, such as a three-status
- * stack (#5305). With `?locks`, Domination Magic's twelve (#5373) are cast
+ * stack (#5305); `&stack=<n>` wears up to `n` of them at once, not three,
+ * such as a pet under all five calls (#5668). With `?locks`, Domination Magic's twelve (#5373) are cast
  * between the bodies in turn, seeded, through the combat feedback as real
  * play's messages are: interrupts that land, disables, Blackout's shutters,
  * the thieveries' borrowed panes, and flash lockouts on many bodies, so
@@ -472,6 +473,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   });
   const wornIds = wornIdsOf(picked, signatureIds);
   const facings = statusLooks && query.has("facings");
+  const stack = Number(query.get("stack") ?? 3);
   const locks = live && query.has("locks");
   // `?locks=a,b` casts only those, `?locks` all twelve and the flash lockouts.
   const locksPicked = (query.get("locks") ?? "").split(",").filter((id) => id !== "");
@@ -822,7 +824,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             ? scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock))
             : base.groundEffects,
           actors: statusLooks
-            ? actors.map((actor, index) => wearing(actor, wornIds, index, clock, facings))
+            ? actors.map((actor, index) => wearing(actor, wornIds, index, clock, facings, stack))
             : actors,
         });
       }
@@ -1626,7 +1628,7 @@ export function wornIdsOf(
 }
 
 /**
- * The `index`th body at `clock` wearing up to three of `wornIds`, in turn,
+ * The `index`th body at `clock` wearing up to `stack` of `wornIds`, in turn,
  * each at most once (#5716), each put on for `STATUS_SECONDS`, the bodies a
  * second apart; every other body walks to and fro along x.
  */
@@ -1636,10 +1638,11 @@ export function wearing(
   index: number,
   clock: number,
   facings: boolean,
+  stack: number,
 ): RenderableActor {
   const round = Math.floor((clock + index) / STATUS_SECONDS);
-  const statuses = Array.from({ length: Math.min(3, wornIds.length) }, (_, worn) => ({
-    id: wornIds[(round * 3 + index + worn) % wornIds.length] ?? "glyph-of-swiftness",
+  const statuses = Array.from({ length: Math.min(stack, wornIds.length) }, (_, worn) => ({
+    id: wornIds[(round * stack + index + worn) % wornIds.length] ?? "glyph-of-swiftness",
     endsAt: (round + 1) * STATUS_SECONDS - index,
     durationSeconds: STATUS_SECONDS,
   }));

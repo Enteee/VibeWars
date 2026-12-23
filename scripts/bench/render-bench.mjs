@@ -80,6 +80,8 @@
  * A seventh binds twelve of its creatures as the twelve Ritualist spirits,
  * a payment crumbling one every frame and every pile at its cap (`?spirits`, #5511),
  * and a shooter landing every payoff at once on a body every frame (#5512).
+ * An eighth draws the strike, the areas and the statuses together (#5791): a
+ * team fight's signatures all at once.
  * Each row also gives the update and render JS of a frame (`?frametiming`),
  * where a cost in JS shows on a runner whose frames are bound by fill.
  *
@@ -863,6 +865,7 @@ const CROWD_DRAWS = [
   { label: "figures, areas", query: "&fireareas" },
   { label: "figures, statuses", query: "&statuses" },
   { label: "figures, spirits", query: "&spirits" },
+  { label: "figures, all signatures", query: "&fire&fireareas&statuses" },
 ];
 
 /**
@@ -877,6 +880,8 @@ const CROWD_DRAWS = [
 async function crowd(page, query) {
   await page.goto(`${url}${FULL_LIGHTING}&frametiming&scene=${CROWD_SCENE}${query}`);
   await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 120_000 });
+  // The camera shows nothing until the map is in view: a frame before that costs no render (#5791).
+  await env2Drawn(page);
   await sleep(SETTLE_MS);
   await page.evaluate(() => {
     /** @type {unknown} */

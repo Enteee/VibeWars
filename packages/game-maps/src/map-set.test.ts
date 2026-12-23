@@ -5,7 +5,6 @@ import {
   navCopy,
   MatchSimulation,
   MINIMAL_GW_INSPIRED_PVP_V1,
-  buildNavGraph,
   Vec,
   distancePointToSegment,
   dropOffEnds,
@@ -896,12 +895,6 @@ describe("Cinder Sanctum (#2695)", () => {
   it("carries the foe's relic to its own ghost, with no altar", () => {
     expect([sanctum.relicTarget, sanctum.relicCarry]).toEqual(["own-ghost", "foe"]);
     expect(sanctum.objectives.some((each) => each.kind === "altar")).toBe(false);
-  });
-
-  it("keeps its nav graph to 600 nodes", () => {
-    const bounds = { width: sanctum.width, height: sanctum.height };
-    const graph = buildNavGraph(allWallSegments(sanctum.walls), bounds, RADIUS, []);
-    expect(graph.nodes.length).toBeLessThanOrEqual(600);
   });
 });
 

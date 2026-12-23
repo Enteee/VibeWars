@@ -3,6 +3,7 @@ import type { Skill } from "../../skills/types.js";
 import { distance } from "../../vec2.js";
 import type { Participant } from "../simulation.js";
 import { diverOn } from "./peel.js";
+import { perSkill } from "./per-skill.js";
 import { blindsUser } from "./skill-intent.js";
 
 /**
@@ -12,7 +13,7 @@ import { blindsUser } from "./skill-intent.js";
  * (Signet of Midnight, which #2132's `blindWorth` keeps for the team's
  * target).
  */
-export function blindStatus(skill: Skill): boolean {
+export const blindStatus = perSkill((skill): boolean => {
   return (
     skill.target === "single-enemy" &&
     !blindsUser(skill) &&
@@ -21,7 +22,7 @@ export function blindStatus(skill: Skill): boolean {
         effect.kind === "apply-status" && effect.on === undefined && effect.statusId === "blind",
     )
   );
-}
+});
 
 /**
  * The foe to cast `skill` at instead of the team's target (#4239): one
