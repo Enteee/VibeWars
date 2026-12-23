@@ -1,26 +1,41 @@
 import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
-import { hit, marks, nearCaster, strike, type Mark } from "./signatures/test-support.js";
+import { hit, marks, nearCaster, onBody, strike, type Mark } from "./signatures/test-support.js";
 import {
+  onBodyOf,
   signatureOf,
+  type CastFrame,
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
+import { bindLinks } from "./spirit-bindings.js";
+import { SPIRIT_GATHER } from "./spirit-channel.js";
+import { castHand } from "./spirit-heal-vocab.js";
 import { SHARD_W } from "./spirit-channel-vocab.js";
 import { HAND_CAST } from "./spirit-heals.js";
+import { HAND_STRIKE } from "./spirit-strikes.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
 import {
   CONSUME_SOUL,
   FEAST_OF_SOULS,
+  LORD_PRICE,
+  LORD_WORN,
   RECLAIM_ESSENCE,
   RUPTURE_SOUL,
+  SPIRIT_TAKE_CAST,
+  SPIRIT_TAKEN,
   SPIRIT_TO_FLESH,
   spendHitBounds,
   spentBounds,
 } from "./spirit-spends.js";
 import {
+  BIND_SHORT,
+  BIND_STEP,
+  lordHand,
   SPENT_R,
   SPENT_R0,
   SPENT_RY,
@@ -28,7 +43,9 @@ import {
   spentReach,
   spentRing,
 } from "./spirit-spend-vocab.js";
-import { ASH, ASH_DARK, SPIRIT_CORE } from "./spirit-vocab.js";
+import { ASH, ASH_DARK, IRON, IRON_LIT, SPIRIT_CORE } from "./spirit-vocab.js";
+import { SETTLE_LIT_SECONDS, SETTLE_SECONDS } from "./spirit-weapons.js";
+import { CASTER_TALL } from "./steel-vocab.js";
 
 const FIVE: readonly [string, ImpactArt][] = [
   ["ritualist.rupture-soul", RUPTURE_SOUL],
@@ -438,5 +455,432 @@ describe("Spawning Power board J, the spent spirits (#5681)", () => {
       expect(climbs(all)).toEqual([]);
       expect(takes(all)).toEqual([]);
     }
+  });
+});
+
+describe("Spawning Power board J, the signets and the lords (#5678)", () => {
+  const SPIRIT_AT = { x: 300, y: 300 };
+  /** Her, 100 px left of the spirit, standing as the scene stands a player. */
+  const SHE = { casterFeet: { x: 200, y: 300 }, caster: { x: 200, y: 279 } };
+  const spirit = (at: Partial<ImpactHit> = {}): ImpactHit =>
+    hit({ at: SPIRIT_AT, tall: 22, damage: 0, targeted: true, ...at });
+  const taken = (age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, { ...SHE, at: SPIRIT_AT, hits: [spirit()], energy: false, ...at });
+  /** Board A's chain: its oval links, 1.7 px of iron. */
+  const links = (all: readonly Mark[]): Mark[] =>
+    all.filter(
+      (mark) => mark.name === "strokePoints" && mark.colour === IRON && mark.width === 1.7,
+    );
+  /** Board A's stake: its iron body. */
+  const stakes = (all: readonly Mark[]): Mark[] =>
+    all.filter((mark) => mark.name === "fillPoints" && mark.colour === IRON);
+  const ys = (all: readonly Mark[]): number[] => all.flatMap((mark) => mark.points.map((p) => p.y));
+  const xs = (all: readonly Mark[]): number[] => all.flatMap((mark) => mark.points.map((p) => p.x));
+  const centre = (mark: Mark): Point => {
+    const n = mark.points.length;
+    return {
+      x: mark.points.reduce((sum, p) => sum + p.x, 0) / n,
+      y: mark.points.reduce((sum, p) => sum + p.y, 0) / n,
+    };
+  };
+
+  it("resolves the five through signatureOf with their hooks", () => {
+    expect(signatureOf("ritualist.signet-of-creation")).toEqual({ impact: SPIRIT_GATHER });
+    expect(signatureOf("ritualist.signet-of-binding")).toEqual({
+      cast: SPIRIT_TAKE_CAST,
+      impact: SPIRIT_TAKEN,
+    });
+    expect(signatureOf("ritualist.doom")).toEqual({ cast: HAND_CAST, impact: HAND_STRIKE });
+    expect(signatureOf("ritualist.ritual-lord")).toEqual({ onBody: LORD_WORN, impact: LORD_PRICE });
+    expect(signatureOf("ritualist.soul-twisting")).toEqual({ onBody: LORD_WORN });
+    expect(onBodyOf("ritual-lord")).toEqual({ skillId: "ritualist.ritual-lord", art: LORD_WORN });
+    expect(onBodyOf("soul-twisting")).toEqual({
+      skillId: "ritualist.soul-twisting",
+      art: LORD_WORN,
+    });
+  });
+
+  describe("SPIRIT_TAKE_CAST", () => {
+    const feet = { x: 100, y: 100 };
+    const castOf = (beat: CastFrame["beat"], at: Partial<CastFrame> = {}): CastFrame => ({
+      hand: { x: 112, y: 83 },
+      feet,
+      facing: { x: 1, y: 0 },
+      beat,
+      corpses: [],
+      clock: 3,
+      reducedMotion: false,
+      seed: 5,
+      ...at,
+    });
+    const casting = (progress: number): CastFrame["beat"] => ({
+      phase: "casting",
+      skillId: "ritualist.signet-of-binding",
+      progress,
+      seconds: 2,
+    });
+    const laid = (frame: CastFrame): Mark[] =>
+      marks((painter) => {
+        SPIRIT_TAKE_CAST.paintGround(painter, frame);
+        SPIRIT_TAKE_CAST.paintAir(painter, frame);
+      });
+
+    it("lays bindLinks links along her facing while casting", () => {
+      for (const progress of [0.1, 0.5, 1]) {
+        const frame = castOf(casting(progress));
+        const chainLinks = links(laid(frame)).map(centre);
+        expect(chainLinks).toHaveLength(Math.ceil(bindLinks(frame) / 2));
+        const hand = castHand(feet, CASTER_TALL, frame.facing);
+        for (const link of chainLinks) {
+          expect(link.x).toBeGreaterThan(hand.x);
+          expect(link.x).toBeLessThanOrEqual(hand.x + bindLinks(frame) * BIND_STEP);
+        }
+      }
+    });
+
+    it("paints nothing on release: the land is the impact's", () => {
+      expect(laid(castOf({ phase: "released", skillId: "x", since: 0.05 }))).toEqual([]);
+    });
+
+    it("drops the laid links loose when stopped, unlit", () => {
+      const stopped = castOf({ phase: "stopped", skillId: "x", since: 0.1, progress: 0.5 });
+      const all = laid(stopped);
+      expect(links(all).length).toBeGreaterThan(0);
+      expect(all.some((mark) => mark.colour === SPIRIT_CORE)).toBe(false);
+      expect(laid(castOf({ phase: "stopped", skillId: "x", since: 0.4, progress: 0.5 }))).toEqual(
+        [],
+      );
+    });
+
+    it("draws nothing while casting under reduced motion", () => {
+      expect(laid(castOf(casting(0.6), { reducedMotion: true }))).toEqual([]);
+    });
+
+    it("holds the lay under her bar line at every facing", () => {
+      for (const facing of FACINGS) {
+        for (const progress of [0.3, 1]) {
+          const top = feet.y - CASTER_TALL - 8;
+          for (const y of ys(laid(castOf(casting(progress), { facing })))) {
+            expect(y).toBeGreaterThanOrEqual(top - 1e-6);
+          }
+        }
+      }
+    });
+  });
+
+  describe("SPIRIT_TAKEN", () => {
+    it("snaps the chain from her hand to 6 px short of the spirit's feet, the stake and the flash there", () => {
+      const frame = taken(0.05);
+      const all = paid(SPIRIT_TAKEN, frame);
+      const hand = castHand(SHE.casterFeet, 28, { x: 1, y: 0 });
+      const end = { x: SPIRIT_AT.x - BIND_SHORT, y: SPIRIT_AT.y };
+      const want = Math.max(4, Math.round((end.x - hand.x) / BIND_STEP));
+      expect(links(all)).toHaveLength(Math.ceil(want / 2));
+      for (const link of links(all).map(centre)) {
+        expect(link.x).toBeGreaterThan(hand.x);
+        expect(link.x).toBeLessThan(end.x);
+      }
+      const [body] = stakes(all);
+      expect(body).toBeDefined();
+      expect(Math.min(...xs(body ? [body] : []))).toBeCloseTo(end.x - 2.2, 6);
+      const flash = all.filter(
+        (mark) => mark.name === "fillCircle" && mark.colour === SPIRIT_CORE && mark.width === 1.6,
+      );
+      expect(flash.map(centre)).toEqual([{ x: end.x, y: end.y - 4 }]);
+    });
+
+    it("draws at least four links for a spirit at her feet", () => {
+      const close = taken(0.05, { hits: [spirit({ at: { x: 230, y: 300 } })] });
+      expect(links(paid(SPIRIT_TAKEN, close))).toHaveLength(2);
+    });
+
+    it("pays the price only when she paid, the same for any amount", () => {
+      const rings = (frame: ImpactFrame): Mark[] => takes(paid(SPIRIT_TAKEN, frame));
+      expect(rings(taken(0.2))).toEqual([]);
+      const one = paid(SPIRIT_TAKEN, taken(0.2, { casterPaid: 1 }));
+      expect(takes(one).length).toBeGreaterThan(0);
+      expect(paid(SPIRIT_TAKEN, taken(0.2, { casterPaid: 500 }))).toEqual(one);
+    });
+
+    it("paints nothing with no hit, and the stake alone once she has gone", () => {
+      expect(SPIRIT_TAKEN.life(taken(0, { hits: [] }))).toBe(0);
+      expect(paid(SPIRIT_TAKEN, taken(0.1, { hits: [] }))).toEqual([]);
+      const gone = paid(
+        SPIRIT_TAKEN,
+        taken(0.1, { caster: undefined, casterFeet: undefined, casterPaid: 80 }),
+      );
+      expect(links(gone)).toEqual([]);
+      expect(takes(gone)).toEqual([]);
+      expect(stakes(gone)).toHaveLength(1);
+    });
+
+    it("plays on the spirit it was cast on", () => {
+      expect(SPIRIT_TAKEN.emptyTarget).toBe(true);
+    });
+
+    it("keeps the stake and the chain's spirit end in bounds, the hand end and the price in casterBounds", () => {
+      const frame = taken(0.1, { casterPaid: 80 });
+      const box = SPIRIT_TAKEN.bounds(SPIRIT_AT.x, SPIRIT_AT.y, 0);
+      const all = paid(SPIRIT_TAKEN, frame);
+      for (const p of all.flatMap((mark) => mark.points)) {
+        if (Math.hypot(p.x - SPIRIT_AT.x, p.y - SPIRIT_AT.y) <= BIND_SHORT + BIND_STEP) {
+          expect(p.x).toBeGreaterThanOrEqual(box.left);
+          expect(p.x).toBeLessThanOrEqual(box.right);
+          expect(p.y).toBeGreaterThanOrEqual(box.top);
+          expect(p.y).toBeLessThanOrEqual(box.bottom);
+        }
+      }
+      for (const p of stakes(all).flatMap((mark) => mark.points)) {
+        expect(p.y).toBeGreaterThanOrEqual(box.top);
+      }
+      expect(nearCaster(SPIRIT_TAKEN, frame, 30).outside).toEqual([]);
+    });
+
+    it("holds the reduced-motion chain whole for the land", () => {
+      const still = (age: number): Mark[] =>
+        links(paid(SPIRIT_TAKEN, taken(age, { reducedMotion: true })));
+      expect(still(0.5)).toEqual(still(0));
+    });
+  });
+
+  describe("LORD_PRICE", () => {
+    const her = hit({ at: SHE.casterFeet, marked: true, damage: 0 });
+    it("pays the price only when she paid", () => {
+      const lord = (casterPaid: number): ImpactFrame =>
+        strike(0.2, { ...SHE, at: SHE.casterFeet, hits: [her], casterPaid });
+      expect(LORD_PRICE.life(lord(0))).toBe(0);
+      expect(paid(LORD_PRICE, lord(0))).toEqual([]);
+      expect(takes(paid(LORD_PRICE, lord(56))).length).toBeGreaterThan(0);
+      expect(paid(LORD_PRICE, lord(1))).toEqual(paid(LORD_PRICE, lord(500)));
+      expect(nearCaster(LORD_PRICE, lord(56), 60).outside).toEqual([]);
+    });
+    it("plays nothing for its end, a message with no hit and nothing paid", () => {
+      const end = strike(0.1, { ...SHE, hits: [], casterPaid: 0 });
+      expect(LORD_PRICE.life(end)).toBe(0);
+      expect(paid(LORD_PRICE, end)).toEqual([]);
+    });
+  });
+
+  describe("LORD_WORN", () => {
+    const PLAYER = { at: { x: 200, y: 300 }, tall: CASTER_TALL };
+    const lordAt = (statusId: string, clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+      onBody(clock, { statusId, ...PLAYER, startedAt: 10, ...at });
+    const over = (frame: OnBodyFrame): Mark[] =>
+      marks((painter) => {
+        LORD_WORN.paintUnder(painter, frame);
+        LORD_WORN.paintOver(painter, frame);
+      });
+    const ended = (frame: OnBodyFrame, t: number): Mark[] =>
+      marks((painter) => LORD_WORN.end?.paint(painter, frame, t));
+    const weights = (all: readonly Mark[]): Mark[] =>
+      all.filter(
+        (mark) => mark.name === "fillCircle" && mark.colour === IRON && mark.width === 1.3,
+      );
+    const worn = (statusId: string, facing: Point = { x: 1, y: 0 }): Mark[] =>
+      over(lordAt(statusId, 12, { facing }));
+
+    it("paints the lead for Ritual Lord and the twist for Soul Twisting, at the hand", () => {
+      const lead = worn("ritual-lord");
+      const twisted = worn("soul-twisting");
+      const hand = lordHand(PLAYER.at, PLAYER.tall, { x: 1, y: 0 });
+      expect(weights(lead)).toHaveLength(1);
+      expect(links(lead)).toHaveLength(1);
+      expect(weights(twisted)).toEqual([]);
+      expect(links(twisted)).toHaveLength(4);
+      for (const all of [lead, twisted]) {
+        for (const p of all.flatMap((mark) => mark.points)) {
+          expect(Math.hypot(p.x - hand.x, p.y - hand.y)).toBeLessThanOrEqual(10);
+        }
+      }
+      expect(over(lordAt("ritual-lord", 12, { seed: 99, endsAt: 99 }))).toEqual(lead);
+      expect(worn("test")).toEqual([]);
+    });
+
+    it("forms only in the settle, lit only in its lit part", () => {
+      const lit = (all: readonly Mark[]): boolean =>
+        all.some((mark) => mark.colour === SPIRIT_CORE && mark.width === 3.2);
+      for (const statusId of ["ritual-lord", "soul-twisting"]) {
+        const early = over(lordAt(statusId, 10 + SETTLE_SECONDS * 0.3));
+        expect(weights(early)).toEqual([]);
+        expect(lit(over(lordAt(statusId, 10 + SETTLE_SECONDS * 0.4)))).toBe(false);
+        expect(lit(over(lordAt(statusId, 10 + SETTLE_SECONDS - SETTLE_LIT_SECONDS / 2)))).toBe(
+          true,
+        );
+        expect(lit(over(lordAt(statusId, 10 + SETTLE_SECONDS + 0.01)))).toBe(false);
+        expect(
+          lit(over(lordAt(statusId, 10 + SETTLE_SECONDS * 0.9, { reducedMotion: true }))),
+        ).toBe(true);
+      }
+    });
+
+    it("ends laid, taut and lit, for any spender; dropped, loose and unlit, when it ran out", () => {
+      for (const statusId of ["ritual-lord", "soul-twisting"]) {
+        for (const spentBy of ["ritualist.ritual-lord", "ritualist.shelter"]) {
+          const laid = ended(lordAt(statusId, 40, { spentBy }), 0.2);
+          expect(laid.some((mark) => mark.colour === SPIRIT_CORE)).toBe(true);
+          expect(links(laid).length).toBeGreaterThanOrEqual(2);
+        }
+        const dropped = ended(lordAt(statusId, 40, { spentBy: null }), 0.2);
+        expect(dropped.some((mark) => mark.colour === SPIRIT_CORE)).toBe(false);
+        for (const link of links(dropped).map(centre)) {
+          expect(Math.abs(link.y - PLAYER.at.y)).toBeLessThanOrEqual(3);
+        }
+      }
+    });
+
+    it("paints nothing on the shoulders and nothing on the ground while worn", () => {
+      for (const facing of FACINGS) {
+        for (const statusId of ["ritual-lord", "soul-twisting"]) {
+          const all = worn(statusId, facing);
+          const chest = PLAYER.at.y - PLAYER.tall * 0.55;
+          expect(Math.max(...ys(all))).toBeLessThan(PLAYER.at.y);
+          // Never round the head and shoulders: no point over the chest beside the hand.
+          const hand = lordHand(PLAYER.at, PLAYER.tall, facing);
+          for (const p of all.flatMap((mark) => mark.points)) {
+            if (p.y < chest - 6) {
+              expect(Math.abs(p.x - hand.x)).toBeLessThanOrEqual(6);
+            }
+          }
+        }
+      }
+    });
+
+    it("at 1 px per unit: the lead's weight 4 px over the feet, the twist 4 px wider than the lead", () => {
+      for (const facing of FACINGS) {
+        const lead = worn("ritual-lord", facing);
+        expect(PLAYER.at.y - Math.max(...ys(weights(lead)))).toBeGreaterThanOrEqual(4);
+        const width = (all: readonly Mark[]): number => Math.max(...xs(all)) - Math.min(...xs(all));
+        expect(width(worn("soul-twisting", facing)) - width(lead)).toBeGreaterThanOrEqual(4);
+      }
+    });
+
+    it("keeps the tells, the forming and both ends in bounds", () => {
+      const box = LORD_WORN.bounds(PLAYER.at.x, PLAYER.at.y, PLAYER.tall, ACTOR_RADIUS);
+      for (const facing of FACINGS) {
+        for (const statusId of ["ritual-lord", "soul-twisting"]) {
+          const frames = [10.05, 10.25, 10.38, 12].map((clock) =>
+            lordAt(statusId, clock, { facing }),
+          );
+          const all = [
+            ...frames.flatMap(over),
+            ...[0, 0.5, 1].flatMap((t) => [
+              ...ended(lordAt(statusId, 40, { facing, spentBy: "x" }), t),
+              ...ended(lordAt(statusId, 40, { facing }), t),
+            ]),
+          ];
+          for (const p of all.flatMap((mark) => mark.points)) {
+            expect(p.x).toBeGreaterThanOrEqual(box.left);
+            expect(p.x).toBeLessThanOrEqual(box.right);
+            expect(p.y).toBeGreaterThanOrEqual(box.top);
+            expect(p.y).toBeLessThanOrEqual(box.bottom);
+          }
+        }
+      }
+    });
+
+    it("holds the reduced-motion ends still, with no drift", () => {
+      for (const spentBy of ["x", null]) {
+        const frame = lordAt("soul-twisting", 40, { spentBy, reducedMotion: true });
+        expect(ended(frame, 0.8)).toEqual(ended(frame, 0));
+        expect(ended(frame, 0).some((mark) => mark.colour === ASH)).toBe(false);
+      }
+    });
+  });
+
+  describe("r+8, per body and per facing", () => {
+    const BODIES = [
+      { name: "a player", tall: CASTER_TALL },
+      { name: "a binding spirit", tall: 22 },
+      { name: "a short creature", tall: 10 },
+      { name: "the tallest body", tall: TALLEST_BODY },
+    ];
+    const at = { x: 200, y: 300 };
+
+    it.each(BODIES)("holds the lord tells under the line on $name", ({ tall }) => {
+      for (const facing of FACINGS) {
+        for (const statusId of ["ritual-lord", "soul-twisting"]) {
+          for (const spentBy of ["x", null]) {
+            const frame = onBody(0, { statusId, at, tall, facing, startedAt: -10, spentBy });
+            const all = [
+              ...[-9.99, -9.8, -9.65, -9.61, 0].flatMap((clock) =>
+                marks((painter) => LORD_WORN.paintOver(painter, { ...frame, clock })),
+              ),
+              ...[0, 0.3, 0.7, 1].flatMap((t) =>
+                marks((painter) => LORD_WORN.end?.paint(painter, frame, t)),
+              ),
+            ];
+            for (const y of ys(all)) {
+              expect(y).toBeGreaterThanOrEqual(at.y - tall - 8 - 1e-6);
+            }
+          }
+        }
+      }
+    });
+
+    it.each(BODIES)(
+      "holds the chain's hand end and the price under her line as $name",
+      ({ tall }) => {
+        for (const facing of FACINGS) {
+          // The spirit far off along `facing`: its end is held by its own line, not here.
+          const feet = { x: 200, y: 300 };
+          const far = { x: feet.x + facing.x * 400, y: feet.y + facing.y * 400 };
+          const frame = strike(0.1, {
+            caster: { x: feet.x, y: feet.y - tall * 0.75 },
+            casterFeet: feet,
+            at: far,
+            hits: [spirit({ at: far })],
+            casterPaid: 80,
+            shoutedFrom: { at: feet, facing, radius: ACTOR_RADIUS },
+          });
+          for (const art of [SPIRIT_TAKEN, LORD_PRICE]) {
+            // Her end of the chain: its links within two steps of her hand; the middle runs free.
+            const hand = castHand(feet, tall, facing);
+            const all = paid(art, frame).filter((mark) =>
+              mark.colour === IRON || mark.colour === IRON_LIT
+                ? mark.points.every((p) => Math.hypot(p.x - hand.x, p.y - hand.y) <= 2 * BIND_STEP)
+                : mark.points.every((p) => Math.hypot(p.x - feet.x, p.y - feet.y) <= 100),
+            );
+            expect(all.length).toBeGreaterThan(0);
+            // Her height as 7E1 reads it off her hand: 8 px over her feet at the least.
+            const read = Math.max(8, tall * 0.75) / 0.75;
+            for (const y of ys(all)) {
+              expect(y).toBeGreaterThanOrEqual(feet.y - read - 8 - 1e-6);
+            }
+          }
+        }
+      },
+    );
+
+    it.each(BODIES)(
+      "holds the stake, the flash and the chain's end under the line of a spirit as $name",
+      ({ tall }) => {
+        for (const facing of FACINGS) {
+          // Her far off against `facing`: the spirit's end alone, near it.
+          const feet = { x: SPIRIT_AT.x - facing.x * 400, y: SPIRIT_AT.y - facing.y * 400 };
+          const frame = strike(0.1, {
+            caster: { x: feet.x, y: feet.y - 21 },
+            casterFeet: feet,
+            at: SPIRIT_AT,
+            hits: [spirit({ tall })],
+          });
+          // The spirit's end of the chain: its links within two steps of the end; the middle runs free.
+          const end = {
+            x: SPIRIT_AT.x - facing.x * BIND_SHORT,
+            y: SPIRIT_AT.y - facing.y * BIND_SHORT,
+          };
+          const all = paid(SPIRIT_TAKEN, frame).filter((mark) =>
+            mark.points.every(
+              (p) =>
+                Math.hypot(p.x - end.x, p.y - end.y) <=
+                (mark.name === "fillPoints" || mark.colour === SPIRIT_CORE ? 100 : 2 * BIND_STEP),
+            ),
+          );
+          expect(stakes(all)).toHaveLength(1);
+          for (const y of ys(all)) {
+            expect(y).toBeGreaterThanOrEqual(SPIRIT_AT.y - tall - 8 - 1e-6);
+          }
+        }
+      },
+    );
   });
 });
