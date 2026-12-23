@@ -280,7 +280,7 @@ describe("apply-status-cadence", () => {
     // Applied at 0, 5 and 10 s for 2 s each: bleeding in three windows.
     const windows = new Set(bled.map((entry) => Math.floor(entry.atSeconds / 5)));
     expect(windows).toEqual(new Set([0, 1, 2]));
-    expect(bled.every((entry) => entry.atSeconds % 5 <= 2.05)).toBe(true);
+    expect(bled.every((entry) => entry.atSeconds % 5 <= 2.05 + 1e-9)).toBe(true);
   });
 });
 

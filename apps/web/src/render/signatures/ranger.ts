@@ -120,12 +120,16 @@ import {
   SCAVENGER_STRIKE,
 } from "../steel-strikes.js";
 import {
+  BESTIAL_FURY,
   CALL_OF_HASTE,
   CALL_OF_PROTECTION,
+  HEKETS_RAMPAGE,
   OTYUGHS_CRY,
   PREDATORY_BOND,
+  RUN_AS_ONE,
   STRIKE_AS_ONE,
   SYMBIOTIC_BOND,
+  TIGERS_FURY,
 } from "../steel-bonds.js";
 import {
   EDGE_OF_EXTINCTION,
@@ -314,6 +318,11 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.otyughs-cry": OTYUGHS_CRY,
   "ranger.predatory-bond": PREDATORY_BOND,
   "ranger.strike-as-one": STRIKE_AS_ONE,
+  // Beast Mastery, the stances: the paw prints and the claw rakes (#5669).
+  "ranger.run-as-one": RUN_AS_ONE,
+  "ranger.hekets-rampage": HEKETS_RAMPAGE,
+  "ranger.tigers-fury": TIGERS_FURY,
+  "ranger.bestial-fury": BESTIAL_FURY,
   // Beast Mastery, the heals and the raises: the hand across and the beast shaking itself up (#5682).
   "ranger.comfort-animal": COMFORT_ANIMAL,
   "ranger.revive-animal": REVIVE_ANIMAL,

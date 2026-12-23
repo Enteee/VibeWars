@@ -13,8 +13,9 @@ import { hit, marks, onBody, strike, type Mark } from "./signatures/test-support
 import { STACK_STEP, creatureSlices, stackLifts } from "./sprite-stack.js";
 import { OVER_HEAD } from "./steel-arrows.js";
 import { CALL_OF, FEED_SECONDS, bandOf, collarPainter, fangOf } from "./steel-bonds.js";
-import { TAWNY, TAWNY_DARK, forgetSides } from "./steel-pounces.js";
-import { ELITE_GOLD } from "./steel-vocab.js";
+import { TAWNY, TAWNY_DARK, TAWNY_LIT, forgetSides } from "./steel-pounces.js";
+import { meleeBodies } from "./steel-stances.js";
+import { ELITE_GOLD, overBand } from "./steel-vocab.js";
 
 const HASTE = "ranger.call-of-haste";
 const PROTECTION = "ranger.call-of-protection";
@@ -493,6 +494,15 @@ describe("the collar", () => {
   });
 });
 
+/** The fang where it stands, for a body it always finds a place on. */
+function fangAt(frame: OnBodyFrame): [Point, Point, Point] {
+  const fang = fangOf(frame);
+  if (fang === undefined) {
+    throw new Error("the fang found no place");
+  }
+  return fang;
+}
+
 describe("the fang", () => {
   const ranger = (statusId: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
     onBody(12, { statusId, at: RANGER, radius: ACTOR_RADIUS, tall: 28, worn: [statusId], ...at });
@@ -530,7 +540,7 @@ describe("the fang", () => {
     const box = art.bounds(RANGER.x, RANGER.y, 28, ACTOR_RADIUS);
     for (const facing of FACINGS) {
       const frame = ranger("strike-as-one", { facing });
-      const tip = fangOf(frame)[2];
+      const tip = fangAt(frame)[2];
       expect(Math.hypot(tip.x - RANGER.x, tip.y - RANGER.y)).toBeGreaterThan(ACTOR_RADIUS + 6);
       for (const p of over(art, frame).flatMap((mark) => mark.points)) {
         expect(Math.hypot(p.x - RANGER.x, p.y - RANGER.y)).toBeLessThan(ACTOR_RADIUS + 8);
@@ -538,6 +548,252 @@ describe("the fang", () => {
         expect(p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom).toBe(
           true,
         );
+      }
+    }
+  });
+});
+
+describe("the stances (#5669)", () => {
+  const RUN = "ranger.run-as-one";
+  const HEKET = "ranger.hekets-rampage";
+  const TIGER = "ranger.tigers-fury";
+  const BESTIAL = "ranger.bestial-fury";
+  const FURIES = [HEKET, TIGER, BESTIAL] as const;
+  const STANCES = [RUN, ...FURIES] as const;
+  const EAST = { x: 1, y: 0 };
+  const SOUTH = { x: 0, y: 1 };
+
+  /** `id` worn by the Ranger, whole, with `also` beside it. */
+  const worn = (
+    id: string,
+    at: Partial<OnBodyFrame> = {},
+    also: readonly string[] = [],
+  ): OnBodyFrame => {
+    const statusId = id.replace("ranger.", "");
+    return onBody(12, {
+      statusId,
+      at: RANGER,
+      radius: ACTOR_RADIUS,
+      tall: 28,
+      facing: EAST,
+      worn: [statusId, ...also].sort(),
+      ...at,
+    });
+  };
+  const petWorn = (at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+    pet("run-as-one", ["run-as-one"], { clock: 12, ...at });
+  /** The rakes' own strokes, not their outlines or lit halves. */
+  const strokesOf = (id: string, frame: OnBodyFrame): Mark[] =>
+    over(bodyOf(id), frame).filter((mark) => mark.colour === TAWNY);
+  const pads = (frame: OnBodyFrame): Mark[] =>
+    over(bodyOf(RUN), frame).filter((mark) => mark.name === "fillPoints");
+  const middle = (points: readonly Point[]): Point => ({
+    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+  });
+  /** Whether `a` to `b` crosses `c` to `d`. */
+  const crosses = ([a, b]: readonly Point[], [c, d]: readonly Point[]): boolean => {
+    if (a === undefined || b === undefined || c === undefined || d === undefined) {
+      throw new Error("a rake has two ends");
+    }
+    const sideOf = (p: Point, q: Point, r: Point): number =>
+      Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    return sideOf(a, b, c) !== sideOf(a, b, d) && sideOf(c, d, a) !== sideOf(c, d, b);
+  };
+
+  /** Where a mark's ink ends: a fill's points, or a stroke's flat-ended corners, half its width aside. */
+  const inkOf = ({ name, width, points }: Mark): Point[] =>
+    name.startsWith("fill")
+      ? [...points]
+      : points.slice(1).flatMap((to, i) => {
+          const from = points[i] ?? to;
+          const long = Math.hypot(to.x - from.x, to.y - from.y);
+          const aside = {
+            x: ((from.y - to.y) / long) * (width / 2),
+            y: ((to.x - from.x) / long) * (width / 2),
+          };
+          return [from, to].flatMap((p) => [
+            { x: p.x + aside.x, y: p.y + aside.y },
+            { x: p.x - aside.x, y: p.y - aside.y },
+          ]);
+        });
+
+  it("gives each of the four an onBody and nothing else, on its own status", () => {
+    for (const id of STANCES) {
+      expect(Object.keys(signatureOf(id) ?? {}), id).toEqual(["onBody"]);
+      expect(onBodyOf(id.replace("ranger.", ""))?.skillId, id).toBe(id);
+    }
+  });
+
+  it("lays two lit prints behind the way a body moves, one behind its facing while it stands", () => {
+    for (const frame of [worn(RUN), petWorn({ facing: EAST })]) {
+      const standing = pads(frame);
+      const moving = pads({ ...frame, moving: EAST, facing: SOUTH });
+      expect(standing).toHaveLength(1);
+      expect(moving).toHaveLength(2);
+      for (const mark of standing) {
+        expect(middle(mark.points).x).toBeLessThan(frame.at.x - frame.radius);
+      }
+      for (const mark of moving) {
+        expect(middle(mark.points).x).toBeLessThan(frame.at.x - frame.radius);
+      }
+      const lit = (at: OnBodyFrame): boolean =>
+        over(bodyOf(RUN), at).some((mark) => mark.colour === TAWNY_LIT);
+      expect(lit(frame)).toBe(false);
+      expect(lit({ ...frame, moving: SOUTH })).toBe(true);
+    }
+  });
+
+  it("rakes three side by side for Heket's, two crossed for the twins, turning with the facing", () => {
+    const heket = strokesOf(HEKET, worn(HEKET)).map((mark) => mark.points);
+    expect(heket).toHaveLength(3);
+    heket.forEach((one, i) => {
+      for (const other of heket.slice(i + 1)) {
+        expect(crosses(one, other)).toBe(false);
+      }
+    });
+    const [first, second, ...rest] = strokesOf(TIGER, worn(TIGER)).map((mark) => mark.points);
+    expect(rest).toEqual([]);
+    expect(crosses(first ?? [], second ?? [])).toBe(true);
+    for (const facing of FACINGS) {
+      expect(over(bodyOf(TIGER), worn(TIGER, { facing }))).toEqual(
+        over(bodyOf(BESTIAL), worn(BESTIAL, { facing })),
+      );
+      for (const id of FURIES) {
+        const at = middle(strokesOf(id, worn(id, { facing })).flatMap((mark) => mark.points));
+        const forward = (at.x - RANGER.x) * facing.x + (at.y - RANGER.y) * facing.y;
+        // Up the screen the front is the figure's own: there the rakes slide beside it.
+        expect(forward).toBeGreaterThan(facing.y < -0.5 ? 0 : ACTOR_RADIUS + 2);
+      }
+    }
+  });
+
+  it("clears the fang while Strike as One is worn, the X still crossed", () => {
+    for (const id of FURIES) {
+      for (const facing of FACINGS) {
+        const frame = worn(id, { facing }, ["strike-as-one"]);
+        const [back, front, tip] = fangAt(frame);
+        const drawn = strokesOf(id, frame);
+        expect(drawn).toHaveLength(id === HEKET ? 3 : 2);
+        if (id !== HEKET) {
+          expect(crosses(drawn[0]?.points ?? [], drawn[1]?.points ?? [])).toBe(true);
+        }
+        for (const { points, width } of drawn) {
+          for (const edge of [
+            [back, front],
+            [front, tip],
+            [tip, back],
+          ]) {
+            expect(crosses(points, edge)).toBe(false);
+          }
+          // Clear by the rake's own half-width all along it.
+          const [root = RANGER, end = RANGER] = points;
+          for (let k = 0; k <= 20; k += 1) {
+            const p = {
+              x: root.x + ((end.x - root.x) * k) / 20,
+              y: root.y + ((end.y - root.y) * k) / 20,
+            };
+            for (const corner of [back, front, tip]) {
+              expect(Math.hypot(p.x - corner.x, p.y - corner.y)).toBeGreaterThan(width / 2);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("slides every mark round the band off the figure and every bar line, whichever way it faces", () => {
+    for (let index = 0; index < 64; index += 1) {
+      const a = (index / 64) * 2 * Math.PI;
+      const facing = { x: Math.cos(a), y: Math.sin(a) };
+      const frames = [undefined, facing].flatMap((moving) => [
+        ...STANCES.flatMap((id) => [
+          { id, frame: worn(id, { facing, moving }) },
+          { id, frame: worn(id, { facing, moving }, ["strike-as-one"]) },
+        ]),
+        { id: AS_ONE, frame: worn(AS_ONE, { facing, moving }) },
+        { id: RUN, frame: petWorn({ facing, moving }) },
+      ]);
+      for (const { id, frame } of frames) {
+        const drawn = over(bodyOf(id), frame);
+        expect(drawn.length, id).toBeGreaterThan(0);
+        const bodies = meleeBodies(frame);
+        const lying = drawn
+          .flatMap(inkOf)
+          .filter(
+            (p) =>
+              (p.y < frame.at.y && Math.abs(p.x - frame.at.x) < 0.6 * frame.radius) ||
+              bodies.some((body) => overBand(p, body)),
+          );
+        expect(lying, `${id} ${String(index)}`).toEqual([]);
+      }
+    }
+  });
+
+  it("points the prints' toes the way the body goes, wherever they slid to", () => {
+    for (const moving of FACINGS) {
+      const drawn = over(bodyOf(RUN), worn(RUN, { moving }));
+      const pad = middle(
+        drawn.filter((mark) => mark.name === "fillPoints").flatMap((mark) => mark.points),
+      );
+      const toes = middle(
+        drawn.filter((mark) => mark.colour === TAWNY_LIT).flatMap((mark) => mark.points),
+      );
+      const toward = { x: toes.x - pad.x, y: toes.y - pad.y };
+      const long = Math.hypot(toward.x, toward.y);
+      expect((toward.x * moving.x + toward.y * moving.y) / long).toBeGreaterThan(0.98);
+    }
+  });
+
+  it("fades in from startedAt, and out the same whatever ended it", () => {
+    for (const id of STANCES) {
+      const art = bodyOf(id);
+      const alphas = (drawn: readonly Mark[]): number[] => drawn.map((mark) => mark.alpha);
+      expect(Math.max(...alphas(over(art, worn(id, { clock: 10.15 }))))).toBeCloseTo(0.5, 5);
+      for (const whole of [{ startedAt: null }, { reducedMotion: true }]) {
+        const drawn = alphas(over(art, worn(id, { clock: 10, ...whole })));
+        expect(drawn.length, id).toBeGreaterThan(0);
+        expect(drawn.every((alpha) => alpha === 1)).toBe(true);
+      }
+      const plain = ended(art, worn(id, { spentBy: null }), 0.25);
+      expect(plain.length).toBeGreaterThan(0);
+      expect(alphas(plain).every((alpha) => alpha === 0.75)).toBe(true);
+      expect(ended(art, worn(id, { spentBy: "ranger.power-shot" }), 0.25)).toEqual(plain);
+      expect(ended(art, worn(id, { endedBySwing: true }), 0.25)).toEqual(plain);
+      expect(ended(art, worn(id, { reducedMotion: true }), 0.25)).toEqual([]);
+    }
+  });
+
+  it("draws the same marks for any time left", () => {
+    for (const id of STANCES) {
+      expect(over(bodyOf(id), worn(id, { endsAt: 16 }))).toEqual(
+        over(bodyOf(id), worn(id, { endsAt: 400 })),
+      );
+    }
+  });
+
+  it("keeps every mark inside r+8, under the bar line and in its box, on the Ranger and the pet", () => {
+    const frames = FACINGS.flatMap((facing) =>
+      [undefined, facing].flatMap((moving) => [
+        ...STANCES.flatMap((id) => [
+          { id, frame: worn(id, { facing, moving }) },
+          { id, frame: worn(id, { facing, moving }, ["strike-as-one"]) },
+        ]),
+        { id: RUN, frame: petWorn({ facing, moving }) },
+      ]),
+    );
+    for (const { id, frame } of frames) {
+      const art = bodyOf(id);
+      const { at, radius, tall } = frame;
+      const box = art.bounds(at.x, at.y, tall, radius);
+      for (const mark of [...over(art, frame), ...ended(art, frame, 0.3)]) {
+        for (const p of inkOf(mark)) {
+          expect(Math.hypot(p.x - at.x, p.y - at.y)).toBeLessThan(radius + 8);
+          expect(p.y).toBeGreaterThan(at.y - tall - OVER_HEAD);
+          expect(p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom).toBe(
+            true,
+          );
+        }
       }
     }
   });

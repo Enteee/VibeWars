@@ -2009,6 +2009,9 @@ export interface StatusPulse {
 /** Within a hair, as a swing is: twenty additions of 0.05 fall just short of 1. */
 const PULSE_EPSILON = 1e-6;
 
+/** A status this close to its end is over: dt sums drift, and 3 s lasted a 61st tick (#5813). */
+const DURATION_EPSILON = 1e-6;
+
 /** `StatusDefinition.nextIncomingHexDurationMultiplier` (#2311). */
 export interface NextIncomingHexDuration {
   /** The hex's `StatusDefinition.attribute`. */
@@ -5109,7 +5112,7 @@ export class StatusSet {
       if (rate !== 1 && Number.isFinite(status.remainingSeconds)) {
         this.#hastened.set(status, (this.#hastened.get(status) ?? 0) + dt * (rate - 1));
       }
-      if (status.remainingSeconds > 0) {
+      if (status.remainingSeconds > DURATION_EPSILON) {
         continue;
       }
       const { renewsWhileMoving: renews, reappliesOnExpiryIf } = getStatusDefinition(status.id);
