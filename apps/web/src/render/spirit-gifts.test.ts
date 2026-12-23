@@ -37,6 +37,8 @@ import {
   giftBounds,
   GROWTH_SHARDS,
   GIFT_WORN,
+  HAND_GATHER,
+  REMEDY_CLEANSE,
   seatedFamily,
   shellForming,
   shellPainter,
@@ -711,3 +713,137 @@ describe("Spawning Power board I, the creation triggers and the spirit (#5672)",
     expect(shards(still(GROWTH_SHARDS, struck))).toHaveLength(1);
   });
 });
+
+describe("Spawning Power board I, the weapon-spell hands (#5673)", () => {
+  it.each([
+    ["ritualist.wielders-zeal", "wielders-zeal", HAND_GATHER],
+    ["ritualist.wielders-remedy", "wielders-remedy", REMEDY_CLEANSE],
+  ] as const)("%s is the gift look, half shell, with its own payoff", (id, status, art) => {
+    expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {}).sort()).toEqual([
+      "cast",
+      "impact",
+      "onBody",
+    ]);
+    expect(signatureOf(id)?.impact).toBe(art);
+    expect(onBodyOf(status)).toEqual({ skillId: id, art: GIFT_WORN });
+    expect(seatedFamily([status])).toBe("rider");
+  });
+
+  describe("HAND_GATHER", () => {
+    it("is 7F1's gather, played at the caster by energyOnly", () => {
+      expect(HAND_GATHER.energyOnly).toBe(true);
+      expect("casterBounds" in HAND_GATHER).toBe(true);
+      const frame = strike(0.3, { ...HER, hits: [], energy: true });
+      expect(paid(HAND_GATHER, frame)).toEqual(paid(SPIRIT_GATHER, frame));
+      expect(gathers(paid(HAND_GATHER, frame)).length).toBeGreaterThan(0);
+    });
+
+    it("paints nothing without energy, for the cast's marked hit, or with no caster", () => {
+      const cast = strike(0.3, {
+        ...HER,
+        hits: [hit({ at: HER.casterFeet, damage: 0, marked: true })],
+      });
+      expect(HAND_GATHER.life(cast)).toBe(0);
+      expect(paid(HAND_GATHER, cast)).toEqual([]);
+      const gone = strike(0.3, { caster: undefined, casterFeet: undefined, energy: true });
+      expect(HAND_GATHER.life(gone)).toBe(0);
+      expect(paid(HAND_GATHER, gone)).toEqual([]);
+    });
+
+    it("closes on whichever body sent the message: the bearer's hand for Renewal", () => {
+      const bearer = { casterFeet: { x: 420, y: 330 }, caster: { x: 420, y: 309 } };
+      const all = points(paid(HAND_GATHER, strike(0.3, { ...bearer, hits: [], energy: true })));
+      expect(all.length).toBeGreaterThan(0);
+      expect(all.every((p) => Math.hypot(p.x - 420, p.y - 315) <= 40)).toBe(true);
+      const { near, outside } = nearCaster(
+        HAND_GATHER,
+        strike(0.3, { ...bearer, hits: [], energy: true }),
+        40,
+      );
+      expect(near).toBeGreaterThan(0);
+      expect(outside).toEqual([]);
+    });
+  });
+
+  describe("REMEDY_CLEANSE", () => {
+    it("drops one flake per condition removed on each ally, its hit made by removalHits", () => {
+      expect(REMEDY_CLEANSE.removalHits).toBe(true);
+      const all = paid(
+        REMEDY_CLEANSE,
+        strike(0.3, {
+          hits: [
+            hit({ at: { x: 300, y: 300 }, damage: 0, removed: 2 }),
+            hit({ at: { x: 400, y: 300 }, damage: 0, removed: 1 }),
+            hit({ at: { x: 500, y: 300 }, damage: 0, removed: 0 }),
+          ],
+        }),
+      );
+      expect(flakesOf(all)).toHaveLength(3);
+      expect(climbs(all)).toEqual([]);
+    });
+
+    it("paints nothing for her cast message's marked hit", () => {
+      const cast = strike(0.3, {
+        ...HER,
+        hits: [hit({ at: HER.casterFeet, damage: 0, marked: true })],
+      });
+      expect(REMEDY_CLEANSE.life(cast)).toBe(0);
+      expect(paid(REMEDY_CLEANSE, cast)).toEqual([]);
+    });
+
+    it("holds its flakes at their end under reduced motion", () => {
+      const cleansed = strike(0, { reducedMotion: true, hits: [hit({ damage: 0, removed: 2 })] });
+      expect(paid(REMEDY_CLEANSE, cleansed)).toEqual(
+        paid(REMEDY_CLEANSE, { ...cleansed, age: 0.4 }),
+      );
+      expect(flakesOf(paid(REMEDY_CLEANSE, cleansed))).toHaveLength(2);
+    });
+  });
+
+  it("keeps both payoffs under r+8 and inside their bounds, on every body at every facing", () => {
+    for (const tall of PAYOFF_BODIES_7I3) {
+      for (const facing of FACINGS) {
+        const where = `tall ${String(tall)}, facing ${JSON.stringify(facing)}`;
+        const body = { at: { x: 300, y: 300 }, tall, facing };
+        const her = { casterFeet: body.at, caster: { x: 300, y: 300 - tall * 0.75 } };
+        const gather: Point[] = [];
+        const flakes: Point[] = [];
+        for (const reducedMotion of [false, true]) {
+          for (const age of [0, 0.1, 0.3, 0.5, 0.7]) {
+            const at = { ...her, reducedMotion, shoutedFrom: { at: body.at, facing, radius: 14 } };
+            gather.push(
+              ...points(paid(HAND_GATHER, strike(age, { ...at, hits: [], energy: true }))),
+            );
+            flakes.push(
+              ...points(
+                paid(
+                  REMEDY_CLEANSE,
+                  strike(age, { ...at, hits: [hit({ ...body, damage: 0, removed: 2 })] }),
+                ),
+              ),
+            );
+          }
+        }
+        expect(gather.length).toBeGreaterThan(0);
+        expect(flakes.length).toBeGreaterThan(0);
+        expect(
+          [...gather, ...flakes].filter((p) => p.y < 300 - tall - 8),
+          where,
+        ).toEqual([]);
+        const box = REMEDY_CLEANSE.hitBounds?.({ x: 300, y: 300 });
+        expect(box).toBeDefined();
+        if (box !== undefined) {
+          expect(
+            flakes.filter(
+              (p) => p.x < box.left || p.x > box.right || p.y < box.top || p.y > box.bottom,
+            ),
+            where,
+          ).toEqual([]);
+        }
+      }
+    }
+  });
+});
+
+/** A player, a short creature and the tallest body, px tall. */
+const PAYOFF_BODIES_7I3 = [28, 14, TALLEST_BODY];

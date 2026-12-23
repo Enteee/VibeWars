@@ -12,8 +12,16 @@ import {
   RENEWING_SURGE,
 } from "./spirit-rest.js";
 import { SPIRIT_GATHER } from "./spirit-channel.js";
-import { BOON_PAYOFF, GIFT_PAYOFF, GIFT_WORN, GROWTH_SHARDS } from "./spirit-gifts.js";
+import {
+  BOON_PAYOFF,
+  GIFT_PAYOFF,
+  GIFT_WORN,
+  GROWTH_SHARDS,
+  HAND_GATHER,
+  REMEDY_CLEANSE,
+} from "./spirit-gifts.js";
 import { ASH_PAYOUT, OFFERING } from "./spirit-rest-ashes.js";
+import { WEAPON_LAY } from "./spirit-weapons.js";
 import {
   BOON_STRIKE,
   HAND_STRIKE,
@@ -336,6 +344,8 @@ describe("the signature registry (#5272)", () => {
     "ritualist.boon-of-creation": BOON_PAYOFF,
     "ritualist.explosive-growth": GROWTH_SHARDS,
     "ritualist.spirits-gift": GIFT_PAYOFF,
+    "ritualist.wielders-zeal": HAND_GATHER,
+    "ritualist.wielders-remedy": REMEDY_CLEANSE,
   };
 
   it.each([
@@ -347,8 +357,10 @@ describe("the signature registry (#5272)", () => {
     ["boon-of-creation", "ritualist.boon-of-creation"],
     ["explosive-growth", "ritualist.explosive-growth"],
     ["spirits-gift", "ritualist.spirits-gift"],
+    ["wielders-zeal", "ritualist.wielders-zeal"],
+    ["wielders-remedy", "ritualist.wielders-remedy"],
   ] as const)(
-    "resolves %s to the gift look, its forming and its shell (#5671, #5672)",
+    "resolves %s to the gift look, its forming and its shell (#5671, #5672, #5673)",
     (status, skillId) => {
       const signature = signatureOf(skillId);
       expect(signature?.cast).toBeDefined();
@@ -357,6 +369,17 @@ describe("the signature registry (#5272)", () => {
       expect(onBodyOf(status)).toEqual({ skillId, art: GIFT_WORN });
     },
   );
+
+  it("resolves Weapon of Renewal to board B's lay, its guard and the gather at the bearer (#5673)", () => {
+    const signature = signatureOf("ritualist.weapon-of-renewal");
+    expect(signature?.cast).toBe(WEAPON_LAY);
+    expect(signature?.onBody?.wantsTip).toBe(true);
+    expect(signature?.impact).toBe(HAND_GATHER);
+    expect(onBodyOf("weapon-of-renewal")).toEqual({
+      skillId: "ritualist.weapon-of-renewal",
+      art: signature?.onBody,
+    });
+  });
 
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
@@ -490,6 +513,9 @@ describe("the signature registry (#5272)", () => {
  * `healed` hit and its gather only with `energy`, Growth's shard only in a
  * foe hurt, Gift's climb only on a hit healed and its flakes only on one
  * cleansed: spirit-gifts.test.ts tests them.
+ * So are the weapon-spell hands' payoffs (#5673): Renewal's and Zeal's
+ * gather only with `energy`, Remedy's flakes only on a hit cleansed:
+ * spirit-guards.test.ts and spirit-gifts.test.ts test them.
  * So are the spent spirits (#5681): the spend only at `spent`, Rupture's and
  * Consume's shards only in a foe hurt, standing 7F1's 0.8 s, the band only
  * on `blind`, the climbs only on a hit healed, the take only on the
@@ -715,6 +741,9 @@ const FLOURISHES: readonly string[] = [
   "ritualist.boon-of-creation",
   "ritualist.explosive-growth",
   "ritualist.spirits-gift",
+  "ritualist.weapon-of-renewal",
+  "ritualist.wielders-zeal",
+  "ritualist.wielders-remedy",
   "ranger.call-of-haste",
   "ranger.call-of-protection",
   "ranger.symbiotic-bond",
