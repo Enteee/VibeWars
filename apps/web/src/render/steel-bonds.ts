@@ -1,5 +1,5 @@
 /**
- * Board O (#5668), the Ranger's Beast Mastery shouts, after the asset-designer's
+ * Board O (#5668, #5669), the Ranger's Beast Mastery shouts and stances, after the asset-designer's
  * study (`docs/art/5273-steel-bonds-study.md`): the Ranger calls and the beast
  * answers.
  *
@@ -15,6 +15,13 @@
  * - **The fang** (onBody, on the Ranger): Strike as One waiting, a hooked
  *   tooth on the rim's front with a gold leading edge; its payoff is board
  *   N's hobble. The pet's half, `strike-as-one-pet`, draws nothing.
+ * - **The prints** (onBody, on the Ranger and the pet): Run as One's paw
+ *   prints at the back of the renderer's stance band, two and lit while the
+ *   body moves, one flat while it stands, each body from its own `moving`.
+ * - **The rakes** (onBody, on the Ranger): the fury stances' claw rakes on
+ *   the band's front, three parallel for Heket's Rampage, two crossed for
+ *   Tiger's Fury and Bestial Fury. They open round the fang while
+ *   `strike-as-one` is worn.
  *
  * Nothing is drawn between the two bodies, and no amount is ever read.
  */
@@ -51,7 +58,7 @@ import {
 } from "./steel-signets.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { HOBBLE_SECONDS, hobble } from "./steel-strikes.js";
-import { ELITE_GOLD, along, stroke } from "./steel-vocab.js";
+import { ELITE_GOLD, along, lerpPoint, step, stroke, turn } from "./steel-vocab.js";
 
 /** The call's colours: the bark in tawny, and Strike as One's with the gold hairline inside. */
 const CALL: BarkColours = { fill: TAWNY, outline: TAWNY_DARK, lit: TAWNY_LIT };
@@ -92,6 +99,47 @@ const FANG_FROM = 1.5;
 const FANG_TO = 6.5;
 const FANG_HALF = 2;
 const FANG_HOOK = 1.2;
+
+/** A print, u: how far past the rim it lies, its length toe to heel; a moving pair's half-gap. */
+const PRINT_STAND = { out: 4.2, size: 4 };
+const PRINT_MOVE = { out: 4.6, size: 4.6 };
+const PRINT_APART = 3.2;
+/** A print's three toes, where each stands across the pad, in print lengths. */
+const TOES = [-0.3, 0, 0.3];
+/** The pad's oval, its corners as unit steps: enough at under 2 px. */
+const PAD: readonly Point[] = Array.from({ length: 10 }, (_, i) => ({
+  x: Math.cos((i / 10) * 2 * Math.PI),
+  y: Math.sin((i / 10) * 2 * Math.PI),
+}));
+
+/** The rakes on the band's front, u past the rim, and how wide each is. */
+const RAKE_FROM = 2.2;
+const RAKE_TO = 6.8;
+const RAKE_WIDE = 1.6;
+
+/** One rake: where it starts and ends round the body from the facing, rad, and how far along it is lit from. */
+interface Rake {
+  readonly from: number;
+  readonly to: number;
+  readonly lit: number;
+}
+
+/** Heket's Rampage: three side by side. */
+const PARALLEL: readonly Rake[] = [-0.34, 0, 0.34].map((a) => ({ from: a, to: a * 1.1, lit: 0.5 }));
+/** Heket's round the fang: two on its straight side, one on the side its tip hooks to. */
+const PARALLEL_OPEN: readonly Rake[] = [-0.62, -0.28, 0.3].map((a) => ({
+  from: a,
+  to: a * 1.1,
+  lit: 0.5,
+}));
+/** Tiger's Fury and Bestial Fury: two crossing at the middle. */
+const CROSSED: readonly Rake[] = [-0.26, 0.26].map((a) => ({ from: a, to: -a, lit: 0.55 }));
+/** The crossed pair round the fang: each on its own side, still leaning in, so they would cross past its tip. */
+const CROSSED_OPEN: readonly Rake[] = [-0.56, 0.56].map((a) => ({
+  from: a,
+  to: a * 0.34,
+  lit: 0.55,
+}));
 
 /** How far round a body anything of board O's reaches, u: the collar on the pet's r+8 with its outline. */
 const BODY_REACH = 10;
@@ -390,33 +438,101 @@ function paintFang(painter: SignaturePainter, frame: OnBodyFrame, alpha: number)
   stroke(painter, [back, tip], 0.5, TAWNY_LIT, alpha);
 }
 
-/** Strike as One's look: the fang on its own status, fading in from `startedAt`, a plain fade on any end. */
-const FANG: OnBodyArt = {
-  paintUnder() {
-    // Over the body, on the rim.
-  },
-  paintOver(painter, frame) {
-    if (frame.statusId !== STRIKE_AS_ONE_STATUS) {
-      return;
-    }
-    const k =
-      frame.reducedMotion || frame.startedAt === null
-        ? 1
-        : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
-    if (k > 0) {
-      paintFang(painter, frame, k);
-    }
-  },
-  bounds: bondBounds,
-  end: {
-    seconds: FADE_SECONDS,
-    paint(painter, frame, t) {
-      if (!frame.reducedMotion && frame.statusId === STRIKE_AS_ONE_STATUS) {
-        paintFang(painter, frame, 1 - clamp01(t));
+/**
+ * A mark worn over the body for `statusId` alone: fading in from
+ * `startedAt`, a plain fade whatever ended it, whole and cut under reduced
+ * motion.
+ */
+function wornMark(
+  statusId: string,
+  paint: (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void,
+): OnBodyArt {
+  return {
+    paintUnder() {
+      // Over the body, on the rim.
+    },
+    paintOver(painter, frame) {
+      if (frame.statusId !== statusId) {
+        return;
+      }
+      const k =
+        frame.reducedMotion || frame.startedAt === null
+          ? 1
+          : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
+      if (k > 0) {
+        paint(painter, frame, k);
       }
     },
-  },
-};
+    bounds: bondBounds,
+    end: {
+      seconds: FADE_SECONDS,
+      paint(painter, frame, t) {
+        if (!frame.reducedMotion && frame.statusId === statusId) {
+          paint(painter, frame, 1 - clamp01(t));
+        }
+      },
+    },
+  };
+}
+
+/** Strike as One's look: the fang on its own status. */
+const FANG = wornMark(STRIKE_AS_ONE_STATUS, paintFang);
+
+// --- The prints --------------------------------------------------------------------
+
+/** One paw print at `p`, `size` u long, toes toward `v`: a pad and three toes, outlined dark. */
+function paintPrint(
+  painter: SignaturePainter,
+  p: Point,
+  v: Point,
+  size: number,
+  toes: number,
+  alpha: number,
+): void {
+  const side = { x: -v.y, y: v.x };
+  const heel = step(p, v, -size * 0.15);
+  const pad = PAD.map(({ x, y }) => step(step(heel, v, x * size * 0.34), side, y * size * 0.3));
+  tawnyShape(painter, pad, 0.5, alpha);
+  for (const across of TOES) {
+    const toe = step(step(p, v, size * (0.42 - Math.abs(across) * 0.3)), side, across * size);
+    painter.fillStyle(TAWNY_DARK, alpha);
+    painter.fillCircle(toe.x, toe.y, size * 0.16 + 0.2);
+    painter.fillStyle(toes, alpha);
+    painter.fillCircle(toe.x, toe.y, size * 0.16 - 0.2);
+  }
+}
+
+/** Run as One's prints at the band's back: behind the way it moves, two and lit, or behind the facing, one. */
+function paintPrints(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const { at, facing, moving, radius } = frame;
+  if (moving === undefined) {
+    const p = step(at, facing, -(radius + PRINT_STAND.out));
+    paintPrint(painter, p, facing, PRINT_STAND.size, TAWNY, alpha);
+    return;
+  }
+  const back = step(at, moving, -(radius + PRINT_MOVE.out));
+  const side = { x: -moving.y, y: moving.x };
+  for (const across of [-PRINT_APART, PRINT_APART]) {
+    paintPrint(painter, step(back, side, across), moving, PRINT_MOVE.size, TAWNY_LIT, alpha);
+  }
+}
+
+// --- The rakes ---------------------------------------------------------------------
+
+/** `rakes` on the band's front, or `open` ones while the fang stands there. */
+function paintRakes(rakes: readonly Rake[], open: readonly Rake[]) {
+  return (painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void => {
+    const { at, facing, radius } = frame;
+    for (const { from, to, lit } of frame.worn.includes(STRIKE_AS_ONE_STATUS) ? open : rakes) {
+      const root = step(at, turn(facing, from), radius + RAKE_FROM);
+      const tip = step(at, turn(facing, to), radius + RAKE_TO);
+      tawnyLine(painter, [root, tip], RAKE_WIDE, alpha);
+      stroke(painter, [lerpPoint(root, tip, lit), tip], 0.6, TAWNY_LIT, alpha);
+    }
+  };
+}
+
+const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_OPEN);
 
 // --- The skills --------------------------------------------------------------------
 
@@ -494,3 +610,9 @@ export const SYMBIOTIC_BOND = callSignature(CALLED);
 export const OTYUGHS_CRY = callSignature(CALLED);
 export const PREDATORY_BOND = callSignature(FED);
 export const STRIKE_AS_ONE = capped({ impact: AS_ONE, onBody: FANG });
+export const RUN_AS_ONE = capped({ onBody: wornMark("run-as-one", paintPrints) });
+export const HEKETS_RAMPAGE = capped({
+  onBody: wornMark("hekets-rampage", paintRakes(PARALLEL, PARALLEL_OPEN)),
+});
+export const TIGERS_FURY = capped({ onBody: wornMark("tigers-fury", CROSSED_RAKES) });
+export const BESTIAL_FURY = capped({ onBody: wornMark("bestial-fury", CROSSED_RAKES) });
