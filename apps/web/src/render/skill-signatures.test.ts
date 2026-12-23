@@ -533,6 +533,11 @@ describe("the signature registry (#5272)", () => {
  * So are the feint (#5649), drawn only on an `interrupted` hit, and the
  * clinch, its push only toward a `targeted` hit and its falls only under a
  * `knocked` one: steel-brawl.test.ts tests them.
+ * So are Spawning Power's signets and Ritual Lord (#5678): Creation's gather
+ * only with `energy`, Binding's chain only to the `targeted` spirit it took,
+ * Doom's hand strike as Channeling's, Ritual Lord's price only when she paid,
+ * each a still for its life under reduced motion: spirit-spends.test.ts,
+ * spirit-channel.test.ts and spirit-strikes.test.ts test them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -741,6 +746,10 @@ const FLOURISHES: readonly string[] = [
   "ritualist.feast-of-souls",
   "ritualist.reclaim-essence",
   "ritualist.consume-soul",
+  "ritualist.signet-of-creation",
+  "ritualist.signet-of-binding",
+  "ritualist.doom",
+  "ritualist.ritual-lord",
 ];
 
 /**

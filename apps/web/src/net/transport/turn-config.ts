@@ -1,5 +1,6 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha1 } from "@noble/hashes/legacy.js";
+import { HEX_32_BYTES } from "@vibewars/game-protocol";
 
 import { STORAGE_NAMESPACE } from "../../storage/namespace.js";
 import { takeFragmentPart } from "../fragment.js";
@@ -213,7 +214,7 @@ export type Relay =
   ({ readonly kind: "rest" } & SharedRelay) | ({ readonly kind: "static" } & TurnConfig);
 
 /** A relay operator's per-friend secret: 32 random bytes, as lowercase hex (#2240). */
-const SECRET = /^[0-9a-f]{64}$/;
+const SECRET = HEX_32_BYTES;
 
 /** `value` as a relay, or `undefined` when it is not exactly one of either kind. */
 export function validateRelay(value: unknown): Relay | undefined {
