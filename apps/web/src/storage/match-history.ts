@@ -1,4 +1,5 @@
 import {
+  fields,
   LOBBY_MODES,
   parseWireEnded,
   parseWireMatchChart,
@@ -39,14 +40,6 @@ export interface MatchRecord {
 
 /** What a finished match's view holds of its record (#3848): the rest is the leaving's. */
 export type MatchRecordFields = Omit<MatchRecord, "id" | "endedAt" | "pubkey" | "mode">;
-
-type Fields = Readonly<Record<string, unknown>>;
-
-function fields(value: unknown): Fields | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Fields)
-    : undefined;
-}
 
 function isString(value: unknown): value is string {
   return typeof value === "string";
