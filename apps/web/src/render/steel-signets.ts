@@ -588,7 +588,7 @@ const BREATH_SPREAD = 0.35;
 const BREATH_FAR = 9;
 const BREATH_NEAR = 3;
 /** How far over the hand a bark's box reaches, u: the ring at earshot, the wedge over it, the caster's height. */
-const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_TALL + 1;
+export const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_TALL + 1;
 
 /**
  * Which of the four Strength shouts barks, or a Tactics order (#5629), along
@@ -597,14 +597,14 @@ const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_T
 export type Shout = "die" | "survive" | "avenge" | "meant" | "order" | "take";
 
 /** How long a still bark holds under reduced motion, s: a beat past the still ring's 0.3 s. */
-const STILL_BARK_SECONDS = 0.5;
+export const STILL_BARK_SECONDS = 0.5;
 
 /**
  * The ring the bark rides at the frame's age, grown from the caster's radius
  * `from`: the renderer's own, or under reduced motion its still ring at half
  * earshot, held `STILL_BARK_SECONDS`.
  */
-function ringOf(
+export function ringOf(
   frame: ImpactFrame,
   from: number,
 ): { readonly radius: number; readonly alpha: number } | undefined {
@@ -614,9 +614,9 @@ function ringOf(
   return shoutRingRadius(frame.age, from, false);
 }
 
-/** The ring's age 0..1 for the bark's shape; mid-age, still, under reduced motion. */
-function ringAge(frame: ImpactFrame): number {
-  return frame.reducedMotion ? 0.5 : clamp01(frame.age / SHOUT_RING_SECONDS);
+/** The ring's age 0..1 for the bark's shape; held at `still`, mid-age for C2's, under reduced motion. */
+export function ringAge(frame: ImpactFrame, still = 0.5): number {
+  return frame.reducedMotion ? still : clamp01(frame.age / SHOUT_RING_SECONDS);
 }
 
 /** Which way a shout barks (#5503): at the foe You Will Die or the take (#5630) named, or along the caster's facing. */
@@ -630,35 +630,44 @@ export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
   return named === undefined ? from.facing : along(from.at, named.at);
 }
 
-/**
- * The bark: a short iron-outlined steel arc on the ring's front, lit on its
- * leading edge; an elite's (#5629) with A's gold hairline along its inner edge.
- */
-function paintBark(
+/** A bark's colours: its fill, outline and lit leading edge, and an optional gold hairline inside it. */
+export interface BarkColours {
+  readonly fill: number;
+  readonly outline: number;
+  readonly lit: number;
+  readonly inner?: number;
+}
+
+/** C2's steel bark, and an elite's (#5629) with A's gold hairline along its inner edge. */
+const STEEL_BARK: BarkColours = { fill: STEEL, outline: IRON, lit: STEEL_EDGE };
+const ELITE_BARK: BarkColours = { ...STEEL_BARK, inner: ELITE_GOLD };
+
+/** The bark: a short outlined arc on the ring's front, lit on its leading edge, in `colours`. */
+export function paintBark(
   painter: SignaturePainter,
   c: Point,
   r: number,
   a: number,
   k: number,
   alpha: number,
-  elite = false,
+  colours: BarkColours = STEEL_BARK,
 ): void {
   const span = BARK_SPAN - BARK_SHRINK * k;
   const points = [
     ...arc(c, r - BARK_DEEP, a - span, a + span),
     ...arc(c, r + BARK_DEEP, a + span, a - span),
   ];
-  painter.fillStyle(STEEL, alpha);
+  painter.fillStyle(colours.fill, alpha);
   painter.fillPoints(points, true);
-  painter.lineStyle(0.8, IRON, alpha);
+  painter.lineStyle(0.8, colours.outline, alpha);
   painter.strokePoints(points, true);
-  stroke(painter, arc(c, r + BARK_LIT, a - span * 0.9, a + span * 0.9), 0.9, STEEL_EDGE, alpha);
-  if (elite) {
+  stroke(painter, arc(c, r + BARK_LIT, a - span * 0.9, a + span * 0.9), 0.9, colours.lit, alpha);
+  if (colours.inner !== undefined) {
     stroke(
       painter,
       arc(c, r - BARK_HAIR, a - span * 0.8, a + span * 0.8),
       ELITE_WIDTH,
-      ELITE_GOLD,
+      colours.inner,
       alpha,
     );
   }
@@ -778,7 +787,15 @@ export function bark(shout: Shout, elite = false): ImpactArt {
       }
       const way = barkWay(shout, frame);
       if (way !== undefined) {
-        paintBark(painter, from.at, ring.radius, angleOf(way), ringAge(frame), ring.alpha, elite);
+        paintBark(
+          painter,
+          from.at,
+          ring.radius,
+          angleOf(way),
+          ringAge(frame),
+          ring.alpha,
+          elite ? ELITE_BARK : STEEL_BARK,
+        );
       }
     },
     paintAir(painter, frame) {
