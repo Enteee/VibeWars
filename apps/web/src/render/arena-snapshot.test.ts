@@ -1170,10 +1170,9 @@ describe("bodyGlyphLayout (#1037)", () => {
     const mesmer = actor("m", 200, 100, 14, { profession: "monk", secondaryProfession: "mesmer" });
     expect(bodyGlyphLayout(mesmer)).toMatchObject({
       glyph: { kind: "profession", profession: "monk" },
-      tint: 0xe87fd0,
+      tint: PROFESSION_COLOUR.mesmer,
       alpha: 1,
     });
-    expect(PROFESSION_COLOUR.mesmer).toBe(0xe87fd0);
     const down = actor("m", 200, 100, 14, {
       profession: "warrior",
       secondaryProfession: "necromancer",

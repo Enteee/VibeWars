@@ -4,14 +4,13 @@ import { chestOf } from "./air-strikes.js";
 import { HOLY_CORE, HOLY_MOTE } from "./holy-strikes.js";
 import { answerBloom, END_SECONDS, fillOf, heartSide, LAMP } from "./holy-worn.js";
 import {
-  onBodyOf,
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
   type OnBodyFrame,
   type SignaturePainter,
 } from "./skill-signatures.js";
-import { bodyArt, hit, onBody, statusOf, strike } from "./signatures/test-support.js";
+import { bodyArt, hit, onBody, strike } from "./signatures/test-support.js";
 
 /** The board's thirteen, and the hooks the card gives each. */
 const HOOKS = {
@@ -157,9 +156,8 @@ describe("Healing Prayers' enchantments (#5371)", () => {
     expect(hooks).toEqual([...HOOKS[id]].sort());
   });
 
-  it("wears each look on the body of the skill that applies it, with an end beat where the card has one", () => {
+  it("has an end beat where the card has one", () => {
     for (const id of SLICE) {
-      expect(onBodyOf(statusOf(id))?.skillId, id).toBe(id);
       expect(bodyArt(id).end !== undefined, id).toBe(ENDS.includes(id));
     }
   });

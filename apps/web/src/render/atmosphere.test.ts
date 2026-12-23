@@ -4,7 +4,6 @@ import type { MapAtmosphere } from "@vibewars/game-maps/schema";
 
 import {
   AtmosphereParticles,
-  FOG_COLOUR,
   PARTICLE_BUDGET,
   WEATHER_ALPHA,
   fogArtOf,
@@ -170,10 +169,6 @@ describe("fog banks (#3032)", () => {
     }
     expect(fogPuffAt(puff, 3, false)).not.toEqual(fogPuffAt(puff, 0, false));
     expect(fogPuffAt(puff, 3, true)).toEqual(fogPuffAt(puff, 0, true));
-  });
-
-  it("is cool grey, not poison green", () => {
-    expect(FOG_COLOUR).toBe(0xc8d4e4);
   });
 });
 

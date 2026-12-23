@@ -15,21 +15,12 @@ import {
 } from "./holy-guard.js";
 import { HOLY_CORE } from "./holy-strikes.js";
 import {
-  onBodyOf,
   signatureOf,
   type ImpactArt,
   type OnBodyArt,
   type OnBodyFrame,
 } from "./skill-signatures.js";
-import {
-  bodyArt,
-  hit,
-  marks,
-  onBody,
-  statusOf,
-  strike,
-  type Mark,
-} from "./signatures/test-support.js";
+import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 
 /** The board's twelve, and the hooks the card gives each. */
 const HOOKS = {
@@ -123,12 +114,6 @@ describe("Protection Prayers' shields and caps (#5392)", () => {
       .map(([hook]) => hook)
       .sort();
     expect(hooks).toEqual([...HOOKS[id]].sort());
-  });
-
-  it("wears each mark on the body of the skill that applies it", () => {
-    for (const id of SLICE) {
-      expect(onBodyOf(statusOf(id))?.skillId, id).toBe(id);
-    }
   });
 
   it("gives each mark a look of its own", () => {

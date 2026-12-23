@@ -64,6 +64,26 @@ describe("the signature registry (#5272)", () => {
     }
   });
 
+  const worn = [...SKILLS_BY_ID.values()].filter(
+    (skill) => signatureOf(skill.id)?.onBody !== undefined,
+  );
+
+  it.each(worn.map((skill) => [skill.id, skill] as const))(
+    "%s: its look is worn by a status of its own, which no other look's skill applies (#5820)",
+    (id, skill) => {
+      const statuses = ownStatusesOf(skill);
+      expect(statuses).not.toEqual([]);
+      for (const status of statuses) {
+        expect(onBodyOf(status)?.skillId, status).toBe(id);
+        const appliers = worn.filter((other) => ownStatusesOf(other).includes(status));
+        expect(
+          appliers.map((other) => other.id),
+          status,
+        ).toEqual([id]);
+      }
+    },
+  );
+
   it("has no look for a skill it does not name", () => {
     expect(signatureOf("no-such-skill")).toBeUndefined();
   });

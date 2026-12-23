@@ -1,10 +1,7 @@
-import { SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactFrame,
   type OnBodyArt,
@@ -15,7 +12,6 @@ import {
   seen,
   hit,
   strike,
-  statusOf,
   bodyArt,
   onBody,
   bodyShapes,
@@ -36,18 +32,6 @@ const EARTH_ENCHANTMENTS = [
 ] as const;
 
 describe("Earth Magic's enchantments on the body (#5327)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of EARTH_ENCHANTMENTS) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it("gives each of them a look of its own", () => {
     expect(new Set(EARTH_ENCHANTMENTS.map(bodyArt)).size).toBe(EARTH_ENCHANTMENTS.length);
     const looks = EARTH_ENCHANTMENTS.map((id) =>

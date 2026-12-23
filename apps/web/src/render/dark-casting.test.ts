@@ -1,14 +1,13 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { beltOf } from "./dark-casting.js";
-import { onBodyOf, ownStatusesOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
+import { signatureOf, type ImpactArt } from "./skill-signatures.js";
 import {
   type Shapes,
   seen,
   hit,
   strike,
-  statusOf,
   bodyArt,
   onBody,
   bodyShapes,
@@ -106,18 +105,6 @@ describe("Curses, the casting curses (#5376)", () => {
       .map(([hook]) => hook)
       .sort();
     expect(hooks).toEqual([...HOOKS[id]].sort());
-  });
-
-  it("wears each mark on the body of the one skill that applies it", () => {
-    for (const id of SLICE) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("gives each mark a look of its own", () => {

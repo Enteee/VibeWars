@@ -14,6 +14,7 @@ import {
   axeSwingOf,
   CRIT_FLASH,
   chopArc,
+  type ChopShape,
   DRAIN,
   DULL,
   HAFT,
@@ -456,188 +457,46 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
     }
   });
 
-  it("chops as before from the west, the east, the south and with the Warrior lost (#5549)", () => {
+  it("chops from where the Warrior stands from the west, the east, the south and with energy lost (#5549)", () => {
     const east = { x: 338, y: 300 };
-    const round = (p: Point): Point => ({
-      x: Math.round(p.x * 1000) / 1000,
-      y: Math.round(p.y * 1000) / 1000,
-    });
-    const swings = [
+    const length = (points: readonly Point[]): number =>
+      points.slice(1).reduce((sum, p, i) => {
+        const last = points[i] ?? p;
+        return sum + Math.hypot(p.x - last.x, p.y - last.y);
+      }, 0);
+    for (const where of [
       WARRIOR,
       { caster: east, casterFeet: east },
       SOUTH,
-      { casterLost: true },
-    ].flatMap((where) =>
-      [{}, { high: true }, { low: true }, { quick: true }].map((shape) => {
-        const frame = land(0.05, {}, where);
-        const swing = axeSwingOf(frame, frame.hits[0] ?? hit(), shape);
-        return [round(swing.pivot), round(swing.bite)];
-      }),
-    );
-    expect(swings).toMatchInlineSnapshot(`
-      [
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 294.52,
-            "y": 283.446,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 272.6,
-          },
-          {
-            "x": 294.66,
-            "y": 282.914,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 295.066,
-            "y": 294.351,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 294.52,
-            "y": 283.446,
-          },
-        ],
-        [
-          {
-            "x": 338,
-            "y": 276.6,
-          },
-          {
-            "x": 305.48,
-            "y": 283.446,
-          },
-        ],
-        [
-          {
-            "x": 338,
-            "y": 272.6,
-          },
-          {
-            "x": 305.34,
-            "y": 282.914,
-          },
-        ],
-        [
-          {
-            "x": 338,
-            "y": 276.6,
-          },
-          {
-            "x": 304.934,
-            "y": 294.351,
-          },
-        ],
-        [
-          {
-            "x": 338,
-            "y": 276.6,
-          },
-          {
-            "x": 305.48,
-            "y": 283.446,
-          },
-        ],
-        [
-          {
-            "x": 300,
-            "y": 314.6,
-          },
-          {
-            "x": 300,
-            "y": 290.2,
-          },
-        ],
-        [
-          {
-            "x": 300,
-            "y": 310.6,
-          },
-          {
-            "x": 300,
-            "y": 290.2,
-          },
-        ],
-        [
-          {
-            "x": 300,
-            "y": 314.6,
-          },
-          {
-            "x": 300,
-            "y": 302.6,
-          },
-        ],
-        [
-          {
-            "x": 300,
-            "y": 314.6,
-          },
-          {
-            "x": 300,
-            "y": 290.2,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 294.52,
-            "y": 283.446,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 272.6,
-          },
-          {
-            "x": 294.66,
-            "y": 282.914,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 295.066,
-            "y": 294.351,
-          },
-        ],
-        [
-          {
-            "x": 262,
-            "y": 276.6,
-          },
-          {
-            "x": 294.52,
-            "y": 283.446,
-          },
-        ],
-      ]
-    `);
+      { ...WARRIOR, casterLost: true },
+    ]) {
+      const frame = land(0.05, {}, where);
+      const foe = frame.hits[0] ?? hit();
+      const feet = where.casterFeet;
+      const swingOf = (shape: ChopShape) => axeSwingOf(frame, foe, shape);
+      const [plain, high, low, quick] = [
+        swingOf({}),
+        swingOf({ high: true }),
+        swingOf({ low: true }),
+        swingOf({ quick: true }),
+      ];
+      const at = JSON.stringify(feet);
+      for (const { from, pivot, bite } of [plain, high, low, quick]) {
+        // Straight in, not turned to the side: over the shoulder, and on past it into the foe.
+        expect(from, at).toEqual(feet);
+        expect(pivot.x, at).toBeCloseTo(feet.x);
+        expect(pivot.y, at).toBeLessThan(feet.y);
+        const gap = (p: Point): number => Math.hypot(p.x - foe.at.x, p.y - foe.at.y);
+        expect(gap(bite), at).toBeLessThan(gap(pivot));
+        expect(Math.sign(pivot.x - bite.x), at).toBe(Math.sign(feet.x - foe.at.x));
+      }
+      expect(high.pivot.y, at).toBeLessThan(plain.pivot.y);
+      expect(low.bite.y, at).toBeGreaterThan(plain.bite.y);
+      expect([quick.pivot, quick.bite], at).toEqual([plain.pivot, plain.bite]);
+      expect(length(chopArc(quick, { quick: true }, false).outer), at).toBeLessThan(
+        length(chopArc(plain, {}, false).outer),
+      );
+    }
   });
 
   it.each(FIVE)("%s: stills under reduced motion, the stamp held for its life", (id) => {

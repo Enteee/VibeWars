@@ -1,12 +1,10 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { FEED_MOTES, frontImageOf, standOf } from "./arcane-illusion.js";
 import { ARCANE_MOTE } from "./arcane-vocab.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactArt,
   type OnBodyArt,
@@ -108,18 +106,6 @@ describe("Illusion Magic's images (#5421)", () => {
     expect(signature?.cast).toBeDefined();
     expect(signature?.impact).toBeDefined();
     expect(signature?.onBody).toBeUndefined();
-  });
-
-  it("wears each image on the body of the one skill that applies it", () => {
-    for (const id of IMAGES) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("counts the card's motes on each feed", () => {

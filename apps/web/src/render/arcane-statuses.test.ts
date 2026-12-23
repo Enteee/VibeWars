@@ -1,11 +1,9 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { slotOf, type PaneKind } from "./arcane-statuses.js";
 import { ARCANE_PANE } from "./arcane-vocab.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactFrame,
   type OnBodyArt,
@@ -23,7 +21,6 @@ import {
   onBody,
   recorder,
   seen,
-  statusOf,
   strike,
   type Shapes,
 } from "./signatures/test-support.js";
@@ -132,18 +129,6 @@ describe("Domination Magic's hexes (#5361)", () => {
       .map(([hook]) => hook)
       .sort();
     expect(hooks).toEqual([...HEXES[id].hooks].sort());
-  });
-
-  it("wears each pane on the body of the one skill that applies it", () => {
-    for (const id of SLICE) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("gives each of the sixteen a pane of its own", () => {
