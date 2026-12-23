@@ -4,11 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { NostrQueue } from "./nostr-queue.js";
 import { QUEUE_CHANNEL, joinBroadcastQueue, parseBoardMessage } from "./broadcast-queue.js";
+import { countBroadcasts, settleQuiet } from "./test-helpers.js";
 
-/** A real-timer wait long enough for every posted message to land. */
-async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 50));
-}
+countBroadcasts();
 
 function ticket(ticketId: string, mode: QueueTicket["mode"] = "random-arena-1v1"): QueueTicket {
   const at = Date.now();
@@ -56,7 +54,7 @@ describe("joinBroadcastQueue", () => {
     a.queue.board.publish(ticket(ID_A));
     b.queue.board.publish(ticket(ID_B));
     a.queue.board.withdraw(ID_A);
-    await settle();
+    await settleQuiet(QUEUE_CHANNEL);
 
     expect(b.heard).toEqual([
       { kind: "ticket", ticket: expect.objectContaining({ ticketId: ID_A }) },
@@ -72,9 +70,9 @@ describe("joinBroadcastQueue", () => {
     a.queue.board.publish(ticket(ID_A));
     a.queue.board.publish(ticket(ID_B));
     a.queue.board.withdraw(ID_B);
-    await settle();
+    await settleQuiet(QUEUE_CHANNEL);
     const late = open();
-    await settle();
+    await settleQuiet(QUEUE_CHANNEL);
 
     expect(late.heard).toEqual([
       { kind: "ticket", ticket: expect.objectContaining({ ticketId: ID_A }) },
@@ -85,7 +83,7 @@ describe("joinBroadcastQueue", () => {
     const a = open();
     const b = open();
     a.queue.board.publish(ticket(ID_A, "random-arena-4v4"));
-    await settle();
+    await settleQuiet(QUEUE_CHANNEL);
     expect(b.heard).toEqual([]);
   });
 
@@ -98,7 +96,7 @@ describe("joinBroadcastQueue", () => {
       raw.postMessage({ kind: "ticket", ticket: { ...ticket(ID_A), extra: true } });
       raw.postMessage({ kind: "withdrawn", ticketId: 7 });
       raw.postMessage({ kind: "hello", ticketId: ID_A });
-      await settle();
+      await settleQuiet(QUEUE_CHANNEL);
     } finally {
       raw.close();
     }
@@ -110,7 +108,7 @@ describe("joinBroadcastQueue", () => {
     const b = open();
     b.queue.close();
     a.queue.board.publish(ticket(ID_A));
-    await settle();
+    await settleQuiet(QUEUE_CHANNEL);
     expect(b.heard).toEqual([]);
   });
 });
