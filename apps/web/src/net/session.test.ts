@@ -37,11 +37,11 @@ import { t } from "../i18n/index.js";
 import { fileMap } from "./maps.js";
 
 describe("the notice for a match that would not start (#1268)", () => {
-  it("says a new version is out when the match chunk is gone, not that the connection was lost", () => {
+  it("says a download failed when the match chunk is gone, not that the connection was lost", () => {
     const gone = new TypeError(
       "error loading dynamically imported module: https://enteee.github.io/VibeWars/next/assets/arena-scene-BD7V1erG.js",
     );
-    expect(matchFailureNotice(gone)).toBe(t("buildBanner.newVersion"));
+    expect(matchFailureNotice(gone)).toBe(t("buildBanner.chunkLost"));
   });
 
   it("leaves any other failure to the caller", () => {

@@ -18,6 +18,7 @@ export default {
     "อารีนาต้องใช้ WebGL แต่เบราว์เซอร์นี้ปิดไว้ เปิดการเร่งความเร็วด้วยฮาร์ดแวร์ หรือลองใช้เบราว์เซอร์อื่น",
   "arenaNotice.watching": "กำลังรับชม ช้ากว่า {seconds} วิ…",
 
+  "buildBanner.chunkLost": "ดาวน์โหลดเกมบางส่วนไม่สำเร็จ โหลดหน้าใหม่เพื่อลองอีกครั้ง",
   "buildBanner.countdown": "VibeWars เวอร์ชันใหม่มาแล้ว จะโหลดใหม่ใน {seconds} วิ",
   "buildBanner.newVersion": "VibeWars เวอร์ชันใหม่มาแล้ว โหลดหน้าใหม่เพื่อเล่น",
   "buildBanner.notNow": "ไว้ก่อน",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "ออกจากเต็มจอ",
   "fullscreen.escHint": "เบราว์เซอร์นี้ออกจากเต็มจอเมื่อกด Esc ⛶ จะกลับเข้าเต็มจออีกครั้ง",
 
+  "help.docsFailed": "โหลดหน้าช่วยเหลือไม่สำเร็จ โหลดหน้าใหม่เพื่อลองอีกครั้ง",
   "help.label": "ช่วยเหลือ",
   "help.licences": "สัญญาอนุญาตบุคคลที่สาม",
   "help.pages": "หน้าช่วยเหลือ",

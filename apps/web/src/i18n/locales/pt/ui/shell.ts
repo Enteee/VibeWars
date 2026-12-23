@@ -19,6 +19,8 @@ export default {
     "A arena precisa de WebGL, e este navegador está com ele desativado. Ative a aceleração de hardware ou tente outro navegador.",
   "arenaNotice.watching": "Assistindo, {seconds} s de atraso…",
 
+  "buildBanner.chunkLost":
+    "Uma parte do jogo não foi descarregada. Recarregue para tentar de novo.",
   "buildBanner.countdown": "Saiu uma nova versão de VibeWars. Recarregando em {seconds} s.",
   "buildBanner.newVersion": "Saiu uma nova versão de VibeWars. Recarregue para jogar.",
   "buildBanner.notNow": "Agora não",
@@ -78,6 +80,8 @@ export default {
   "fullscreen.leave": "Sair da tela cheia",
   "fullscreen.escHint": "Este navegador sai da tela cheia com Esc. ⛶ a traz de volta.",
 
+  "help.docsFailed":
+    "As páginas de ajuda não foram carregadas. Recarregue a página para tentar de novo.",
   "help.label": "Ajuda",
   "help.licences": "Licenças de terceiros",
   "help.pages": "páginas de ajuda",

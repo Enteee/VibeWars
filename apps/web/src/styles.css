@@ -4794,6 +4794,11 @@ body:has(> .splash) #menu-background::after {
   overflow-y: auto;
 }
 
+.flyout-rail-note {
+  margin: 0 0 0.4rem;
+  color: var(--ink-dim);
+}
+
 .screen button.flyout-rail-entry {
   text-align: start;
   overflow-wrap: break-word;
@@ -4895,6 +4900,7 @@ body:has(> .splash) #menu-background::after {
   }
 
   /* Clear of the window's close button, as the back bar is. */
+  .flyout-rail-note,
   .screen button.flyout-rail-entry:first-child {
     margin-inline-end: 2.6rem;
   }

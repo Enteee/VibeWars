@@ -18,6 +18,7 @@ export default {
     "竞技场需要 WebGL，但此浏览器已将其关闭。请开启硬件加速，或换用其他浏览器。",
   "arenaNotice.watching": "观战中，延迟 {seconds} 秒…",
 
+  "buildBanner.chunkLost": "部分游戏内容未能下载。请重新加载后再试。",
   "buildBanner.countdown": "VibeWars 有新版本。{seconds} 秒后重新加载。",
   "buildBanner.newVersion": "VibeWars 有新版本。请重新加载以继续游戏。",
   "buildBanner.notNow": "稍后",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "退出全屏",
   "fullscreen.escHint": "此浏览器按 Esc 会退出全屏。⛶ 可恢复全屏。",
 
+  "help.docsFailed": "帮助页面未能加载。请重新加载页面后再试。",
   "help.label": "帮助",
   "help.licences": "第三方许可",
   "help.pages": "帮助页面",

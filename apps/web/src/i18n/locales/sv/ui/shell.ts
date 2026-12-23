@@ -18,6 +18,7 @@ export default {
     "Arenan behöver WebGL, och den här webbläsaren har det avstängt. Slå på hårdvaruacceleration eller prova en annan webbläsare.",
   "arenaNotice.watching": "Tittar, {seconds} s efter…",
 
+  "buildBanner.chunkLost": "En del av spelet laddades inte ner. Ladda om för att försöka igen.",
   "buildBanner.countdown": "En ny version av VibeWars är ute. Omladdning om {seconds} s.",
   "buildBanner.newVersion": "En ny version av VibeWars är ute. Ladda om för att spela.",
   "buildBanner.notNow": "Inte nu",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "Lämna helskärm",
   "fullscreen.escHint": "Den här webbläsaren lämnar helskärm med Esc. ⛶ tar tillbaka den.",
 
+  "help.docsFailed": "Hjälpsidorna laddades inte. Ladda om sidan för att försöka igen.",
   "help.label": "Hjälp",
   "help.licences": "Tredjepartslicenser",
   "help.pages": "hjälpsidor",

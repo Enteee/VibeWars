@@ -19,6 +19,7 @@ export default {
     "Арената изисква WebGL, а в този браузър е изключен. Включи хардуерното ускорение или опитай друг браузър.",
   "arenaNotice.watching": "Гледаш, със закъснение {seconds} с…",
 
+  "buildBanner.chunkLost": "Част от играта не се изтегли. Презареди, за да опиташ пак.",
   "buildBanner.countdown": "Излезе нова версия на VibeWars. Презареждане след {seconds} с.",
   "buildBanner.newVersion": "Излезе нова версия на VibeWars. Презареди, за да играеш.",
   "buildBanner.notNow": "Не сега",
@@ -77,6 +78,7 @@ export default {
   "fullscreen.leave": "Изход от цял екран",
   "fullscreen.escHint": "Този браузър излиза от цял екран с Esc. ⛶ го връща.",
 
+  "help.docsFailed": "Страниците с помощ не се заредиха. Презареди страницата, за да опиташ пак.",
   "help.label": "Помощ",
   "help.licences": "Лицензи на трети страни",
   "help.pages": "страници с помощ",

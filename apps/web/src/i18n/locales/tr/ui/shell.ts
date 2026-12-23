@@ -18,6 +18,7 @@ export default {
     "Arena için WebGL gerekli, bu tarayıcıda kapalı. Donanım hızlandırmayı aç ya da başka bir tarayıcı dene.",
   "arenaNotice.watching": "İzleniyor, {seconds} sn geriden…",
 
+  "buildBanner.chunkLost": "Oyunun bir bölümü indirilemedi. Yeniden denemek için yenile.",
   "buildBanner.countdown": "VibeWars'ın yeni sürümü çıktı. {seconds} sn içinde yenileniyor.",
   "buildBanner.newVersion": "VibeWars'ın yeni sürümü çıktı. Oynamak için yenile.",
   "buildBanner.notNow": "Sonra",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "Tam ekrandan çık",
   "fullscreen.escHint": "Bu tarayıcı Esc ile tam ekrandan çıkar. ⛶ geri getirir.",
 
+  "help.docsFailed": "Yardım sayfaları yüklenemedi. Yeniden denemek için sayfayı yenile.",
   "help.label": "Yardım",
   "help.licences": "Üçüncü taraf lisansları",
   "help.pages": "yardım sayfaları",

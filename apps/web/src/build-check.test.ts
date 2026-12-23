@@ -204,3 +204,55 @@ describe("watching for a newer build (#1268)", () => {
     expect(reloadedFor.value).toBe("def");
   });
 });
+
+describe("a lazy load that failed with no newer build (#5848)", () => {
+  it.each(["abc", undefined])("says so while the served id reads %s", async (served) => {
+    const h = harness();
+    h.served = served;
+    await createBuildWatch(h.options).chunkFailed();
+    expect(h.shown).toEqual([{ kind: "chunk-lost" }]);
+  });
+
+  it("goes on Not now, and comes back with the next failed load", async () => {
+    const h = harness();
+    const watch = createBuildWatch(h.options);
+    await watch.chunkFailed();
+    watch.dismiss();
+    expect(last(h)).toBeUndefined();
+    await watch.check();
+    expect(last(h)).toBeUndefined();
+    await watch.chunkFailed();
+    expect(last(h)).toEqual({ kind: "chunk-lost" });
+  });
+
+  it("gives way to a newer build", async () => {
+    const h = harness();
+    const watch = createBuildWatch(h.options);
+    await watch.chunkFailed();
+    h.served = "def";
+    await watch.check();
+    expect(last(h)).toEqual({ kind: "countdown", seconds: RELOAD_COUNTDOWN_SECONDS });
+    watch.dispose();
+  });
+
+  it("reloads plainly, with nothing to remember", async () => {
+    const reloadedFor = memory();
+    const h = harness(reloadedFor);
+    const watch = createBuildWatch(h.options);
+    await watch.chunkFailed();
+    vi.advanceTimersByTime(2 * RELOAD_COUNTDOWN_SECONDS * 1000);
+    expect(h.reloads).toEqual([]);
+    watch.reloadNow();
+    expect(h.reloads).toHaveLength(1);
+    expect(reloadedFor.value).toBeUndefined();
+  });
+
+  it("shows nothing once disposed", async () => {
+    const h = harness();
+    const watch = createBuildWatch(h.options);
+    const asked = watch.chunkFailed();
+    watch.dispose();
+    await asked;
+    expect(h.shown).toEqual([]);
+  });
+});

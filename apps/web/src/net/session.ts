@@ -719,6 +719,8 @@ export interface RandomArenaEvents {
   readonly onLobby: (lobby: LobbyConnection, hosted: HostedLobby | undefined) => void;
   /** The group's lobby would not have this ticket: the queue is over, and this says why. */
   readonly onRefused: (notice: string) => void;
+  /** The group's lobby could not be entered; the queue goes on. */
+  readonly onEnterFailed: (error: unknown) => void;
   /** A party member's leader is gone from the queue (#882): this place is over. */
   readonly onPartyGone: () => void;
   /** This player signed its ranked match's start (#3680): the match waits on the other seats. */
@@ -985,6 +987,7 @@ export function enterQueue(
         events.onRefused(joinFailureNotice(error, location, loadRelay() !== undefined));
         return;
       }
+      events.onEnterFailed(error);
       // A host that never answered is skipped next time, as a no-show is.
       queueClient.fellThrough(error instanceof LobbyNoAnswerError ? [group.hostTicketId] : []);
       return;
@@ -1360,16 +1363,17 @@ const MATCH_REFUSALS: Readonly<Record<MatchRefusedError["reason"], MessageKey>> 
 };
 
 /**
- * What the player is told when the match would not let them in. A
- * lazy import that failed is a newer deploy that removed this build's
- * chunks (#1268), not a lost connection.
+ * What the player is told when the match would not let them in. A lazy
+ * import that failed is a chunk a newer deploy removed (#1268) or the
+ * network dropped (#5848): a reload mends both, and the build banner says
+ * which.
  */
 export function matchFailureNotice(error: unknown): string | undefined {
   if (error instanceof MatchRefusedError) {
     return t(MATCH_REFUSALS[error.reason]);
   }
   if (isStaleChunkError(error)) {
-    return t("buildBanner.newVersion");
+    return t("buildBanner.chunkLost");
   }
   return undefined;
 }

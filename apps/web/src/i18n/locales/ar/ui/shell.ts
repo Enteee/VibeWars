@@ -18,6 +18,7 @@ export default {
     "تحتاج الساحة إلى WebGL، وهو معطّل في هذا المتصفح. فعّل تسريع العتاد أو جرّب متصفحًا آخر.",
   "arenaNotice.watching": "مشاهدة، متأخر {seconds} ث…",
 
+  "buildBanner.chunkLost": "لم يُنزَّل جزء من اللعبة. أعد التحميل للمحاولة مجددًا.",
   "buildBanner.countdown": "صدر إصدار جديد من VibeWars. إعادة التحميل بعد {seconds} ث.",
   "buildBanner.newVersion": "صدر إصدار جديد من VibeWars. أعد التحميل للعب.",
   "buildBanner.notNow": "ليس الآن",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "إنهاء ملء الشاشة",
   "fullscreen.escHint": "يخرج هذا المتصفح من ملء الشاشة عند Esc. يعيده ⛶.",
 
+  "help.docsFailed": "لم تُحمَّل صفحات المساعدة. أعد تحميل الصفحة للمحاولة مجددًا.",
   "help.label": "المساعدة",
   "help.licences": "تراخيص الأطراف الثالثة",
   "help.pages": "صفحات المساعدة",
