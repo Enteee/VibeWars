@@ -155,7 +155,8 @@ export const steelCompanionVocab = (S) => {
    * the screen through `c`, 0.55 r either side, whatever `v` is, the
    * teeth up and the lean against `v`'s screen-x; the renderer lifts it
    * to the figure's shoulders, 1.7 r up from the feet (#5683). Inside r
-   * on every body, so under the bar line.
+   * on the pet; the lifted ridge's teeth top out at 1.7 r + 2.2 u, past
+   * r+8 upward but under the head's crown and the bar line.
    * @param {Pt} c the body's centre on the spine @param {Pt} v the facing
    * @param {{ r?: number, k?: number, a?: number, moving?: boolean, elite?: boolean }} [o] `elite` lays the gold hairline along the ridge
    */

@@ -326,7 +326,7 @@ const east = (/** @type {Pt} */ c) => /** @type {Pt} */ ([c[0] + 40, c[1]]);
     captions: [
       "The TEND: a heal landed. The Ranger's hand passes across the healed body, sideways, in 400 ms: a tawny band with a dark outline, bulging a hair up the screen, the hand a lit point at its leading end, fur ticks left behind it leaning back. On the pet it runs along the spine, head to tail; on the Ranger across the chest, along her facing. The Monk's heal falls, the Ritualist's rises, the Ranger's goes across.",
       "The ROUSE: a raise landed. The beast shakes itself up: a low tawny ring flung out from the rim, r+1 to r+7 in 500 ms, lit on top, six fur flecks thrown with it, flat at the feet. Nothing on the body: the renderer stands it up. The CAST, at the hand for the activation: three fur ticks gathering into the hand from 5 u out, the hand point forming. The same cast for every tend, 0.25 s to 2 s.",
-      "The HACKLES: Rampage as One's worn mark, on both bodies. A ridge of raised fur along the spine, four lit teeth standing 2.2 u up off it, a gold hairline along the ridge for the elite; the teeth lean back while the body moves. No band: it is a skill, not a stance. The FURY: Feral Aggression's worn mark, board O's crossed rakes at the pet's own rim, no band. Both sit inside r; board O's collar stays at the neck beside them.",
+      "The HACKLES: Rampage as One's worn mark on both bodies. A ridge of raised fur on the spine, along the pet's, across the Ranger's shoulders; four lit teeth 2.2 u up off it, a gold hairline for the elite. No band: a skill, not a stance. The FURY: Feral Aggression's worn mark, board O's rakes at the pet's rim, no band. The pet's marks sit inside r; the Ranger's ridge rises past r+8, under the crown.",
       "Game zoom, 1 px/u. A tawny band passing sideways over a body is the Ranger's heal landing; a flat tawny ring at a pet's feet is a pet standing up; a tawny ridge with teeth on a spine is Rampage as One; crossed rakes on a pet with no band is Feral Aggression. Against board O: the collar is a band across the neck, not along the spine; the stances' prints and rakes ride a steel band this board never draws.",
     ],
   });
@@ -546,7 +546,7 @@ const east = (/** @type {Pt} */ c) => /** @type {Pt} */ ([c[0] + 40, c[1]]);
       pet(PET, PET_FX, { under: reachRing(PET, PET_R), over: petHackles(PET, PET_FX, ELITE) }),
     ],
     air: note(
-      "ridge 0.25 r ahead, 0.85 r behind; teeth 2.2 u: in r",
+      "pet ridge in r · Ranger 1.7 r up, teeth past r+8",
       "one id on both bodies; the Ranger's id reaches both",
     ),
   });
@@ -555,9 +555,9 @@ const east = (/** @type {Pt} */ c) => /** @type {Pt} */ ([c[0] + 40, c[1]]);
     beats: [land, worn, apart, edge],
     captions: [
       "The land, 0 s: `apply-status rampage-as-one` on the pet and `caster-gains-status` on the Ranger (`ranger.ts:4486-4492`), one id, 12.6 s on the pet, 13 s on her. The frame: `skill-used` on the pet, `hits[0]` `marked`, the Ranger's `casterApplied`. The HACKLES rise on both spines over 300 ms, gold-ridged. Refused without a living pet (`pets-2.test.ts:234-241`): nothing of ours.",
-      "Worn: the ridge along each spine for the status's length, the teeth leaning back while that body moves (the pet runs, the Ranger stands here), each from the body's own velocity as board L's moving read. No stance band and no streaks: the status quickens attacks and the run (`statuses/ranger.ts:575`) but it is a skill, and the renderer's band is a stance's. Neutral.",
+      "Worn: the ridge on each spine, along the pet's and across the Ranger's shoulders, for the status's length, the teeth leaning back while that body moves (the pet runs, the Ranger stands here), from each body's velocity as board L's moving read. No stance band and no streaks: the status quickens attacks and the run (`statuses/ranger.ts:575`) but it is a skill, and the renderer's band is a stance's. Neutral.",
       "Apart from board O: Run as One is prints at the back of a steel band; the three furies are rakes at its front; Rampage as One is a ridge on the spine with no band under it, and the only gold-ridged mark on a Ranger's body. On the pet the same: prints on a band against a ridge through the fur. At game zoom the band is the first read, the ridge the second.",
-      "The edge: the ridge runs 0.25 r ahead of the centre to 0.85 r behind and the teeth stand 2.2 u up off it, so on the Ranger it stays inside r = 14, on the pet inside r = 10, both far under r+8. `ownStatusesOf` walks `apply-status` and `caster-gains-status` (`skill-signatures.ts:852-854`), so an `onBody` for the Ranger's id reaches the pet's body today, as Run as One's does.",
+      "Top-down here; the renderer lifts the Ranger's ridge to her shoulders. The pet's ridge runs 0.25 r ahead to 0.85 r behind, teeth 2.2 u up, inside r = 10. The Ranger's runs 0.55 r either side at 1.7 r up, teeth to 26 u: past r+8 = 22 upward, under the crown and the bar line. `ownStatusesOf` walks both apply events (`skill-signatures.ts:852`): the Ranger's id reaches the pet's body today.",
     ],
   });
 }
@@ -822,7 +822,7 @@ const kitHalf = (/** @type {number} */ x0) => {
       ],
       [
         stack,
-        "The stack: a pet running under all five calls, Rampage as One and Feral Aggression (collar at the neck, prints on the band, the ridge on the spine, the rakes at the rim: four places, no overlap); a Ranger running in Run as One with the fang, the ridge and a tend landing; a Bleeding, Crippled pet under Symbiotic Bond, tended (the cues, the collar, the band on the spine). Every mark inside its body's r+8.",
+        "The stack: a pet running under all five calls, Rampage as One and Feral Aggression (collar at the neck, prints on the band, ridge on the spine, rakes at the rim: four places, no overlap); a Ranger running in Run as One with the fang, the ridge and a tend landing; a Bleeding, Crippled pet under Symbiotic Bond, tended (the cues, the collar, the band). Every mark inside its body's r+8 but the Ranger's ridge, up past it.",
         STUDY,
       ],
     ],
@@ -971,7 +971,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u, pet ${String(PET_R)} u · tend 2r+4 long at the chest or the spine, 400 ms · cast at the hand, 5 u to 1.5 u · rouse r+1 to r+7, flat, 500 ms · hackles 0.25 r ahead to 0.85 r behind, teeth 2.2 u · rakes r+2.2 to r+6.8`,
+    `bodies ${String(BODY)} u, pet ${String(PET_R)} u · tend 2r+4 at chest or spine, 400 ms · cast at the hand, 5 u to 1.5 u · rouse r+1 to r+7, flat, 500 ms · hackles pet 0.25 r to 0.85 r back, Ranger ±0.55 r at 1.7 r up · rakes r+2.2 to r+6.8`,
     10,
     C.inkDim,
   ) +
