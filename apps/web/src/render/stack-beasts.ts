@@ -1,6 +1,6 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
-import { ellipse, type CreaturePose, type StackSlice } from "./sprite-stack.js";
+import { STACK_STEP, ellipse, type CreaturePose, type StackSlice } from "./sprite-stack.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -41,6 +41,33 @@ const LEGS = [
   { x: -0.55, y: 0.26, phase: 1 },
 ] as const;
 
+/** How many slices the legs and the body stack, and the lift the head starts on: the tail's one is between. */
+const LEG_SLICES = 3;
+const BODY_SLICES = 5;
+const HEAD_LIFT = LEG_SLICES + BODY_SLICES + 1;
+/** How far forward the head sits, its slices' radii from the underside up, and its length to its radius. */
+const HEAD_FORWARD = 0.95;
+const HEAD_RADII = [0.26, 0.3, 0.26, 0.2] as const;
+const HEAD_LONG = 1.15;
+
+/**
+ * The neck of a standing four-legged figure, in body radii: how far forward
+ * of its feet it is, halfway from the head's back edge to its middle, and how
+ * high it runs, from the top of the head's lowest slice down to the underside
+ * of the body's highest.
+ */
+export function quadrupedNeck(): {
+  readonly forward: number;
+  readonly top: number;
+  readonly bottom: number;
+} {
+  return {
+    forward: HEAD_FORWARD - (HEAD_RADII[0] * HEAD_LONG) / 2,
+    top: (HEAD_LIFT + 1) * STACK_STEP,
+    bottom: (LEG_SLICES + BODY_SLICES - 1) * STACK_STEP,
+  };
+}
+
 /**
  * A low, long animal: three slices of legs, the diagonal pairs swapping
  * in a stride, a five-slice body, a tail curling behind on one lift, a
@@ -56,14 +83,14 @@ function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSl
     }
     slices.push(slice(parts, tone, light, lift));
   };
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < LEG_SLICES; i += 1) {
     push(
       LEGS.map((leg) => ellipse(leg.x + 0.22 * stride * leg.phase, leg.y, 0.11, 0.08, 6)),
       build.dark,
       0.5 + 0.12 * i,
     );
   }
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < BODY_SLICES; i += 1) {
     const r = 0.36 + 0.04 * Math.sin((i / 4) * Math.PI);
     push([ellipse(0, 0, 0.95, r)], build.fur, 0.6 + 0.08 * i);
   }
@@ -72,8 +99,8 @@ function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSl
     const y = 0.12 * Math.sin(i + stride);
     push([ellipse(x, y, 0.28 * build.tailLength, 0.04, 6)], build.dark, 0.6 + 0.04 * i, i > 0);
   }
-  [0.26, 0.3, 0.26, 0.2].forEach((r, i) => {
-    push([ellipse(0.95, 0, r * 1.15, r * 0.9, 10)], build.fur, 0.7 + 0.08 * i);
+  HEAD_RADII.forEach((r, i) => {
+    push([ellipse(HEAD_FORWARD, 0, r * HEAD_LONG, r * 0.9, 10)], build.fur, 0.7 + 0.08 * i);
   });
   if (build.ears) {
     push(

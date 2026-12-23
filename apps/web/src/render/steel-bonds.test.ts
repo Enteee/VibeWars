@@ -428,8 +428,17 @@ describe("the collar", () => {
   });
 
   it("sits the band at the drawn beast's neck and hangs every pendant above its legs", () => {
-    // The beast's slices: its body's top is its 8th lift, its head's underside its 10th, its top its 13th.
-    const lift = (n: number): number => (n / 12) * PET_R;
+    // The drawn beast's own slices: its body's reach fore and aft, its head's lie wholly forward.
+    const slices = (creatureSlices("beast", "stand") ?? []).map(({ parts, lift }) => {
+      const xs = parts.flat().map(({ x }) => x);
+      return { lift, back: Math.min(...xs), front: Math.max(...xs) };
+    });
+    const body = slices.filter(({ back, front }) => back < -0.9 && front > 0.9);
+    const head = slices.filter(({ back, front }) => back > 0.6 && front > 1 && front < 1.4);
+    const legs = Math.min(...body.map(({ lift }) => lift));
+    const up = (lift: number): number => lift * STACK_STEP * PET_R;
+    const bodyTop = up(Math.max(...body.map(({ lift }) => lift)) + 1);
+    const headTop = up(Math.max(...head.map(({ lift }) => lift)) + 1);
     // Side on, east and west, how high a point stands is how far up the screen it is.
     for (const facing of [
       { x: 1, y: 0 },
@@ -437,9 +446,9 @@ describe("the collar", () => {
     ]) {
       const frame = pet("call-of-haste", WORN_ALL, { facing, clock: 12 });
       const [top, bottom] = bandOf(frame);
-      expect(PET.y - top.y).toBeGreaterThan(lift(8));
-      expect(PET.y - top.y).toBeLessThan(lift(13));
-      expect(PET.y - bottom.y).toBeGreaterThan(lift(5));
+      expect(PET.y - top.y).toBeGreaterThan(bodyTop);
+      expect(PET.y - top.y).toBeLessThan(headTop);
+      expect(PET.y - bottom.y).toBeGreaterThan(up(legs + body.length / 2));
       for (const end of [top, bottom]) {
         const forward = (end.x - PET.x) * facing.x;
         expect(forward).toBeGreaterThan(0.6 * PET_R);
@@ -447,7 +456,7 @@ describe("the collar", () => {
       }
       const points = over(bodyOf(HASTE), frame).flatMap((mark) => mark.points);
       for (const point of points) {
-        expect(PET.y - point.y).toBeGreaterThan(lift(2));
+        expect(PET.y - point.y).toBeGreaterThan(up(legs - 1));
       }
     }
   });

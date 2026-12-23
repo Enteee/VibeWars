@@ -1339,10 +1339,8 @@ describe("a status given to the pet is the skill's own (#5666)", () => {
     );
   const givers = [...SKILLS_BY_ID.values()].filter((skill) => petStatuses(skill).length > 0);
 
-  it("takes Strike as One's pet half, Feral Aggression's and Run as One's once", () => {
-    expect(ownOf("ranger.strike-as-one")).toEqual(
-      expect.arrayContaining(["strike-as-one", "strike-as-one-pet"]),
-    );
+  it("takes Strike as One's pet half after its own, Feral Aggression's and Run as One's once", () => {
+    expect(ownOf("ranger.strike-as-one")).toEqual(["strike-as-one", "strike-as-one-pet"]);
     expect(ownOf("ranger.feral-aggression")).toContain("feral-aggression");
     expect(ownOf("ranger.run-as-one").filter((id) => id === "run-as-one")).toHaveLength(1);
   });

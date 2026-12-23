@@ -32,6 +32,7 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { SHOUT_RING_SECONDS } from "./shout-marks.js";
+import { quadrupedNeck } from "./stack-beasts.js";
 import {
   STILL_SECONDS,
   TAWNY,
@@ -69,25 +70,19 @@ const FEED_STILL = 0.5;
 export const SETTLE_SECONDS = 0.3;
 
 /**
- * The drawn beast's neck (`stack-beasts.ts`), where its body's top (8 of its
- * 14 lifts) meets its head's underside (10), its lifts twelve to a radius:
- * along its facing and up from its feet, both in radii. A creature's frame
- * `tall` is its disc's, not its figure's (`bodyTall`), so it is not read. The collar runs from `NECK_TOP` down to
- * `NECK_BOTTOM`, leaning `NECK_LEAN` radii forward at the throat.
+ * How far the collar leans forward at the throat, radii. It sits on the drawn
+ * beast's neck (`quadrupedNeck`): a creature's frame `tall` is its disc's,
+ * not its figure's (`bodyTall`), so it is not read.
  */
-const NECK_FORWARD = 0.78;
-const NECK_TOP = 0.85;
-const NECK_BOTTOM = 0.55;
 const NECK_LEAN = 0.08;
 const COLLAR_WIDE = 2.2;
 /** The dark outline round every tawny stroke, u past its width. */
 const OUTLINE = 1.2;
 /**
- * The pendants: the first slot's place along the facing, in radii, under the
- * throat; how far aft each next slot hangs and how high, radii; and their own
+ * The pendants, the first slot at the collar's throat:
+ * how far aft each next slot hangs and how high, radii, and their own
  * height, u.
  */
-const PENDANT_FORWARD = NECK_FORWARD + NECK_LEAN;
 const PENDANT_APART = 0.2;
 const PENDANT_UP = 0.42;
 const PENDANT_TALL = 3.2;
@@ -288,15 +283,13 @@ function headSide(frame: OnBodyFrame): number {
  */
 export function pendantAt(frame: OnBodyFrame, id: CallId): Point {
   const slot = Object.keys(CALL_OF).indexOf(id);
-  return petPoint(frame, PENDANT_FORWARD - slot * PENDANT_APART, PENDANT_UP);
+  return petPoint(frame, quadrupedNeck().forward + NECK_LEAN - slot * PENDANT_APART, PENDANT_UP);
 }
 
 /** The collar's band, from its top at the neck to its bottom at the throat. */
 export function bandOf(frame: OnBodyFrame): [Point, Point] {
-  return [
-    petPoint(frame, NECK_FORWARD, NECK_TOP),
-    petPoint(frame, NECK_FORWARD + NECK_LEAN, NECK_BOTTOM),
-  ];
+  const { forward, top, bottom } = quadrupedNeck();
+  return [petPoint(frame, forward, top), petPoint(frame, forward + NECK_LEAN, bottom)];
 }
 
 /** The collar's band across the neck, lit on its top end. */
