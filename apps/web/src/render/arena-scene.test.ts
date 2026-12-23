@@ -68,7 +68,7 @@ vi.mock("./texture-pack/ground-textures.js", async (original) => ({
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
+const { ArenaScene, DIAGRAM_RING_SCALE, MAX_QUEUED_EFFECTS, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
@@ -1455,6 +1455,70 @@ describe("the leech's hook on a spirit (#5604)", () => {
     expect(colours).toContain(ASH);
     expect(colours.some((colour) => colour === IRON_LIT || colour === SPIRIT_CORE)).toBe(true);
     expect(drawn([])).toEqual([]);
+  });
+});
+
+describe("the passing effects of a hidden tab (#5814)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const flash = {
+    id: 1,
+    position: { x: 0, y: 0 },
+    radius: 40,
+    colour: 0xffffff,
+    remainingSeconds: 1,
+  };
+
+  /** A scene that has drawn its first frame, and its clock, ms. */
+  const drawnScene = () => {
+    const clock = { ms: 10_000 };
+    vi.spyOn(performance, "now").mockImplementation(() => clock.ms);
+    const scene = new ArenaScene() as unknown as {
+      areaFlashes: unknown[];
+      beaconBolts: unknown[];
+      favorDrops: unknown[];
+      addAreaFlash(added: typeof flash): void;
+      addBeaconBolt(bolt: object): void;
+      addFavorDrops(drops: readonly object[]): void;
+      update(time: number): void;
+    };
+    scene.update(clock.ms);
+    const addAll = (count: number): void => {
+      for (let i = 0; i < count; i += 1) {
+        scene.addAreaFlash(flash);
+        scene.addBeaconBolt({});
+        scene.addFavorDrops([{}]);
+      }
+    };
+    const queued = () => [
+      scene.areaFlashes.length,
+      scene.beaconBolts.length,
+      scene.favorDrops.length,
+    ];
+    return { scene, clock, addAll, queued };
+  };
+
+  it("queues what lands between two frames, the oldest going past the cap", () => {
+    const { clock, addAll, queued } = drawnScene();
+    clock.ms += 50;
+    addAll(3);
+    expect(queued()).toEqual([3, 3, 3]);
+    addAll(500);
+    expect(queued()).toEqual([MAX_QUEUED_EFFECTS, MAX_QUEUED_EFFECTS, MAX_QUEUED_EFFECTS]);
+  });
+
+  it("queues nothing while no frame comes, and drops what was playing on the first one back", () => {
+    const { scene, clock, addAll, queued } = drawnScene();
+    addAll(2);
+    clock.ms += 5000;
+    addAll(500);
+    expect(queued()).toEqual([2, 2, 2]);
+    scene.update(clock.ms);
+    expect(queued()).toEqual([0, 0, 0]);
+    addAll(1);
+    expect(queued()).toEqual([1, 1, 1]);
   });
 });
 

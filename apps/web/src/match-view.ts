@@ -855,6 +855,28 @@ function animationFrames(handler: (deltaSeconds: number) => void): () => void {
   };
 }
 
+/**
+ * Whether the match's ground baked, once `ground` settles. One that failed
+ * is `say`d, unless the match was `left` meanwhile (#5814): its viewport is
+ * the menu's and the next match's too.
+ */
+export async function groundBaked(
+  ground: Promise<unknown>,
+  left: () => boolean,
+  say: () => void,
+): Promise<boolean> {
+  try {
+    await ground;
+    return true;
+  } catch (error) {
+    if (!left()) {
+      console.error("[web] the ground did not bake", error);
+      say();
+    }
+    return false;
+  }
+}
+
 /** `owner` is whose Options window it is, over the match (#3235, #3989). */
 export async function startMatchView(
   parent: HTMLElement,
@@ -921,16 +943,19 @@ export async function startMatchView(
   // The map's stone bakes in a worker (#4309) as its env2 loads: nothing is
   // drawn, so the host's countdown does not start, until both are in.
   let groundIn = viewport === undefined;
-  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure)).then(
-    () => {
-      groundIn = true;
-    },
-    (error: unknown) => {
-      console.error("[web] the ground did not bake", error);
-      notice = groundFailedNotice();
-      parent.appendChild(notice);
-    },
-  );
+  let disposed = false;
+  if (viewport !== undefined) {
+    void groundBaked(
+      viewport.scene.loadGround(groundRequest(viewed.map.id, structure)),
+      () => disposed,
+      () => {
+        notice = groundFailedNotice();
+        parent.appendChild(notice);
+      },
+    ).then((baked) => {
+      groundIn = baked;
+    });
+  }
   const flagField = mapFlagField(viewed.map.id);
   const relicField =
     (options.kind === "play" ? options.tutorial?.relicField : undefined) ??
@@ -1096,7 +1121,6 @@ export async function startMatchView(
   });
   // Read once per match: a keymap changed elsewhere applies from the next.
   const keymap = loadKeymap();
-  let disposed = false;
   if (seat !== undefined) {
     renderSkillBar(hud, () => seat.skillBar, seat.ranks, useSkill);
     hud.skillRow.prepend(weaponSets);
