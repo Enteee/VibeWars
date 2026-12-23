@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { FIZZLE_SECONDS, FLASH_SECONDS } from "./cast-beats.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -17,7 +18,7 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { CROSSED_RAKES } from "./steel-bonds.js";
+import { paintRakes } from "./steel-bonds.js";
 import { castHand, PET_RADIUS, ridgeOf, ROUSE_LIFE, tendLength } from "./steel-companions.js";
 import { TAWNY, TAWNY_LIT } from "./steel-pounces.js";
 import {
@@ -39,6 +40,7 @@ const FOUR = [COMFORT, REVIVE, COMPANIONSHIP, HEAL_AS_ONE] as const;
 const RANGER = { x: 200, y: 300 };
 const PET = { x: 240, y: 310 };
 const EAST = { x: 1, y: 0 };
+const NORTH = { x: 0, y: -1 };
 const WEST = { x: -1, y: 0 };
 /** The wolf's standing height, and a player's standing and knocked down, px. */
 const PET_TALL = stackLifts(creatureSlices("beast", "stand") ?? []) * STACK_STEP * PET_RADIUS;
@@ -462,7 +464,7 @@ describe("the as One pair (#5683)", () => {
   const ended = (id: string, frame: OnBodyFrame, t: number): Mark[] =>
     marks((painter) => bodyOf(id).end?.paint(painter, frame, t));
   const alphas = (drawn: readonly Mark[]): number[] => drawn.map((mark) => mark.alpha);
-  /** Each tooth's height off the ridge and its lean back from its root, px, facing east. */
+  /** Each tooth's height off the ridge and its lean west of its root, px. */
   const teeth = (frame: OnBodyFrame): { tall: number; lean: number }[] =>
     over(RAMPAGE, frame)
       .filter((mark) => mark.name === "fillPoints")
@@ -478,19 +480,34 @@ describe("the as One pair (#5683)", () => {
     }
   });
 
-  it("runs the ridge along the pet's back and through the Ranger's centre, turning with the facing", () => {
+  it("runs the ridge along the pet's drawn back, turning with the facing", () => {
+    const body = (creatureSlices("beast", "stand") ?? []).filter(({ parts }) =>
+      parts.some((part) => part.some((p) => p.x < -0.5) && part.some((p) => p.x > 0.5)),
+    );
+    const top = stackLifts(body) * STACK_STEP * PET_RADIUS;
     for (const facing of FACINGS) {
-      for (const [frame, up] of [
-        [petWears(RAMPAGE, { facing }), 3.6],
-        [rangerWears({ facing }), 0],
+      const frame = petWears(RAMPAGE, { facing });
+      const [front, back] = ridgeOf(frame);
+      expect(front.x).toBeCloseTo(PET.x + 0.25 * PET_RADIUS * facing.x, 5);
+      expect(front.y).toBeCloseTo(PET.y - top + 0.25 * PET_RADIUS * facing.y * VIEW_SQUASH, 5);
+      expect(back.x).toBeCloseTo(PET.x - 0.85 * PET_RADIUS * facing.x, 5);
+      expect(back.y).toBeCloseTo(PET.y - top - 0.85 * PET_RADIUS * facing.y * VIEW_SQUASH, 5);
+      const gold = over(RAMPAGE, frame).filter((mark) => mark.colour === ELITE_GOLD);
+      expect(gold.map((mark) => mark.points)).toEqual([[front, back]]);
+    }
+  });
+
+  it("lays the Ranger's ridge level across the shoulders, whichever way the Ranger faces", () => {
+    for (const facing of FACINGS) {
+      for (const [tall, up] of [
+        [STANDING, 1.7 * ACTOR_RADIUS],
+        [LYING, (1.7 * ACTOR_RADIUS * LYING) / STANDING],
       ] as const) {
-        const [front, back] = ridgeOf(frame);
-        expect(front.x).toBeCloseTo(frame.at.x + 0.25 * frame.radius * facing.x, 5);
-        expect(front.y).toBeCloseTo(frame.at.y - up + 0.25 * frame.radius * facing.y, 5);
-        expect(back.x).toBeCloseTo(frame.at.x - 0.85 * frame.radius * facing.x, 5);
-        expect(back.y).toBeCloseTo(frame.at.y - up - 0.85 * frame.radius * facing.y, 5);
-        const gold = over(RAMPAGE, frame).filter((mark) => mark.colour === ELITE_GOLD);
-        expect(gold.map((mark) => mark.points)).toEqual([[front, back]]);
+        const [left, right] = ridgeOf(rangerWears({ facing, tall }));
+        expect(left.x).toBeCloseTo(RANGER.x - 0.55 * ACTOR_RADIUS, 5);
+        expect(right.x).toBeCloseTo(RANGER.x + 0.55 * ACTOR_RADIUS, 5);
+        expect(left.y).toBeCloseTo(RANGER.y - up, 5);
+        expect(right.y).toBe(left.y);
       }
     }
   });
@@ -514,13 +531,23 @@ describe("the as One pair (#5683)", () => {
     }
   });
 
-  it("leans the teeth back only while that body moves, still under reduced motion", () => {
+  it("leans the teeth against the way that body moves, never by its facing", () => {
     for (const reducedMotion of [false, true]) {
-      for (const tooth of teeth(petWears(RAMPAGE, { moving: EAST, reducedMotion }))) {
-        expect(tooth.lean).toBeCloseTo(1.1, 5);
-      }
-      for (const tooth of teeth(rangerWears({ reducedMotion }))) {
-        expect(tooth.lean).toBeCloseTo(0, 5);
+      for (const [wears, moving, lean, sink] of [
+        [petWears, EAST, 1.1, 0],
+        [petWears, NORTH, 0, 1.1 * VIEW_SQUASH],
+        [petWears, undefined, 0, 0],
+        [rangerWears, EAST, 1.1, 0],
+        [rangerWears, NORTH, 0, 0],
+        [rangerWears, undefined, 0, 0],
+      ] as const) {
+        const at = { moving, reducedMotion };
+        const drawn = teeth(wears === petWears ? petWears(RAMPAGE, at) : rangerWears(at));
+        expect(drawn).toHaveLength(4);
+        for (const tooth of drawn) {
+          expect(tooth.lean).toBeCloseTo(lean, 5);
+          expect(tooth.tall).toBeCloseTo(2.2 - sink, 5);
+        }
       }
     }
   });
@@ -531,7 +558,7 @@ describe("the as One pair (#5683)", () => {
       const drawn = over(FERAL, frame);
       expect(drawn).toEqual(
         marks((painter) => {
-          CROSSED_RAKES(painter, frame, 1);
+          paintRakes(painter, { ...frame, worn: ["tigers-fury"] }, 1);
         }),
       );
       const rakes = drawn.filter((mark) => mark.colour === TAWNY);
@@ -583,7 +610,9 @@ describe("the as One pair (#5683)", () => {
           const box = bodyOf(id).bounds(at.x, at.y, tall, radius);
           for (const mark of [...over(id, frame), ...ended(id, frame, 0.3)]) {
             for (const p of inkOf(mark)) {
-              expect(Math.hypot(p.x - at.x, p.y - at.y)).toBeLessThan(radius + 8);
+              // A standing body's shoulders are higher than r+8: only its sides count.
+              const up = frame.radius === PET_RADIUS ? p.y - at.y : 0;
+              expect(Math.hypot(p.x - at.x, up)).toBeLessThan(radius + 8);
               expect(overBand(p, frame)).toBe(false);
               expect(p.x >= box.left && p.x <= box.right).toBe(true);
               expect(p.y >= box.top && p.y <= box.bottom).toBe(true);
