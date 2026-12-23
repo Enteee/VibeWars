@@ -17,7 +17,6 @@ import { ahead, side, unit } from "./steel-arrows.js";
 import { OPENER, openerAlpha } from "./steel-axe.js";
 import { struck } from "./steel-blows.js";
 import { inBands } from "./steel-daggers.js";
-import { bandsOf } from "./steel-hammers.js";
 import { MARK_UNDER, paintCritFlash } from "./steel-sweeps.js";
 import {
   type BarBody,
@@ -501,10 +500,20 @@ function paintCrit(painter: SignaturePainter, frame: ImpactFrame, land: SpearLan
   paintCritFlash(painter, land.entry, 1, alpha);
 }
 
+/**
+ * The bands every mark at a hit stays under: the hits' own, each with its
+ * `tall`. The thrower's is left out: nothing of the land is drawn at the
+ * hand, and its band, open upward, would blank the foe's chest whenever the
+ * Paragon stands due south.
+ */
+export function hitBands(frame: ImpactFrame): BarBody[] {
+  return frame.hits.map((hit) => ({ at: hit.at, tall: hit.tall }));
+}
+
 /** The land on `hit`, its line kept for the strike's life; low when `low` says so. */
 export function landOf(frame: ImpactFrame, hit: ImpactHit, low: boolean): SpearLand {
   const way = keptWay(frame, hit);
-  return { hit, way, entry: entryOf(hit, way, low), bodies: bandsOf(frame) };
+  return { hit, way, entry: entryOf(hit, way, low), bodies: hitBands(frame) };
 }
 
 /** A spear skill's look: the elite hairline, the payoff over its bite, E's crit flash, the low land and the tear. */
