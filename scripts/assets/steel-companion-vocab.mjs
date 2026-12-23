@@ -146,12 +146,17 @@ export const steelCompanionVocab = (S) => {
 
   /**
    * The hackles: Rampage as One's worn mark, on both bodies. A ridge of
-   * raised fur along the spine: a tawny band from 0.25 r ahead of the
-   * centre to 0.85 r behind it along `v`, with four lit teeth standing
-   * 2.2 u up the screen off it. `k` under 1 is the land, the teeth
-   * rising; `moving` leans the teeth back. On the pet the spine is 3.6 u
-   * up the screen from the feet, behind the collar; on the Ranger it runs
-   * through the centre. Inside r on every body, so under the bar line.
+   * raised fur along the spine: a tawny band 1.4 u wide and 1.1 r long,
+   * with four lit teeth standing 2.2 u up the screen off it. `k` under 1
+   * is the land, the teeth rising; `moving` leans the teeth 1.1 u back.
+   * On the pet (`r` PET_R) the ridge runs along `v`, from 0.25 r ahead of
+   * `c` to 0.85 r behind it, 3.6 u up the screen from the feet, behind the
+   * collar. A player's spine stands, so on a body the ridge runs across
+   * the screen through `c`, 0.55 r either side, whatever `v` is, the
+   * teeth up and the lean against `v`'s screen-x; the renderer lifts it
+   * to the figure's shoulders, 1.7 r up from the feet (#5683). Inside r
+   * on the pet; the lifted ridge's teeth top out at 1.7 r + 2.2 u, past
+   * r+8 upward but under the head's crown and the bar line.
    * @param {Pt} c the body's centre on the spine @param {Pt} v the facing
    * @param {{ r?: number, k?: number, a?: number, moving?: boolean, elite?: boolean }} [o] `elite` lays the gold hairline along the ridge
    */
@@ -159,15 +164,18 @@ export const steelCompanionVocab = (S) => {
     const r = o.r ?? BODY;
     const kk = clamp(o.k ?? 1);
     const a = o.a ?? 1;
-    const up = upOf(v);
-    const back = /** @type {Pt} */ ([-v[0], -v[1]]);
-    const p0 = add(c, v, u(r * 0.25));
-    const p1 = add(c, back, u(r * 0.85));
+    const pet = r === PET_R;
+    /** The ridge's way: along the facing on the pet, across the screen on a standing body. */
+    const w = pet ? v : /** @type {Pt} */ ([v[0] < 0 ? -1 : 1, 0]);
+    const up = upOf(w);
+    const back = /** @type {Pt} */ ([-w[0], -w[1]]);
+    const p0 = add(c, w, u(r * (pet ? 0.25 : 0.55)));
+    const p1 = add(c, back, u(r * (pet ? 0.85 : 0.55)));
     let s = stroke([p0, p1], 1.4, a);
     if (o.elite) s += line([p0, p1], GOLD, u(0.5), a);
     for (const t of [0.12, 0.37, 0.62, 0.87]) {
       const b = lerp(p0, p1, t);
-      const base0 = add(b, v, u(0.9)),
+      const base0 = add(b, w, u(0.9)),
         base1 = add(b, back, u(0.9));
       const apex = add(add(b, up, u(2.2 * kk)), back, (o.moving ?? false) ? u(1.1) : 0);
       s += poly(
