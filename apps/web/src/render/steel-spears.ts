@@ -96,9 +96,16 @@ export const LONG_SMEAR = 3 * SMEAR;
 /** The element's lines along the smear's two long edges, u wide, and how far back they run, of its length. */
 const EDGE_WIDE = 0.8;
 const EDGE_BACK = 0.5;
-/** The element's fill on the blade: from the tip back to the waist, and its half width there, u. */
-const BLADE_TIP = 0.6;
-const BLADE_WAIST = HEAD * 0.42;
+/**
+ * The sprite's head, read off `public/icons/projectile/spear.svg`: its notch,
+ * its waist and its tip, u ahead of the frame's centre, and how far inside its
+ * outline the marks on it stop.
+ */
+const NOTCH_AT = 4;
+const WAIST_AT = 7;
+const TIP_AT = 15;
+const HEAD_INSET = 1;
+/** The element's half width at the blade's waist, u: the steel shows past it. */
 const BLADE_HALF = 2.1;
 /** How long a piece of a clipped stroke or smear is, u. */
 const CLIP_PIECE = 1;
@@ -297,15 +304,15 @@ function paintSmear(
 /** The element on the blade, tip to waist; left out where it would reach a band. */
 function paintBlade(
   painter: SignaturePainter,
-  point: Point,
+  at: Point,
   way: Point,
   colour: number,
   bodies: readonly BarBody[],
 ): void {
   const across = side(way);
-  const waist = ahead(point, way, -BLADE_WAIST);
+  const waist = ahead(at, way, WAIST_AT);
   const blade = [
-    ahead(point, way, -BLADE_TIP),
+    ahead(at, way, TIP_AT - HEAD_INSET),
     ahead(waist, across, -BLADE_HALF),
     ahead(waist, across, BLADE_HALF),
   ];
@@ -363,8 +370,8 @@ function paintShaft(
 
 /**
  * The flight round the renderer's head: the smear under the javelin's
- * shaft and the gold spine down the head, all drawn back from the head
- * point and never behind where the shot left.
+ * shaft, all drawn back from the head point and never behind where the shot
+ * left. What sits on the head itself is `paintSpearHead`'s.
  */
 export function paintSpearFlight(
   painter: SignaturePainter,
@@ -392,27 +399,34 @@ export function paintSpearFlight(
       bodies,
     );
   }
-  if (look.element !== undefined && flown > BLADE_WAIST) {
-    paintBlade(painter, point, way, look.element.blade, bodies);
-  }
-  const spine = Math.min(HEAD - 0.8, flown);
-  if (spine > 1.4) {
-    clippedLine(
-      painter,
-      ahead(point, way, -spine),
-      ahead(point, way, -1.4),
-      bodies,
-      0,
-      0.9,
-      PARAGON_GOLD,
-      1,
-    );
-  }
   if (look.long === true) {
     paintCall(painter, frame, (a, b, width, colour, alpha) => {
       clippedLine(painter, a, b, bodies, 0, width, colour, alpha);
     });
   }
+}
+
+/** Paints what sits on the sprite's head, over it (#5756): the element on the blade and the gold spine. */
+export function paintSpearHead(
+  painter: SignaturePainter,
+  frame: ProjectileFrame,
+  look: SpearShot,
+): void {
+  const way = { x: Math.cos(frame.heading), y: Math.sin(frame.heading) };
+  const bodies = shotBodies(frame);
+  if (look.element !== undefined) {
+    paintBlade(painter, frame.at, way, look.element.blade, bodies);
+  }
+  clippedLine(
+    painter,
+    ahead(frame.at, way, NOTCH_AT + HEAD_INSET),
+    ahead(frame.at, way, TIP_AT - HEAD_INSET),
+    bodies,
+    0,
+    0.9,
+    PARAGON_GOLD,
+    1,
+  );
 }
 
 function flight(look: SpearShot): ProjectileArt {
@@ -422,6 +436,9 @@ function flight(look: SpearShot): ProjectileArt {
     },
     paintAir(painter, frame) {
       paintSpearFlight(painter, frame, look);
+    },
+    paintOver(painter, frame) {
+      paintSpearHead(painter, frame, look);
     },
     ...(look.long === true && { bounds: callBounds }),
   };

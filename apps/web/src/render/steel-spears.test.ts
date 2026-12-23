@@ -136,6 +136,19 @@ function flown(id: string, frame: ProjectileFrame): Mark[] {
   return marks((painter) => {
     projectile(id).paintGround(painter, frame);
     projectile(id).paintAir(painter, frame);
+    projectile(id).paintOver?.(painter, frame);
+  });
+}
+
+/** What a flight draws over the sprite alone. */
+function over(id: string, frame: ProjectileFrame): Mark[] {
+  return marks((painter) => projectile(id).paintOver?.(painter, frame));
+}
+
+/** What a flight draws under the sprite alone. */
+function under(id: string, frame: ProjectileFrame): Mark[] {
+  return marks((painter) => {
+    projectile(id).paintAir(painter, frame);
   });
 }
 
@@ -668,6 +681,25 @@ describe("the throws' flights (#5756)", () => {
       const ends = coloured(flown(id, frame), edge).flatMap((mark) => mark.points);
       for (const p of ends) {
         expect(Math.abs(p.y - frame.at.y)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("lays the gold spine and the element over the sprite's head, never under it", () => {
+    const frame = flight(start, end, 0.5);
+    const onHead = (mark: Mark): boolean => mark.points.some((p) => p.x > frame.at.x);
+    for (const id of [...SEVEN, ...TWELVE]) {
+      expect(coloured(under(id, frame), PARAGON_GOLD).filter(onHead)).toEqual([]);
+      const blade = id === LIGHTNING ? AIR_PALE : BRAND_FLAME;
+      expect(coloured(under(id, frame), blade)).toEqual([]);
+      const colours = new Set(over(id, frame).map((mark) => mark.colour));
+      expect([...colours]).toEqual(
+        id === LIGHTNING || id === BLAZING ? [blade, PARAGON_GOLD] : [PARAGON_GOLD],
+      );
+      // On the head as `spear.svg` draws it: from its notch to its tip, 32 px wide about its middle.
+      for (const p of over(id, frame).flatMap((mark) => mark.points)) {
+        expect(p.x - frame.at.x).toBeGreaterThanOrEqual(20 - 16);
+        expect(p.x - frame.at.x).toBeLessThanOrEqual(31 - 16);
       }
     }
   });
