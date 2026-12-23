@@ -21,7 +21,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { capped, clamp01 } from "./fire-signatures.js";
+import { AIR_CAP, capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
   ImpactArt,
@@ -120,9 +120,8 @@ const DRAW_WASH = ACTOR_RADIUS - 3;
 /** The reap and its bites are whole this long, then fade over `FADE`: inside `AIR_CAP`. */
 export const WHOLE = 0.4;
 const FADE = 0.2;
-/** The round, ground art: the study's 0.7 s, held 0.3 s still under reduced motion, then faded. */
+/** The round, ground art: the study's 0.7 s; under reduced motion whole until `AIR_CAP`, then gone. */
 export const ROUND_SECONDS = 0.7;
-const ROUND_STILL = 0.3;
 
 // --- The band ---------------------------------------------------------------------------
 
@@ -400,10 +399,10 @@ export function reapAlpha(age: number, reducedMotion: boolean): number {
   return reducedMotion ? 1 : 1 - clamp01((age - WHOLE) / FADE);
 }
 
-/** The round's strength at `age`: the study's 0.7 s, or held `ROUND_STILL` then faded under reduced motion. */
+/** The round's strength at `age`: the study's 0.7 s, or whole until `AIR_CAP` with no fade under reduced motion. */
 export function roundAlpha(age: number, reducedMotion: boolean): number {
   if (reducedMotion) {
-    return 1 - clamp01((age - ROUND_STILL) / ROUND_STILL);
+    return age < AIR_CAP ? 1 : 0;
   }
   return 1 - clamp01((age - ROUND_SECONDS / 2) / (ROUND_SECONDS / 2));
 }

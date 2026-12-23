@@ -928,8 +928,8 @@ describe("reduced motion and the sand (#5737)", () => {
     }
     expect(air(id, still(STILL_FLASH))).toEqual([]);
     const floor = ground(id, still(0.01));
-    expect(ground(id, still(0.29))).toEqual(floor);
-    expect(ground(id, still(0.6))).toEqual([]);
+    expect(ground(id, still(AIR_CAP - 0.001))).toEqual(floor);
+    expect(ground(id, still(AIR_CAP))).toEqual([]);
   });
 
   it("names no colour but the sand pair", () => {
