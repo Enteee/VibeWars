@@ -41,7 +41,7 @@ import {
   turnBeatsOf,
   type SignatureStrike,
 } from "./combat-feedback.js";
-import { signatureOf } from "./skill-signatures.js";
+import { signatureOf, SKILL_SIGNATURES } from "./skill-signatures.js";
 import { hit as hitOf, seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
@@ -1073,6 +1073,7 @@ describe("signature strikes (#5279)", () => {
       casterPaid: 0,
       casterLost: false,
       casterApplied: [],
+      casterRemoved: [],
       stepped: false,
       casterDown: false,
       fallen: [],
@@ -2228,6 +2229,91 @@ describe("the rider preparations' messages (#5517)", () => {
     });
     expect(strike?.hits).toHaveLength(1);
     expect(strike?.hits[0]).toMatchObject({ id: "them", damage: 0, applied: ["bleeding"] });
+  });
+});
+
+describe("a strike's removal from its own caster (#5757)", () => {
+  /**
+   * A Dervish's release on a whiff, as Wearying Strike missing a lone foe
+   * spends its own enchantment. Under Mind Burn, as no Dervish art is drawn yet.
+   */
+  const whiff: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "elementalist.mind-burn",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "status-removed", targetId: "me", statusId: "mystic-regeneration" }],
+  };
+
+  it("lists what a strike removed from its caster, and makes it no hit", () => {
+    const strike = signatureStrikeOf(whiff);
+    expect(strike?.casterRemoved).toEqual(["mystic-regeneration"]);
+    expect(strike?.hits).toEqual([]);
+    expect(signatureStrikeOf({ ...whiff, events: [] })?.casterRemoved).toEqual([]);
+  });
+
+  it("lists every removal from its caster in event order", () => {
+    const strike = signatureStrikeOf({
+      ...whiff,
+      events: [
+        { kind: "status-removed", targetId: "me", statusId: "mystic-regeneration" },
+        { kind: "status-removed", targetId: "me", statusId: "heart-of-fury" },
+      ],
+    });
+    expect(strike?.casterRemoved).toEqual(["mystic-regeneration", "heart-of-fury"]);
+  });
+
+  it("keeps a foe's removal on that foe's hit, never the caster's", () => {
+    const strike = signatureStrikeOf({
+      ...whiff,
+      events: [
+        { kind: "damage", targetId: "foe", amount: 20, unreduced: 20, critical: false },
+        { kind: "status-removed", targetId: "foe", statusId: "mystic-regeneration" },
+      ],
+    });
+    expect(strike?.casterRemoved).toEqual([]);
+    expect(strike?.hits).toMatchObject([{ id: "foe", removedIds: ["mystic-regeneration"] }]);
+  });
+
+  it("gives a caster that is also a hit the removal on both its hit and the frame", () => {
+    const strike = signatureStrikeOf({
+      ...whiff,
+      events: [
+        { kind: "heal", targetId: "me", amount: 30 },
+        { kind: "status-removed", targetId: "me", statusId: "mystic-regeneration" },
+      ],
+    });
+    expect(strike?.casterRemoved).toEqual(["mystic-regeneration"]);
+    expect(strike?.hits).toMatchObject([{ id: "me", removedIds: ["mystic-regeneration"] }]);
+  });
+
+  it("plays a hitless removal at the caster only for an art that opts in", () => {
+    const strike = signatureStrikeOf(whiff);
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || other === undefined) {
+      throw new Error("Mind Burn has an impact");
+    }
+    const art = { ...other, casterRemovedOnly: true } as const;
+    expect(playsAtCaster(strike, art)).toBe(true);
+    expect(playsAtCaster(strike, other)).toBe(false);
+    expect(playsAtCaster({ ...strike, casterRemoved: [] }, art)).toBe(false);
+    const landed = signatureStrikeOf({
+      ...whiff,
+      events: [
+        { kind: "damage", targetId: "foe", amount: 20, unreduced: 20, critical: false },
+        ...whiff.events,
+      ],
+    });
+    expect(landed?.casterRemoved).toEqual(["mystic-regeneration"]);
+    expect(landed !== undefined && playsAtCaster(landed, art)).toBe(false);
+  });
+
+  it("starts no existing art playing on a hitless removal", () => {
+    for (const [id, signature] of Object.entries(SKILL_SIGNATURES)) {
+      expect(signature?.impact?.casterRemovedOnly, id).toBeUndefined();
+    }
   });
 });
 

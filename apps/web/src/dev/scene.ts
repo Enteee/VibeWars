@@ -629,6 +629,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           casterPaid: 0,
           casterLost: false,
           casterApplied: [],
+          casterRemoved: [],
           spentId: undefined,
           stepped: false,
           casterDown: false,
