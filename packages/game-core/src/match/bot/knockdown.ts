@@ -3,6 +3,7 @@ import { unblockableNow } from "../../skills/weapon-attack.js";
 import { distance } from "../../vec2.js";
 import type { Participant } from "../simulation.js";
 import { blocksMe } from "./block-swap.js";
+import { perSkill } from "./per-skill.js";
 import { roleOf } from "./role.js";
 
 /**
@@ -14,14 +15,14 @@ import { roleOf } from "./role.js";
  * unblockable only in a state is read against the foe by
  * `knockdownTarget`.
  */
-export function knocksDown(skill: Skill): boolean {
+export const knocksDown = perSkill((skill): boolean => {
   return (
     skill.target === "single-enemy" &&
     skill.area === undefined &&
     skill.attack?.unblockable !== false &&
     skill.effects.some((effect) => effect.kind === "knockdown" && effect.on === undefined)
   );
-}
+});
 
 /**
  * The foe to knock down instead of the team's target (#4228): one whose
