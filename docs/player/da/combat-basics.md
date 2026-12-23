@@ -64,7 +64,7 @@ Nogle ![Kampstilling](../../../apps/web/public/icons/skill-type/stance.svg) **ka
 afbrydelse rettet mod dig. Ingen af dem stopper at blive væltet.
 
 **Væltet** kan du hverken bevæge dig, angribe eller bruge en evne et
-øjeblik, undtagen et ![Råb](../../../apps/web/public/icons/skill-type/shout.svg) **råb** eller en kampstilling, og et igangværende kast
+øjeblik, undtagen et ![Råb](../../../apps/web/public/icons/skill-type/shout.svg) **råb**, en kampstilling eller en anden evne uden kastetid, og et igangværende kast
 mislykkes.
 
 ## Tilstande, forbandelser og fortryllelser
@@ -115,6 +115,7 @@ sig selv; se [Spiltilstande](modes.md).
 Mens du er død, tæller en linje under pointtavlen ned til du er tilbage,
 eller beder dig vente på at blive genoplivet. Gruppevinduet viser
 nedtællingen ved hver død allieret.
+Dine evner genoplades videre, mens du er død.
 
 Hver død koster dig 15 % **moral**, ned til -60 %: dit maksimale liv og
 din maksimale energi skrumper med den. Hver fjende, dit hold dræber,

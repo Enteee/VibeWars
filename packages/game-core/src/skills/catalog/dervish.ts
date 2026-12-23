@@ -100,6 +100,7 @@ const PIOUS_ASSAULT: readonly SkillEffect[] = [
         hits: "foes",
         radius: AREA_ADJACENT,
         maxTargets: undefined,
+        once: true,
         effects: [
           {
             kind: "damage",

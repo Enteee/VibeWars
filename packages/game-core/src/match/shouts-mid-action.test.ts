@@ -122,11 +122,22 @@ describe("shouts and stances mid-action (#1725)", () => {
     expect(match.requestSkill("w", 2)).toEqual({ skillId: FOR_GREAT_JUSTICE, check: { ok: true } });
     expect(w.statuses.has("for-great-justice")).toBe(true);
     expect(w.knockdownRemaining).toBeCloseTo(1.5, 6);
-    // Anything else is still refused while down.
-    expect(match.requestSkill("w", 3)?.check).toEqual({
+    // A skill with an activation time is still refused while down.
+    expect(match.requestSkill("w", 0)?.check).toEqual({
       ok: false,
       reason: "caster-knocked-down",
     });
+  });
+
+  it("an instant signet while knocked down goes off too, and recharges (#5828)", () => {
+    const match = sim();
+    const w = get(match, "w").combatant;
+    w.knockdownRemaining = 2;
+    stepFor(match, 0.5);
+    expect(match.requestSkill("w", 3)).toEqual({ skillId: DOLYAK_SIGNET, check: { ok: true } });
+    expect(w.statuses.has("dolyak-signet")).toBe(true);
+    expect(w.cast.rechargeRemaining.get(DOLYAK_SIGNET)).toBeGreaterThan(0);
+    expect(w.knockdownRemaining).toBeCloseTo(1.5, 6);
   });
 
   it("a shout during an aftercast goes at once, and the aftercast runs on", () => {

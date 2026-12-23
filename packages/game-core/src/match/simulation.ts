@@ -113,6 +113,7 @@ import {
   canActivate,
   isResurrectionSkill,
   hasAftercast,
+  usableKnockedDown,
   usableMidAction,
   isAllyOrSelfRule,
   isCompanionRule,
@@ -4197,13 +4198,15 @@ export class MatchSimulation {
       }
       return { skillId: skill.id, check };
     }
-    // A shout or a stance goes off at once in the middle of an activation,
-    // an aftercast or a knockdown (#1725, GW1), and touches none of them.
+    // A shout or a stance goes off at once in the middle of an activation
+    // or an aftercast (#1725, GW1), any instant during a knockdown (#5828),
+    // and touches none of them.
     // Out of range or sight, it is refused: nothing walks in mid-action.
     const { cast } = record.combatant;
     if (
-      usableMidAction(skill) &&
-      (cast.isCasting || cast.inAftercast || record.combatant.knockdownRemaining > 0)
+      record.combatant.knockdownRemaining > 0
+        ? usableKnockedDown(skill)
+        : usableMidAction(skill) && (cast.isCasting || cast.inAftercast)
     ) {
       if (check.ok) {
         this.#useMidAction(record, skill, used.key, castTargetId);
@@ -4300,11 +4303,12 @@ export class MatchSimulation {
   }
 
   /**
-   * A shout or a stance used mid-action (#1725): paid, and resolved now
-   * as an instant that finished its activation, by the one path every
-   * cast resolves by, which starts its recharge and answers its use. The
-   * cast in progress, the aftercast, the queue, the swing and the
-   * knockdown are left as they were.
+   * A shout or a stance used mid-action (#1725), or any instant while
+   * knocked down (#5828): paid, and resolved now as an instant that
+   * finished its activation, by the one path every cast resolves by, which
+   * starts its recharge and answers its use. The cast in progress, the
+   * aftercast, the queue, the swing and the knockdown are left as they
+   * were.
    */
   #useMidAction(
     record: ParticipantRecord,
@@ -4313,6 +4317,9 @@ export class MatchSimulation {
     castTargetId: string | undefined,
   ): void {
     const { rule } = this.#payForUse(record, skill, key, castTargetId);
+    if (skill.flash) {
+      this.#lockOutFlash(record, skill.id, key);
+    }
     this.#castBegun(record, skill, castTargetId);
     // An instant flies nowhere, so no time passes for it.
     this.resolveCast(
@@ -4730,6 +4737,7 @@ export class MatchSimulation {
       this.#stepStart.set(record.id, record.position);
       recoverOvercast(record.combatant, this.#ruleset.resources.overcastRecoveryPerSecond, dt);
       if (record.combatant.dead) {
+        record.combatant.cast.advanceTimers(dt);
         this.#holdInBubble(record, bubbles);
         continue;
       }
@@ -4828,6 +4836,8 @@ export class MatchSimulation {
       recoverOvercast(record.combatant, this.#ruleset.resources.overcastRecoveryPerSecond, dt);
 
       if (record.combatant.dead) {
+        // Recharges run on through death, as in GW1 (#5828).
+        record.combatant.cast.advanceTimers(dt);
         // The step it died in is not one it lies dead through (#4075),
         // whether a hit before this loop or a request since the last step
         // killed it: a request carries the last step's tick.
@@ -6020,10 +6030,10 @@ export class MatchSimulation {
     // A breakable wall (#3031) takes the skill's damage and nothing else.
     const wall = targetId === undefined ? -1 : this.#standingWall(targetId);
     if (
-      this.#failsSpell(record, skill, targetRecord, cast.key) ||
-      this.#failsTouch(record, skill, targetRecord, cast.key) ||
-      this.#failsFloor(record, skill, targetRecord, cast.key) ||
-      this.#failsByChance(record, skill, cast.key)
+      this.#failsSpell(record, skill, targetRecord) ||
+      this.#failsTouch(record, skill, targetRecord) ||
+      this.#failsFloor(record, skill, targetRecord) ||
+      this.#failsByChance(record, skill)
     ) {
       return;
     }
@@ -6437,8 +6447,8 @@ export class MatchSimulation {
 
   /**
    * Whether a status on `record` fails the spell it just finished on
-   * `target` (#1475): Guilt's, on a spell at a foe. The spell is paid for
-   * and recharges, as an interrupted one, and does nothing else; the
+   * `target` (#1475): Guilt's, on a spell at a foe. The spell is paid for,
+   * ready again at once (GW1 wiki "Fail", #5828), and does nothing else; the
    * status ends, and its effects land on the bearer from its source,
    * logged as its skill. A foe's spell at a bearer of Shadow Form (#1951)
    * fails so too, the form left on. A spell with no chosen target never
@@ -6448,7 +6458,6 @@ export class MatchSimulation {
     record: ParticipantRecord,
     skill: Skill,
     target: ParticipantRecord | undefined,
-    key: string,
   ): boolean {
     if (!isSpell(skill.type) || skill.target === "self" || target === undefined) {
       return false;
@@ -6464,7 +6473,6 @@ export class MatchSimulation {
         ? undefined
         : target.combatant.statuses.active.find(({ id }) => STATUS_DEFINITIONS[id].foeSpellsFail);
     if (shield !== undefined) {
-      beginRecharge(bearer.cast, skill, skill.rechargeSeconds, key);
       this.#logFired([
         {
           sourceId: target.id,
@@ -6481,7 +6489,6 @@ export class MatchSimulation {
     if (failer === undefined || fails === undefined) {
       return false;
     }
-    beginRecharge(bearer.cast, skill, skill.rechargeSeconds, key);
     bearer.statuses.end(failer.id);
     const events: CombatEvent[] = [
       { kind: "spell-failed", targetId: bearer.id, skillId: skill.id },
@@ -6506,10 +6513,10 @@ export class MatchSimulation {
   /**
    * Whether `record`'s skill fails by its own chance as it finishes
    * (#2189, `Skill.failChanceUnless`): Withdraw Hexes' below Divine Favor
-   * 5. It is paid for and recharges, as a failed spell. At the rank or
-   * above nothing is rolled.
+   * 5. It is paid for and ready at once, as a failed spell. At the rank
+   * or above nothing is rolled.
    */
-  #failsByChance(record: ParticipantRecord, skill: Skill, key: string): boolean {
+  #failsByChance(record: ParticipantRecord, skill: Skill): boolean {
     const fail = skill.failChanceUnless;
     if (
       fail === undefined ||
@@ -6518,7 +6525,6 @@ export class MatchSimulation {
     ) {
       return false;
     }
-    beginRecharge(record.combatant.cast, skill, skill.rechargeSeconds, key);
     this.#logFired([
       {
         sourceId: record.id,
@@ -6532,13 +6538,12 @@ export class MatchSimulation {
   /**
    * Whether a melee attack skill's blow finds its target off the attacker's
    * floors (ADR-0051), the target having left in the wind-up: nothing
-   * lands, and it recharges as a failed skill does.
+   * lands, and it is ready at once, as a failed skill is.
    */
   #failsFloor(
     record: ParticipantRecord,
     skill: Skill,
     target: ParticipantRecord | undefined,
-    key: string,
   ): boolean {
     const { weapon } = record.combatant.equipment.mainHand;
     if (
@@ -6549,22 +6554,20 @@ export class MatchSimulation {
     ) {
       return false;
     }
-    beginRecharge(record.combatant.cast, skill, skill.rechargeSeconds, key);
     this.#logWeapon(record.id, weapon.id, [{ kind: "attack-obstructed", targetId: target.id }]);
     return true;
   }
 
   /**
    * Whether `target`'s status fails `record`'s touch skill on it (#1966):
-   * "Can't Touch This!" on a foe. It is paid for and recharges, as a
-   * failed spell, and spends one of the status's charges. An ally's
+   * "Can't Touch This!" on a foe. It is paid for and ready at once, as
+   * a failed spell, and spends one of the status's charges. An ally's
    * touch lands.
    */
   #failsTouch(
     record: ParticipantRecord,
     skill: Skill,
     target: ParticipantRecord | undefined,
-    key: string,
   ): boolean {
     if (
       skill.touch !== true ||
@@ -6577,7 +6580,6 @@ export class MatchSimulation {
     if (failer === undefined) {
       return false;
     }
-    beginRecharge(record.combatant.cast, skill, skill.rechargeSeconds, key);
     target.combatant.statuses.spendTouchFail(failer.id);
     this.#logFired([
       {

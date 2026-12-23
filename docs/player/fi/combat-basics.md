@@ -66,7 +66,7 @@ Jotkin ![Asento](../../../apps/web/public/icons/skill-type/stance.svg) **asennot
 kohdistetun keskeytyksen. Mikään niistä ei pysäytä kaatoa.
 
 **Kaadettuna** et voi hetkeen liikkua, hyökätä etkä käyttää taitoa,
-![Huuto](../../../apps/web/public/icons/skill-type/shout.svg) **huutoa** tai asentoa lukuun ottamatta, ja kesken oleva käyttö epäonnistuu.
+![Huuto](../../../apps/web/public/icons/skill-type/shout.svg) **huutoa**, asentoa tai muuta käyttöajatonta taitoa lukuun ottamatta, ja kesken oleva käyttö epäonnistuu.
 
 ## Vaivat, kiroukset ja lumoukset
 
@@ -118,6 +118,7 @@ aaltoina tai itsestään; katso [Pelitilat](modes.md).
 Kun olet kuollut, tulostaulun alla oleva rivi laskee aikaa paluuseesi
 tai kehottaa odottamaan, että sinut herätetään henkiin. Ryhmäikkuna
 näyttää laskurin jokaisen kuolleen liittolaisen kohdalla.
+Taitosi latautuvat myös silloin, kun olet kuollut.
 
 Jokainen kuolema vie sinulta 15 % **moraalia**, enintään -60 %:iin asti:
 enimmäisterveytesi ja -energiasi pienenevät sen mukana. Jokainen

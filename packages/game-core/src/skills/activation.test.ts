@@ -127,6 +127,24 @@ describe("canActivate", () => {
     });
   });
 
+  it("accepts any instant without an aftercast knocked down, but no attack skill (#5828)", () => {
+    const caster = makeCombatant({ id: "caster", knockdownRemaining: 2 });
+    const instant: Skill = { ...SPELL, type: "signet", activationSeconds: 0 };
+    expect(canActivate(request({ skill: instant, caster }))).toEqual({ ok: true });
+    expect(canActivate(request({ skill: { ...instant, type: "skill" }, caster }))).toEqual({
+      ok: true,
+    });
+    for (const skill of [
+      { ...instant, aftercast: true },
+      { ...instant, type: "attack" as const },
+    ]) {
+      expect(canActivate(request({ skill, caster }))).toEqual({
+        ok: false,
+        reason: "caster-knocked-down",
+      });
+    }
+  });
+
   it("rejects insufficient energy", () => {
     const caster = makeCombatant({ id: "caster", energy: 9 });
     expect(canActivate(request({ caster }))).toEqual({

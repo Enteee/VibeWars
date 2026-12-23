@@ -1026,6 +1026,12 @@ export interface SplashEffect {
    * target". Absent: round the centre alone.
    */
   readonly alsoAround?: "caster";
+  /**
+   * Each character is reached once a use, however many victims of the
+   * attack it stands beside (#5828): Pious Assault's "adjacent foes take
+   * 15...40 damage". Absent: once for each victim.
+   */
+  readonly once?: true;
   readonly effects: readonly UnconditionalEffect[];
 }
 
@@ -2775,6 +2781,11 @@ export interface SkillContext {
    * outside an attack, where it counts 0.
    */
   readonly targetsHit?: number | undefined;
+  /**
+   * Whom this use's `once` splashes have reached (#5828), by id: each adds
+   * to it. Absent for a trigger, which is no use.
+   */
+  readonly splashedOnce?: Set<string> | undefined;
   /**
    * The profession of the skill, or of the status whose trigger fires
    * (#1464), whose effects these are: which `skillArmorPenetration` its

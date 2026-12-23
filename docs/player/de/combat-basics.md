@@ -62,7 +62,7 @@ Manche ![Haltung](../../../apps/web/public/icons/skill-type/stance.svg) **Haltun
 dich. Keine davon stoppt einen Niederwurf.
 
 **Am Boden** kannst du kurz weder laufen noch angreifen noch einen Skill nutzen,
-außer einem ![Schrei](../../../apps/web/public/icons/skill-type/shout.svg) **Schrei** oder einer Haltung, und ein laufendes Wirken schlägt fehl.
+außer einem ![Schrei](../../../apps/web/public/icons/skill-type/shout.svg) **Schrei**, einer Haltung oder einem anderen Skill ohne Wirkzeit, und ein laufendes Wirken schlägt fehl.
 
 ## Zustände, Verhexungen und Verzauberungen
 
@@ -112,6 +112,7 @@ Solange du tot bist, zählt eine Zeile unter der Anzeigetafel herunter,
 bis du zurück bist, oder sagt dir, dass du auf eine Wiederbelebung
 warten musst. Das Gruppenfenster zeigt den Countdown neben jedem toten
 Verbündeten.
+Deine Skills laden sich weiter auf, während du tot bist.
 
 Jeder Tod kostet dich 15 % **Moral**, bis -60 %: Dein maximales Leben und deine
 Energie schrumpfen mit. Jeder Gegner, den dein Team tötet, bringt 2 % zurück, bis 0. In einer Gildenschlacht hebt das Halten des Flaggenstands sie darüber hinaus,

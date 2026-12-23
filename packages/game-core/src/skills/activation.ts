@@ -334,8 +334,7 @@ export function canActivate(request: ActivationRequest): ActivationCheck {
   if (caster.dead) {
     return reject("caster-dead");
   }
-  // A shout or a stance goes off while knocked down (#1725, GW1).
-  if (caster.knockdownRemaining > 0 && !usableMidAction(skill)) {
+  if (caster.knockdownRemaining > 0 && !usableKnockedDown(skill)) {
     return reject("caster-knocked-down");
   }
   if (!request.skillBar.includes(key)) {
@@ -611,11 +610,20 @@ export function payCost(
 
 /**
  * Whether `skill` goes off in the middle of another action (#1725, GW1):
- * a shout or a stance, used during an activation, an aftercast or a
- * knockdown, at once and outside the skill queue.
+ * a shout or a stance, used during an activation or an aftercast, at once
+ * and outside the skill queue.
  */
 export function usableMidAction(skill: Skill): boolean {
   return skill.type === "shout" || skill.type === "stance";
+}
+
+/**
+ * Whether `skill` goes off while its caster is knocked down (#5828, GW1
+ * wiki "Knock down"): one with no activation time and no aftercast. An
+ * attack skill's activation is its swing, so none does.
+ */
+export function usableKnockedDown(skill: Skill): boolean {
+  return skill.activationSeconds === 0 && !hasAftercast(skill) && skill.type !== "attack";
 }
 
 /**

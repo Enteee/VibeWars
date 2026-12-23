@@ -18,8 +18,8 @@ import {
   SLOT_FLASH_MS,
   slotAffordable,
   slotFlashes,
-  midAction,
   silenced,
+  usableDown,
   wrongWeapon,
 } from "./skill-slot-state.js";
 
@@ -511,16 +511,17 @@ describe("slotAffordable (#637)", () => {
   });
 });
 
-describe("midAction (#1725)", () => {
-  it("marks a shout and a stance, lit through a knockdown, and nothing else", () => {
+describe("usableDown (#1725, #5828)", () => {
+  it("marks a shout, a stance and an instant signet, lit through a knockdown, and nothing else", () => {
     const bar = [
       slot("warrior.for-great-justice"),
       slot("warrior.balanced-stance"),
       slot("warrior.dolyak-signet"),
       slot("elementalist.fireball"),
+      slot("warrior.power-attack"),
       null,
     ];
-    expect(midAction(bar)).toEqual([true, true, false, false, false]);
+    expect(usableDown(bar)).toEqual([true, true, true, false, false, false]);
   });
 });
 

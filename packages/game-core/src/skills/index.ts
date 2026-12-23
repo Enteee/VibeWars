@@ -8,7 +8,7 @@ export {
   payCost,
   targetLivenessAllows,
   targetRuleAllows,
-  usableMidAction,
+  usableKnockedDown,
 } from "./activation.js";
 
 export type { ActiveCast, SlotSkill } from "./cast-state.js";

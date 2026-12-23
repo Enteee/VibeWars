@@ -60,7 +60,7 @@ Niektoré ![Postoj](../../../apps/web/public/icons/skill-type/stance.svg) **post
 mierené na teba. Žiadny z nich nezastaví zrazenie.
 
 **Zrazený** sa na chvíľu nemôžeš hýbať, útočiť ani použiť schopnosť,
-okrem ![Pokrik](../../../apps/web/public/icons/skill-type/shout.svg) **pokriku** alebo postoja, a prebiehajúce zosielanie zlyhá.
+okrem ![Pokrik](../../../apps/web/public/icons/skill-type/shout.svg) **pokriku**, postoja alebo inej schopnosti bez času zoslania, a prebiehajúce zosielanie zlyhá.
 
 ## Neduhy, kliatby a očarovania
 
@@ -110,6 +110,7 @@ Niektoré režimy vracajú mŕtvych vo vlnách alebo samých od seba; pozri
 Kým si mŕtvy, riadok pod skóre odpočítava do tvojho návratu, alebo ti
 povie, aby si počkal na oživenie. Okno družiny ukazuje odpočet pri
 každom mŕtvom spojencovi.
+Tvoje schopnosti sa dobíjajú, aj keď si mŕtvy.
 
 Každá smrť ťa stojí 15 % **morálky**, až do -60 %: spolu s ňou sa zmenšuje
 tvoje maximálne zdravie a energia. Každý nepriateľ, ktorého tvoj tím zabije,
