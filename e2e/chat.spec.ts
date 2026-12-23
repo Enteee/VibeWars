@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { codeLabel } from "../apps/web/src/input/keymap.js";
 import { joinFriend } from "./helpers/menu.js";
 import { hostLobby, openPeers, playHouseTeams, startSoloMatch } from "./helpers/peers.js";
-import { namePlayer } from "./helpers/player.js";
+import { openMenu } from "./helpers/player.js";
 import { bringStarter } from "./helpers/starter.js";
 import { key, skillKey } from "./keys.js";
 
@@ -14,12 +14,6 @@ import { key, skillKey } from "./keys.js";
 
 /** How far east, world units, the hero walks off its spawn before the click under the chat. */
 const EAST_WALK = 750;
-
-async function openMenu(page: Page, playerName: string): Promise<void> {
-  await page.goto("./");
-  await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
-  await namePlayer(page, playerName);
-}
 
 /** Wait until the follow camera (#721), and so the hero, stands still. */
 async function settleCamera(stage: Locator, message: string): Promise<void> {

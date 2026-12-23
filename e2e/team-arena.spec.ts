@@ -16,7 +16,7 @@ import {
   proposeTeam,
   setTeamSize,
 } from "./helpers/peers.js";
-import { namePlayer, ownPlayerKey } from "./helpers/player.js";
+import { namePlayer, ownPlayerKey, seedTicketKeys } from "./helpers/player.js";
 
 /**
  * Team Arena matchmaking (#1766, ADR-0042): a party is one side, runs its
@@ -530,24 +530,6 @@ function keepConsoles(pages: Readonly<Record<string, Page>>): string[] {
 async function attachConsoles(consoles: readonly string[]): Promise<void> {
   await test.info().attach("consoles", { body: consoles.join("\n"), contentType: "text/plain" });
   console.log(consoles.join("\n"));
-}
-
-/**
- * Make `page`'s ticket keys from `seed`, as random-arena.spec.ts does:
- * the tickets' ids decide the group's map and its host. Seeds 1 and 2
- * meet on an Annihilation map that Ann's party hosts, so Cid's leaving
- * beats it; a change to formation fails the win, loudly.
- */
-async function seedTicketKeys(page: Page, seed: number): Promise<void> {
-  // Source text, as the e2e tsconfig has no DOM lib (see builds.spec.ts).
-  await page.addInitScript(`
-    const random = crypto.getRandomValues.bind(crypto);
-    crypto.getRandomValues = (array) => {
-      if (!(array instanceof Uint8Array) || array.length !== 48) return random(array);
-      for (let i = 0; i < 48; i += 1) array[i] = (${String(seed)} * 97 + i * 13) & 0xff;
-      return array;
-    };
-  `);
 }
 
 /**
