@@ -1218,12 +1218,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   /**
    * Tell each member where it goes if the host is lost without a word
    * (#4753, ADR-0064), when that changed: a closed page's last frames
-   * may never reach it.
+   * may never reach it. One away is told once it is back (#5810).
    */
   const tellHeir = (): void => {
     const plan = handoverOf();
     for (const member of members.values()) {
-      if (member.bot !== null || member.id === local.selfId) {
+      if (member.bot !== null || member.id === local.selfId || away.has(member.id)) {
         continue;
       }
       const heir: WireLobbyHeir =
@@ -1294,6 +1294,40 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       if (!away.has(member.id) && (to === undefined || member.id === to)) {
         transport.send("team-proposal-builds", message, member.id);
       }
+    }
+  };
+
+  /**
+   * Everything `member` is owed as things stand, to it alone (#5810): it
+   * was away, or lost the host for a moment, and may have missed any of it.
+   */
+  const resend = (member: Member): void => {
+    // Its side's proposals, and the chosen one (#1811).
+    const memberSide = lobbySideOf(member.team);
+    if (teamLobby !== undefined && memberSide !== null) {
+      const side = teamLobby.sides[memberSide];
+      const shown = [...side.proposals];
+      const { proposerId = null, proposalName = null, builds = [] } = side.chosen ?? {};
+      if (proposerId !== null && proposalName !== null) {
+        shown.push([proposerId, { name: proposalName, builds }]);
+      }
+      for (const [proposerId, proposal] of shown) {
+        tellProposalBuilds(memberSide, proposerId, proposal, member.id);
+      }
+    }
+    transport.send("lobby-state", state(teamLobby === undefined ? undefined : member), member.id);
+    for (const { to } of toldCosmetics.values()) {
+      to.delete(member.id);
+    }
+    tellCosmetics();
+    // Like nothing sent, so that no heir is told too: it may hold an old one.
+    toldHeir.set(member.id, "");
+    tellHeir();
+    tellRelayOffers(member.id);
+    // After the state that says the match is on. A page that has it ignores it.
+    const start = match?.starts.get(member.id);
+    if (start !== undefined) {
+      transport.send("match-start", start, member.id);
     }
   };
 
@@ -2814,38 +2848,19 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       returning.heroRank = guild.heroRank;
       returning.guildCape = guild.guildCape;
       returning.ready = false;
-      // The proposals its side lists, and the chosen one, it was told of
-      // while here (#1811): it may have missed some.
       const returningSide = lobbySideOf(returning.team);
       if (teamLobby !== undefined && returningSide !== null) {
-        const side = teamLobby.sides[returningSide];
-        const shown = [...side.proposals];
-        const { proposerId = null, proposalName = null, builds = [] } = side.chosen ?? {};
-        if (proposerId !== null && proposalName !== null) {
-          shown.push([proposerId, { name: proposalName, builds }]);
-        }
-        for (const [proposerId, proposal] of shown) {
-          tellProposalBuilds(returningSide, proposerId, proposal, from);
-        }
         // Its vote or seat stands (#2872); it was all the stage waited for.
-        returning.ready = hasNothingLeftToDo(teamLobby, side, returning);
-        if (everyoneReady()) {
-          // Ahead of the next stage's messages, as a change while it was
-          // away may not have reached it.
-          tellRelayOffers(from);
-          endStage(teamLobby);
-          return;
-        }
+        returning.ready = hasNothingLeftToDo(teamLobby, teamLobby.sides[returningSide], returning);
+      }
+      // Ahead of the next stage's messages.
+      resend(returning);
+      if (teamLobby !== undefined && returningSide !== null && everyoneReady()) {
+        endStage(teamLobby);
+        return;
       }
       beginCountdown();
       broadcast();
-      // A change while it was away may not have reached it.
-      tellRelayOffers(from);
-      // A page back from a reload (#4110) has no match: the state first, then its start.
-      const start = elsewhere === undefined ? undefined : match?.starts.get(from);
-      if (start !== undefined) {
-        transport.send("match-start", start, from);
-      }
       return;
     }
     // A key its host removed stays out (#2746), told only after the proof.
@@ -2904,7 +2919,17 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   };
 
   transport.on("lobby-join", (data, from) => {
-    if (closed || !budget.take(from, nowMs()) || (members.has(from) && !away.has(from))) {
+    if (closed || !budget.take(from, nowMs())) {
+      return;
+    }
+    const present = away.has(from) ? undefined : members.get(from);
+    if (present !== undefined) {
+      // It lost this host for a moment, unseen here (#5810). Without its
+      // token it is nobody's resync, and told nothing.
+      const again = parsePeerLobbyJoin(data);
+      if (again !== undefined && mayReturn(present, again)) {
+        resend(present);
+      }
       return;
     }
     // Checked first: a peer of another version is told so, rather than

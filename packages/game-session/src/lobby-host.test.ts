@@ -861,6 +861,25 @@ describe("playing more than one match in a lobby", () => {
     }
   });
 
+  it("sends a guest whose link stalled the match that started meanwhile (#5810)", async () => {
+    const lobby = await openLobby();
+    const guest = await lobby.join();
+    await seat([lobby.host, guest], [0, 1]);
+    // The guest alone sees the host go: the host never holds it away.
+    lobby.network.stall(guest.transport.selfId, "host");
+    await settle();
+    await start(lobby);
+    expect(lobby.host.starts).toHaveLength(1);
+    expect(guest.starts).toEqual([]);
+
+    lobby.network.wake(guest.transport.selfId, "host");
+    await until(() => guest.starts.length > 0);
+    await settle();
+    expect(guest.starts.map(({ matchId }) => matchId)).toEqual(["match-1"]);
+    expect(guest.connection.getSnapshot().phase).toBe("in-match");
+    await play(guest, "Guest");
+  });
+
   it("puts a page back from a reload into its seat, under its new peer id (#4110)", async () => {
     const lobby = await openLobby({
       matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 600 },

@@ -183,6 +183,37 @@ describe("the lobby host's player-key proof (#2706)", () => {
     expect(names(lobby)).toEqual(["Host", "Second"]);
   });
 
+  it("sends a present member its state again only for its token and key, its seat as it was (#5810)", async () => {
+    const lobby = await openLobby();
+    const key = testPlayerKey();
+    const guest = await handPeer(lobby);
+    const nonce = await challenged(guest, joinOf("Guest", key));
+    await prove(guest, key.signLobbyProof(fieldsOf(guest, nonce)));
+    const before = lobby.host.connection.getSnapshot().players;
+    const heard: string[] = [];
+    for (const channel of ["lobby-state", "cosmetics", "relay-offers", "lobby-heir"] as const) {
+      guest.transport.on(channel, () => heard.push(channel));
+    }
+
+    for (const join of [
+      joinOf("Renamed", key),
+      joinOf("Renamed", key, "0".repeat(32)),
+      joinOf("Renamed", testPlayerKey(), guest.token),
+    ]) {
+      guest.transport.send("lobby-join", join, "host");
+      await settle();
+    }
+    expect(heard).toEqual([]);
+
+    guest.transport.send("lobby-join", joinOf("Renamed", key, guest.token), "host");
+    await settle();
+    // Two seats, so two seats' cosmetics.
+    expect(heard).toEqual(["lobby-state", "cosmetics", "cosmetics", "lobby-heir", "relay-offers"]);
+    expect(guest.nonces).toEqual([nonce]);
+    expect(guest.refusals).toEqual([]);
+    expect(lobby.host.connection.getSnapshot().players).toEqual(before);
+  });
+
   it("takes a seat back only with its token and the key it proved, on a fresh nonce", async () => {
     const lobby = await openLobby();
     const key = testPlayerKey();
