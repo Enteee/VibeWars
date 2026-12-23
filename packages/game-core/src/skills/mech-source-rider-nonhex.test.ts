@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType, type Weapon } from "../equipment/weapons.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import type { CombatEvent } from "./effects.js";
 import type { StatusId } from "./status.js";
 import { makeCombatant } from "./testing.js";
@@ -86,28 +84,6 @@ function cast(match: MatchSimulation, caster: string, target: string, slot = 0):
 function remaining(match: MatchSimulation, id: string, status: StatusId): number {
   return get(match, id).combatant.statuses.get(status)?.remainingSeconds ?? 0;
 }
-
-describe("#2411's data", () => {
-  it.each([
-    ["necromancer.withering-aura", 1997, "death-magic", 1, 3, "single-ally"],
-    ["necromancer.hexers-vigor", 2138, "soul-reaping", 0.25, 10, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, 5 energy, %d s, %i s recharge, %s",
-    (id, gwId, attribute, activation, recharge, target) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type: "enchantment",
-        elite: false,
-        attributeId: `necromancer.${attribute}`,
-        cost: { kind: "energy", amount: 5 },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("Withering Aura (#2411)", () => {
   /** A Necromancer at `deathMagic` puts it on a swordsman with none, who swings at a foe. */

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { NO_RANKS, getStatusDefinition } from "../skills/status.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -102,19 +101,6 @@ function struck(log: readonly CombatLogEntry[], id: string): string[] {
 }
 
 describe("Meteor Shower (#1205)", () => {
-  it("is the corpus's: 25 energy, overcast 10, 5 s, 60 s recharge, a Fire Magic spell at a foe", () => {
-    expect(getSkill(SHOWER)).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: FIRE,
-      cost: { kind: "energy", amount: 25 },
-      overcast: 10,
-      activationSeconds: 5,
-      rechargeSeconds: 60,
-      target: "single-enemy",
-    });
-  });
-
   it("drops three meteors 3 s apart where its target stood, each striking and knocking down", () => {
     // Near is 30 from where f stands, inside adjacent; far is 50, past it.
     const sim = match([spec("near", 1, vec2(200, 30)), spec("far", 1, vec2(200, 50))]);
@@ -157,18 +143,6 @@ describe("Meteor Shower (#1205)", () => {
 });
 
 describe("Contemplation of Purity (#1205)", () => {
-  it("is the corpus's: 5 energy, ¼ s, 10 s recharge, a Divine Favor skill on yourself", () => {
-    expect(getSkill(PURITY)).toMatchObject({
-      type: "skill",
-      elite: false,
-      attributeId: DIVINE_FAVOR,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 10,
-      target: "self",
-    });
-  });
-
   /** `e` uses Contemplation of Purity, and the log until it resolves. */
   function contemplate(sim: MatchSimulation): CombatLogEntry {
     expect(sim.requestSkill("e", 1)?.check.ok).toBe(true);

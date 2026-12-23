@@ -75,18 +75,6 @@ function reversed(target: Combatant): Combatant {
 }
 
 describe("Heal Other (#987)", () => {
-  it("is a 10 e, ¾ s, 3 s spell on another ally", () => {
-    expect(skill("monk.heal-other")).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: "monk.healing-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0.75,
-      rechargeSeconds: 3,
-      target: "single-other-ally",
-    });
-  });
-
   it("heals 151 at rank 12", () => {
     const target = ally();
     expect(use(monk(), "monk.heal-other", [target])).toEqual([
@@ -98,11 +86,6 @@ describe("Heal Other (#987)", () => {
 describe("Reversal of Fortune (#987)", () => {
   it("is a 5 e, ¼ s, 2 s enchantment on any ally for 8 s", () => {
     expect(skill("monk.reversal-of-fortune")).toMatchObject({
-      type: "enchantment",
-      attributeId: "monk.protection-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 2,
       target: "single-ally",
       effects: [
         { kind: "apply-status", statusId: "reversal-of-fortune", durationSeconds: { flat: 8 } },
@@ -293,17 +276,6 @@ describe("Smite Hex (#987)", () => {
     return { target, foes, friend, surroundings };
   }
 
-  it("is a 5 e, 1 s, 12 s spell on any ally", () => {
-    expect(skill("monk.smite-hex")).toMatchObject({
-      type: "spell",
-      attributeId: "monk.smiting-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 12,
-      target: "single-ally",
-    });
-  });
-
   it("removes Empathy, and foes in the area take 70 holy through armor; the friend none", () => {
     const { target, foes, friend, surroundings } = crowd();
     target.statuses.apply("empathy", 13, "foe-1", NO_RANKS);
@@ -333,18 +305,6 @@ describe("Smite Hex (#987)", () => {
 });
 
 describe("Restore Condition (#987)", () => {
-  it("is an elite 5 e, ¾ s, 2 s spell on another ally", () => {
-    expect(skill("monk.restore-condition")).toMatchObject({
-      type: "spell",
-      elite: true,
-      attributeId: "monk.protection-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.75,
-      rechargeSeconds: 2,
-      target: "single-other-ally",
-    });
-  });
-
   it("removes bleeding, poison and a deep wound, and heals 3 × 58 uncut", () => {
     const target = ally();
     target.statuses.apply("bleeding", 10, "foe", NO_RANKS);

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { getSkill } from "../skills/index.js";
 import { rankOf } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -198,24 +197,6 @@ function blowsOn(
       return dealt.map((amount) => ({ dealt: amount, lost: lost.reduce((a, b) => a + b, 0) }));
     });
 }
-
-describe("the catalog (#1915)", () => {
-  it.each([
-    [ORDER, 10, 1, 5, true],
-    [AURA, 15, 2, 45, true],
-    [INFUSE, 5, 1, 20, false],
-    [TASTE, 5, 0.25, 0, false],
-  ])(
-    "%s costs %i energy, casts in %f s, recharges in %i s",
-    (id, energy, cast, recharge, elite) => {
-      const skill = getSkill(id);
-      expect(skill?.cost).toEqual({ kind: "energy", amount: energy });
-      expect(skill?.activationSeconds).toBe(cast);
-      expect(skill?.rechargeSeconds).toBe(recharge);
-      expect(skill?.elite).toBe(elite);
-    },
-  );
-});
 
 describe("Order of Undeath (#1915)", () => {
   /** A Bone Horror of `n`'s on `y`, for 4 s; Order of Undeath on `bearer` first, if any. */

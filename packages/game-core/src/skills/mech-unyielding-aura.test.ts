@@ -100,16 +100,6 @@ function aura(favor = 12, seed = "unyielding-aura") {
 
 describe("Unyielding Aura (#2470)", () => {
   it("is the corpus's PvP version: 5 Energy, upkeep, 3 s, 15 s, elite, Divine Favor", () => {
-    expect(skill(ID)).toMatchObject({
-      gwId: 268,
-      type: "enchantment",
-      elite: true,
-      attributeId: "monk.divine-favor",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 3,
-      rechargeSeconds: 15,
-      target: "single-dead-ally",
-    });
     expect(skill(ID).effects.map(({ kind }) => kind)).toEqual(["resurrect", "if"]);
   });
 

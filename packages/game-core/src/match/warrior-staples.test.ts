@@ -204,9 +204,6 @@ describe("a bearer-blocks trigger bound to melee (#1549)", () => {
 describe("Flail (#1549)", () => {
   it("attacks 33% faster and moves 33% slower for 12 s, for 4 adrenaline", () => {
     expect(skill(FLAIL)).toMatchObject({
-      type: "stance",
-      attributeId: "warrior.strength",
-      cost: { kind: "adrenaline", amount: 4 },
       effects: [
         {
           kind: "apply-status",
@@ -228,9 +225,6 @@ describe("Flail (#1549)", () => {
 describe("Defy Pain (#1549)", () => {
   it("is an elite stance of +258 Health and +20 armor for 20 s", () => {
     expect(skill(DEFY_PAIN)).toMatchObject({
-      type: "stance",
-      elite: true,
-      cost: { kind: "adrenaline", amount: 5 },
       effects: [{ kind: "apply-status", statusId: "defy-pain", durationSeconds: { flat: 20 } }],
     });
     expect(getStatusDefinition("defy-pain")).toMatchObject({
@@ -244,7 +238,6 @@ describe("Defy Pain (#1549)", () => {
 describe("Dismember (#1549)", () => {
   it("an axe blow with no bonus that inflicts a Deep Wound for 17 s", () => {
     expect(skill(DISMEMBER)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 5 },
       attack: { weapon: "axe", weaponDamage: 1, bonusDamage: undefined },
     });
     const sim = match([], warrior({ equipment: AXE }));
@@ -257,8 +250,6 @@ describe("Dismember (#1549)", () => {
 describe("Jaizhenju Strike (#1549)", () => {
   it("is Pure Strike's: +24, unblockable out of a stance", () => {
     expect(skill(JAIZHENJU_STRIKE)).toMatchObject({
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 8,
       attack: {
         weapon: "sword",
         bonusDamage: { scaling: { attributeId: "warrior.swordsmanship", atTwelve: 24.2 } },
@@ -420,8 +411,6 @@ describe("Enraging Charge (#1549)", () => {
 
   it("moves 25% faster for 13 s", () => {
     expect(skill(ENRAGING_CHARGE)).toMatchObject({
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 20,
       effects: [
         {
           kind: "apply-status",

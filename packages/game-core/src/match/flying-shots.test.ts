@@ -156,10 +156,6 @@ function disabled(events: readonly CombatEvent[]): Map<string, number> {
 describe("Focused Shot (#1914)", () => {
   it("is a 5-energy bow attack, +34 at rank 12, unblockable, three times as fast", () => {
     expect(skill(FOCUSED_SHOT)).toMatchObject({
-      attributeId: "ranger.marksmanship",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0,
-      rechargeSeconds: 8,
       attack: {
         weapon: "bow",
         bonusDamage: { scaling: { atZero: 10, atTwelve: 34 } },

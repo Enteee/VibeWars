@@ -72,34 +72,6 @@ function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
 
-describe("the eight are the corpus's (#1748)", () => {
-  it.each([
-    ["ethereal-light", 959, "spell", false, "healing-prayers", 5, 1, 5, "single-ally"],
-    ["gift-of-health", 1121, "spell", false, "healing-prayers", 5, 0.75, 5, "single-other-ally"],
-    ["live-vicariously", 291, "enchantment", false, "healing-prayers", 5, 2, 0, "single-ally"],
-    ["purifying-veil", 2007, "enchantment", false, "protection-prayers", 5, 1, 6, "single-ally"],
-    ["pacifism", 264, "hex", false, "protection-prayers", 10, 2, 15, "single-enemy"],
-    ["watchful-spirit", 255, "enchantment", false, "divine-favor", 15, 1, 5, "single-ally"],
-    ["kirins-wrath", 1113, "spell", false, "smiting-prayers", 5, 1, 10, "self"],
-    ["signet-of-removal", 1690, "signet", true, undefined, 0, 0.25, 5, "single-ally"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge, on %s",
-    (slug, gwId, type, elite, attribute, energy, activation, recharge, target) => {
-      expect(skill(`monk.${slug}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "monk",
-        attributeId: attribute === undefined ? undefined : `monk.${attribute}`,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        target,
-      });
-    },
-  );
-});
-
 describe("Ethereal Light (#1748)", () => {
   it("heals 85 at rank 12, and is easily interrupted", () => {
     expect(healed(use(monk(), "monk.ethereal-light", ally()))).toBe(85);

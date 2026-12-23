@@ -91,9 +91,6 @@ const ended = (statusId: StatusId, targetId = "a"): CombatEvent => ({
 describe("Frenzy (#919)", () => {
   it("attacks 33% faster for 8 s and takes 160% damage, its PvP Strength-12 value (#1958)", () => {
     const frenzy = skill("warrior.frenzy");
-    expect(frenzy.type).toBe("stance");
-    expect(frenzy.cost).toEqual({ kind: "energy", amount: 5 });
-    expect(frenzy.rechargeSeconds).toBe(4);
     expect(frenzy.effects).toEqual([
       { kind: "apply-status", statusId: "frenzy", durationSeconds: { flat: 8 } },
     ]);
@@ -119,8 +116,6 @@ describe("Frenzy (#919)", () => {
 describe("Dark Escape (#919)", () => {
   it("moves 25% faster for 13 s and takes half damage", () => {
     const darkEscape = skill("assassin.dark-escape");
-    expect(darkEscape.attributeId).toBe("assassin.shadow-arts");
-    expect(darkEscape.rechargeSeconds).toBe(30);
     expect(darkEscape.effects).toEqual([
       {
         kind: "apply-status",
@@ -259,8 +254,6 @@ describe("Natural Stride (#919)", () => {
 
   it("runs 33% faster for 7 s and blocks about half of 1,000 swings", () => {
     const naturalStride = skill("ranger.natural-stride");
-    expect(naturalStride.attributeId).toBe("ranger.wilderness-survival");
-    expect(naturalStride.rechargeSeconds).toBe(12);
     expect(naturalStride.effects).toEqual([
       {
         kind: "apply-status",

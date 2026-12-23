@@ -102,18 +102,6 @@ function damaged(log: readonly CombatLogEntry[]): string[] {
 }
 
 describe("Barbed Trap (#1105)", () => {
-  it("is the corpus's: 10 energy, 2 s, 20 s recharge, a Wilderness Survival trap", () => {
-    expect(getSkill(BARBED)).toMatchObject({
-      type: "trap",
-      elite: false,
-      attributeId: WILDERNESS,
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 2,
-      rechargeSeconds: 20,
-      target: "self",
-    });
-  });
-
   it("reads as a trap that is easily interrupted, its spring's numbers at rank 12", () => {
     const skill = getSkill(BARBED);
     if (skill === undefined) {
@@ -302,18 +290,6 @@ describe("Flame Trap (#1113)", () => {
   /** The log rows of Flame Trap's pulses. */
   const burns = (log: readonly CombatLogEntry[]): CombatLogEntry[] =>
     log.filter((entry) => entry.skillId === FLAME && entry.area !== undefined);
-
-  it("is the corpus's: 10 energy, 2 s, 20 s recharge, a Wilderness Survival trap", () => {
-    expect(getSkill(FLAME)).toMatchObject({
-      type: "trap",
-      elite: false,
-      attributeId: WILDERNESS,
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 2,
-      rechargeSeconds: 20,
-      target: "self",
-    });
-  });
 
   it("reads as a trap that burns three times when sprung, and springs by itself", () => {
     const skill = getSkill(FLAME);

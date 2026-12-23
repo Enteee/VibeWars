@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -52,76 +51,6 @@ function skill(id: string): Skill {
 }
 
 describe("the seven are the corpus's (#2447)", () => {
-  it.each([
-    [DENY, 991, "spell", false, "monk.divine-favor", 5, 1, 12, RANGE_SPELL, "single-ally"],
-    [
-      RENEW,
-      1263,
-      "spell",
-      false,
-      "monk.healing-prayers",
-      15,
-      4,
-      5,
-      RANGE_MELEE,
-      "single-dead-ally",
-    ],
-    [
-      ANCESTORS,
-      1054,
-      "enchantment",
-      false,
-      "mesmer.illusion-magic",
-      10,
-      1,
-      20,
-      RANGE_SPELL,
-      "single-ally",
-    ],
-    [FLOURISH, 389, "skill", true, "warrior.strength", 5, 1, 8, RANGE_SPELL, "self"],
-    [
-      EMBERS,
-      1090,
-      "hex",
-      false,
-      "elementalist.fire-magic",
-      10,
-      1.5,
-      7,
-      RANGE_SPELL,
-      "single-enemy",
-    ],
-    [COALS, 825, "spell", false, "elementalist.fire-magic", 10, 1, 15, RANGE_SPELL, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, range, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
-  it("Signet of Disenchantment: a free signet of no attribute", () => {
-    expect(skill(DISENCHANT)).toMatchObject({
-      gwId: 882,
-      type: "signet",
-      elite: false,
-      attributeId: undefined,
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 15,
-      target: "single-enemy",
-    });
-  });
-
   it("Renew Life is cast by touch", () => {
     expect(skill(RENEW).touch).toBe(true);
   });

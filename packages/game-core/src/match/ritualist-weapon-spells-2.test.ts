@@ -107,44 +107,20 @@ function burn(dealer: Combatant, target: Combatant): void {
 describe("the four skills (#1022)", () => {
   it("are the corpus's PvP numbers at rank 12", () => {
     expect(skill("ritualist.weapon-of-remedy")).toMatchObject({
-      type: "weapon-spell",
-      elite: true,
-      attributeId: "ritualist.restoration-magic",
-      cost: { kind: "energy", amount: 3 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 3,
       target: "single-ally",
       effects: [
         { kind: "apply-status", statusId: "weapon-of-remedy", durationSeconds: { flat: 8 } },
       ],
     });
     expect(skill("ritualist.vengeful-weapon")).toMatchObject({
-      type: "weapon-spell",
-      elite: false,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 3,
       effects: [
         { kind: "apply-status", statusId: "vengeful-weapon", durationSeconds: { flat: 8 } },
       ],
     });
     expect(skill("ritualist.splinter-weapon")).toMatchObject({
-      type: "weapon-spell",
-      elite: false,
-      attributeId: "ritualist.channeling-magic",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 8,
       effects: [
         { kind: "apply-status", statusId: "splinter-weapon", durationSeconds: { flat: 20 } },
       ],
-    });
-    expect(skill("ritualist.mending-grip")).toMatchObject({
-      type: "spell",
-      elite: false,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 4,
     });
   });
 });

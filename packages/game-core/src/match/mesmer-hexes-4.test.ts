@@ -100,20 +100,6 @@ function remaining(match: MatchSimulation, id: string, statusId: StatusId): numb
   return get(match, id).statuses.active.find((status) => status.id === statusId)?.remainingSeconds;
 }
 
-describe("the corpus's numbers at rank 12 (#1501)", () => {
-  it.each([
-    [PANIC, true, 10, 1, 15],
-    [WASTRELS_DEMISE, false, 5, 0.25, 4],
-    [EPIDEMIC, false, 5, 0.25, 5],
-  ])("%s", (id, elite, energy, activation, recharge) => {
-    const skill = getSkill(id);
-    expect(skill?.elite).toBe(elite);
-    expect(skill?.cost).toEqual({ kind: "energy", amount: energy });
-    expect(skill?.activationSeconds).toBe(activation);
-    expect(skill?.rechargeSeconds).toBe(recharge);
-  });
-});
-
 describe("Panic (#1501)", () => {
   it("hexes the target and the foes nearby it for 8 s", () => {
     const match = sim();

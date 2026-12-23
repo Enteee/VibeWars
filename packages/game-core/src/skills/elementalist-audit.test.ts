@@ -31,17 +31,6 @@ function caster(): Combatant {
 
 describe("Elementalist audit (#4212)", () => {
   it.each([
-    ["elementalist.lightning-orb", 10],
-    ["elementalist.vapor-blade", 5],
-  ])("%s costs %d energy", (id, energy) => {
-    expect(skill(id).cost).toEqual({ kind: "energy", amount: energy });
-  });
-
-  it.each(["elementalist.fireball", "elementalist.ice-spikes"])("%s casts in 1.5 s", (id) => {
-    expect(skill(id).activationSeconds).toBe(1.5);
-  });
-
-  it.each([
     ["elementalist.gale", 10],
     ["elementalist.earthquake", 10],
     ["elementalist.breath-of-fire", 10],

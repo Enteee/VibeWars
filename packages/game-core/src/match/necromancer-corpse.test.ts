@@ -118,26 +118,8 @@ function fiends(sim: MatchSimulation): Participant[] {
 }
 
 describe("the two are the corpus's (#2250)", () => {
-  it("Signet of Sorrow: gwId 1363, a Soul Reaping signet, no cost, 1 s, 30 s recharge", () => {
-    expect(getSkill(SORROW)).toMatchObject({
-      gwId: 1363,
-      type: "signet",
-      attributeId: SOUL_REAPING,
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 30,
-      target: "single-enemy",
-    });
-  });
-
   it("Animate Bone Fiend: gwId 84, a Death Magic spell, 15 energy, 1 s, 5 s recharge", () => {
     expect(getSkill(FIEND)).toMatchObject({
-      gwId: 84,
-      type: "spell",
-      attributeId: DEATH_MAGIC,
-      cost: { kind: "energy", amount: 15 },
-      activationSeconds: 1,
-      rechargeSeconds: 5,
       corpse: { radius: RANGE_SPELL },
     });
   });

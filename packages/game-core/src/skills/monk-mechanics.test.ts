@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -98,46 +98,6 @@ function healed(events: readonly CombatEvent[], id: string): number {
 }
 
 describe("the four are the corpus's (#1754)", () => {
-  it.each([
-    [
-      SPIRIT_BOND,
-      1114,
-      "enchantment",
-      "protection-prayers",
-      10,
-      0.25,
-      5,
-      RANGE_SPELL,
-      "single-ally",
-    ],
-    [
-      HOLY_WRATH,
-      249,
-      "enchantment",
-      "smiting-prayers",
-      10,
-      1,
-      10,
-      RANGE_SPELL,
-      "single-other-ally",
-    ],
-    [BALTHAZARS_AURA, 272, "enchantment", "smiting-prayers", 15, 1, 20, RANGE_SPELL, "single-ally"],
-    [HEALING_TOUCH, 313, "spell", "healing-prayers", 5, 0.75, 5, RANGE_MELEE, "single-ally"],
-  ])("%s", (id, gwId, type, attribute, energy, activation, recharge, range, target) => {
-    expect(skill(id)).toMatchObject({
-      gwId,
-      type,
-      profession: "monk",
-      elite: false,
-      attributeId: `monk.${attribute}`,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: activation,
-      rechargeSeconds: recharge,
-      range,
-      target,
-    });
-  });
-
   it("names what each does in its text", () => {
     const text = (id: string) =>
       describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES)

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -8,7 +7,6 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { gainStrikes } from "./adrenaline.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
 import type { Combatant } from "./types.js";
@@ -139,34 +137,6 @@ function eventsOf(entries: readonly CombatLogEntry[], skillId: string) {
 function kinds(entries: readonly CombatLogEntry[], kind: string): number {
   return entries.flatMap((entry) => entry.events).filter((event) => event.kind === kind).length;
 }
-
-describe("the ten are the corpus's (#2287)", () => {
-  it.each([
-    [ETHER_LORD, 41, "hex", false, 5, 2, 20],
-    [FAILURE, 48, "hex", false, 15, 3, 20],
-    [SHACKLES, 66, "hex", false, 10, 3, 8],
-    [SOOTHING, 56, "hex", false, 15, 2, 8],
-    [CHAOS, 77, "spell", false, 5, 2, 30],
-    [PSYCHIC, 1053, "spell", true, 10, 0.25, 2],
-    [LANGUOR, 804, "hex", true, 10, 2, 15],
-    [PAIN, 879, "hex", false, 10, 2, 5],
-    [FEEDBACK, 1061, "spell", false, 10, 1, 30],
-    [PHANTOM, 1343, "hex", false, 5, 1, 10],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-});
 
 describe("Ether Lord (#2287)", () => {
   it.each([

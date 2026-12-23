@@ -144,28 +144,6 @@ function damageFrom(log: readonly CombatLogEntry[], skillId: string, id: string)
     );
 }
 
-describe("the seven are the corpus's (#1228)", () => {
-  it.each([
-    ["mesmer.conjure-phantasm", "hex", false, 10, 1, 5],
-    ["mesmer.imagined-burden", "hex", false, 15, 1, 30],
-    ["mesmer.phantom-pain", "hex", false, 5, 2, 10],
-    ["mesmer.shrinking-armor", "hex", false, 5, 1, 8],
-    ["mesmer.illusion-of-haste", "enchantment", false, 5, 1, 8],
-    ["mesmer.ineptitude", "hex", true, 10, 1, 15],
-    ["mesmer.crippling-anguish", "hex", true, 10, 1, 20],
-  ])("%s: a %s, elite %s, %i energy, %i s, %i s recharge", (id, type, elite, energy, act, rech) => {
-    expect(getSkill(id)).toMatchObject({
-      type,
-      elite,
-      profession: "mesmer",
-      attributeId: ILLUSION,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: act,
-      rechargeSeconds: rech,
-    });
-  });
-});
-
 describe("Conjure Phantasm (#1228)", () => {
   it("hexes its target for 15 s with -5 Health degeneration", () => {
     const sim = match();

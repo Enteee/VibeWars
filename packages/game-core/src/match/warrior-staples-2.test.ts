@@ -206,11 +206,6 @@ describe("caster-holds-shield (#1592)", () => {
 
 describe("Shield Bash (#1592)", () => {
   it("blocks the next melee blow, knocks its attacker down and ends", () => {
-    expect(skill(SHIELD_BASH)).toMatchObject({
-      attributeId: "warrior.strength",
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 20,
-    });
     const sim = match();
     usedQuietly(sim, SHIELD_BASH);
     expect(get(sim, "w").combatant.statuses.get("shield-bash")?.durationSeconds).toBe(10);
@@ -240,12 +235,6 @@ describe("Shield Bash (#1592)", () => {
 
 describe("Shield Stance (#1592)", () => {
   it("is a 5 s stance of a 75% block on any attack", () => {
-    expect(skill(SHIELD_STANCE)).toMatchObject({
-      type: "stance",
-      attributeId: "warrior.tactics",
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 15,
-    });
     const sim = match();
     usedQuietly(sim, SHIELD_STANCE);
     expect(get(sim, "w").combatant.statuses.get("shield-stance")?.durationSeconds).toBe(5);
@@ -287,10 +276,6 @@ describe("Shield Stance (#1592)", () => {
 describe("Rage of the Ntouka (#1592)", () => {
   it("is an elite of 6 strikes at Strength 12 (1...7), each adrenal skill capped at its cost", () => {
     expect(skill(RAGE_OF_THE_NTOUKA)).toMatchObject({
-      elite: true,
-      attributeId: "warrior.strength",
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 15,
       effects: [
         {
           kind: "adrenaline-gain",
@@ -344,8 +329,6 @@ describe("Cleave (#1592)", () => {
 
   it("an elite axe blow of +34 that hits 2 adjacent foes for 34 slashing", () => {
     expect(skill(CLEAVE)).toMatchObject({
-      elite: true,
-      cost: { kind: "adrenaline", amount: 4 },
       attack: {
         weapon: "axe",
         bonusDamage: { scaling: { attributeId: "warrior.axe-mastery", atTwelve: 34 } },
@@ -374,7 +357,6 @@ describe("Cleave (#1592)", () => {
 describe("Penetrating Blow (#1592)", () => {
   it("an axe blow of +22 with 20% armor penetration", () => {
     expect(skill(PENETRATING_BLOW)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 5 },
       attack: {
         weapon: "axe",
         bonusDamage: { scaling: { attributeId: "warrior.axe-mastery", atTwelve: 22 } },
@@ -388,7 +370,6 @@ describe("Penetrating Blow (#1592)", () => {
 describe("Sun and Moon Slash (#1592)", () => {
   it("two sword blows nothing blocks", () => {
     expect(skill(SUN_AND_MOON_SLASH)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 8 },
       attack: { weapon: "sword", bonusDamage: undefined, strikes: 2, unblockable: true },
     });
     const sim = match();

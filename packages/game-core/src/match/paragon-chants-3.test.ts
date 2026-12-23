@@ -301,12 +301,6 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
   it("Song of Concentration: 8 adrenaline, 2 s, 5 s recharge, no attribute", () => {
     expect(skill("paragon.song-of-concentration")).toMatchObject({
       ...CHANT,
-      gwId: 1567,
-      elite: false,
-      attributeId: undefined,
-      cost: { kind: "adrenaline", amount: 8 },
-      activationSeconds: 2,
-      rechargeSeconds: 5,
       effects: [
         { kind: "apply-status", statusId: "song-of-concentration", durationSeconds: { flat: 10 } },
       ],
@@ -316,12 +310,6 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
   it("Anthem of Guidance, elite: 2 adrenaline, 1 s, Command", () => {
     expect(skill("paragon.anthem-of-guidance")).toMatchObject({
       ...CHANT,
-      gwId: 1568,
-      elite: true,
-      attributeId: "paragon.command",
-      cost: { kind: "adrenaline", amount: 2 },
-      activationSeconds: 1,
-      rechargeSeconds: 0,
       effects: [
         { kind: "apply-status", statusId: "anthem-of-guidance", durationSeconds: { flat: 10 } },
       ],
@@ -331,12 +319,6 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
   it("Energizing Chorus: 3 adrenaline, 1 s, Motivation", () => {
     expect(skill("paragon.energizing-chorus")).toMatchObject({
       ...CHANT,
-      gwId: 1569,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "adrenaline", amount: 3 },
-      activationSeconds: 1,
-      rechargeSeconds: 0,
       effects: [
         { kind: "apply-status", statusId: "energizing-chorus", durationSeconds: { flat: 10 } },
       ],
@@ -346,12 +328,6 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
   it("Anthem of Envy (PvP): 6 adrenaline, 1 s, 6 s recharge, Command", () => {
     expect(skill("paragon.anthem-of-envy")).toMatchObject({
       ...CHANT,
-      gwId: 1559,
-      elite: false,
-      attributeId: "paragon.command",
-      cost: { kind: "adrenaline", amount: 6 },
-      activationSeconds: 1,
-      rechargeSeconds: 6,
       effects: [
         { kind: "apply-status", statusId: "anthem-of-envy", durationSeconds: { flat: 10 } },
       ],

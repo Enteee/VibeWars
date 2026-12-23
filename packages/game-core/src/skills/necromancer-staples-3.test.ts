@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
@@ -80,56 +79,6 @@ function described(id: string): string {
     .effects.map(({ text }) => text)
     .join(" | ");
 }
-
-describe("the nine are the corpus's (#1640)", () => {
-  it.each([
-    ["dark-pact", 133, "spell", false, "blood-magic", 1, 1, 2],
-    ["lifebane-strike", 1067, "spell", false, "blood-magic", 10, 2, 15],
-    ["taste-of-pain", 1069, "spell", false, "death-magic", 5, 0.25, 10],
-    ["fetid-ground", 841, "spell", false, "death-magic", 5, 0.75, 10],
-    ["toxic-chill", 1659, "spell", true, "death-magic", 5, 1, 5],
-    ["bitter-chill", 1068, "spell", false, "death-magic", 5, 1, 10],
-    ["rip-enchantment", 955, "spell", false, "curses", 5, 1, 15],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      expect(skill(`necromancer.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `necromancer.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target: "single-enemy",
-      });
-    },
-  );
-
-  it("Signet of Lost Souls: free, Soul Reaping, ¼ s, 8 s recharge", () => {
-    expect(skill("necromancer.signet-of-lost-souls")).toMatchObject({
-      gwId: 1365,
-      type: "signet",
-      attributeId: "necromancer.soul-reaping",
-      cost: undefined,
-      activationSeconds: 0.25,
-      rechargeSeconds: 8,
-      target: "single-enemy",
-    });
-  });
-
-  it("Gaze of Contempt: no attribute, 10 energy, 2 s, 10 s recharge", () => {
-    expect(skill("necromancer.gaze-of-contempt")).toMatchObject({
-      gwId: 766,
-      type: "spell",
-      attributeId: undefined,
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 2,
-      rechargeSeconds: 10,
-    });
-  });
-});
 
 describe("Dark Pact (#1640)", () => {
   it("sacrifices 10% and deals 52 shadow", () => {

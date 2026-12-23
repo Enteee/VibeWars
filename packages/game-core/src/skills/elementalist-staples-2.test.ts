@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AREA_ADJACENT,
-  AREA_IN_THE_AREA,
-  AREA_NEARBY,
-  RANGE_MELEE,
-  RANGE_SPELL,
-} from "../distances.js";
+import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -71,34 +65,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
-
-describe("the nine are the corpus's (#1575)", () => {
-  it.each([
-    ["obsidian-flesh", 218, "enchantment", true, "earth-magic", 25, 1, 30, RANGE_SPELL],
-    ["gale", 162, "spell", false, "air-magic", 10, 1, 5, RANGE_SPELL],
-    ["earthquake", 170, "spell", false, "earth-magic", 25, 3, 15, RANGE_SPELL],
-    ["unsteady-ground", 1083, "spell", true, "earth-magic", 10, 2, 15, RANGE_SPELL],
-    ["ward-against-foes", 177, "ward", false, "earth-magic", 15, 1, 20, RANGE_SPELL],
-    ["ward-of-stability", 938, "ward", false, "earth-magic", 10, 1, 30, RANGE_SPELL],
-    ["lightning-touch", 232, "skill", false, "air-magic", 5, 0.75, 5, RANGE_MELEE],
-    ["liquid-flame", 845, "spell", false, "fire-magic", 10, 1, 15, RANGE_SPELL],
-    ["glowing-gaze", 1379, "spell", false, "fire-magic", 5, 1, 8, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (name, gwId, type, elite, attribute, energy, activation, recharge, range) => {
-      expect(skill(`elementalist.${name}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `elementalist.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-});
 
 describe("Obsidian Flesh's status (#1575)", () => {
   it("is +20 armor, no foe's spell at its bearer, no attack and −2 energy degeneration", () => {

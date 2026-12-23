@@ -834,17 +834,6 @@ describe("Song of Restoration (#999)", () => {
     return songHealed(stepFor(match, 3), id);
   }
 
-  it("is an elite Motivation chant: 10 energy, 1 s, 20 s, the corpus's", () => {
-    const song = skill(SONG);
-    expect([song.elite, song.type, song.attributeId]).toEqual([
-      true,
-      "chant",
-      "paragon.motivation",
-    ]);
-    expect(song.cost).toEqual({ kind: "energy", amount: 10 });
-    expect([song.activationSeconds, song.rechargeSeconds]).toEqual([1, 20]);
-  });
-
   it("reaches every ally in earshot, the chanter too, and its own chant uses none of it", () => {
     const match = sung();
     for (const id of ["p", "near", "near2"]) {

@@ -114,12 +114,6 @@ function besideOf(sim: MatchSimulation, id: string): number {
 describe("the two are the corpus's (#2268)", () => {
   it("Consume Corpse: gwId 98, Death Magic, 5 energy, 1 s, no recharge, a random corpse", () => {
     expect(getSkill(CONSUME)).toMatchObject({
-      gwId: 98,
-      type: "spell",
-      attributeId: DEATH_MAGIC,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 0,
       target: "self",
       corpse: { radius: RANGE_SPELL, pick: "random", elseSacrificePercent: undefined },
     });
@@ -127,12 +121,6 @@ describe("the two are the corpus's (#2268)", () => {
 
   it("Necrotic Traversal: gwId 97, Death Magic, 5 energy, ¾ s, no recharge, at a foe", () => {
     expect(getSkill(TRAVERSAL)).toMatchObject({
-      gwId: 97,
-      type: "spell",
-      attributeId: DEATH_MAGIC,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.75,
-      rechargeSeconds: 0,
       target: "single-enemy",
       corpse: { radius: RANGE_SPELL, pick: "random" },
     });

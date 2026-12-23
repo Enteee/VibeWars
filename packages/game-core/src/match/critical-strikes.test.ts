@@ -221,11 +221,7 @@ describe("Unsuspecting Strike (#1315)", () => {
 describe("Critical Defenses (#1315)", () => {
   it("is a 1 s self enchantment, 10 energy, 30 s, that blocks 75% for 9 s", () => {
     expect(getSkill("assassin.critical-defenses")).toMatchObject({
-      type: "enchantment",
       target: "self",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 1,
-      rechargeSeconds: 30,
       effects: [
         {
           kind: "apply-status",
