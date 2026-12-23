@@ -50,9 +50,10 @@ Any map or world art follows `docs/art/visual-style.md`.
 
 ## Player-facing text
 
-Every player-facing string goes through `t()`: add the key to
-`apps/web/src/i18n/en.ts` and translate it into every file in
-`i18n/locales/` in the same PR. `pnpm lint` fails otherwise. Nothing
+Every player-facing string goes through `t()`: add the key to its
+group file, `apps/web/src/i18n/en/<group>.ts` (`groups.ts` names the
+group of each key prefix), and translate it into
+`i18n/locales/<code>/ui/<group>.ts` for every language in the same PR. `pnpm lint` fails otherwise. Nothing
 stored, sent or signed is translated. See
 [ADR-0050](docs/adr/0050-localization.md).
 

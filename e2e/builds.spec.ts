@@ -11,6 +11,7 @@ import { CHARACTER_SCHEMA_VERSION } from "../apps/web/src/storage/schema.js";
 import { decodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { defaultEquipmentFor } from "../packages/game-core/src/equipment/loadout.js";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
+import { paste } from "./helpers/clipboard.js";
 import { filterChip, openLibraryGroup } from "./helpers/library.js";
 import { chooseProfession, professionField } from "./helpers/professions.js";
 import {
@@ -1520,17 +1521,6 @@ test("a team member is the team's own: an edit leaves the saved character alone 
   await openTeamBuilder(page);
   await expect.poll(() => teamList(page)).toEqual(["Own · 2 members"]);
 });
-
-/** Paste `text` onto `target`, as Ctrl+V with it on the clipboard does. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((element, pasted) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", pasted);
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
-}
 
 test("⋯ Share copies the build as one line, and a paste on the editor imports it (#572)", async ({
   page,

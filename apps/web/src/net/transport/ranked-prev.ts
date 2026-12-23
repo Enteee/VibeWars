@@ -5,14 +5,13 @@
  * storage namespace.
  */
 
+import { HEX_32_BYTES } from "@vibewars/game-protocol";
 import { ZERO_HASH, receiptHash, type RankedReceipt, type Sha256 } from "@vibewars/ranking";
 
 import { STORAGE_NAMESPACE } from "../../storage/namespace.js";
 
 /** Where the hash of this browser's last receipt is kept, beside its player key. */
 const RANKED_PREV_KEY = `${STORAGE_NAMESPACE}.rankedPrev`;
-
-const HEX_32 = /^[0-9a-f]{64}$/;
 
 /**
  * `receiptHash` of the last receipt `pubkey` published from this browser,
@@ -39,7 +38,7 @@ export function loadRankedPrev(storage: Storage, pubkey: string): string {
     return ZERO_HASH;
   }
   const { pubkey: kept, prev } = value as Record<string, unknown>;
-  return kept === pubkey && typeof prev === "string" && HEX_32.test(prev) ? prev : ZERO_HASH;
+  return kept === pubkey && typeof prev === "string" && HEX_32_BYTES.test(prev) ? prev : ZERO_HASH;
 }
 
 /** Keep `receipt`'s hash as `pubkey`'s next `prev`. Storage that cannot be written forgets it. */

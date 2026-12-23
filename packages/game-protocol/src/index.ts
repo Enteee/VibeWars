@@ -343,3 +343,15 @@ export {
   teamSizeOf,
 } from "./queue.js";
 export type { QueueMode, QueueTicket, TeamArenaSize, TicketClaim, TicketParty } from "./queue.js";
+
+export {
+  fields,
+  HEX_16_BYTES,
+  HEX_32_BYTES,
+  HEX_64_BYTES,
+  HEX_8_BYTES,
+  isCount,
+  isNumber,
+  isString,
+  parseArray,
+} from "./wire-validate.js";

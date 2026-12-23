@@ -1,10 +1,11 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { BUILD_FORMAT_VERSION } from "../../apps/web/src/storage/build-transfer.js";
 import { STARTER_BUILDS } from "../../packages/game-core/src/starter-builds.js";
 import { STARTER_TEAMS } from "../../packages/game-core/src/starter-teams.js";
 import { TEST_BUILDS } from "../../packages/game-core/src/testing.js";
 import { skillKey } from "../keys.js";
+import { paste } from "./clipboard.js";
 import { openRail, pickCharacter } from "./menu.js";
 
 /**
@@ -26,17 +27,6 @@ function starter(name: string) {
     throw new Error(`no starter build ${name}`);
   }
   return build;
-}
-
-/** Paste `text` onto `target`, as Ctrl+V would. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((element, pasted) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", pasted);
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 /**
