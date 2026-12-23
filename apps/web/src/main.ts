@@ -18,11 +18,12 @@ import { isTouchOnly } from "./input/touch-only.js";
 import { loadPlayerKey } from "./net/transport/player-key.js";
 
 import {
-  ARENA_MAPS,
+  ARENA_CARDS,
   ASCENT_PROGRESSION,
   HALL_OF_HEROES_MAPS,
   LOBBY_MODE_MATCH_MODES,
   ascentRoundOf,
+  loadFileMap,
   modeMapIds,
 } from "./net/maps.js";
 import { RANKED_STARTER_ID } from "./net/transport/ranked-receipts.js";
@@ -274,6 +275,9 @@ import { type PlayerBuild, zaishenMoraleBoost } from "@vibewars/game-core";
  * five screens and one connection at a time, and a router would be more
  * machinery than the problem has (brief §30).
  */
+
+/** When the page first reached the menu, for `scripts/bench/startup-bench.mjs`. */
+const MENU_MARK = "vibewars:menu";
 
 /**
  * The station the tutorial starts at, as an index (#3383): the URL's
@@ -627,7 +631,7 @@ async function main(): Promise<void> {
   }
 
   // The arenas a host can pick, built into the client (#403).
-  const availableMaps = ARENA_MAPS.map((map) => ({
+  const availableMaps = ARENA_CARDS.map((map) => ({
     id: map.id,
     size: sizeClass(map),
     mode: map.mode,
@@ -1244,6 +1248,10 @@ async function main(): Promise<void> {
     followsLobby = true;
     void refreshEntrant();
     drawRail(turn);
+    // Once a page: `pnpm bench:startup` reads it (#5798).
+    if (performance.getEntriesByName(MENU_MARK).length === 0) {
+      performance.mark(MENU_MARK);
+    }
   };
 
   /** The rail entry to show: a guest's modes are its host's (#1526). */
@@ -1934,6 +1942,26 @@ async function main(): Promise<void> {
           (ASCENT_PROGRESSION.includes(map.id) || HALL_OF_HEROES_MAPS.includes(map.id))),
     );
 
+  /**
+   * Start this tab's lobby's match, its map loaded (#5798): the lobby loads
+   * it as it is picked, so there is rarely a wait. One that does not come is
+   * the lobby's to refuse, aloud.
+   */
+  const startHostedMatch = async (): Promise<void> => {
+    const from = lobby;
+    if (from === undefined) {
+      return;
+    }
+    try {
+      await loadFileMap(from.getSnapshot().mapId);
+    } catch (error) {
+      console.warn("[web] could not load the match's map", error);
+    }
+    if (lobby === from) {
+      from.startMatch();
+    }
+  };
+
   /** The lobby's part of `entry`'s screen (#1526), once there is a lobby. */
   const panelFor = (entry: HostEntry): LobbyPanel | undefined => {
     if (lobby === undefined || queue !== undefined) {
@@ -1955,7 +1983,7 @@ async function main(): Promise<void> {
           lobby?.setReady(!(self?.ready ?? false));
         },
         onStart: () => {
-          lobby?.startMatch();
+          void startHostedMatch();
         },
         onWatch: () => {
           void watchMatch();
@@ -4032,8 +4060,19 @@ async function main(): Promise<void> {
         },
         {
           kind: "play",
-          connect: () =>
-            connectMatchFor(from, start, name, entrant.guild, entrant.build, keepReplay, rejoin),
+          connect: async () => {
+            // First, so nothing the match sends waits on the map (#5798).
+            await loadFileMap(start.mapId);
+            return connectMatchFor(
+              from,
+              start,
+              name,
+              entrant.guild,
+              entrant.build,
+              keepReplay,
+              rejoin,
+            );
+          },
           ranked: rankedSigned,
           rejoining: rejoin !== undefined,
         },
@@ -4245,6 +4284,7 @@ async function main(): Promise<void> {
     // page until the menu takes it back.
     chat?.root.remove();
     try {
+      await loadFileMap(mapId);
       const session = await startTutorialSession(viewport, {
         mapId,
         teamSize,

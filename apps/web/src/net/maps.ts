@@ -9,43 +9,16 @@ import {
 import { pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
 import { polygonCentre } from "@vibewars/game-core";
 import { dropOffOutward, type GateLook, type MapData } from "@vibewars/game-maps/schema";
+import arenaCards from "./arena-cards.json" with { type: "json" };
 import { bundledMaps } from "./bundled-maps.js";
 import type { BreakableTarget } from "../render/breakable-objects.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
 import { warmFireLights } from "../render/lighting-model.js";
 import { outsideRim } from "../render/outside-land.js";
 import { roughPavings } from "./rough-pavings.js";
-import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
-import arenaCrossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
-import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
 import benchFlat from "@vibewars/game-maps/bench/flat-map.json" with { type: "json" };
 import benchReference from "@vibewars/game-maps/bench/reference-map.json" with { type: "json" };
 import tutorialCanyon from "@vibewars/game-maps/tutorial/tutorial-canyon/map.json" with { type: "json" };
-import ashenCourtyard from "@vibewars/game-maps/maps/ashen-courtyard/map.json" with { type: "json" };
-import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
-import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
-import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
-import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
-import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
-import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
-import canthanTerraces from "@vibewars/game-maps/maps/canthan-terraces/map.json" with { type: "json" };
-import sunkenBastion from "@vibewars/game-maps/maps/sunken-bastion/map.json" with { type: "json" };
-import shiverpeakPass from "@vibewars/game-maps/maps/shiverpeak-pass/map.json" with { type: "json" };
-import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
-import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
-import barrowField from "@vibewars/game-maps/maps/barrow-field/map.json" with { type: "json" };
-import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
-import cinderSanctum from "@vibewars/game-maps/maps/cinder-sanctum/map.json" with { type: "json" };
-import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
-import brazenCauseway from "@vibewars/game-maps/maps/brazen-causeway/map.json" with { type: "json" };
-import hallOfHeroesCapture from "@vibewars/game-maps/maps/hall-of-heroes-capture/map.json" with { type: "json" };
-import hallOfHeroesKing from "@vibewars/game-maps/maps/hall-of-heroes-king/map.json" with { type: "json" };
-import hallOfHeroesRelic from "@vibewars/game-maps/maps/hall-of-heroes-relic/map.json" with { type: "json" };
-import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with { type: "json" };
-import mosslitCairns from "@vibewars/game-maps/maps/mosslit-cairns/map.json" with { type: "json" };
-import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
-import hollowDeep from "@vibewars/game-maps/maps/hollow-deep/map.json" with { type: "json" };
-import threefoldKeep from "@vibewars/game-maps/maps/threefold-keep/map.json" with { type: "json" };
 import type { FlagField, MatchMode, RelicField } from "@vibewars/game-core";
 import { ELITE_ZAISHEN_MAP } from "@vibewars/game-core";
 import {
@@ -60,7 +33,7 @@ import {
   type BreakableDescriptor,
   type WallDescriptor,
 } from "@vibewars/game-protocol";
-import type { HostMap } from "@vibewars/game-session";
+import type { HostMap, LobbySnapshot } from "@vibewars/game-session";
 import {
   FLAT_STRUCTURE,
   placedDecks,
@@ -76,7 +49,9 @@ import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
  * builds them: the server used to load these from disk and serve the list
  * at `/api/maps`.
  *
- * Vite inlines the JSON; CI validates it, not the page (`bundledMaps`, #3679).
+ * The page starts with their cards, `arena-cards.json`, and loads an arena's
+ * file when it is to be played or drawn (#5798): `loadArenaMap`. CI validates
+ * the JSON, not the page (`bundledMaps`, #3679).
  */
 /**
  * The render bench's yardstick (#3255), its flat baseline, which the
@@ -86,65 +61,149 @@ import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
  */
 const BENCH_MAPS =
   typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__
-    ? [benchReference, benchFlat, tutorialCanyon]
+    ? bundledMaps([benchReference, benchFlat, tutorialCanyon])
     : [];
 
-export const ARENA_MAPS: readonly MapData[] = bundledMaps([
-  // Kill Count's and Priest Annihilation's, then the Annihilation arenas, smallest first.
-  emberPits,
-  jungleRuins,
-  arenaCrossroads,
-  arenaCanyon,
-  arenaLongHall,
-  // The medium arenas (#2604, #2605).
-  sandstoneSteps,
-  frozenCrossing,
-  ashenCourtyard,
-  mossVale,
-  // The large arenas (#2607, #2609).
-  canthanTerraces,
-  sunkenBastion,
-  shiverpeakPass,
-  elonianPlateau,
-  // The Guild Battle's (#1222).
-  guildHallIsle,
-  // The Relic Run's (#1374, #2551).
-  cinderSanctum,
-  brokenTower,
-  // King of the Hill's (#1377, #2552).
-  threefoldKeep,
-  // The Heroes' Ascent's last round (#1995): a Hosted Game's pick until the progression places it.
-  hallOfHeroesKing,
-  hallOfHeroesRelic,
-  hallOfHeroesCapture,
-  // The Heroes' Ascent's own (#2694), and a Hosted Game's pick.
-  barrowField,
-  eliteZaishenBattle,
-  // The Heroes' Ascent's own (#2693): a Hosted Game's pick until the progression places them.
-  hollowDeep,
-  blackwaterFord,
-  mosslitCairns,
-  wardensGallery,
-  // The Heroes' Ascent's own, in Golden Gates' slot (#2697).
-  brazenCauseway,
-  // Capture Points' (#1378, #2551).
-  scarredEarth,
-  ...BENCH_MAPS,
-]);
-
-/** The arena a new lobby starts on, the server's default before (#403). */
-/** The arena `mapId` names, `undefined` for none. */
-export function arenaMap(mapId: string): MapData | undefined {
-  return ARENA_MAPS.find((candidate) => candidate.id === mapId);
+/** What the menus and the queue need of an arena, known before its file is loaded (#5798). */
+export interface MapCard {
+  readonly id: string;
+  readonly name: string;
+  readonly mode: MatchMode;
+  readonly teamSizes: readonly number[];
+  readonly teams: MapData["teams"];
+  readonly width: number;
+  readonly height: number;
+  readonly relicCarry?: NonNullable<MapData["relicCarry"]>;
+  /** Whether it is one of the Hall of Heroes' (#2700). */
+  readonly halls: boolean;
+  /** Whether it plays by the Threefold Keep's rules. */
+  readonly keep: boolean;
 }
 
+/** `map`'s card, as `scripts/maps/arena-cards.mjs` writes it to `arena-cards.json`. */
+export function cardOf(map: MapData): MapCard {
+  return {
+    id: map.id,
+    name: map.name,
+    mode: map.mode,
+    teamSizes: map.teamSizes,
+    teams: map.teams,
+    width: map.width,
+    height: map.height,
+    ...(map.relicCarry === undefined ? {} : { relicCarry: map.relicCarry }),
+    halls: map.halls === true,
+    keep: map.keep === true,
+  };
+}
+
+/** The arenas in the order every list and draw keeps. */
+const ARENA_ORDER: readonly string[] = [
+  // Kill Count's and Priest Annihilation's, then the Annihilation arenas, smallest first.
+  "ember-pits",
+  "jungle-ruins",
+  "arena-crossroads",
+  "arena-canyon",
+  "arena-long-hall",
+  // The medium arenas (#2604, #2605).
+  "sandstone-steps",
+  "frozen-crossing",
+  "ashen-courtyard",
+  "moss-vale",
+  // The large arenas (#2607, #2609).
+  "canthan-terraces",
+  "sunken-bastion",
+  "shiverpeak-pass",
+  "elonian-plateau",
+  // The Guild Battle's (#1222).
+  "guild-hall-isle",
+  // The Relic Run's (#1374, #2551).
+  "cinder-sanctum",
+  "broken-tower",
+  // King of the Hill's (#1377, #2552).
+  "threefold-keep",
+  // The Heroes' Ascent's last round (#1995): a Hosted Game's pick until the progression places it.
+  "hall-of-heroes-king",
+  "hall-of-heroes-relic",
+  "hall-of-heroes-capture",
+  // The Heroes' Ascent's own (#2694), and a Hosted Game's pick.
+  "barrow-field",
+  "elite-zaishen-battle",
+  // The Heroes' Ascent's own (#2693): a Hosted Game's pick until the progression places them.
+  "hollow-deep",
+  "blackwater-ford",
+  "mosslit-cairns",
+  "wardens-gallery",
+  // The Heroes' Ascent's own, in Golden Gates' slot (#2697).
+  "brazen-causeway",
+  // Capture Points' (#1378, #2551).
+  "scarred-earth",
+];
+
+const CARDS_BY_ID: ReadonlyMap<string, MapCard> = new Map(
+  (arenaCards as readonly MapCard[]).map((card) => [card.id, card]),
+);
+
+/** Every arena's card, in `ARENA_ORDER`, the bench's last. */
+export const ARENA_CARDS: readonly MapCard[] = [
+  ...ARENA_ORDER.map((id) => {
+    const card = CARDS_BY_ID.get(id);
+    if (card === undefined) {
+      throw new Error(`no card for ${id}: run pnpm run regen`);
+    }
+    return card;
+  }),
+  ...BENCH_MAPS.map(cardOf),
+];
+
+/** The card of the arena `mapId` names, `undefined` for none. */
+export function arenaMap(mapId: string): MapCard | undefined {
+  return ARENA_CARDS.find((candidate) => candidate.id === mapId);
+}
+
+/** Each arena's file, a chunk of its own: its directory is its id (`maps.test.ts`). */
+const MAP_FILES = import.meta.glob<MapData>("../../../../packages/game-maps/maps/*/map.json", {
+  import: "default",
+});
+
+/** The arena files this page has loaded, the bench's from the start. */
+const loaded = new Map<string, MapData>(BENCH_MAPS.map((map) => [map.id, map]));
+
+/** An arena read before `loadArenaMap` brought its file: a forgotten await. */
+export class MapNotLoaded extends Error {
+  constructor(mapId: string) {
+    super(`the map ${mapId} is not loaded yet`);
+    this.name = "MapNotLoaded";
+  }
+}
+
+/** Load the arena `mapId`'s file, once a page; rejects for no such arena. */
+export async function loadArenaMap(mapId: string): Promise<MapData> {
+  const known = loaded.get(mapId);
+  if (known !== undefined) {
+    return known;
+  }
+  const load = MAP_FILES[`../../../../packages/game-maps/maps/${mapId}/map.json`];
+  if (load === undefined) {
+    throw new Error(`no arena named ${JSON.stringify(mapId)}`);
+  }
+  const map = await load();
+  loaded.set(mapId, map);
+  return map;
+}
+
+/** Load each of the arenas `mapIds`. */
+export async function loadArenaMaps(mapIds: readonly string[]): Promise<void> {
+  await Promise.all(mapIds.map(loadArenaMap));
+}
+
+/** The arena a new lobby starts on, the server's default before (#403). */
 export const DEFAULT_ARENA_ID = "arena-crossroads";
 
 /** The lobby's map ids, the default first, as `createLobbyHost` wants them. */
 export function arenaIds(): string[] {
   return [
     DEFAULT_ARENA_ID,
-    ...ARENA_MAPS.map((map) => map.id).filter((id) => id !== DEFAULT_ARENA_ID),
+    ...ARENA_CARDS.map((map) => map.id).filter((id) => id !== DEFAULT_ARENA_ID),
   ];
 }
 
@@ -239,18 +298,18 @@ export function teamArenaMapIds(size: number): string[] {
 }
 
 /** The arenas among `maps` that suit a side of `size` (#2108), in their order. */
-export function mapsForSize(maps: readonly MapData[], size: number): MapData[] {
+export function mapsForSize(maps: readonly MapCard[], size: number): MapCard[] {
   return maps.filter((map) => map.teamSizes.some((each) => each === size));
 }
 
 /** The team sizes each arena suits (#2108), for a lobby host to pick by (#2104). */
 export function mapTeamSizes(): Record<string, readonly number[]> {
-  return Object.fromEntries(ARENA_MAPS.map((map) => [map.id, map.teamSizes]));
+  return Object.fromEntries(ARENA_CARDS.map((map) => [map.id, map.teamSizes]));
 }
 
 /** Whether the arena `mapId` suits a side of `size` (#2108); no map this build lacks does. */
 function suits(mapId: string, size: number): boolean {
-  return mapsForSize(ARENA_MAPS, size).some((map) => map.id === mapId);
+  return mapsForSize(ARENA_CARDS, size).some((map) => map.id === mapId);
 }
 
 /**
@@ -258,11 +317,11 @@ function suits(mapId: string, size: number): boolean {
  * that suits its team size (#2108), so a map added later joins by the
  * sizes it declares and not by a list. Never a Guild Battle's (#1222): a 28-minute
  * siege is not a Random Arena; nor a Relic Run's (#1374) or King of the
- * Hill's (#1377), Heroes' Ascent modes. In `ARENA_MAPS`' order, as `formGroups` wants the same
+ * Hill's (#1377), Heroes' Ascent modes. In `ARENA_CARDS`' order, as `formGroups` wants the same
  * pool on every client.
  */
 export function randomArenaMapPool(mode: QueueMode): string[] {
-  return mapsForSize(ARENA_MAPS, teamSizeOf(mode))
+  return mapsForSize(ARENA_CARDS, teamSizeOf(mode))
     .filter(
       (map) =>
         !NOT_RANDOM.includes(map.mode) &&
@@ -347,7 +406,7 @@ export function queueTeamCount(mode: QueueMode, ascentRound: number | null): Wir
   if (mode !== "heroes-ascent" || ascentRound === null) {
     return 2;
   }
-  return hostMap(ascentMapId(ascentRound))?.descriptor.teamCount ?? 2;
+  return arenaMap(ascentMapId(ascentRound))?.teams ?? 2;
 }
 
 /**
@@ -376,24 +435,60 @@ const NOT_RANDOM: readonly MatchMode[] = [
 /**
  * The file this build has for `mapId`: an arena, a training ground or
  * the tutorial's canyon (#3247), which no lobby lists but which is drawn
- * as any map is; `undefined` for one it does not have.
+ * as any map is; `undefined` for one it does not have. Throws
+ * `MapNotLoaded` for an arena `loadArenaMap` has not brought yet.
  */
 export function fileMap(mapId: string): MapData | undefined {
-  return (
-    ARENA_MAPS.find((map) => map.id === mapId) ??
+  const map =
+    loaded.get(mapId) ??
     TRAINING_MAPS.get(mapId) ??
-    (TUTORIAL_CANYON.id === mapId ? TUTORIAL_CANYON : undefined)
-  );
+    (TUTORIAL_CANYON.id === mapId ? TUTORIAL_CANYON : undefined);
+  if (map === undefined && arenaMap(mapId) !== undefined) {
+    throw new MapNotLoaded(mapId);
+  }
+  return map;
+}
+
+/** `fileMap`, an arena's file loaded first. */
+export async function loadFileMap(mapId: string): Promise<MapData | undefined> {
+  return arenaMap(mapId) === undefined ? fileMap(mapId) : loadArenaMap(mapId);
+}
+
+/**
+ * The arenas a lobby may start a match on next, for `loadArenaMaps` to bring
+ * ahead: its host builds a match in one step and cannot wait for a file. A
+ * Hosted Game's is its pick; a team mode's, once its party is past the menu,
+ * those its warmup draws from (#3899) or the Elite Zaishen Battle (#2692).
+ */
+export function lobbyMapsAhead({
+  mode,
+  mapId,
+  teamSize,
+  phase,
+}: Pick<LobbySnapshot, "mode" | "mapId" | "teamSize" | "phase">): string[] {
+  if (mode !== "hosted-game" && phase === "waiting") {
+    return [];
+  }
+  const drawn =
+    mode === "team-arena"
+      ? teamArenaMapIds(teamSize)
+      : mode === "gvg"
+        ? modeMapIds().gvg
+        : mode === "heroes-ascent"
+          ? [ELITE_ZAISHEN_MAP]
+          : [];
+  // Another build's host may name an arena this one lacks.
+  return [...new Set([mapId, ...drawn])].filter((id) => arenaMap(id) !== undefined);
 }
 
 /**
  * The mode a match on `mapId` plays (#476), from the same map file the
  * host plays it by: what a joining peer's scoreboard counts (#1200). An
  * arena or a training ground; a map this build does not have gets
- * Annihilation's.
+ * Annihilation's. An arena's is on its card, so its file need not be loaded.
  */
 export function mapMode(mapId: string): MatchMode {
-  return fileMap(mapId)?.mode ?? "annihilation";
+  return (arenaMap(mapId) ?? fileMap(mapId))?.mode ?? "annihilation";
 }
 
 /**
@@ -622,10 +717,11 @@ export function mapRelicField(mapId: string, teamCount: number): RelicField | un
 
 /**
  * The map `mapId` names, built for a `MatchHost` of `teamCount` teams, its
- * file's unless told otherwise; `undefined` for no such map.
+ * file's unless told otherwise; `undefined` for no such arena. Its file is
+ * loaded by now (`fileMap`).
  */
 export function hostMap(mapId: string, teamCount?: WireTeamCount): HostMap | undefined {
-  const map = arenaMap(mapId);
+  const map = arenaMap(mapId) === undefined ? undefined : fileMap(mapId);
   return map === undefined ? undefined : hostMapOf(map, teamCount);
 }
 

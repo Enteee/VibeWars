@@ -27,8 +27,8 @@ import {
   toRenderableWall,
 } from "../match-view.js";
 import {
-  fileMap,
   hostMapOf,
+  loadFileMap,
   mapAltarLayer,
   mapFlagField,
   mapRelicField,
@@ -299,7 +299,7 @@ async function mountMap(
   { participants, professions }: SceneSetup,
   fight = false,
 ): Promise<MountedMap> {
-  const file = fileMap(mapId);
+  const file = await loadFileMap(mapId);
   if (file === undefined) {
     throw new Error(`${seed}: no map ${mapId}`);
   }
@@ -1774,7 +1774,7 @@ export async function showMapShot(
   mapId: string,
   fightTick: number | undefined,
 ): Promise<void> {
-  const file = fileMap(mapId);
+  const file = await loadFileMap(mapId);
   const fight = fightTick !== undefined && file !== undefined;
   const seed = `map-shot-${mapId}`;
   const setup = fight ? fightSetup(file) : { participants: [], professions: new Map() };
@@ -1923,7 +1923,7 @@ export async function showCharacterSheet(
   lookIds: readonly string[],
 ): Promise<void> {
   const looks = new Map(["warrior", ...lookIds].map((id) => [id, parseLookId(id)]));
-  const spawn = fileMap(mapId)?.spawnPoints.find((point) => point.team === 0);
+  const spawn = (await loadFileMap(mapId))?.spawnPoints.find((point) => point.team === 0);
   if (spawn === undefined) {
     throw new Error(`character-sheet: no map ${mapId}, or no spawn on it`);
   }
