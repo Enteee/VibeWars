@@ -463,6 +463,16 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
         loseHost("host-left");
       } else {
         ended = message;
+        // Sent whole again to a peer back after the end (#5808).
+        if (chart === undefined) {
+          chartParts.length = 0;
+        }
+        // The host is heard again and there is no seat left to ask for: the result stands.
+        if (droppedAt !== undefined) {
+          clearTimeout(reconnectTimer);
+          droppedAt = undefined;
+          tell("online");
+        }
       }
     },
   );
@@ -803,7 +813,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       weaponSets = message;
     });
     fromHost("refuse", parsePeerRefuse, (refusal) => {
-      // A rejoin turned away: the match is over, or the seat is gone.
+      // A rejoin turned away with no result: the seat is gone.
       if (droppedAt !== undefined) {
         loseHost();
         return;

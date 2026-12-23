@@ -564,8 +564,11 @@ describe("a party lobby's matchmaking (#1766)", () => {
     await lobby.step(1);
 
     expect(party.map(phaseOf)).toEqual(["queued", "queued"]);
-    expect(match.retired).toBe(true);
     expect(match.closed).toBe(false);
+    // It answers its players until the next match takes the room (#5808).
+    expect(match.retired).toBe(false);
+    await lobby.step(WARMUP_GAP_MS / 1000);
+    expect(match.retired).toBe(true);
   });
 
   it("closes a warmup cut short, so its players see it end, not a lost host (#3899)", async () => {

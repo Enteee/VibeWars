@@ -767,16 +767,19 @@ describe("a P2P host against peers claiming a dropped player's seat (#593)", () 
     await settle();
     thief.send("hello", claim(dropped.selfSessionId), "host");
     await settle();
-    const [stale, latest] = heard.challenges;
-    expect(stale?.nonce).not.toBe(latest?.nonce);
+    // A hello said again is asked the same (#5808).
+    const [first, again] = heard.challenges;
+    expect(again).toEqual(first);
 
-    // The first nonce died with the second hello.
-    thief.send("rejoin-proof", await prove(stale?.nonce ?? ""), "host");
+    thief.send("rejoin-proof", await prove("0f".repeat(16)), "host");
     await until(() => heard.refusals.length === 1);
     expect(heard.welcomes).toBe(0);
 
-    // Taking the stale proof used up the latest challenge too. A fresh one
-    // seats it, and the same proof again does nothing.
+    // Taking the wrong proof used the nonce up. A fresh one seats it, and
+    // the same proof again does nothing.
+    thief.send("rejoin-proof", await prove(first?.nonce ?? ""), "host");
+    await match.step(TICK);
+    expect(heard.welcomes).toBe(0);
     thief.send("hello", claim(dropped.selfSessionId), "host");
     await settle();
     const fresh = heard.challenges.at(-1)?.nonce ?? "";

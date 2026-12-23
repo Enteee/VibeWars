@@ -130,6 +130,7 @@ function fakeMatch(): FakeMatch {
       return ending;
     },
     draining: false,
+    holding: false,
     retire: () => undefined,
     close: () => Promise.resolve(),
     finish(winningTeam, leavers = []) {

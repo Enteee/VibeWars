@@ -476,15 +476,22 @@ What it does not defend against:
   nonce, and the guest answers with an HMAC-SHA-256 keyed by the token over
   the nonce, the seat and the guest's own peer id
   (`game-session/src/rejoin-proof.ts`). The host checks it against the
-  `from` the proof arrives on. A nonce is good for one proof, and a new
-  hello from the same peer kills the old one.
+  `from` the proof arrives on. A nonce is good for one proof. A
+  hello said again for the same seat is asked the same nonce (#5808); one
+  for another seat kills it.
+- After the end, a peer whose hello names a held seat is sent the match's
+  result and its chart, with no proof asked (#5808): every player is sent
+  the same. It goes once per connection, so a short hello cannot be cycled
+  for a long chart, and never to a spectator, whose result waits for the
+  observers' delay. A lobby's host answers so for 30 s after the end, or
+  until its next match starts, if that is sooner.
 - A host that dropped a seat tells that peer id so when it is heard again
   (`seat-dropped`, #3772), since a page that stalled may never have seen
   the host go. It goes only to the peer id that sat there, carries only
   that seat's own player id and whether it is still held, and is accepted
   only from `hostId`, for the guest's own seat. It grants nothing: the way
   back is still the rejoin challenge above. The host's map of dropped peers
-  gains one entry per drop and lives as long as the match.
+  gains one entry per drop and lives until the host retires.
 - A joiner proves its player key before it is seated (#2706). The host
   answers each `lobby-join` with a `lobby-challenge` of 32 fresh random
   bytes, and the joiner signs, with BIP-340 Schnorr under the tag
