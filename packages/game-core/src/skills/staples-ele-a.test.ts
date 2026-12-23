@@ -99,6 +99,7 @@ describe("the six are the corpus's (#2288)", () => {
   ] as const)(
     "%s: gwId %i, %s",
     (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, overcast) => {
+      expect(getSkill(id)?.overcast ?? 0).toBe(overcast);
       expect(getSkill(id)).toMatchObject({
         gwId,
         type,
@@ -106,7 +107,6 @@ describe("the six are the corpus's (#2288)", () => {
         cost: { kind: "energy", amount: energy },
         activationSeconds,
         rechargeSeconds,
-        overcast,
         range: RANGE_SPELL,
       });
     },

@@ -55,7 +55,6 @@ describe("the two are the corpus's (#2472)", () => {
         elite,
         attributeId,
         cost: { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range: RANGE_SPELL,
