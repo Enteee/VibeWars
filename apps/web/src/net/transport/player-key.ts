@@ -9,7 +9,12 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { hashes, schnorr, utils } from "@noble/secp256k1";
-import { MAX_COSMETIC_IDS, MAX_COSMETIC_ID_LENGTH } from "@vibewars/game-protocol";
+import {
+  HEX_32_BYTES,
+  HEX_64_BYTES,
+  MAX_COSMETIC_IDS,
+  MAX_COSMETIC_ID_LENGTH,
+} from "@vibewars/game-protocol";
 import type {
   CosmeticSelection,
   HostProofFields,
@@ -30,8 +35,6 @@ const PLAYER_KEY = `${STORAGE_NAMESPACE}.playerKey`;
 const LOBBY_PROOF_TAG = "vibewars/lobby-proof";
 const COSMETICS_TAG = "vibewars/cosmetics";
 const HOST_PROOF_TAG = "vibewars/host-proof";
-const HEX_32 = /^[0-9a-f]{64}$/;
-const HEX_64 = /^[0-9a-f]{128}$/;
 
 /** BIP-340's tagged hash: `sha256(sha256(tag) ‖ sha256(tag) ‖ message)`. */
 function taggedHash(tag: string, message: Uint8Array): Uint8Array {
@@ -45,7 +48,7 @@ function taggedHash(tag: string, message: Uint8Array): Uint8Array {
  * that cannot be, a field over 255 bytes or a key or nonce not 32.
  */
 function lobbyProofDigest(pubkey: string, fields: LobbyProofFields): Uint8Array | undefined {
-  if (!HEX_32.test(pubkey) || !HEX_32.test(fields.nonce)) {
+  if (!HEX_32_BYTES.test(pubkey) || !HEX_32_BYTES.test(fields.nonce)) {
     return undefined;
   }
   const parts: Uint8Array[] = [];
@@ -68,7 +71,7 @@ function lobbyProofDigest(pubkey: string, fields: LobbyProofFields): Uint8Array 
  * `undefined` for a field over 255 bytes or a key not 32.
  */
 function hostProofDigest(pubkey: string, fields: HostProofFields): Uint8Array | undefined {
-  if (!HEX_32.test(pubkey)) {
+  if (!HEX_32_BYTES.test(pubkey)) {
     return undefined;
   }
   const parts: Uint8Array[] = [];
@@ -91,7 +94,7 @@ function hostProofDigest(pubkey: string, fields: HostProofFields): Uint8Array | 
 function cosmeticsDigest(selection: CosmeticSelection): Uint8Array | undefined {
   const { pubkey, ids, at } = selection;
   if (
-    !HEX_32.test(pubkey) ||
+    !HEX_32_BYTES.test(pubkey) ||
     ids.length > MAX_COSMETIC_IDS ||
     !Number.isSafeInteger(at) ||
     at < 0
@@ -153,7 +156,7 @@ export function loadPlayerKey(storage: Storage): PlayerKey {
   } catch {
     // Private browsing can throw on access: a key for this page alone.
   }
-  if (stored !== null && HEX_32.test(stored)) {
+  if (stored !== null && HEX_32_BYTES.test(stored)) {
     const secretKey = hexToBytes(stored);
     if (utils.isValidSecretKey(secretKey)) {
       return keyOf(secretKey);
@@ -177,7 +180,7 @@ export const receiptCrypto: ReceiptCrypto = {
   workBits: WORK_BITS,
   sha256,
   verify: (pubkey, digest, sig) => {
-    if (!HEX_32.test(pubkey) || !HEX_64.test(sig)) {
+    if (!HEX_32_BYTES.test(pubkey) || !HEX_64_BYTES.test(sig)) {
       return false;
     }
     try {
@@ -194,7 +197,7 @@ export const receiptCrypto: ReceiptCrypto = {
  */
 export function verifyPlayerProof(pubkey: string, fields: LobbyProofFields, sig: string): boolean {
   const digest = lobbyProofDigest(pubkey, fields);
-  if (digest === undefined || !HEX_64.test(sig)) {
+  if (digest === undefined || !HEX_64_BYTES.test(sig)) {
     return false;
   }
   try {
@@ -210,7 +213,7 @@ export function verifyPlayerProof(pubkey: string, fields: LobbyProofFields, sig:
  */
 export function verifyHostProof(pubkey: string, fields: HostProofFields, sig: string): boolean {
   const digest = hostProofDigest(pubkey, fields);
-  if (digest === undefined || !HEX_64.test(sig)) {
+  if (digest === undefined || !HEX_64_BYTES.test(sig)) {
     return false;
   }
   try {
@@ -226,7 +229,7 @@ export function verifyHostProof(pubkey: string, fields: HostProofFields, sig: st
  */
 export function verifyCosmetics(selection: CosmeticSelection, sig: string): boolean {
   const digest = cosmeticsDigest(selection);
-  if (digest === undefined || !HEX_64.test(sig)) {
+  if (digest === undefined || !HEX_64_BYTES.test(sig)) {
     return false;
   }
   try {

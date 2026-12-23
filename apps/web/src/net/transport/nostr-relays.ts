@@ -7,6 +7,7 @@
  */
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
+import { HEX_32_BYTES, HEX_64_BYTES } from "@vibewars/game-protocol";
 
 /** How long a closed relay socket waits before it opens again. */
 export const RELAY_RETRY_MS = 10_000;
@@ -38,9 +39,6 @@ export interface NostrEvent {
   readonly content: string;
   readonly sig: string;
 }
-
-export const HEX_64 = /^[0-9a-f]{64}$/;
-export const HEX_128 = /^[0-9a-f]{128}$/;
 
 export function webSocket(url: string, handlers: RelaySocketHandlers): RelaySocket {
   const socket = new WebSocket(url);
@@ -110,15 +108,15 @@ export function wellFormedEvent(
   const { id, pubkey, created_at, kind: said, tags, content, sig } = raw as Record<string, unknown>;
   if (
     typeof id !== "string" ||
-    !HEX_64.test(id) ||
+    !HEX_32_BYTES.test(id) ||
     typeof pubkey !== "string" ||
-    !HEX_64.test(pubkey) ||
+    !HEX_32_BYTES.test(pubkey) ||
     typeof created_at !== "number" ||
     said !== kind ||
     !isTags(tags) ||
     typeof content !== "string" ||
     typeof sig !== "string" ||
-    !HEX_128.test(sig)
+    !HEX_64_BYTES.test(sig)
   ) {
     return undefined;
   }
