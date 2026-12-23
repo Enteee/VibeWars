@@ -102,7 +102,11 @@ const N2 = /** @type {Pt} */ ([198, 173]);
 /** The foe due north of the Assassin, and the Assassin due north of the foe. */
 const ME_S = /** @type {Pt} */ ([125, 190]);
 const FOE_N = /** @type {Pt} */ ([125, 112]);
-const EAST = /** @type {Pt} */ ([1, 0]);
+/** The same pair twice in one panel: the foe standing, left, and lying, right. */
+const ME_SL = /** @type {Pt} */ ([68, 190]);
+const FOE_NL = /** @type {Pt} */ ([68, 112]);
+const ME_SR = /** @type {Pt} */ ([182, 190]);
+const FOE_NR = /** @type {Pt} */ ([182, 112]);
 
 /**
  * The Assassin at `c` facing `t`: the dagger at rest in each hand that is
@@ -294,34 +298,39 @@ const closeUp = (
 
 // ---- the band measurements ------------------------------------------------------------
 // Over 360 facings at 39 u: the off-hand landing clears a band or not (A's rule, the
-// same point as the answer's), and on how many a bolt's end, or a stoop's, is cut at one.
+// same point as the answer's), on how many a bolt's end is cut at one; and, counted on
+// every facing since the stoop has its own landing, on how many the stoop's landing
+// slides toward her to clear a band, by how much at most, and on how many it cannot.
 const MEASURE = (() => {
   let blocked = 0;
   let boltIn = 0;
-  let stoopIn = 0;
+  let stoopSlid = 0;
+  let slideMax = 0;
+  let stoopBlocked = 0;
   const c = /** @type {Pt} */ ([200, 200]);
   for (let i = 0; i < 360; i++) {
     const a = (i * Math.PI) / 180;
     const t = /** @type {Pt} */ ([c[0] + 39 * S * Math.cos(a), c[1] + 39 * S * Math.sin(a)]);
     const L = D.landing(t, c, "off");
-    if (!L.clear) {
-      blocked++;
-      continue;
+    if (!L.clear) blocked++;
+    else {
+      const out = /** @type {Pt} */ ([Math.cos(L.a), Math.sin(L.a)]);
+      const side = D.rot(out, Math.PI / 2);
+      const mouth = add(L.p, out, 3 * S);
+      const ends = [add(mouth, side, D.LATCH * S), add(mouth, side, -D.LATCH * S)];
+      if (ends.some((e) => D.cutAtBand(e, mouth, [c, t]) !== e)) boltIn++;
     }
-    const out = /** @type {Pt} */ ([Math.cos(L.a), Math.sin(L.a)]);
-    const side = D.rot(out, Math.PI / 2);
-    const mouth = add(L.p, out, 3 * S);
-    const ends = [add(mouth, side, D.LATCH * S), add(mouth, side, -D.LATCH * S)];
-    if (ends.some((e) => D.cutAtBand(e, mouth, [c, t]) !== e)) boltIn++;
     const F = D.fallenLanding(t, c);
-    const fm = add(F.p, [Math.cos(F.a), Math.sin(F.a)], 3 * S);
-    const fends = [add(fm, EAST, D.LATCH * S), add(fm, EAST, -D.LATCH * S)];
-    if (fends.some((e) => D.cutAtBand(e, fm, [c, t]) !== e)) stoopIn++;
+    if (!F.clear) stoopBlocked++;
+    else if (F.slid > 0) {
+      stoopSlid++;
+      slideMax = Math.max(slideMax, F.slid);
+    }
   }
-  return { blocked, boltIn, stoopIn };
+  return { blocked, boltIn, stoopSlid, slideMax, stoopBlocked };
 })();
 console.log(
-  `band measurements, 360 facings at 39 u: off-hand landing blocked on ${String(MEASURE.blocked)} (${f((MEASURE.blocked / 360) * 100)}%); bolt cut at a band on ${String(MEASURE.boltIn)}; stoop's bolt cut on ${String(MEASURE.stoopIn)}`,
+  `band measurements, 360 facings at 39 u: off-hand landing blocked on ${String(MEASURE.blocked)} (${f((MEASURE.blocked / 360) * 100)}%); bolt cut at a band on ${String(MEASURE.boltIn)}; stoop's landing slides on ${String(MEASURE.stoopSlid)}, by ${f(MEASURE.slideMax)} u at most, blocked on ${String(MEASURE.stoopBlocked)}`,
 );
 
 /** @type {{ name: string, beats: string[], captions: string[] }[]} */
@@ -371,7 +380,7 @@ rows.push({
     "The land: a targeted hit, `damage` > 0, on a foe the renderer already draws lying (`knockdownRemaining`). THE STOOP: the landing moves to the lying pose's near side, F's `downAt`, 5 u under the centre and 9 u toward her; A's thrust comes down to it; the bolt lies flat on the body, level on the screen. No eye: the pose is the accent. No slam: nothing here knocks down.",
     "The rider: `applied` holds `poison`, so the venoms' smear runs from the entry over its 500 ms, as any Poison on a blow. Green on the foe is this skill's second read; the bolt on a lying body is the first.",
     "The case left: on a standing foe the server misses it out of sequence (`attack-missed`, `reason: \"out-of-sequence\"`), Energy spent, recharged at once. Nothing of ours (A's decision 3): the renderer's arc, its word and the log carry it.",
-    "Up close at 2.6x: the thrust steeper and shorter in travel than A's, its hilt still outside her rim; the bolt across the lying body's near side; the smear from the entry. The landing is 30 u from her, under every band by construction.",
+    "Up close at 2.6x: the thrust steeper and shorter in travel than A's, its hilt still outside her rim; the bolt across the lying body's near side; the smear from the entry. The landing is 30 u from her, under the foe's band always; with the foe due north of her it sits on her r+8 line and slides toward her until the bolt clears it (row 10).",
   ],
 });
 
@@ -663,9 +672,14 @@ rows.push({
         D.outOfOrder(ME2, FOE, { eye: "enchantment", others: [ME] }),
     }),
     scene({
-      ground: bands(FOE_N) + bands(ME_S),
-      actors: [assassin(ME_S, FOE_N, "off", ""), foe(FOE_N, { over: D.hexHalo(FOE_N) })],
-      air: D.outOfOrder(ME_S, FOE_N, { eye: "hex" }),
+      ground: bands(FOE_NL) + bands(ME_SL) + bands(FOE_NR) + bands(ME_SR),
+      actors: [
+        assassin(ME_SL, FOE_NL, "off", ""),
+        foe(FOE_NL, { over: D.hexHalo(FOE_NL) }),
+        assassin(ME_SR, FOE_NR, "off", ""),
+        foe(FOE_NR, { down: true }),
+      ],
+      air: D.outOfOrder(ME_SL, FOE_NL, { eye: "hex" }) + D.stoop(ME_SR, FOE_NR),
     }),
     scene({
       ground: bands(FOE_N) + bands(ME_S),
@@ -676,7 +690,7 @@ rows.push({
   captions: [
     "The whole chain in 1.5 s on one foe: a lead (faded, its notch), a bolt that followed something else (Black Spider on a hex, half faded), B's dual at full. One landing for all three (A's rule from the two bodies), so the stills stack on one point and the newest is on top. Three marks, no clutter, because nothing of ours is ever held.",
     "Two Assassins on one foe: a lead from the west, Golden Phoenix from the north-east, each landing turned clear of the other's band (`others`). Two landings, two reads; her eye is on her bolt, at its lower end toward her ring.",
-    "The foe due north of her: her bar band is open upward and his r+8 line sits in it, so A's landing turns the shorter way round until the bolt's ends clear both; the eye follows the bolt's upper end. Where no turn clears, nothing of ours (A § Floors), the renderer's pieces carry the hit.",
+    "The foe due north of her, standing (left) and down (right): her band is open upward and his r+8 line sits in it. Standing, A's landing turns the shorter way round until the bolt clears both, the eye on its upper end; where no turn clears, nothing of ours. Down, the stoop's landing sits on her r+8 line and slides toward her until the flat bolt clears it; the blade stops at her line.",
     "The Assassin due north of the foe: the landing turns toward a flank, the bolt lies along it, the thrust comes down the screen and is cut where it would enter his band. The same rules as A's answer, since it is A's landing.",
   ],
 });
@@ -749,7 +763,8 @@ const kitOn = () => {
     air: D.outOfOrder(a, b, { eye: "hex" }) + D.stoop(c, d) + D.poisonSmear(d, c, 0.7),
   });
 };
-const measured = `Over 360 facings at 39 u the off-hand landing is blocked on ${String(MEASURE.blocked)} (${f((MEASURE.blocked / 360) * 100)} %, A's figure: the same point); a bolt's end is cut at a band on ${String(MEASURE.boltIn)}, a stoop's on ${String(MEASURE.stoopIn)}.`;
+const measured = `Over 360 facings at 39 u the off-hand landing is blocked on ${String(MEASURE.blocked)} (${f((MEASURE.blocked / 360) * 100)} %, A's figure: the same point); a bolt's end is cut at a band on ${String(MEASURE.boltIn)}.`;
+const measuredStoop = `The stoop's landing slides toward her on ${String(MEASURE.stoopSlid)} of 360 facings (the foe near due north), by ${f(MEASURE.slideMax)} u at most, and is blocked on ${String(MEASURE.stoopBlocked)}.`;
 extraRow(
   rows.length,
   "Floors: the bolt and the stoop on the palest and darkest shipped floors; the eye is iron on steel and owes the floor nothing",
@@ -761,7 +776,7 @@ extraRow(
     ],
     [
       kitOn(),
-      `${WET_SAND.fill} wet sand: everything reads. The charcoal is 2 steps darker than the sand, the rim 2 steps lighter; the smear's green is the venoms' and sits apart from the steel.`,
+      `${WET_SAND.fill} wet sand: everything reads. The charcoal is 2 steps darker than the sand, the rim 2 steps lighter; the smear's green is the venoms' and sits apart from the steel. ${measuredStoop}`,
       WET_SAND,
     ],
     [
@@ -854,7 +869,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `off hand 0.75 rad left, A's landing · bolt 8.4 u level across the mouth, no notch · eye 2.8 u: up for a hex, down for her enchantment · stoop 5 u under, 9 u toward her · band over r+8, open up`,
+    `off hand 0.75 rad left, A's landing · bolt 8.4 u level across the mouth, no notch · eye 2.8 u: up for a hex, down for her enchantment · stoop 5 u under, 9 u toward her, slid clear of a band · band over r+8, open up`,
     10,
     C.inkDim,
   ) +

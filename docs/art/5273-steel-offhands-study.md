@@ -75,7 +75,10 @@ nothing.
   moves to the lying pose's near side, F's `downAt`, 5 u under the
   foe's centre and 9 u toward her, and A's thrust comes down to it with
   its shadow. The bolt lies **flat on the body, level on the screen**.
-  The lying pose is the accent and there is no eye. No slam: nothing
+  With the foe due north of her at reach that landing sits on her own
+  r+8 line, so it slides on toward her, 0.2 u at a time and 4 u at
+  most, until the flat bolt lies in no band; past that, nothing of
+  ours. The lying pose is the accent and there is no eye. No slam: nothing
   here knocks down.
 - **The riders**, borrowed: the venoms' smear from the entry on
   `applied` `poison` (Falling Spider, Black Spider Strike); the payoffs'
@@ -201,7 +204,7 @@ land's alternatives once and rejects them; row 9 the reads apart; row
    travel, no shake. The bolt and the stoop are stills already; the
    smear and the spokes are drawn whole at once; the run is one bolt
    restarted (row 12).
-8. **Cut, with no tell**: every bonus and amount (+30, +31, +26, +17, 25
+8. **Cut, with no tell**: every bonus and amount (+30, +31, +26, +17, 26
    splash, ~10 Energy, 17 s, 10 s); Golden Phoenix's forced miss when
    unenchanted and Falling Spider's and Black Spider's out-of-sequence
    miss (the renderer's arc and word; A's decision 3); whether the foe
@@ -249,10 +252,13 @@ because nothing of ours is ever held. **Two Assassins on one foe**: a
 lead from the west, Golden Phoenix Strike from the north-east, each
 landing turned clear of the other's band through `others`; two
 landings, two reads, her eye at her bolt's lower end toward her ring.
-**The foe due north of her**: his r+8 line lies in her bar band's
-column, so A's landing turns the shorter way round until the bolt's
-ends clear both bodies; the eye follows the bolt's upper end; where no
-turn clears, nothing of ours. **The Assassin due north of the foe**:
+**The foe due north of her**, standing and down: his r+8 line lies in
+her bar band's column. Standing, A's landing turns the shorter way
+round until the bolt's ends clear both bodies; the eye follows the
+bolt's upper end; where no turn clears, nothing of ours. Down, the
+stoop's landing sits on her r+8 line and slides toward her until the
+flat bolt clears it; A's blade stops at her line. **The Assassin due
+north of the foe**:
 the landing turns to a flank, the bolt lies along it, the thrust comes
 down the screen and is cut where it would enter his band.
 
@@ -270,23 +276,32 @@ and owe the floor nothing; the shadow is A's and holds by its rim on the
 hall and by its own dark on heavenly ground; the flat bolt on the lying
 pose reads against the pose's grey on every floor.
 
-The band rules are A's, unchanged, since the landing is A's:
+The band rules are A's, with one of the stoop's own:
 
 1. The landing turns about the foe in 0.1 rad steps, the shorter way,
    at most 2.2 rad; when neither way clears, nothing of ours.
 2. The blade turns toward the landing's inward normal in 0.1 rad steps.
 3. Whatever still enters a band is cut at the band's edge: the blade,
    the blur, the shadow, **and the bolt's ends**, each end drawn back
-   toward the mouth in 0.2 u steps until it is clear (`cutAtBand`).
+   toward the mouth in 0.2 u steps until it is clear (`cutAtBand`). An
+   end that carries the eye is drawn back by the eye's reach, 1.95 u
+   (its 1.4 u radius and half its iron), so the ring never crosses a
+   band either.
+4. The stoop's landing is below the foe's own line always, but with the
+   foe due north of her at reach it sits on her r+8 line, in her band:
+   it slides on toward her in 0.2 u steps until the flat bolt's mouth
+   and both ends are clear of every band, hers, the foe's and the
+   neighbours' (`fallenLanding`); past 4 u of slide, nothing of ours.
 
 Measured over 360 facings at 39 u (the script prints it): the off-hand
 landing is blocked on 37 facings (10.3 %, A's figure, the same point);
 a bolt's end is cut at a band on 32 facings, the foe near due north or
-due south where the tangent runs toward a column; a stoop's bolt is cut
-on none, since it lies 5 u under the foe's centre, below every line.
-The eye sits on the end as cut, so it never crosses a band either. The
-stoop's landing is 30 u from her and inside the foe's r on the lying
-pose's own footprint; the thrust's hilt stays outside her rim.
+due south where the tangent runs toward a column. The stoop's landing,
+counted on every facing since it is its own, slides on 35 facings, the
+foe within about 17° of due north, by 1.4 u at most, and is blocked on
+none. The stoop's landing is 30 u from her and inside the foe's r on
+the lying pose's own footprint; the thrust's hilt stays outside her
+rim.
 
 ## Reduced motion
 
@@ -341,7 +356,10 @@ notch and shares its geometry.
 - **The band**: the landing and the blade as A (`landingOf` `:214`,
   `thrustOf` `:252`), against every body on the frame; the bolt's ends
   cut by the same `inBands` (`:127`) test, in 0.2 u steps toward the
-  mouth; the eye on the end as cut.
+  mouth, the end that carries the eye by the eye's reach (1.95 u); the
+  eye on the end as cut. The stoop's landing slides toward `casterFeet`
+  in 0.2 u steps until the level bolt's mouth and ends pass the same
+  test, 4 u at most; past that the stoop draws nothing.
 - **The eye's end**: of the bolt's two ends the one with the smaller
   screen y for `"hex"`, the larger for `"enchantment"`; when their y
   differ by under 0.01 u (the bolt level), the hex takes the end
@@ -349,8 +367,9 @@ notch and shares its geometry.
 - **`assassin.falling-spider`**: `impact`: for the targeted hit
   (`damage` > 0), the off-hand thrust from `caster` to the stoop's
   landing (the hit's `at` + 5 u down the screen + 9 u toward
-  `casterFeet`), its shadow, the bolt level on the screen at that
-  landing, 400 ms from `ImpactFrame.age` then the fade; on `applied`
+  `casterFeet`, slid on toward `casterFeet` clear of every band, § For
+  the renderer, the band), its shadow, the bolt level on the screen at
+  that landing, 400 ms from `ImpactFrame.age` then the fade; on `applied`
   containing `poison`, the venoms' smear from the landing over 500 ms;
   on `critical`, E's crit flash. The lying pose is the renderer's, from
   the snapshot, and is already drawn when the hit arrives.
@@ -387,8 +406,9 @@ notch and shares its geometry.
   fades over the 400 ms; the smear 500 ms; the return's motes over the
   400 ms; the spokes with the land.
 - **Nothing reaches r+8 but by the rules above**: the tip at r-3 in and
-  3 u up, or at the stoop's landing 5 u under the centre; the latch's
-  ends 4.2 u either side of the mouth, cut at a band; the eye on an end;
+  3 u up, or at the stoop's landing 5 u under the centre, slid clear of
+  a band; the latch's ends 4.2 u either side of the mouth, cut at a
+  band; the eye on an end, cut by its reach;
   the star on the landing's normal; the blur behind the hilt; the shadow
   2.8 u below the blade; the spokes between feet and rim; the return
   inside her r+1.
