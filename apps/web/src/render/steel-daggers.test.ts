@@ -352,6 +352,13 @@ describe("reduced motion (#5691)", () => {
     }
   });
 
+  it.each(SEVEN)("%s: the shadow, ground art, holds whole to AIR_CAP and is then gone", (id) => {
+    const still = (age: number): Mark[] => painted(id, lead(age, {}, { reducedMotion: true }));
+    expect(still(STILL_FLASH + 0.01)).not.toEqual([]);
+    expect(still(AIR_CAP - 0.01)).toEqual(still(STILL_FLASH + 0.01));
+    expect(still(AIR_CAP)).toEqual([]);
+  });
+
   it("the blur fades over the whole, the blade does not", () => {
     const blade = (age: number): number[] =>
       coloured(air(JAGGED, lead(age)), STEEL).map((mark) => mark.alpha);

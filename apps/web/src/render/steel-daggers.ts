@@ -34,7 +34,6 @@ import type {
 import { blowAlpha, handBounds, level, paintGlint, strikeBounds, swingOf } from "./steel-blows.js";
 import { clampedParry } from "./steel-brawl.js";
 import { bandsOf } from "./steel-hammers.js";
-import { FADE_SECONDS } from "./steel-stances.js";
 import { MARK_UNDER, paintCritFlash } from "./steel-sweeps.js";
 import { MOTION } from "./steel-swords.js";
 import {
@@ -63,8 +62,6 @@ export const MAIN_HAND = 0.55;
 export const OFF_HAND = -0.75;
 /** The thrust and the opening whole, s, then faded by `AIR_CAP`, so the cap cuts nothing. */
 export const WHOLE_SECONDS = 0.4;
-/** Under reduced motion, the shadow (ground art, not capped) held still this long, s, then faded. */
-const SHADOW_STILL = 0.3;
 
 /** The landing: r-3 in from the rim toward the Assassin, 3 u up; its turn's step and most steps either way. */
 const LANDING_IN = 3;
@@ -287,10 +284,14 @@ export function thrustAlpha(age: number, reducedMotion: boolean): number {
   return 1 - clamp01((age - WHOLE_SECONDS) / (AIR_CAP - WHOLE_SECONDS));
 }
 
-/** The shadow's strength: the thrust's; under reduced motion held still `SHADOW_STILL`, then faded. */
+/**
+ * The shadow's strength: the thrust's. Under reduced motion it is ground art,
+ * not capped, so it holds whole to `AIR_CAP` and is then gone: a fade would
+ * be motion, and every still must read the same throughout (#5279).
+ */
 export function shadowAlpha(age: number, reducedMotion: boolean): number {
   if (reducedMotion) {
-    return 1 - clamp01((age - SHADOW_STILL) / FADE_SECONDS);
+    return age < AIR_CAP ? 1 : 0;
   }
   return thrustAlpha(age, false);
 }
