@@ -235,6 +235,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Tuntematon pääammatti.",
   "storage.unknownSecondaryProfession": "Tuntematon sivuammatti {profession}.",
   "storage.unnamedMember": "nimetön",
+  "storage.unreadable": "Hahmojasi ei voitu lukea. Lataa sivu uudelleen ja yritä uudestaan.",
 
   "topbar.closed": "Suljettu",
   "topbar.closedName": "Aula suljettu",

@@ -221,6 +221,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "ไม่รู้จักอาชีพหลัก",
   "storage.unknownSecondaryProfession": "ไม่รู้จักอาชีพรอง {profession}",
   "storage.unnamedMember": "ไม่มีชื่อ",
+  "storage.unreadable": "อ่านตัวละครของคุณไม่ได้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง",
 
   "topbar.closed": "ปิด",
   "topbar.closedName": "ล็อบบี้ปิด",

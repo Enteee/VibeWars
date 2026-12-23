@@ -224,6 +224,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Lớp chính không rõ.",
   "storage.unknownSecondaryProfession": "Lớp phụ không rõ: {profession}.",
   "storage.unnamedMember": "chưa đặt tên",
+  "storage.unreadable": "Không đọc được nhân vật của bạn. Tải lại trang để thử lại.",
 
   "topbar.closed": "Đóng",
   "topbar.closedName": "Sảnh đã đóng",

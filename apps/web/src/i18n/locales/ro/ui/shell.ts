@@ -248,6 +248,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Clasă principală necunoscută.",
   "storage.unknownSecondaryProfession": "Clasă secundară necunoscută {profession}.",
   "storage.unnamedMember": "fără nume",
+  "storage.unreadable":
+    "Personajele tale nu au putut fi citite. Reîncarcă pagina pentru a încerca din nou.",
 
   "topbar.closed": "Închis",
   "topbar.closedName": "Lobby închis",

@@ -249,6 +249,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Невідома основна професія.",
   "storage.unknownSecondaryProfession": "Невідома додаткова професія {profession}.",
   "storage.unnamedMember": "без імені",
+  "storage.unreadable":
+    "Не вдалося прочитати твоїх персонажів. Онови сторінку, щоб спробувати ще раз.",
 
   "topbar.closed": "Закрито",
   "topbar.closedName": "Лобі закрито",

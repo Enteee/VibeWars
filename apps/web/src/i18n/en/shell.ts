@@ -235,6 +235,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Unknown primary profession.",
   "storage.unknownSecondaryProfession": "Unknown secondary profession {profession}.",
   "storage.unnamedMember": "unnamed",
+  "storage.unreadable": "Could not read your characters. Reload the page to try again.",
 
   "topbar.closed": "Closed",
   "topbar.closedName": "Lobby closed",
