@@ -56,7 +56,7 @@ import { along, lerpPoint, overBand } from "./steel-vocab.js";
 /** The feint's steps off the foe's hand, u: down by up to 9, up the foe's rim by up to 24. */
 const STEPS = [3, -3, 6, -6, 9, -9, -12, -15, -18, -21, -24] as const;
 /** The feint's squashes toward level about the cross, after the full size. */
-const SQUASHES = [1, 0.75, 0.55, 0.4] as const;
+const FLATTENS = [1, 0.75, 0.55, 0.4] as const;
 
 /** One place the feint may take: its squash, its step down the screen, u, and whether it is mirrored. */
 export interface FeintTry {
@@ -69,7 +69,7 @@ export interface FeintTry {
 export const TRIES: readonly FeintTry[] = [
   { squash: 1, step: 0, mirrored: false },
   { squash: 1, step: 0, mirrored: true },
-  ...SQUASHES.flatMap((squash) =>
+  ...FLATTENS.flatMap((squash) =>
     STEPS.flatMap((step) => [false, true].map((mirrored) => ({ squash, step, mirrored }))),
   ),
 ];
