@@ -7,6 +7,7 @@ import {
 import { createMatchHost, type MatchRecord, type PlannedSeat } from "@vibewars/game-session";
 import { createMemoryNetwork } from "@vibewars/game-session/testing";
 import { describe, expect, it } from "vitest";
+import "./loaded-maps.test-support.js";
 import { hostMap } from "./maps.js";
 
 const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;

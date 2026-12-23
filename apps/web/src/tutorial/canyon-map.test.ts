@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ARENA_MAPS } from "../net/maps.js";
+import { ARENA_CARDS } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import {
   CANYON_ARRIVAL,
@@ -15,7 +15,7 @@ describe("the tutorial canyon (#3245)", () => {
   it("is one volcanic map (#3792), in no arena or training list", () => {
     expect(TUTORIAL_CANYON.id).toBe("tutorial-canyon");
     expect(TUTORIAL_CANYON.biome).toBe("volcanic");
-    expect(ARENA_MAPS.map(({ id }) => id)).not.toContain(TUTORIAL_CANYON.id);
+    expect(ARENA_CARDS.map(({ id }) => id)).not.toContain(TUTORIAL_CANYON.id);
     expect(TRAINING_MAPS.has(TUTORIAL_CANYON.id)).toBe(false);
   });
 

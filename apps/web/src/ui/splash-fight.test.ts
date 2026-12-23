@@ -1,6 +1,7 @@
 import { STARTER_BUILDS } from "@vibewars/game-core";
 import { describe, expect, it, vi } from "vitest";
 
+import "../net/loaded-maps.test-support.js";
 import { hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { toRenderableWall } from "../match-view.js";
 import type * as CombatFeedback from "../render/combat-feedback.js";

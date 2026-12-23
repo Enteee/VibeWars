@@ -83,7 +83,7 @@ import { setOwnPubkey } from "./cosmetics/view.js";
 import { keySignet } from "./identity/key-signet.js";
 import { createProfilePacer } from "./profile-pacer.js";
 import { mapName } from "./i18n/game-names.js";
-import { t } from "./i18n/index.js";
+import { locale, t } from "./i18n/index.js";
 import { loadLocale } from "./i18n/load-locale.js";
 import { startMatchView, type MatchView } from "./match-view.js";
 import { beatEdits } from "./music/beat-edits.js";
@@ -184,6 +184,7 @@ import {
 } from "./ui/menu.js";
 import { dismissToast, toast } from "./ui/kit.js";
 import type { OptionsOwner } from "./ui/options-sections.js";
+import { loadPlayerDocs } from "./ui/player-docs.js";
 import { signedText, signetOf } from "./ui/player-label.js";
 import { createScreenNotices } from "./screen-notices.js";
 import { createScreenTurns, type ScreenTurn } from "./screen-turns.js";
@@ -278,6 +279,15 @@ import { type PlayerBuild, zaishenMoraleBoost } from "@vibewars/game-core";
 
 /** When the page first reached the menu, for `scripts/bench/startup-bench.mjs`. */
 const MENU_MARK = "vibewars:menu";
+
+/** Run `task` once the page has nothing better to do; Safari has no such call and waits a second. */
+function whenIdle(task: () => void): void {
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(task);
+  } else {
+    setTimeout(task, 1000);
+  }
+}
 
 /**
  * The station the tutorial starts at, as an index (#3383): the URL's
@@ -1251,6 +1261,10 @@ async function main(): Promise<void> {
     // Once a page: `pnpm bench:startup` reads it (#5798).
     if (performance.getEntriesByName(MENU_MARK).length === 0) {
       performance.mark(MENU_MARK);
+      whenIdle(() => {
+        // Help loads them again when it opens, and says what went wrong.
+        loadPlayerDocs(locale()).catch(() => undefined);
+      });
     }
   };
 

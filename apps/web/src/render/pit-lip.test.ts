@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { pointInPolygon, TRAINING_SCENARIOS, type Vec2 } from "@vibewars/game-core";
 import type { MapData } from "@vibewars/game-maps/schema";
 
-import { ARENA_MAPS, structureOf } from "../net/maps.js";
+import { ARENA_MAPS } from "../net/loaded-maps.test-support.js";
+import { structureOf } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { pitLipTop, shapeOutline } from "./layer-surfaces.js";
 

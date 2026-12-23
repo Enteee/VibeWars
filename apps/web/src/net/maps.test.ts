@@ -1,3 +1,4 @@
+import type { MapData } from "@vibewars/game-maps";
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
 import {
   ASCENT_ACTS,
@@ -14,22 +15,26 @@ import {
   teamSizeOf,
 } from "@vibewars/game-protocol";
 import { ELITE_ZAISHEN_MAP } from "@vibewars/game-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { mapName } from "../i18n/game-names.js";
 import { roughPavings } from "./rough-pavings.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
+import { ARENA_MAPS } from "./loaded-maps.test-support.js";
 import {
-  ARENA_MAPS,
+  ARENA_CARDS,
   arenaIds,
   ascentMapId,
+  type MapCard,
   HALL_OF_HEROES_MAPS,
-  arenaMap,
   ascentRoundOf,
   ASCENT_PROGRESSION,
   LOBBY_MODE_MATCH_MODES,
+  cardOf,
+  fileMap,
   hostMap,
+  lobbyMapsAhead,
   mapFlagField,
   mapMode,
   mapAltarLayer,
@@ -195,7 +200,7 @@ describe("team sizes (#2108)", () => {
       ...Object.fromEntries(
         [1, 2, 4, 8].map((size) => [
           `Hosted Game ${String(size)}v${String(size)}`,
-          mapsForSize(ARENA_MAPS, size).filter((map) =>
+          mapsForSize(ARENA_CARDS, size).filter((map) =>
             modeMapIds()["hosted-game"].includes(map.id),
           ),
         ]),
@@ -231,7 +236,7 @@ describe("team sizes (#2108)", () => {
     for (const mode of ["relic-run", "capture-points"] as const) {
       for (const size of [4, 8]) {
         expect(
-          mapsForSize(ARENA_MAPS, size).some((map) => map.mode === mode),
+          mapsForSize(ARENA_CARDS, size).some((map) => map.mode === mode),
           `${mode} ${String(size)}`,
         ).toBe(true);
       }
@@ -259,7 +264,9 @@ describe("team sizes (#2108)", () => {
         expect.arrayContaining(["arena-crossroads", "arena-canyon", "arena-long-hall"]),
       );
       expect(
-        mapsForSize(ARENA_MAPS, size).filter((map) => modeMapIds()["hosted-game"].includes(map.id)),
+        mapsForSize(ARENA_CARDS, size).filter((map) =>
+          modeMapIds()["hosted-game"].includes(map.id),
+        ),
         `Hosted Game ${String(size)}`,
       ).not.toHaveLength(0);
     }
@@ -317,7 +324,7 @@ describe("team sizes (#2108)", () => {
   });
 
   it("picks the maps of a size in their order", () => {
-    expect(mapsForSize(ARENA_MAPS, 8).map((map) => map.id)).toEqual([
+    expect(mapsForSize(ARENA_CARDS, 8).map((map) => map.id)).toEqual([
       "ember-pits",
       "jungle-ruins",
       "arena-crossroads",
@@ -612,9 +619,9 @@ describe("a Hall match of two teams (#2700)", () => {
   });
 
   it("plays the Halls' rules on the Halls' maps only", () => {
-    expect(mapMatchRules(arenaMap("hall-of-heroes-relic"), "relic-run").respawnOnWave).toBe(true);
-    expect(mapMatchRules(arenaMap("broken-tower"), "relic-run").respawnOnWave).toBe(false);
-    expect(mapMatchRules(arenaMap("cinder-sanctum"), "relic-run").wipeSurvived).toBe(true);
+    expect(mapMatchRules(fileMap("hall-of-heroes-relic"), "relic-run").respawnOnWave).toBe(true);
+    expect(mapMatchRules(fileMap("broken-tower"), "relic-run").respawnOnWave).toBe(false);
+    expect(mapMatchRules(fileMap("cinder-sanctum"), "relic-run").wipeSurvived).toBe(true);
   });
 });
 
@@ -776,5 +783,53 @@ describe("the Ascent's three-act look (#3589)", () => {
     for (const map of ARENA_MAPS.filter(({ id }) => !climb.includes(id))) {
       expect(map.ascentAct, map.id).toBeNull();
     }
+  });
+});
+
+describe("the arenas' cards and files (#5798)", () => {
+  it("has the card of every map in packages/game-maps/maps: `pnpm run regen` writes them", () => {
+    const files = import.meta.glob<MapData>("../../../../packages/game-maps/maps/*/map.json", {
+      import: "default",
+      eager: true,
+    });
+    const byId = (a: MapCard, b: MapCard): number => a.id.localeCompare(b.id);
+    expect([...ARENA_CARDS].sort(byId)).toEqual(Object.values(files).map(cardOf).sort(byId));
+  });
+
+  it("reads an arena's file only once it is loaded, its card at any time", async () => {
+    vi.resetModules();
+    const maps = await import("./maps.js");
+    expect(maps.mapMode("jungle-ruins")).toBe("priest-annihilation");
+    expect(() => maps.fileMap("jungle-ruins")).toThrow(maps.MapNotLoaded);
+    expect(() => maps.hostMap("jungle-ruins")).toThrow(maps.MapNotLoaded);
+    expect(maps.fileMap("no-such-map")).toBeUndefined();
+    expect(maps.hostMap("no-such-map")).toBeUndefined();
+    expect(await maps.loadFileMap("no-such-map")).toBeUndefined();
+
+    const map = await maps.loadFileMap("jungle-ruins");
+    expect(map?.id).toBe("jungle-ruins");
+    expect(maps.fileMap("jungle-ruins")).toBe(map);
+    expect(maps.hostMap("jungle-ruins")?.mode).toBe("priest-annihilation");
+  });
+});
+
+describe("lobbyMapsAhead (#5798)", () => {
+  const lobby = { mode: "hosted-game", mapId: "moss-vale", teamSize: 4, phase: "waiting" } as const;
+
+  it("is a Hosted Game's pick, and nothing for a team mode's party on the menu", () => {
+    expect(lobbyMapsAhead(lobby)).toEqual(["moss-vale"]);
+    expect(lobbyMapsAhead({ ...lobby, mode: "team-arena" })).toEqual([]);
+    expect(lobbyMapsAhead({ ...lobby, mapId: "no-such-map" })).toEqual([]);
+  });
+
+  it("is every map a queueing party's warmup may draw", () => {
+    const queueing = { ...lobby, phase: "queued" } as const;
+    expect(new Set(lobbyMapsAhead({ ...queueing, mode: "team-arena" }))).toEqual(
+      new Set(["moss-vale", ...teamArenaMapIds(4)]),
+    );
+    expect(lobbyMapsAhead({ ...queueing, mode: "gvg" })).toEqual(
+      expect.arrayContaining([...modeMapIds().gvg]),
+    );
+    expect(lobbyMapsAhead({ ...queueing, mode: "heroes-ascent" })).toContain(ELITE_ZAISHEN_MAP);
   });
 });

@@ -456,6 +456,13 @@ export function createCompass(parent: HTMLElement, reach: number, calls: Compass
   const canvas = document.createElement("canvas");
   canvas.className = "compass";
   parent.appendChild(canvas);
+  // Its box, read here and then only as it changes: reading it each frame
+  // would force a layout (#5798). Hidden keeps its box (styles.css).
+  let sizePx = canvas.clientWidth;
+  const resized = new ResizeObserver(() => {
+    sizePx = canvas.clientWidth;
+  });
+  resized.observe(canvas);
   let drawn = "";
   /** You, as last drawn: where the centre is, and whether you may call. */
   let self: { readonly position: Vec2; readonly scale: number; readonly dead: boolean } | undefined;
@@ -691,8 +698,6 @@ export function createCompass(parent: HTMLElement, reach: number, calls: Compass
   return {
     element: canvas,
     update(arena, selfId) {
-      // Hidden keeps its box (styles.css), so its size is there to read.
-      const sizePx = canvas.clientWidth;
       const view = compassView(arena, selfId, sizePx, reach);
       const actor = arena.actors.find(({ id }) => id === selfId);
       self =
@@ -724,6 +729,7 @@ export function createCompass(parent: HTMLElement, reach: number, calls: Compass
     },
     dispose() {
       window.removeEventListener("blur", onCancel);
+      resized.disconnect();
       canvas.remove();
     },
   };

@@ -31,6 +31,7 @@ import {
 } from "./render/arena-snapshot.js";
 import { atRest } from "./render/pick.test-support.js";
 import { escapeIntent } from "./input/attack-key.js";
+import "./net/loaded-maps.test-support.js";
 import { fileMap } from "./net/maps.js";
 
 function player(sessionId: string, knockdownRemaining: number): PlayerSnapshot {

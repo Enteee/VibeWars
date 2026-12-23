@@ -64,7 +64,8 @@ vi.mock("phaser", async () => {
 
 const { ArenaScene, outsideTriangles, paintDecor } = await import("./arena-scene.js");
 const { gateWalls, toRenderableWall } = await import("../match-view.js");
-const { ARENA_MAPS, breakableDescriptors, gateDescriptor, mapStructure, wallDescriptor } =
+const { ARENA_MAPS } = await import("../net/loaded-maps.test-support.js");
+const { breakableDescriptors, gateDescriptor, mapStructure, wallDescriptor } =
   await import("../net/maps.js");
 const { TRAINING_MAPS } = await import("../training/maps.js");
 const { drawsStair, drawsWall, ENV2_DECOR } =

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { IMPLEMENTED_SKILLS } from "@vibewars/game-core";
 
+import "../net/loaded-maps.test-support.js";
 import { fileMap } from "../net/maps.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 

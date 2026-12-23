@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The catalog as the render bench's build has it: its yardstick and flat
 // baseline load through `mapEnvironment2` too, and are in no other build.
 vi.stubGlobal("__VIBEWARS_BENCH_REFERENCE__", true);
-const { ARENA_MAPS } = await import("../../net/maps.js");
+const { ARENA_MAPS } = await import("../../net/loaded-maps.test-support.js");
 const { TRAINING_MAPS } = await import("../../training/maps.js");
 const { TUTORIAL_CANYON } = await import("../../tutorial/canyon-map.js");
 const { mapEnvironment2 } = await import("./env2.js");

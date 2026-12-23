@@ -11,7 +11,7 @@ import {
 } from "@vibewars/game-core";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ARENA_MAPS } from "../net/maps.js";
+import { ARENA_CARDS } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import ar from "./locales/ar/ui.js";
 import fa from "./locales/fa/ui.js";
@@ -57,7 +57,7 @@ describe("game-data names (#2663)", () => {
     ]) {
       expect(itemName(item.id)).toBe(item.name);
     }
-    for (const map of [...ARENA_MAPS, ...TRAINING_MAPS.values()]) {
+    for (const map of [...ARENA_CARDS, ...TRAINING_MAPS.values()]) {
       expect(mapName(map.id)).toBe(map.name);
     }
   });

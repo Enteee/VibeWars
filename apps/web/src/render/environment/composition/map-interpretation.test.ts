@@ -10,7 +10,8 @@ import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with 
 import { ELEVATION_STEP, validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { ARENA_MAPS, fileMap } from "../../../net/maps.js";
+import { ARENA_MAPS } from "../../../net/loaded-maps.test-support.js";
+import { fileMap } from "../../../net/maps.js";
 import { TRAINING_MAPS } from "../../../training/maps.js";
 import { TUTORIAL_CANYON } from "../../../tutorial/canyon-map.js";
 import {

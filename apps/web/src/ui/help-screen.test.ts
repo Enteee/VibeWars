@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { attachHelpWindow, isHelpOpen, openHelp, type HelpWindowOptions } from "./help-screen.js";
-import { helpDocPages } from "./player-docs.js";
+import { setLocale } from "../i18n/index.js";
+import { en } from "../i18n/en.js";
+import { loadPlayerDocs } from "./player-docs.js";
 import { attachTopbarPopover, closeTopbarPopover } from "./topbar-popover.js";
+
+/** Loaded, as they are soon after the menu (#5798): Help opens at once. */
+const { pages: DOC_PAGES } = await loadPlayerDocs("en");
 
 type Listener = (event: FakeEvent) => void;
 
@@ -187,7 +192,7 @@ const entry = (window: FakeElement | undefined, id: string): FakeElement | undef
   window?.all().find((node) => node.className === "flyout-rail-entry" && node.dataset.id === id);
 
 describe("Help as a window from [?] (#3552)", () => {
-  const first = helpDocPages()[0]?.id;
+  const first = DOC_PAGES[0]?.id;
 
   it("opens on the first page, a dialog that leaves the screen under it usable", () => {
     const { trigger, window } = helpButton();
@@ -226,7 +231,7 @@ describe("Help as a window from [?] (#3552)", () => {
       ?.all()
       .filter((node) => node.className === "flyout-rail-entry")
       .map((node) => node.dataset.id);
-    expect(ids).toEqual([...helpDocPages().map((doc) => doc.id), "trailer", "licences"]);
+    expect(ids).toEqual([...DOC_PAGES.map((doc) => doc.id), "trailer", "licences"]);
     expect(ids).toHaveLength(14);
   });
 
@@ -274,6 +279,24 @@ describe("Help as a window from [?] (#3552)", () => {
     openHelp("glossary");
     expect(shownPage(window())).toBe("glossary");
   });
+
+  it("waits for docs that are not loaded, once, and not past a press outside (#5798)", async () => {
+    setLocale("fr", en);
+    try {
+      const { trigger, window } = helpButton();
+      trigger.fire("click");
+      expect(window()).toBeUndefined();
+      page.fire("pointerdown", { target: new FakeElement("canvas") });
+      openHelp("controls");
+      await loadPlayerDocs("fr");
+      await vi.waitFor(() => {
+        expect(shownPage(window())).toBe("controls");
+      });
+      expect(body.children).toHaveLength(1);
+    } finally {
+      setLocale("en", en);
+    }
+  });
 });
 
 describe("Restart tutorial in Help (#4333)", () => {
@@ -304,7 +327,7 @@ describe("Restart tutorial in Help (#4333)", () => {
     expect(onRestartTutorial).toHaveBeenCalledTimes(1);
     expect(isHelpOpen()).toBe(false);
     // It is no page: the one shown stayed until Help shut.
-    expect(page).toBe(helpDocPages()[0]?.id);
+    expect(page).toBe(DOC_PAGES[0]?.id);
   });
 
   it("is disabled, saying why, off the menu and in a match's HUD, and does nothing", () => {

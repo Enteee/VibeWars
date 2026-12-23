@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { arenaMap } from "../net/maps.js";
+import "../net/loaded-maps.test-support.js";
+import { fileMap } from "../net/maps.js";
 import { DIAGRAM_SCENES, UI_SCENES } from "./diagram-scenes.js";
 import { sceneNamed, sceneSetup } from "./scene.js";
 
@@ -12,7 +13,7 @@ describe("the diagram scenes", () => {
 
   it("name maps that exist, and layers those maps have", () => {
     for (const scene of DIAGRAM_SCENES) {
-      const map = arenaMap(scene.map);
+      const map = fileMap(scene.map);
       expect(map, scene.id).toBeDefined();
       for (const actor of scene.actors) {
         const layer = actor.layer ?? map?.groundLayer ?? 0;
@@ -24,7 +25,7 @@ describe("the diagram scenes", () => {
 
   it("put every actor and marker inside its map", () => {
     for (const scene of DIAGRAM_SCENES) {
-      const map = arenaMap(scene.map);
+      const map = fileMap(scene.map);
       for (const point of [...scene.actors, ...scene.markers]) {
         expect(point.x, scene.id).toBeGreaterThanOrEqual(0);
         expect(point.x, scene.id).toBeLessThanOrEqual(map?.width ?? 0);

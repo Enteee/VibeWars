@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { MapData } from "@vibewars/game-maps/schema";
 
-import { arenaMap, mapStructure } from "../net/maps.js";
+import "../net/loaded-maps.test-support.js";
+import { fileMap, mapStructure } from "../net/maps.js";
 import { dotsAlong, linkTargets, switchFlashAlpha, switchLinkAlpha } from "./switch-link.js";
 
 function map(id: string): MapData {
-  const found = arenaMap(id);
+  const found = fileMap(id);
   if (found === undefined) {
     throw new Error(`no map ${id}`);
   }
