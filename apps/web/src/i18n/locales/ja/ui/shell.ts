@@ -239,6 +239,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "不明なメイン職業です。",
   "storage.unknownSecondaryProfession": "不明なサブ職業: {profession}。",
   "storage.unnamedMember": "名前なし",
+  "storage.unreadable":
+    "キャラクターを読み込めませんでした。ページを再読み込みして、もう一度お試しください。",
 
   "topbar.closed": "閉鎖中",
   "topbar.closedName": "ロビー閉鎖中",

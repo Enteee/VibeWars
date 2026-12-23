@@ -221,6 +221,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "未知的主职业。",
   "storage.unknownSecondaryProfession": "未知的副职业 {profession}。",
   "storage.unnamedMember": "未命名",
+  "storage.unreadable": "无法读取你的角色。请刷新页面重试。",
 
   "topbar.closed": "已关闭",
   "topbar.closedName": "大厅已关闭",

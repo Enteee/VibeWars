@@ -232,6 +232,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Bilinmeyen ana meslek.",
   "storage.unknownSecondaryProfession": "Bilinmeyen ikincil meslek: {profession}.",
   "storage.unnamedMember": "adsız",
+  "storage.unreadable": "Karakterlerin okunamadı. Yeniden denemek için sayfayı yenile.",
 
   "topbar.closed": "Kapalı",
   "topbar.closedName": "Lobi kapalı",

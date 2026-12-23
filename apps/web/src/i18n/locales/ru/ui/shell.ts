@@ -252,6 +252,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Неизвестная основная профессия.",
   "storage.unknownSecondaryProfession": "Неизвестная вторая профессия {profession}.",
   "storage.unnamedMember": "без имени",
+  "storage.unreadable":
+    "Не удалось прочитать твоих персонажей. Обнови страницу, чтобы попробовать снова.",
 
   "topbar.closed": "Закрыто",
   "topbar.closedName": "Лобби закрыто",

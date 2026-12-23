@@ -232,6 +232,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "حرفهٔ اصلی ناشناخته.",
   "storage.unknownSecondaryProfession": "حرفهٔ دوم ناشناخته: {profession}.",
   "storage.unnamedMember": "بی‌نام",
+  "storage.unreadable": "خواندن شخصیت‌هایت ممکن نشد. برای تلاش دوباره صفحه را از نو بارگذاری کن.",
 
   "topbar.closed": "بسته",
   "topbar.closedName": "لابی بسته است",

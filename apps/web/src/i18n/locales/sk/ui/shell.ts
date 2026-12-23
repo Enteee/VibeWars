@@ -250,6 +250,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Neznáme hlavné povolanie.",
   "storage.unknownSecondaryProfession": "Neznáme vedľajšie povolanie {profession}.",
   "storage.unnamedMember": "bez mena",
+  "storage.unreadable": "Tvoje postavy sa nepodarilo načítať. Obnov stránku a skús to znova.",
 
   "topbar.closed": "Zatvorené",
   "topbar.closedName": "Lobby zatvorené",

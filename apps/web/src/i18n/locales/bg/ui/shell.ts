@@ -234,6 +234,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Непозната основна професия.",
   "storage.unknownSecondaryProfession": "Непозната втора професия {profession}.",
   "storage.unnamedMember": "без име",
+  "storage.unreadable":
+    "Героите ти не можаха да бъдат прочетени. Презареди страницата, за да опиташ пак.",
 
   "topbar.closed": "Затворено",
   "topbar.closedName": "Лобито е затворено",

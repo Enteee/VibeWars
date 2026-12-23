@@ -233,6 +233,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Okänt primärt yrke.",
   "storage.unknownSecondaryProfession": "Okänt sekundärt yrke {profession}.",
   "storage.unnamedMember": "namnlös",
+  "storage.unreadable": "Dina karaktärer kunde inte läsas. Ladda om sidan för att försöka igen.",
 
   "topbar.closed": "Stängd",
   "topbar.closedName": "Lobbyn stängd",

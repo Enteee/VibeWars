@@ -243,6 +243,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Unbekannte Primärklasse.",
   "storage.unknownSecondaryProfession": "Unbekannte Sekundärklasse {profession}.",
   "storage.unnamedMember": "unbenannt",
+  "storage.unreadable":
+    "Deine Charaktere konnten nicht gelesen werden. Lade die Seite neu, um es noch einmal zu versuchen.",
 
   "topbar.closed": "Zu",
   "topbar.closedName": "Lobby geschlossen",

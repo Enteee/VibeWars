@@ -240,6 +240,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Onbekende primaire klasse.",
   "storage.unknownSecondaryProfession": "Onbekende secundaire klasse {profession}.",
   "storage.unnamedMember": "naamloos",
+  "storage.unreadable":
+    "Je personages konden niet worden gelezen. Herlaad de pagina om het opnieuw te proberen.",
 
   "topbar.closed": "Gesloten",
   "topbar.closedName": "Lobby gesloten",

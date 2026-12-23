@@ -243,6 +243,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "מקצוע ראשי לא ידוע.",
   "storage.unknownSecondaryProfession": "מקצוע משני לא ידוע {profession}.",
   "storage.unnamedMember": "ללא שם",
+  "storage.unreadable": "לא ניתן לקרוא את הדמויות שלך. טען את הדף מחדש כדי לנסות שוב.",
 
   "topbar.closed": "סגור",
   "topbar.closedName": "הלובי סגור",
