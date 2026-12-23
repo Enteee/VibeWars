@@ -4804,12 +4804,14 @@ export class MatchSimulation {
     this.#held = false;
     this.#started = true;
     this.#tick += 1;
+    // What changed between steps, a team that left, before the clock moves:
+    // time runs out at the step's end, so its last tick still scores (#5813).
+    this.checkMatchEnd();
     this.#clockTicks += 1;
     this.#tickSeconds = dt;
     this.#elapsedSeconds = this.#clockTicks * dt;
     this.#refillLossCaps();
     this.#trackStalemates();
-    this.checkMatchEnd();
     for (const record of this.#participants.values()) {
       this.#stepStart.set(record.id, record.position);
       // A held move key or a walk under way is a command every tick (#3489).
