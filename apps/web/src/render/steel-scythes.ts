@@ -112,6 +112,8 @@ const DRAW_TURNS = [-0.9, 0, 0.9] as const;
 const DRAW_CURL = 3.2;
 const DRAW_STOP = 0.8;
 const DRAW_LIFT = 2;
+/** The draw-in's faint wash on the chest, its radius; left out where it would reach a band. */
+const DRAW_WASH = ACTOR_RADIUS - 3;
 
 // --- Timing, s --------------------------------------------------------------------------
 
@@ -434,8 +436,9 @@ function paintReap(
       const along = kk(j);
       if (along > 0.55 || j % 2 === 1) continue;
       const grain = on(centre, r(j) - halfWidth(along) - (1.2 + 2.4 * along), a(j) + back * 0.05);
-      if (banded(grain, bodies, 0.8)) continue;
       const size = 0.55 + 0.35 * (1 - along / 0.55);
+      // Grown 0.8 past the grain's own edge, so no grain reaches a band.
+      if (banded(grain, bodies, size + 0.8)) continue;
       painter.fillStyle(SAND_SHADE, 0.75 * alpha);
       painter.fillCircle(grain.x + 0.25, grain.y + 0.35, size);
       painter.fillStyle(SAND_GRAIN, 0.95 * alpha);
@@ -530,8 +533,10 @@ export function paintDrawIn(
   const way = along(feet, toward);
   const chest = chestAt(feet, CASTER_TALL);
   const lifted = { x: chest.x, y: chest.y - DRAW_LIFT };
-  painter.fillStyle(SAND_GRAIN, 0.22 * alpha);
-  painter.fillCircle(lifted.x, lifted.y, ACTOR_RADIUS - 3);
+  if (!banded(lifted, bodies, DRAW_WASH)) {
+    painter.fillStyle(SAND_GRAIN, 0.22 * alpha);
+    painter.fillCircle(lifted.x, lifted.y, DRAW_WASH);
+  }
   for (const angle of DRAW_TURNS) {
     const from = step(feet, turn(way, angle), DRAW_FROM);
     const bend = turn(way, angle + Math.PI / 2);
@@ -539,8 +544,8 @@ export function paintDrawIn(
       const k = index / 8;
       if (k > DRAW_STOP) continue;
       const p = step(lerpPoint(from, lifted, k), bend, DRAW_CURL * Math.sin(Math.PI * k));
-      if (banded(p, bodies, 0.6)) continue;
       const size = 1 - 0.6 * k;
+      if (banded(p, bodies, size + 0.6)) continue;
       painter.fillStyle(SAND_SHADE, 0.7 * alpha);
       painter.fillCircle(p.x + 0.25, p.y + 0.35, size);
       painter.fillStyle(SAND_GRAIN, 0.95 * alpha);
