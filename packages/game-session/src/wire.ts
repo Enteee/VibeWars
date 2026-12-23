@@ -622,6 +622,11 @@ function absent<T>(value: T | null): T | undefined {
   return value ?? undefined;
 }
 
+/** `team` as the wire names it; `null` for one it has no colour for. */
+export function wireTeam(team: number | null | undefined): WireTeam | null {
+  return team === 0 || team === 1 || team === 2 ? team : null;
+}
+
 /**
  * A flag (#1225) or a relic (#1374) as the wire carries it: a team it
  * has no colour for is not sent.
@@ -630,12 +635,13 @@ export function wireCarried<Place extends FlagPlace | RelicPlace>({
   team,
   place,
 }: CarriedObject<Place>): WireCarried<Place["kind"]> | undefined {
-  if (team !== 0 && team !== 1) {
+  const sentTeam = wireTeam(team);
+  if (sentTeam === null) {
     return undefined;
   }
   const where: FlagPlace | RelicPlace = place;
   return {
-    team,
+    team: sentTeam,
     place: place.kind,
     carrierId: where.kind === "carried" ? where.carrierId : null,
     x: where.kind === "ground" ? where.position.x : null,

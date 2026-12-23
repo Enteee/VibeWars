@@ -24,6 +24,7 @@ import {
   skillBarSlots,
   statusSnapshot,
   wear,
+  wireCarried,
   wireStatuses,
   wireIdentity,
   type SeatIdentity,
@@ -625,5 +626,22 @@ describe("wear (ADR-0056)", () => {
     }
     expect(worn.size).toBe(2 * MAX_LOBBY_PLAYERS);
     expect(worn.has(`p${String(10 * MAX_LOBBY_PLAYERS - 1)}`)).toBe(true);
+  });
+});
+
+describe("wireCarried (#1225, #1374)", () => {
+  it.each([0, 1, 2])("carries team %i's bundle", (team) => {
+    expect(wireCarried({ team, place: { kind: "carried", carrierId: "a" } })).toEqual({
+      team,
+      place: "carried",
+      carrierId: "a",
+      x: null,
+      y: null,
+      layer: null,
+    });
+  });
+
+  it("sends none of a team the wire has no colour for", () => {
+    expect(wireCarried({ team: 3, place: { kind: "carried", carrierId: "a" } })).toBeUndefined();
   });
 });
