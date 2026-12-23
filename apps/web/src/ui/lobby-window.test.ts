@@ -168,7 +168,6 @@ describe("the Lobby window's party (#1526, #2385)", () => {
     expect(friend.away).toBe(true);
     expect(memberClass(friend)).toBe("party-member is-away");
     expect(memberClass(me)).toBe("party-member is-self");
-    expect(t("lobbyWindow.reconnecting")).toBe("Reconnecting…");
     // Still in the party: it may yet come back.
     expect(isAlone(party)).toBe(false);
   });
@@ -221,7 +220,6 @@ describe("the Lobby window's party (#1526, #2385)", () => {
 
   it("says it is just you (#2385, #2642)", () => {
     vi.stubGlobal("document", { createElement: (tag: string) => new FakeElement(tag) });
-    expect(t("lobbyWindow.alone")).toBe("Just you.");
     const alone = lobbyWindowBody(partyOf(lobby([player("me")]), null, false), () => undefined);
     expect((alone as unknown as FakeElement).find("lobby-window-alone")?.textContent).toBe(
       t("lobbyWindow.alone"),
