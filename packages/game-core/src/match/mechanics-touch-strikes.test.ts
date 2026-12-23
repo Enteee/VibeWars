@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
+import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
@@ -184,7 +185,7 @@ describe("Trapper's Focus and Trapper's Speed (#1966)", () => {
     stepFor(sim, 0.5);
     expect(r.cast.activeCast?.skillId).toBe(DUST_TRAP);
     const events: CombatEvent[] = [];
-    interruptOnHit(r, "a", events);
+    interruptOnHit(r, "a", events, { rng: createRng(1), surroundings: new Map() });
     return r.cast.activeCast === undefined;
   }
 

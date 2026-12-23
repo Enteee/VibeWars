@@ -8,7 +8,13 @@ import {
 } from "../primary-attributes.js";
 import { emptyAdrenaline, emptyPool, fillPools } from "./adrenaline.js";
 import { adrenalSkillsOnBar, isAttacking, skillsOnBar } from "./attacking.js";
-import { beginRecharge, resolvedBar, skillIdOfKey, type SlotSkill } from "./cast-state.js";
+import {
+  beginRecharge,
+  resolvedBar,
+  skillIdOfKey,
+  type ActiveCast,
+  type SlotSkill,
+} from "./cast-state.js";
 import { getSkill } from "./catalog.js";
 import { CHAIN_MARK_SECONDS } from "./chain.js";
 import {
@@ -22,6 +28,7 @@ import {
 } from "./damage.js";
 import { guardedDamage, guardedLoss } from "./loss-guard.js";
 import { addOvercast, effectiveMaxEnergy } from "./overcast.js";
+import { usedRecharge, type RechargeContext } from "./recharge.js";
 import { resolveMagnitude, resolveMagnitudeTimes, statAt, statFor } from "./scaling.js";
 import { mimickedElite, standIn } from "./stand-in.js";
 import {
@@ -1203,15 +1210,31 @@ function preventsKnockdown(target: Combatant, byFoe: boolean): boolean {
  * cast. Whatever the simulation keeps besides, a walk or a skill walking
  * in, it drops on the `knocked-down` event.
  */
-function knockDown(target: Combatant, durationSeconds: number): void {
+function knockDown(target: Combatant, durationSeconds: number, context: RechargeContext): void {
   target.knockdownRemaining = durationSeconds;
   const cancelled = target.cast.cancelCast();
-  const skill = cancelled === undefined ? undefined : getSkill(cancelled.skillId);
-  if (cancelled !== undefined && skill !== undefined) {
-    beginRecharge(target.cast, skill, skill.rechargeSeconds, cancelled.key);
+  if (cancelled !== undefined) {
+    rechargeCancelled(target, cancelled, context);
   }
   target.cast.clearQueue();
   target.attack = undefined;
+}
+
+/** Start the recharge of the cast `target` lost, as if it had been used (ADR-0029). */
+function rechargeCancelled(
+  target: Combatant,
+  cancelled: ActiveCast,
+  context: RechargeContext,
+): void {
+  const skill = getSkill(cancelled.skillId);
+  if (skill !== undefined) {
+    beginRecharge(
+      target.cast,
+      skill,
+      usedRecharge(target, skill, cancelled.rule, context),
+      cancelled.key,
+    );
+  }
 }
 
 /**
@@ -1228,6 +1251,7 @@ function interruptCast(
   target: Combatant,
   byId: string | undefined,
   events: CombatEvent[],
+  context: RechargeContext,
 ): boolean {
   if (!castInterruptible(target)) {
     return false;
@@ -1239,10 +1263,7 @@ function interruptCast(
   if (cancelled === undefined) {
     return false;
   }
-  const skill = getSkill(cancelled.skillId);
-  if (skill !== undefined) {
-    beginRecharge(target.cast, skill, skill.rechargeSeconds, cancelled.key);
-  }
+  rechargeCancelled(target, cancelled, context);
   // A skill queued behind the cast goes with it, as in GW1 (#1722).
   target.cast.clearQueue();
   events.push({ kind: "interrupted", targetId: target.id, skillId: cancelled.skillId });
@@ -1354,11 +1375,12 @@ export function interruptIfCastingSpell(
   target: Combatant,
   byId: string,
   events: CombatEvent[],
+  context: RechargeContext,
 ): void {
   const cast = target.cast.activeCast;
   const skill = cast === undefined ? undefined : getSkill(cast.skillId);
   if (skill !== undefined && isSpell(skill.type)) {
-    interruptCast(target, byId, events);
+    interruptCast(target, byId, events, context);
   }
 }
 
@@ -1370,10 +1392,11 @@ export function interruptAttackSkill(
   target: Combatant,
   byId: string,
   events: CombatEvent[],
+  context: RechargeContext,
 ): boolean {
   const cast = target.cast.activeCast;
   const skill = cast === undefined ? undefined : getSkill(cast.skillId);
-  return skill?.type === "attack" && interruptCast(target, byId, events);
+  return skill?.type === "attack" && interruptCast(target, byId, events, context);
 }
 
 /**
@@ -1389,6 +1412,7 @@ export function interruptOnHit(
   victim: Combatant,
   byId: string | undefined,
   events: CombatEvent[],
+  context: RechargeContext,
 ): void {
   const cast = victim.cast.activeCast;
   const skill = cast === undefined ? undefined : getSkill(cast.skillId);
@@ -1398,7 +1422,7 @@ export function interruptOnHit(
   const dazed = victim.statuses.active.some(({ id }) => getStatusDefinition(id).interruptsSpells);
   const easily = isEasilyInterrupted(skill) && !cast.rule.own.notEasilyInterrupted;
   if (easily || (dazed && isSpell(skill.type))) {
-    interruptCast(victim, byId, events);
+    interruptCast(victim, byId, events, context);
   }
 }
 
@@ -1515,7 +1539,7 @@ export function landCaughtCondition(
   target: Combatant,
   { id, remainingSeconds, sourceId, ranks }: ActiveStatus,
   events: CombatEvent[],
-  surroundings: Surroundings,
+  context: RechargeContext,
 ): void {
   landOnTaker(
     target,
@@ -1524,7 +1548,7 @@ export function landCaughtCondition(
     sourceId,
     ranks,
     events,
-    surroundings,
+    context,
     null,
   );
 }
@@ -1590,11 +1614,11 @@ function landOnTaker(
   sourceId: string,
   ranks: ReadonlyMap<string, number>,
   events: CombatEvent[],
-  surroundings: Surroundings,
+  context: RechargeContext,
   returnPoint: ReturnPoint | null,
   sourceSkillId?: string,
 ): void {
-  const taker = conditionTaker(target, statusId, surroundings);
+  const taker = conditionTaker(target, statusId, context.surroundings);
   landStatus(
     taker,
     statusId,
@@ -1602,6 +1626,7 @@ function landOnTaker(
     sourceId,
     ranks,
     events,
+    context,
     returnPoint,
     sourceSkillId,
   );
@@ -1622,6 +1647,7 @@ function landStatus(
   sourceId: string,
   ranks: ReadonlyMap<string, number>,
   events: CombatEvent[],
+  context: RechargeContext,
   returnPoint: ReturnPoint | null,
   sourceSkillId?: string,
 ): void {
@@ -1663,7 +1689,7 @@ function landStatus(
   }
   // Applying Dazed interrupts a spell, even on a target already dazed.
   if (getStatusDefinition(statusId).interruptsSpells) {
-    interruptIfCastingSpell(target, sourceId, events);
+    interruptIfCastingSpell(target, sourceId, events, context);
   }
 }
 
@@ -1878,7 +1904,7 @@ function gatherConditions(
         caster.id,
         ranks,
         events,
-        context.surroundings,
+        context,
         null,
       );
     }
@@ -2531,7 +2557,7 @@ export function applyEffect(
         caster.id,
         statusRanks(effect.statusId, context.ranksFrom ?? caster, skillAttributeOf(context)),
         events,
-        context.surroundings,
+        context,
         castSpot(context, caster),
         context.skillId,
       );
@@ -2603,7 +2629,7 @@ export function applyEffect(
           caster.id,
           ranks,
           events,
-          context.surroundings,
+          context,
           null,
         );
         for (const combatant of copiedTo) {
@@ -2614,7 +2640,7 @@ export function applyEffect(
             caster.id,
             ranks,
             events,
-            context.surroundings,
+            context,
             null,
           );
         }
@@ -2662,7 +2688,7 @@ export function applyEffect(
             caster.id,
             ranks,
             events,
-            context.surroundings,
+            context,
             null,
           );
         }
@@ -2705,7 +2731,7 @@ export function applyEffect(
             caster.id,
             ranks,
             events,
-            context.surroundings,
+            context,
             null,
           );
         }
@@ -2786,7 +2812,7 @@ export function applyEffect(
       const lands = interruptLands(effect.only, target);
       const landed =
         lands === "cast"
-          ? interruptCast(target, caster.id, events)
+          ? interruptCast(target, caster.id, events, context)
           : lands === "swing" && interruptSwing(target, caster.id, events);
       if (!landed) {
         // Already interrupted by this resolution, as by the daze its own
@@ -2836,7 +2862,7 @@ export function applyEffect(
       if (minimum !== undefined) {
         falls.statuses.chargeSources((definition) => definition.knockdownMinSeconds !== undefined);
       }
-      knockDown(falls, durationSeconds);
+      knockDown(falls, durationSeconds, context);
       falls.statuses.recordKnockdown();
       events.push({ kind: "knocked-down", targetId: falls.id, durationSeconds });
       return events;
@@ -2952,7 +2978,7 @@ export function applyEffect(
         caster.id,
         statusRanks(effect.statusId, context.ranksFrom ?? caster, skillAttributeOf(context)),
         events,
-        context.surroundings,
+        context,
         castSpot(context, caster),
         context.skillId,
       );
@@ -2985,7 +3011,7 @@ export function applyEffect(
         caster.id,
         statusRanks(effect.statusId, context.ranksFrom ?? caster, skillAttributeOf(context)),
         events,
-        context.surroundings,
+        context,
         castSpot(context, caster),
         context.skillId,
       );

@@ -293,32 +293,23 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           SHARD: ${{ matrix.shard }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           # A main push covers one third of the suite, rotating: shards
-          # 1-2, 3-4 or 5-6 of 6 by run number. A pull request runs its own.
+          # 1-2, 3-4 or 5-6 of 6 by main's commit count, which pull request
+          # runs do not advance. A pull request runs its own.
           k=$SHARD
-          if [ "$EVENT" = push ]; then k=$(( (RUN_NUMBER % 3) * 2 + SHARD )); fi
+          if [ "$EVENT" = push ]; then
+            git fetch -q --unshallow --filter=tree:0 --no-tags origin "$GITHUB_SHA"
+            k=$(( ($(git rev-list --count HEAD) % 3) * 2 + SHARD ))
+          fi
           echo "e2e shard $k of 6"
           devenv shell -- node scripts/ci/shard-e2e.mjs "$k" 6
 
-      - name: Print failed tests
+      - name: Report failed e2e tests
         if: failure()
-        # Ends red on purpose: `hub run view --log-failed` shows only failed
-        # steps. The job is already red here (if: failure()), so this decides nothing.
-        run: |
-          devenv shell -- node scripts/ci/print-failures.mjs || true
-          exit 1
-
-      - name: Upload Playwright output
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: ./.github/actions/e2e-report
         with:
           name: playwright-output-${{ matrix.shard }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
 
   # Green only if every shard succeeded. A cancelled or skipped shard is a
   # failure here (an asset-only skip still runs the shards, which succeed),

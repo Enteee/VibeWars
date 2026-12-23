@@ -195,6 +195,7 @@ import {
   energyFloor,
   recoverOvercast,
 } from "../skills/overcast.js";
+import { usedRecharge } from "../skills/recharge.js";
 import { resolveMagnitude, resolveMagnitudeAtRanks, statAt } from "../skills/scaling.js";
 import { nearestSpiritWithin, resolveTargets, spiritsWithin } from "../skills/targeting.js";
 import {
@@ -295,7 +296,7 @@ import { copiesSkill, isEchoStatus } from "../skills/stand-in.js";
 import { add, distance, normalize, scale, sub, vec2, ZERO, type Vec2 } from "../vec2.js";
 import {
   createCursor,
-  decide,
+  decideNow,
   nearestLiving,
   NO_OBJECTIVES,
   type Behaviour,
@@ -309,6 +310,7 @@ import {
   idleAt,
 } from "./behaviour.js";
 import { hostileGroundOf } from "./bot/hostile-ground.js";
+import { pace } from "./bot/play-build.js";
 import { flankWaypoint, PLAN_SECONDS, planPhase, teamPlan } from "./bot/plan.js";
 import { LEVER_WORTH_UNITS } from "./bot/rules/levers.js";
 import { nextPlan, stalemate, type PlanOverride, type StalemateState } from "./bot/stalemate.js";
@@ -5796,75 +5798,82 @@ export class MatchSimulation {
     }
     this.#refreshBotWays();
     const centroids = this.#centroids.get(record.combatant.team);
-    const intent = decide(behaviour, record.cursor, {
-      self: record,
-      participants: [...this.#participants.values()],
-      dt,
-      // The same slowed speed advanceMovement will move it at, so a
-      // crippled dummy plans with the step it will really take.
-      stepUnits: this.#walk.stepUnits(record, dt),
-      touchUnits: (other) => this.#radiusOf(record) + this.#radiusOf(other),
-      check: (skillId, targetId) => {
-        const skill = getSkill(skillId);
-        return skill === undefined
-          ? { ok: false, reason: "skill-not-on-bar" }
-          : this.#check(record, skill, targetId);
-      },
-      isBot: (participantId) =>
-        this.#participants.get(participantId)?.behaviour?.kind === "play-build",
-      isIdle: (participantId) => {
-        const other = this.#participants.get(participantId);
-        return (
-          other !== undefined &&
-          other.behaviour?.kind !== "play-build" &&
-          idleAt(other.lastCommandAt, this.#elapsedSeconds)
-        );
-      },
-      calledTargetId: this.#calledTargets.get(record.combatant.team),
-      jammedGoal:
-        record.jammedGoal !== undefined && this.#elapsedSeconds < record.jammedGoal.until
-          ? record.jammedGoal
-          : undefined,
-      sees: (point, layer = record.layer) =>
-        this.#seesAcross(record.position, record.layer, point, layer),
-      seesBetween: (from, to, fromLayer, toLayer) => this.#seesAcross(from, fromLayer, to, toLayer),
-      deckHides: (from, to, fromLayer, toLayer) =>
-        deckBlocksSight(this.#standingDecks, from, fromLayer, to, toLayer),
-      walkable: (point) =>
-        isStandable(this.#walk.graphOn(record.layer), point) &&
-        walkIsClear(this.#walk.graphOn(record.layer), record.position, point),
-      speedOf: (participantId) => this.moveSpeedFactorOf(participantId),
-      headingOf: (participantId) => this.headingOf(participantId),
-      foeCentroid: centroids !== undefined && centroids.foes.count > 0 ? centroids.foes : undefined,
-      objectives: this.#botObjectives,
-      projectiles: this.#projectiles,
-      seed: this.#seed,
-      now: this.#elapsedSeconds,
-      preMatch: this.#held ? { secondsLeft: this.#heldSecondsLeft } : undefined,
-      highGround: this.#highGround,
-      cover: this.#cover,
-      routeLength: (to, layer) => {
-        const route = this.#paths.find(record.position, record.layer, to, layer);
-        return route === undefined ? Number.POSITIVE_INFINITY : walkLength(record.position, route);
-      },
-      teamSpawn: (team) => this.#teamSpawn(team),
-      standableNear: (point, layer) => nearestStandable(this.#walk.graphOn(layer), point),
-      planOverride: (team) => this.planOverride(team),
-      leverHolder: (targetId) => {
-        for (const other of this.#participants.values()) {
-          if (
-            other.combatant.team === record.combatant.team &&
-            !other.combatant.dead &&
-            other.behaviour?.kind === "play-build" &&
-            other.cursor.lever?.targetId === targetId &&
-            other.cursor.lever.until > this.#elapsedSeconds
-          ) {
-            return other.id;
+    // The context is built only for a think: most of a bot's ticks hold (#5794).
+    const intent =
+      pace(behaviour, record.cursor, record, dt, this.#held) ??
+      decideNow(behaviour, record.cursor, {
+        self: record,
+        participants: [...this.#participants.values()],
+        dt,
+        // The same slowed speed advanceMovement will move it at, so a
+        // crippled dummy plans with the step it will really take.
+        stepUnits: this.#walk.stepUnits(record, dt),
+        touchUnits: (other) => this.#radiusOf(record) + this.#radiusOf(other),
+        check: (skillId, targetId) => {
+          const skill = getSkill(skillId);
+          return skill === undefined
+            ? { ok: false, reason: "skill-not-on-bar" }
+            : this.#check(record, skill, targetId);
+        },
+        isBot: (participantId) =>
+          this.#participants.get(participantId)?.behaviour?.kind === "play-build",
+        isIdle: (participantId) => {
+          const other = this.#participants.get(participantId);
+          return (
+            other !== undefined &&
+            other.behaviour?.kind !== "play-build" &&
+            idleAt(other.lastCommandAt, this.#elapsedSeconds)
+          );
+        },
+        calledTargetId: this.#calledTargets.get(record.combatant.team),
+        jammedGoal:
+          record.jammedGoal !== undefined && this.#elapsedSeconds < record.jammedGoal.until
+            ? record.jammedGoal
+            : undefined,
+        sees: (point, layer = record.layer) =>
+          this.#seesAcross(record.position, record.layer, point, layer),
+        seesBetween: (from, to, fromLayer, toLayer) =>
+          this.#seesAcross(from, fromLayer, to, toLayer),
+        deckHides: (from, to, fromLayer, toLayer) =>
+          deckBlocksSight(this.#standingDecks, from, fromLayer, to, toLayer),
+        walkable: (point) =>
+          isStandable(this.#walk.graphOn(record.layer), point) &&
+          walkIsClear(this.#walk.graphOn(record.layer), record.position, point),
+        speedOf: (participantId) => this.moveSpeedFactorOf(participantId),
+        headingOf: (participantId) => this.headingOf(participantId),
+        foeCentroid:
+          centroids !== undefined && centroids.foes.count > 0 ? centroids.foes : undefined,
+        objectives: this.#botObjectives,
+        projectiles: this.#projectiles,
+        seed: this.#seed,
+        now: this.#elapsedSeconds,
+        preMatch: this.#held ? { secondsLeft: this.#heldSecondsLeft } : undefined,
+        highGround: this.#highGround,
+        cover: this.#cover,
+        routeLength: (to, layer) => {
+          const route = this.#paths.find(record.position, record.layer, to, layer);
+          return route === undefined
+            ? Number.POSITIVE_INFINITY
+            : walkLength(record.position, route);
+        },
+        teamSpawn: (team) => this.#teamSpawn(team),
+        standableNear: (point, layer) => nearestStandable(this.#walk.graphOn(layer), point),
+        planOverride: (team) => this.planOverride(team),
+        leverHolder: (targetId) => {
+          for (const other of this.#participants.values()) {
+            if (
+              other.combatant.team === record.combatant.team &&
+              !other.combatant.dead &&
+              other.behaviour?.kind === "play-build" &&
+              other.cursor.lever?.targetId === targetId &&
+              other.cursor.lever.until > this.#elapsedSeconds
+            ) {
+              return other.id;
+            }
           }
-        }
-        return undefined;
-      },
-    });
+          return undefined;
+        },
+      });
     this.setInputDirection(record.id, intent.moveDirection);
     const following = record.followGoal !== undefined;
     record.followGoal =
@@ -6320,62 +6329,19 @@ export class MatchSimulation {
         beginRecharge(record.combatant.cast, skill, rechargeLongerSeconds, cast.key);
       }
     } else {
-      // A spell recharges faster under Mantra of Recovery (#938) or Weapon
-      // of Quickening (#975), and a binding ritual under Weapon of
-      // Quickening (#1064), read now: one that ends later leaves this
-      // recharge as it started. Read after the spell resolved, so Weapon of
-      // Quickening cast on yourself already shortens its own. An
-      // enchantment of Avatar of Lyssa's profession (#1455) takes its share
-      // too. Serpent's Quickness's share (#1539) is any skill's.
-      // Ghostly Haste's (#2504) holds for a spell finished in earshot of a
-      // spirit, read now as the rest are.
-      const modifiers = aggregateModifiers(record.combatant.statuses.active);
-      const nearSpiritShares =
-        modifiers.spellRechargeFasterNearSpirit.length > 0 &&
-        spiritsWithin(this.#participants.values(), record, AREA_EARSHOT) > 0
-          ? modifiers.spellRechargeFasterNearSpirit
-          : [];
-      const enchantmentShares = modifiers.enchantmentRechargeFaster
-        .filter(({ profession }) => skill.type === "enchantment" && skill.profession === profession)
-        .map(({ share }) => share);
-      const typeShares = isSpell(skill.type)
-        ? [...modifiers.spellRechargeFaster, ...nearSpiritShares, ...enchantmentShares]
-        : skill.type === "binding-ritual"
-          ? modifiers.bindingRitualRechargeFaster
-          : [];
-      // A status on the caster's skills of its kind (#1761), as Practiced
-      // Stance's preparations, as its use was paid for.
-      // Every source multiplies, two or more at most halving it (#4089).
-      const faster = stackedRechargeFaster([
-        ...modifiers.skillRechargeFaster,
-        ...typeShares,
-        cast.rule.own.rechargeFaster,
-        cast.rule.rechargeFaster,
-      ]);
-      // A glyph's hold on the spell (#1730): Renewal's 0 over Sacrifice's 30 more.
-      // Of Memory's chance (#2011) halves the whole of it.
+      // Read now, after the spell resolved, so Weapon of Quickening cast on
+      // yourself already shortens its own; a status that ends later leaves
+      // this recharge as it started.
       beginRecharge(
         record.combatant.cast,
         skill,
-        cast.rule.rechargesInstantly
-          ? 0
-          : // Energizing Wind's slower share (#1886), once the faster is off.
-            // "None Shall Pass!"'s seconds (#2320), never below 0 s.
-            (Math.max(
-              0,
-              reducedRecharge(skill.rechargeSeconds * (1 - rechargeFraction), faster) -
-                rechargeShorterSeconds,
-            ) *
-              (1 + cast.rule.own.rechargeSlower) +
-              rechargeLongerSeconds +
-              cast.rule.extraRechargeSeconds) *
-              (spellModComesUp(
-                record.combatant.equipment.spellMods.rechargeHalves,
-                skill,
-                this.#rng,
-              )
-                ? 0.5
-                : 1),
+        usedRecharge(
+          record.combatant,
+          skill,
+          cast.rule,
+          { rng: this.#rng, surroundings: this.#participants },
+          { rechargeFraction, rechargeShorterSeconds, rechargeLongerSeconds },
+        ),
         cast.key,
       );
       // A form's "disabled for 45 seconds" (#1437), beside its recharge.
@@ -9306,6 +9272,7 @@ export class MatchSimulation {
         if (attacker !== undefined) {
           bearerFailedToHit(attacker.combatant, projectile.weaponSnapshot.mainHand.weapon, events);
         }
+        events.push(...riders(skillHit?.skill.attack?.onFailedToHit ?? []));
         continue;
       }
       if (this.#landBlow(projectile, skillHit, target, attacker, events, fired, riders)) {
@@ -10076,7 +10043,10 @@ export class MatchSimulation {
     );
     for (const { combatant } of reached) {
       for (const condition of conditions) {
-        landCaughtCondition(combatant, condition, events, this.#participants);
+        landCaughtCondition(combatant, condition, events, {
+          rng: this.#rng,
+          surroundings: this.#participants,
+        });
       }
     }
     return events;

@@ -58,11 +58,13 @@ import {
 } from "./steel-blows.js";
 import {
   along,
+  type BarBody,
   CASTER_TALL,
   chestAt,
   IRON,
   IRON_DARK,
   lerpPoint,
+  overBand,
   paintSpark,
   paintStamp,
   STEEL,
@@ -252,7 +254,10 @@ export const breaker: AxePayoff = (painter, frame, hit, swing) => {
   );
 };
 
-/** The breaker's pieces: three arcs of a band of `radius` round `feet`, thrown along `way`, out as the blow plays. */
+/**
+ * The breaker's pieces: three arcs of a band of `radius` round `feet`, thrown
+ * along `way`, out as the blow plays; one over a bar of `bodies` left out.
+ */
 export function paintBreaker(
   painter: SignaturePainter,
   frame: ImpactFrame,
@@ -260,6 +265,7 @@ export function paintBreaker(
   radius: number,
   way: Point,
   alpha: number,
+  bodies: readonly BarBody[] = [],
 ): void {
   const aim = Math.atan2(way.y, way.x);
   const thrown = frame.reducedMotion ? 1 : clamp01(frame.age / BLOW_SECONDS);
@@ -274,6 +280,9 @@ export function paintBreaker(
         x: centre.x + Math.cos(angle) * radius,
         y: centre.y + Math.sin(angle) * radius,
       });
+    }
+    if (piece.some((p) => bodies.some((body) => overBand(p, body)))) {
+      continue;
     }
     stroke(painter, piece, 2.8, IRON, (0.75 - index * 0.1) * alpha);
     stroke(painter, piece, 1.4, STANCE_COLOUR, (0.95 - index * 0.2) * alpha);

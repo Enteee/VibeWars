@@ -26,6 +26,7 @@ import type {
 } from "../../skills/types.js";
 import type { Vec2 } from "../../vec2.js";
 import { nearestFreshCorpse, type CorpseCandidate } from "../corpses.js";
+import { perSkill } from "./per-skill.js";
 
 /**
  * Below this share of its Health a bot uses no well by its sacrifice
@@ -57,21 +58,13 @@ export type BotUse =
   | "energy"
   | "guard";
 
-/** Each skill's `botUses`, worked out once: skill data is frozen at import (#5243). */
-const BOT_USES = new WeakMap<Skill, readonly BotUse[]>();
-
 /**
  * Every use `skill` has; empty for none. A skill on the bot's own pet
  * (#1046) has none: companion commands are not a bot's yet.
  */
-export function botUses(skill: Skill): readonly BotUse[] {
-  let found = BOT_USES.get(skill);
-  if (found === undefined) {
-    found = Object.freeze([...workedBotUses(skill)]);
-    BOT_USES.set(skill, found);
-  }
-  return found;
-}
+export const botUses = perSkill((skill): readonly BotUse[] =>
+  Object.freeze([...workedBotUses(skill)]),
+);
 
 /** `botUses`, uncached. */
 function workedBotUses(skill: Skill): readonly BotUse[] {
@@ -205,16 +198,16 @@ export function takesMinions(skill: Skill): boolean {
 }
 
 /** Whether `skill` sends its user's pet to its target (#1966), as Strike as One. */
-export function sendsPet(skill: Skill): boolean {
+export const sendsPet = perSkill((skill): boolean => {
   return skill.effects.some(({ kind }) => kind === "companion-steps-to-target");
-}
+});
 
 /**
  * The status `skill` puts on its user that only changes that user's own
  * traps (#1966), as Trapper's Focus and Trapper's Speed; `undefined`
  * for any other skill.
  */
-export function ownTrapBoost(skill: Skill): StatusId | undefined {
+export const ownTrapBoost = perSkill((skill): StatusId | undefined => {
   if (skill.target !== "self") {
     return undefined;
   }
@@ -228,7 +221,7 @@ export function ownTrapBoost(skill: Skill): StatusId | undefined {
     }
   }
   return undefined;
-}
+});
 
 /** Whether `skill` puts on its user what fails foes' touch skills (#1966), "Can't Touch This!". */
 export function wardsTouch(skill: Skill): boolean {
@@ -390,7 +383,7 @@ export function riderOf(skill: Skill): Rider | undefined {
  * A hex that copies its bearer's stances onto its caster (#1965), as
  * Mirrored Stance: worth a foe only while that foe has a stance to use.
  */
-export function mirrorsStance(skill: Skill): boolean {
+export const mirrorsStance = perSkill((skill): boolean => {
   return skill.effects.some(
     (effect) =>
       effect.kind === "apply-status" &&
@@ -398,7 +391,7 @@ export function mirrorsStance(skill: Skill): boolean {
         effects.some(({ kind }) => kind === "mirror-stance"),
       ),
   );
-}
+});
 
 /**
  * The only role `skill` has is `interrupt`: Distracting Blow's, Power
@@ -499,14 +492,14 @@ export function interruptAimed(
 }
 
 /** The aura of the spirit `skill` summons, if it has one. */
-export function summonAura(skill: Skill): Aura | undefined {
+export const summonAura = perSkill((skill): Aura | undefined => {
   for (const effect of skill.effects) {
     if (effect.kind === "summon" && effect.creature.aura !== undefined) {
-      return effect.creature.aura;
+      return Object.freeze({ ...effect.creature.aura });
     }
   }
   return undefined;
-}
+});
 
 /** What a defence skill stops (#4214): `attacks`, `spells`, or both when it is general. */
 export interface DefenceAgainst {
@@ -588,22 +581,14 @@ export function conditionAuraRadius(skill: Skill): number | undefined {
     : undefined;
 }
 
-/** Each skill's `removedCategories`, worked out once: skill and status data are frozen at import (#5243). */
-const REMOVED_CATEGORIES = new WeakMap<Skill, readonly StatusCategory[]>();
-
 /**
  * The categories `skill` takes off an ally: a `remove-status` of hexes
  * or conditions, or conditions passed on to a foe (Plague Touch, #944), or one
  * an enchantment pulses off its bearer (Spotless Mind, #2187).
  */
-export function removedCategories(skill: Skill): readonly StatusCategory[] {
-  let found = REMOVED_CATEGORIES.get(skill);
-  if (found === undefined) {
-    found = Object.freeze([...workedRemovedCategories(skill)]);
-    REMOVED_CATEGORIES.set(skill, found);
-  }
-  return found;
-}
+export const removedCategories = perSkill((skill): readonly StatusCategory[] =>
+  Object.freeze([...workedRemovedCategories(skill)]),
+);
 
 /** `removedCategories`, uncached. */
 function workedRemovedCategories(skill: Skill): readonly StatusCategory[] {
@@ -634,7 +619,7 @@ function workedRemovedCategories(skill: Skill): readonly StatusCategory[] {
  * Enchantment's enchantments, or what a skill that does nothing else
  * strips (#1954), Mirror of Disenchantment's. `undefined` for any other.
  */
-export function takenOffFoe(skill: Skill): StatusCategory | undefined {
+export const takenOffFoe = perSkill((skill): StatusCategory | undefined => {
   if (skill.target !== "single-enemy") {
     return undefined;
   }
@@ -644,7 +629,7 @@ export function takenOffFoe(skill: Skill): StatusCategory | undefined {
   }
   const strips = removal.category === "enchantment" && skillRoles(skill).length === 0;
   return copiesSkill(skill.id) || strips ? removal.category : undefined;
-}
+});
 
 /**
  * A setup (#1975): a status that is worth putting on only at a moment
@@ -880,47 +865,47 @@ export function drainsFoeEnergy(skill: Skill): boolean {
  * Whether `skill` Blinds its own user (#2132): Signet of Midnight's price,
  * worth paying only against a foe that attacks in melee.
  */
-export function blindsUser(skill: Skill): boolean {
+export const blindsUser = perSkill((skill): boolean => {
   return skill.effects.some(
     (effect) => effect.kind === "caster-gains-status" && effect.statusId === "blind",
   );
-}
+});
 
 /**
  * Whether a miss with `skill` disables its user's whole bar (#2159):
  * Oath Shot's price, worth risking only when it cannot miss for rank.
  */
-export function missDisablesBar(skill: Skill): boolean {
+export const missDisablesBar = perSkill((skill): boolean => {
   return (
     skill.attack?.onFailedToHit.some(
       (effect) => effect.kind === "disable-own-skills" && effect.which === "all",
     ) ?? false
   );
-}
+});
 
 /**
  * The condition `skill` gives a foe only within a reach of its user
  * (#2159), and that reach: Screaming Shot's Bleeding within earshot.
  * `undefined` for any other.
  */
-export function conditionWithin(
-  skill: Skill,
-): { readonly statusId: StatusId; readonly radius: number } | undefined {
-  for (const effect of skill.effects) {
-    if (effect.kind !== "if" || effect.condition.kind !== "target-within") {
-      continue;
+export const conditionWithin = perSkill(
+  (skill): { readonly statusId: StatusId; readonly radius: number } | undefined => {
+    for (const effect of skill.effects) {
+      if (effect.kind !== "if" || effect.condition.kind !== "target-within") {
+        continue;
+      }
+      const applied = effect.effects.find(
+        (inner) =>
+          inner.kind === "apply-status" &&
+          getStatusDefinition(inner.statusId).category === "condition",
+      );
+      if (applied?.kind === "apply-status") {
+        return Object.freeze({ statusId: applied.statusId, radius: effect.condition.radius });
+      }
     }
-    const applied = effect.effects.find(
-      (inner) =>
-        inner.kind === "apply-status" &&
-        getStatusDefinition(inner.statusId).category === "condition",
-    );
-    if (applied?.kind === "apply-status") {
-      return { statusId: applied.statusId, radius: effect.condition.radius };
-    }
-  }
-  return undefined;
-}
+    return undefined;
+  },
+);
 
 /**
  * The damage type `skill` cuts for its user, if it cuts one (#1964):
@@ -972,14 +957,14 @@ export function mainDamageType(bar: readonly Skill[]): DamageType | undefined {
  * to fire together. Hexes, shouts, spirits and traps are pressure, cast
  * as they come.
  */
-export function isSpikeSkill(skill: Skill): boolean {
+export const isSpikeSkill = perSkill((skill): boolean => {
   return (
     skill.target === "single-enemy" &&
     skill.type !== "hex" &&
     skill.type !== "shout" &&
     (skill.attack !== undefined || skill.effects.some(hitsOnTheSpot))
   );
-}
+});
 
 /** Damage or life steal as it lands, an `if`'s or a splash's among them. */
 function hitsOnTheSpot(effect: SkillEffect): boolean {
@@ -1035,7 +1020,7 @@ function dealsDamage(effect: SkillEffect): boolean {
  * Strip Enchantment, Drain Enchantment, Rend Enchantments, Shatter
  * Enchantment. Before a spike, bots cast one at a protected target.
  */
-export function stripsEnchantment(skill: Skill): boolean {
+export const stripsEnchantment = perSkill((skill): boolean => {
   return (
     skill.target === "single-enemy" &&
     skill.effects
@@ -1047,7 +1032,7 @@ export function stripsEnchantment(skill: Skill): boolean {
           (effect.category === "enchantment" || effect.orCategory === "enchantment"),
       )
   );
-}
+});
 
 /**
  * Whether `statusId` is one a `defence` skill applies (#2634): Protective

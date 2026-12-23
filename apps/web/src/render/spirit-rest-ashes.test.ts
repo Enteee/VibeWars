@@ -37,9 +37,7 @@ const ITEMS = [
   ["ritualist.cruel-was-daoshen", "cruel-was-daoshen", "daoshen"],
   ["ritualist.destructive-was-glaive", "destructive-was-glaive", "glaive"],
 ] as const;
-const D_TEN: readonly AshKind[] = ASH_KINDS.filter(
-  (kind) => !ITEMS.some(([, , item]) => item === kind),
-);
+const D_TEN: readonly AshKind[] = ASH_KINDS.slice(0, 10);
 
 /** Eight facings round the compass, up-right among them. */
 const FACINGS: readonly Point[] = Array.from({ length: 8 }, (_, index) => {

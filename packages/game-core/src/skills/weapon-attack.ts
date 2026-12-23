@@ -748,7 +748,7 @@ export function landBlow(
   surroundings: Surroundings,
   heightDamage = 1,
 ): boolean {
-  interruptOnHit(victim, attacker?.id, events);
+  interruptOnHit(victim, attacker?.id, events, { rng, surroundings });
   const { weapon } = snapshot.mainHand;
   const versusSource = sourceAttacksOn(victim, attacker?.id);
   const rolledCritical =

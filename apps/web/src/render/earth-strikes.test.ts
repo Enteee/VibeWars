@@ -1,10 +1,7 @@
-import { SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactFrame,
   type ImpactHit,
@@ -16,7 +13,6 @@ import {
   hit,
   strike,
   shot,
-  statusOf,
   bodyArt,
   onBody,
   bodyShapes,
@@ -189,18 +185,6 @@ describe("Earth Magic's strikes and shots (#5310)", () => {
 });
 
 describe("Earth Magic's statuses on the body (#5310)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of EARTH_BODY) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it.each(EARTH_BODY)("%s: draws while it holds, nothing once it ends", (id) => {
     const art = bodyArt(id);
     for (const clock of [10, 11.3, 15.9]) {

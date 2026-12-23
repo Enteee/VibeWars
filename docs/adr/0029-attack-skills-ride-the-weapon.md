@@ -93,6 +93,11 @@ skill never walks.
 
 **Interrupts.** An interrupted skill, attack or not, starts its recharge
 as if it had been used, as in GW1. Before, it could be cast again at once.
+Both take their seconds from `usedRecharge` (`skills/recharge.ts`), so
+whatever shortens or lengthens a used skill's recharge does an interrupted
+one's too. The one exception is a share the wiki gives only to a skill
+"successfully activated", Mantra of Inscriptions'
+(`rechargeFasterIfFinished`).
 
 ## Considered and dropped
 

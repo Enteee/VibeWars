@@ -1,8 +1,14 @@
-import { getSkill } from "@vibewars/game-core";
+import { AREA_NEARBY, getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
+import { PALE as AIR_PALE } from "./air-statuses.js";
+import { GLOW as AIR_GLOW } from "./air-strikes.js";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { SPARK_COLOUR } from "./body-conditions.js";
+import { STANCE_COLOUR } from "./body-rings.js";
 import { PARAGON_TONES } from "./character/definitions/paragon.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
+import { AIR_CAP, PALE as FLAME_TIP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
 import {
   signatureOf,
   type ImpactArt,
@@ -13,16 +19,20 @@ import {
   type ProjectileFrame,
 } from "./skill-signatures.js";
 import { hit, marks, recorder, shot, strike, type Mark } from "./signatures/test-support.js";
+import { BRAND_FLAME, STEEL_SPINE } from "./steel-arrows.js";
 import { notchOf, SHADOW, type Landing } from "./steel-daggers.js";
 import {
   BITE_WHOLE,
   DOT,
   entryOf,
   keptWay,
+  landOf,
+  LONG_SMEAR,
   PARAGON_BRONZE,
   PARAGON_CREAM,
   PARAGON_GOLD,
   PARAGON_WOOD,
+  pinPlace,
   shotBodies,
   SHOWING,
   standLength,
@@ -35,8 +45,10 @@ import {
   IRON,
   IRON_DARK,
   overBand,
+  SPARK,
   STAIN,
   STEEL,
+  STEEL_EDGE,
   WOUND,
 } from "./steel-vocab.js";
 
@@ -96,6 +108,8 @@ function land(
   return strike(age, {
     ...WEST,
     at: FOE_AT,
+    // A single body's strike has no area: its radius is a body's.
+    radius: ACTOR_RADIUS,
     seed: (seeds += 1),
     hits: [hit({ at: FOE_AT, targeted: true, ...foe })],
     ...at,
@@ -121,6 +135,19 @@ function painted(id: string, frame: ImpactFrame): Mark[] {
 function flown(id: string, frame: ProjectileFrame): Mark[] {
   return marks((painter) => {
     projectile(id).paintGround(painter, frame);
+    projectile(id).paintAir(painter, frame);
+    projectile(id).paintOver?.(painter, frame);
+  });
+}
+
+/** What a flight draws over the sprite alone. */
+function over(id: string, frame: ProjectileFrame): Mark[] {
+  return marks((painter) => projectile(id).paintOver?.(painter, frame));
+}
+
+/** What a flight draws under the sprite alone. */
+function under(id: string, frame: ProjectileFrame): Mark[] {
+  return marks((painter) => {
     projectile(id).paintAir(painter, frame);
   });
 }
@@ -544,5 +571,403 @@ describe("the acceptance criteria (#5734)", () => {
     const target = firstHit(frame);
     const way = keptWay(recorder(), frame, target);
     expect(standLength(entryOf(target, way, false), way, bodiesOf(frame))).toBe(SHOWING);
+  });
+});
+
+const WILD = "paragon.wild-throw";
+const STUNNING = "paragon.stunning-strike";
+const HARRIERS = "paragon.harriers-toss";
+const LIGHTNING = "paragon.spear-of-lightning";
+const BLAZING = "paragon.blazing-spear";
+const MIGHTY = "paragon.mighty-throw";
+const UNBLOCKABLE = "paragon.unblockable-throw";
+const WEARYING = "paragon.wearying-spear";
+const DISRUPTING = "paragon.disrupting-throw";
+const SWIFT = "paragon.swift-javelin";
+const REDEMPTION = "paragon.spear-of-redemption";
+const HOLY = "paragon.holy-spear";
+const PLAIN_FIVE = [HARRIERS, UNBLOCKABLE, WEARYING, SWIFT, REDEMPTION] as const;
+const TWELVE = [
+  WILD,
+  STUNNING,
+  LIGHTNING,
+  BLAZING,
+  MIGHTY,
+  DISRUPTING,
+  HOLY,
+  ...PLAIN_FIVE,
+] as const;
+/** Every field a throw of board B reads, set. */
+const EVERYTHING: Partial<ImpactHit> = {
+  removed: 1,
+  removedIds: ["frenzy"],
+  applied: ["dazed", "burning"],
+  burned: true,
+  interrupted: true,
+};
+
+describe("the twelve throws' hooks (#5756)", () => {
+  it.each(TWELVE)("%s has a projectile and an impact and nothing else", (id) => {
+    const signature = signatureOf(id);
+    expect(Object.keys(signature ?? {}).sort()).toEqual(["impact", "projectile"]);
+    expect(signature?.impact).not.toHaveProperty("emptyTarget");
+    expect(signature?.impact).not.toHaveProperty("energyOnly");
+    expect(signature?.impact).not.toHaveProperty("removalHits");
+    expect(signature?.impact).not.toHaveProperty("casterBounds");
+    expect(signature?.impact?.hitBounds !== undefined).toBe(id === HOLY);
+  });
+
+  it.each(TWELVE)("%s is a spear attack in Spear Mastery", (id) => {
+    const skill = getSkill(id);
+    expect(skill?.type).toBe("attack");
+    expect(skill?.attributeId).toBe("paragon.spear-mastery");
+    expect(skill?.attack?.weapon).toBe("spear");
+  });
+
+  it.each(TWELVE)("%s is capped: nothing past AIR_CAP, nor past the still flash", (id) => {
+    expect(painted(id, land(AIR_CAP - 0.01, EVERYTHING))).not.toEqual([]);
+    expect(painted(id, land(AIR_CAP, EVERYTHING))).toEqual([]);
+    expect(painted(id, land(STILL_FLASH, EVERYTHING, { reducedMotion: true }))).toEqual([]);
+  });
+
+  it("draws in the shared constants' colours only", () => {
+    const known = new Set([
+      ...[PARAGON_GOLD, PARAGON_WOOD, PARAGON_BRONZE, PARAGON_CREAM, ELITE_GOLD],
+      ...[IRON, IRON_DARK, STEEL, STEEL_EDGE, STEEL_SPINE, SPARK, SPARK_COLOUR, STANCE_COLOUR],
+      ...[AIR_PALE, AIR_GLOW, BRAND_FLAME, FLAME_TIP, HOLY_CORE, HOLY_LIGHT, HOLY_EDGE],
+    ]);
+    for (const id of TWELVE) {
+      const frame = land(0.1, EVERYTHING);
+      const splash = { ...frame, hits: [...frame.hits, hit({ at: { x: 380, y: 300 } })] };
+      const drawn = [
+        ...painted(id, splash),
+        ...flown(id, flight({ x: 0, y: 0 }, { x: 400, y: 0 }, 0.5)),
+      ];
+      expect(drawn.filter((mark) => !known.has(mark.colour))).toEqual([]);
+    }
+  });
+});
+
+describe("the throws' flights (#5756)", () => {
+  const start = { x: 0, y: 0 };
+  const end = { x: 400, y: 0 };
+
+  it("keeps the gold on the spine of all twelve, and no element on it", () => {
+    const frame = flight(start, end, 0.5);
+    for (const id of TWELVE) {
+      const spine = coloured(flown(id, frame), PARAGON_GOLD);
+      expect(spine.length).toBeGreaterThan(0);
+      // Mighty Throw's smear is longer, and its gold with it.
+      if (id !== MIGHTY) {
+        expect(spine).toEqual(coloured(flown(BARBED, frame), PARAGON_GOLD));
+      }
+    }
+  });
+
+  it("puts the element on Lightning's and Blazing's blade and smear edges only", () => {
+    const frame = flight(start, end, 0.5);
+    const elements = [AIR_PALE, AIR_GLOW, BRAND_FLAME, FLAME_TIP];
+    const of = (id: string): number[] =>
+      elements.filter((colour) => coloured(flown(id, frame), colour).length > 0);
+    for (const id of TWELVE) {
+      expect(of(id)).toEqual(
+        id === LIGHTNING ? [AIR_PALE, AIR_GLOW] : id === BLAZING ? [BRAND_FLAME, FLAME_TIP] : [],
+      );
+    }
+    for (const [id, edge] of [
+      [LIGHTNING, AIR_GLOW],
+      [BLAZING, FLAME_TIP],
+    ] as const) {
+      const ends = coloured(flown(id, frame), edge).flatMap((mark) => mark.points);
+      for (const p of ends) {
+        expect(Math.abs(p.y - frame.at.y)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("lays the gold spine and the element over the sprite's head, never under it", () => {
+    const frame = flight(start, end, 0.5);
+    const onHead = (mark: Mark): boolean => mark.points.some((p) => p.x > frame.at.x);
+    for (const id of [...SEVEN, ...TWELVE]) {
+      expect(coloured(under(id, frame), PARAGON_GOLD).filter(onHead)).toEqual([]);
+      const blade = id === LIGHTNING ? AIR_PALE : BRAND_FLAME;
+      expect(coloured(under(id, frame), blade)).toEqual([]);
+      const colours = new Set(over(id, frame).map((mark) => mark.colour));
+      expect([...colours]).toEqual(
+        id === LIGHTNING || id === BLAZING ? [blade, PARAGON_GOLD] : [PARAGON_GOLD],
+      );
+      // On the head as `spear.svg` draws it: from its notch to its tip, 32 px wide about its middle.
+      for (const p of over(id, frame).flatMap((mark) => mark.points)) {
+        expect(p.x - frame.at.x).toBeGreaterThanOrEqual(20 - 16);
+        expect(p.x - frame.at.x).toBeLessThanOrEqual(31 - 16);
+      }
+    }
+  });
+
+  it("draws the elite hairline on Stunning Strike only, as on Cruel Spear", () => {
+    const frame = flight(start, end, 0.5);
+    expect(flown(STUNNING, frame)).toEqual(flown(CRUEL, frame));
+    for (const id of TWELVE) {
+      const hair = [...flown(id, frame), ...painted(id, land(0.1))];
+      expect(coloured(hair, ELITE_GOLD).length > 0).toBe(id === STUNNING);
+    }
+  });
+
+  it("streaks Mighty Throw up to 90 u back, never behind the hand it left", () => {
+    expect(LONG_SMEAR).toBe(90);
+    const back = (id: string, t: number): number => {
+      const frame = flight(start, end, t);
+      const xs = flown(id, frame).flatMap((mark) => mark.points.map((p) => p.x));
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(start.x - 0.01);
+      return Math.max(...xs.filter((x) => x <= frame.at.x + 20)) - Math.min(...xs);
+    };
+    expect(back(MIGHTY, 0.5) - back(BARBED, 0.5)).toBeGreaterThan(50);
+    expect(back(MIGHTY, 0.02)).toBeLessThan(LONG_SMEAR);
+  });
+
+  it("calls ahead to the target on Mighty Throw only", () => {
+    const frame = flight(start, end, 0.4);
+    const ahead = (id: string): number =>
+      Math.max(...flown(id, frame).flatMap((mark) => mark.points.map((p) => p.x)));
+    for (const id of TWELVE) {
+      expect(ahead(id) > frame.at.x + 60).toBe(id === MIGHTY);
+    }
+    const box = projectile(MIGHTY).bounds?.(frame);
+    expect(box?.right).toBeGreaterThanOrEqual(ahead(MIGHTY));
+  });
+
+  it("draws no point over the thrower's or the target's band, every 15 degrees", () => {
+    const thrower = { x: 300, y: 300 };
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const angle = (degrees * Math.PI) / 180;
+      for (const distance of [40, 150]) {
+        const target = {
+          x: thrower.x + Math.cos(angle) * distance,
+          y: thrower.y + Math.sin(angle) * distance,
+        };
+        for (const t of [0.05, 0.2, 0.5, 0.8, 0.98]) {
+          const frame = flight(thrower, target, t);
+          for (const id of [STUNNING, LIGHTNING, BLAZING, MIGHTY]) {
+            expect(overAny(flown(id, frame), shotBodies(frame))).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
+  it("is a still round the sprite under reduced motion", () => {
+    const frame = flight(start, end, 0.5);
+    for (const id of TWELVE) {
+      expect(flown(id, { ...frame, reducedMotion: true })).toEqual(flown(id, frame));
+    }
+  });
+});
+
+describe("the throws' riders (#5756)", () => {
+  it.each(PLAIN_FIVE)("%s paints board A's plain spear, whatever its hit carries", (id) => {
+    const shotAt = flight({ x: 0, y: 0 }, { x: 400, y: 0 }, 0.5);
+    expect(flown(id, shotAt)).toEqual(flown(BARBED, shotAt));
+    for (const age of [0.05, 0.3, 0.5]) {
+      const frame = land(age, EVERYTHING);
+      expect(painted(id, frame)).toEqual(painted(BARBED, frame));
+    }
+  });
+
+  /** What `id` adds to the plain bite when `foe` is set, on the same frame. */
+  function added(id: string, foe: Partial<ImpactHit>): Mark[] {
+    const frame = land(0.1, foe);
+    const plain = painted(HARRIERS, frame).map((mark) => JSON.stringify(mark));
+    return painted(id, frame).filter((mark) => !plain.includes(JSON.stringify(mark)));
+  }
+
+  it("throws the breaker only on Wild Throw, and only off a stance", () => {
+    const pieces = (id: string, removedIds: string[]): Mark[] =>
+      coloured(added(id, { removed: 1, removedIds }), STANCE_COLOUR);
+    expect(pieces(WILD, ["frenzy"])).toHaveLength(3);
+    expect(added(WILD, { removed: 1, removedIds: ["bleeding"] })).toEqual([]);
+    expect(added(WILD, {})).toEqual([]);
+    for (const id of TWELVE.filter((other) => other !== WILD)) {
+      expect(pieces(id, ["frenzy"])).toEqual([]);
+    }
+  });
+
+  it("raises the daze only on Stunning Strike with dazed", () => {
+    for (const id of TWELVE) {
+      const stars = coloured(added(id, { applied: ["dazed"] }), SPARK_COLOUR);
+      expect(stars).toHaveLength(id === STUNNING ? 3 : 0);
+    }
+    expect(coloured(added(STUNNING, { applied: ["weakness"] }), SPARK_COLOUR)).toEqual([]);
+  });
+
+  it("brands only on Blazing Spear when it burned", () => {
+    for (const id of TWELVE) {
+      const tongues = coloured(added(id, { burned: true, applied: ["burning"] }), BRAND_FLAME);
+      expect(tongues).toHaveLength(id === BLAZING ? 3 : 0);
+    }
+    expect(added(BLAZING, {})).toEqual([]);
+  });
+
+  it("sparks at the entry only on Spear of Lightning, gone in the handover", () => {
+    for (const id of TWELVE) {
+      expect(coloured(added(id, {}), AIR_PALE).length > 0).toBe(id === LIGHTNING);
+    }
+    expect(coloured(painted(LIGHTNING, land(0.41)), AIR_PALE)).toEqual([]);
+  });
+
+  it("pins the hand only on Disrupting Throw when it interrupted, in place of the bite", () => {
+    const pinnedOne = painted(DISRUPTING, land(0.1, { interrupted: true }));
+    expect(chips(pinnedOne)).toEqual([]);
+    expect(wood(pinnedOne)).toHaveLength(1);
+    expect(added(DISRUPTING, {})).toEqual([]);
+    for (const id of TWELVE.filter((other) => other !== DISRUPTING)) {
+      expect(chips(painted(id, land(0.1, { interrupted: true })))).toHaveLength(2);
+    }
+  });
+
+  it("holds each rider still and whole under reduced motion", () => {
+    for (const id of TWELVE) {
+      const at = (age: number): Mark[] =>
+        painted(id, land(age, EVERYTHING, { seed: 9, reducedMotion: true }));
+      expect(at(0.14)).toEqual(at(0.01));
+      expect(at(0.01)).not.toEqual([]);
+    }
+  });
+
+  it("breaks the stance against the way the foe faces once the Paragon has gone", () => {
+    const drawn = painted(WILD, land(0.1, { ...EVERYTHING, facing: { x: 1, y: 0 } }, GONE));
+    const xs = coloured(drawn, STANCE_COLOUR).flatMap((mark) => mark.points.map((p) => p.x));
+    expect(Math.min(...xs)).toBeLessThan(FOE_AT.x - 10);
+    expect(Math.max(...xs)).toBeLessThan(FOE_AT.x + 10);
+  });
+});
+
+describe("Holy Spear's splash (#5756)", () => {
+  const EAST = { x: 380, y: 300 };
+  const splashed = (at: Point, foe: Partial<ImpactHit> = {}): ImpactFrame => {
+    const frame = land(0.1);
+    return { ...frame, hits: [firstHit(frame), hit({ at, burned: true, ...foe })] };
+  };
+  const feet = (drawn: readonly Mark[]): Mark[] =>
+    coloured(drawn, HOLY_LIGHT).filter((mark) => mark.name === "fillPoints");
+
+  it("bites the target alone, and draws a spoke and the feet to each other struck foe", () => {
+    const alone = painted(HOLY, land(0.1));
+    expect(alone.map(({ name }) => name)).toEqual(
+      painted(HARRIERS, land(0.1)).map(({ name }) => name),
+    );
+    const drawn = painted(HOLY, splashed(EAST));
+    expect(dots(drawn)).toHaveLength(1);
+    expect(feet(drawn)).toHaveLength(1);
+    const middle = feet(drawn)[0]?.points ?? [];
+    expect(middle.reduce((sum, p) => sum + p.x, 0) / middle.length).toBeCloseTo(EAST.x);
+    const spoke = coloured(drawn, STEEL).filter((mark) =>
+      mark.points.every((p) => p.x > FOE_AT.x && p.x < EAST.x),
+    );
+    expect(spoke.length).toBeGreaterThan(0);
+  });
+
+  it("draws nothing for a foe the splash did not strike, and nothing on the other eleven", () => {
+    expect(feet(painted(HOLY, splashed(EAST, { damage: 0, burned: false })))).toEqual([]);
+    for (const id of TWELVE.filter((other) => other !== HOLY)) {
+      expect(feet(painted(id, splashed(EAST)))).toEqual([]);
+    }
+  });
+
+  it("draws the feet and no spoke or bite with no target struck", () => {
+    const drawn = painted(HOLY, land(0.1, { targeted: false }));
+    expect(feet(drawn)).toHaveLength(1);
+    expect(coloured(drawn, STEEL)).toEqual([]);
+    expect(dots(drawn)).toEqual([]);
+  });
+
+  it("keeps the splashed foe's marks inside its own bounds, out to nearby", () => {
+    for (let degrees = 0; degrees < 360; degrees += 45) {
+      const angle = (degrees * Math.PI) / 180;
+      for (const distance of [30, 150, AREA_NEARBY]) {
+        const at = {
+          x: FOE_AT.x + Math.cos(angle) * distance,
+          y: FOE_AT.y + Math.sin(angle) * distance,
+        };
+        const frame = splashed(at);
+        const boxes = [
+          impact(HOLY).bounds(FOE_AT.x, FOE_AT.y, frame.radius),
+          impact(HOLY).hitBounds?.(at),
+        ].filter((box) => box !== undefined);
+        expect(boxes).toHaveLength(2);
+        for (const p of painted(HOLY, frame).flatMap((mark) => mark.points)) {
+          expect(boxes.some((box) => inside(box, p))).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe("the throws under the bar lines (#5756)", () => {
+  const AGES = [0.01, 0.1, 0.2, 0.34, 0.45, 0.59];
+
+  it("no painted point over a body's line, and every one inside the bounds, from every side", () => {
+    for (const distance of [40, 77, 200]) {
+      for (let degrees = 0; degrees < 360; degrees += 15) {
+        for (const id of TWELVE) {
+          for (const age of AGES) {
+            const frame = land(age, EVERYTHING, from(degrees, distance));
+            const drawn = painted(id, frame);
+            expect(overAny(drawn, bodiesOf(frame))).toEqual([]);
+            const box = impact(id).bounds(FOE_AT.x, FOE_AT.y, frame.radius);
+            expect(drawn.flatMap((mark) => mark.points).every((p) => inside(box, p))).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("stays under a second hit at melee range in each of eight directions", () => {
+    for (let index = 0; index < 8; index += 1) {
+      const angle = (index * Math.PI) / 4;
+      const second = { x: FOE_AT.x + Math.cos(angle) * 30, y: FOE_AT.y + Math.sin(angle) * 30 };
+      for (let degrees = 0; degrees < 360; degrees += 45) {
+        for (const id of TWELVE) {
+          for (const age of AGES) {
+            const frame = land(age, EVERYTHING, from(degrees));
+            const two = { ...frame, hits: [...frame.hits, hit({ ...EVERYTHING, at: second })] };
+            expect(overAny(painted(id, two), bodiesOf(two))).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
+  it("clamps the spear pin by the bands alone: whole due south, never cut", () => {
+    for (const distance of [40, 77]) {
+      let shortened = 0;
+      for (let degrees = 0; degrees < 360; degrees += 1) {
+        const frame = land(0.1, { tall: CASTER_TALL, interrupted: true }, from(degrees, distance));
+        const target = firstHit(frame);
+        const { hand, way } = pinPlace(frame, landOf(recorder(), frame, target, false));
+        const bodies = bodiesOf(frame);
+        const long = standLength(hand, way, bodies);
+        const free = Array.from({ length: SHOWING }, (_, k) => ({
+          x: hand.x - way.x * (k + 1),
+          y: hand.y - way.y * (k + 1),
+        }));
+        const crosses = free.some((p) =>
+          bodies.some((body) =>
+            [-1.5, 0, 1.5].some((dx) => overBand({ x: p.x + dx, y: p.y - 1.5 }, body)),
+          ),
+        );
+        expect(long < SHOWING, `${String(degrees)} at ${String(distance)}`).toBe(crosses);
+        const drawn = painted(DISRUPTING, frame);
+        expect(wood(drawn)).toHaveLength(1);
+        expect(coloured(drawn, STEEL).length).toBeGreaterThan(0);
+        // The hand is on the near side, so a band shortens the shaft and never cuts it.
+        expect(long).toBeGreaterThan(0);
+        shortened += long < SHOWING ? 1 : 0;
+        if (degrees === 90) {
+          expect(long).toBe(SHOWING);
+        }
+      }
+      expect(shortened / 360).toBeGreaterThanOrEqual(0.25);
+      expect(shortened / 360).toBeLessThanOrEqual(0.4);
+    }
   });
 });

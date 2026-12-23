@@ -469,3 +469,49 @@ export const GIFT_PAYOFF: ImpactArt = {
   hitBounds: (at) => union(pulseBounds(at.x, at.y, 0), cleanseBounds(at.x, at.y)),
   removalHits: true,
 };
+
+/**
+ * 7F1's gather at the hand of its message's caster on `energy`, played
+ * there by `energyOnly` (#5673): Wielder's Zeal's payoff at her hand, and
+ * Weapon of Renewal's at the bearer's, its rider's caster. Nothing without
+ * `energy`, so neither cast message draws it.
+ */
+export const HAND_GATHER: ImpactArt = { ...SPIRIT_GATHER, energyOnly: true };
+
+/**
+ * Wielder's Remedy's payoff (#5673), on the trigger's own message: the
+ * counted cleanse on each hit with `removed`, one flake per condition, at
+ * the ally her weapon spell went to, its hit made by `removalHits`. Her
+ * cast message's `marked` hit: nothing.
+ */
+export const REMEDY_CLEANSE: ImpactArt = {
+  life: (frame) => (cleansedOf(frame).length > 0 ? MEND_SECONDS : 0),
+  paintGround() {
+    // The flakes are on the ally.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= MEND_SECONDS) {
+      return;
+    }
+    const t = payoffAt(frame, MEND_SECONDS);
+    const alpha = payoffFade(t, frame.reducedMotion);
+    cleansedOf(frame).forEach((hit, index) => {
+      countedCleanse(
+        painter,
+        hit.at,
+        hit.tall,
+        hit.removed,
+        t,
+        seeded(frame.seed + 107 + index),
+        alpha,
+      );
+    });
+  },
+  bounds: (x, y) => cleanseBounds(x, y),
+  hitBounds: (at) => cleanseBounds(at.x, at.y),
+  removalHits: true,
+};
+
+function cleansedOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.removed >= 1 && !hit.marked);
+}

@@ -250,7 +250,12 @@ export function lineY(body: BarBody): number {
 
 /** Whether `p` lies over `body`'s r+8 line, within its column. */
 export function overBand(p: Point, body: BarBody): boolean {
-  return Math.abs(p.x - body.at.x) <= COLUMN && p.y < lineY(body);
+  return overBandAt(p.x, p.y, body);
+}
+
+/** `overBand` for a point given by its two numbers. */
+export function overBandAt(x: number, y: number, body: BarBody): boolean {
+  return Math.abs(x - body.at.x) <= COLUMN && y < lineY(body);
 }
 
 /** `body`'s band, `overBand`'s column and line, as a box open upward. */

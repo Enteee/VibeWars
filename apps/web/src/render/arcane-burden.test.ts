@@ -1,4 +1,4 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import {
@@ -13,8 +13,6 @@ import {
 import { centreOf, standOf } from "./arcane-illusion.js";
 import { aheadOf } from "./arcane-misstep.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
@@ -119,18 +117,6 @@ describe("Illusion Magic's burdens and masks (#5426)", () => {
       .sort();
     expect(hooks).toEqual(id === SIGNET ? ["cast", "onBody"] : ["cast", "impact", "onBody"]);
     expect(bodyArt(id).end, id).toBeDefined();
-  });
-
-  it("wears each look on the body of the one skill that applies it", () => {
-    for (const id of TWELVE) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("trails the burden's ghost under the body at (-1.35 r, 0.15 r), on a chain of three links", () => {

@@ -68,7 +68,7 @@ vi.mock("./texture-pack/ground-textures.js", async (original) => ({
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
+const { ArenaScene, DIAGRAM_RING_SCALE, MAX_QUEUED_EFFECTS, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
@@ -1455,5 +1455,139 @@ describe("the leech's hook on a spirit (#5604)", () => {
     expect(colours).toContain(ASH);
     expect(colours.some((colour) => colour === IRON_LIT || colour === SPIRIT_CORE)).toBe(true);
     expect(drawn([])).toEqual([]);
+  });
+});
+
+describe("the passing effects of a hidden tab (#5814)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const flash = {
+    id: 1,
+    position: { x: 0, y: 0 },
+    radius: 40,
+    colour: 0xffffff,
+    remainingSeconds: 1,
+  };
+
+  /** A scene that has drawn its first frame, and its clock, ms. */
+  const drawnScene = () => {
+    const clock = { ms: 10_000 };
+    vi.spyOn(performance, "now").mockImplementation(() => clock.ms);
+    const scene = new ArenaScene() as unknown as {
+      areaFlashes: unknown[];
+      beaconBolts: unknown[];
+      favorDrops: unknown[];
+      addAreaFlash(added: typeof flash): void;
+      addBeaconBolt(bolt: object): void;
+      addFavorDrops(drops: readonly object[]): void;
+      update(time: number): void;
+    };
+    scene.update(clock.ms);
+    const addAll = (count: number): void => {
+      for (let i = 0; i < count; i += 1) {
+        scene.addAreaFlash(flash);
+        scene.addBeaconBolt({});
+        scene.addFavorDrops([{}]);
+      }
+    };
+    const queued = () => [
+      scene.areaFlashes.length,
+      scene.beaconBolts.length,
+      scene.favorDrops.length,
+    ];
+    return { scene, clock, addAll, queued };
+  };
+
+  it("queues what lands between two frames, the oldest going past the cap", () => {
+    const { clock, addAll, queued } = drawnScene();
+    clock.ms += 50;
+    addAll(3);
+    expect(queued()).toEqual([3, 3, 3]);
+    addAll(500);
+    expect(queued()).toEqual([MAX_QUEUED_EFFECTS, MAX_QUEUED_EFFECTS, MAX_QUEUED_EFFECTS]);
+  });
+
+  it("queues nothing while no frame comes, and drops what was playing on the first one back", () => {
+    const { scene, clock, addAll, queued } = drawnScene();
+    addAll(2);
+    clock.ms += 5000;
+    addAll(500);
+    expect(queued()).toEqual([2, 2, 2]);
+    scene.update(clock.ms);
+    expect(queued()).toEqual([0, 0, 0]);
+    addAll(1);
+    expect(queued()).toEqual([1, 1, 1]);
+  });
+});
+
+describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.doUnmock("./skill-signatures.js");
+    vi.resetModules();
+  });
+
+  /** Draws one frame of a shot carrying `attackSkillId`; which graphics each hook painted on. */
+  async function drawn(attackSkillId: string | undefined): Promise<string[]> {
+    const calls: string[] = [];
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.resetModules();
+    vi.doMock("./skill-signatures.js", async (original) => ({
+      ...(await original<Record<string, unknown>>()),
+      signatureOf: () => ({
+        projectile: {
+          paintGround: () => undefined,
+          paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
+          paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
+        },
+      }),
+    }));
+    const { ArenaScene } = await import("./arena-scene.js");
+    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+    const graphics = (name: string): unknown => ({ name, clear: () => undefined });
+    const image: Record<string, unknown> = { scaleX: 1, x: 0, y: 0 };
+    for (const set of ["setDepth", "setRotation", "setTint", "setAlpha", "setPosition"]) {
+      image[set] = () => image;
+    }
+    const scene = Object.assign(new ArenaScene(), {
+      clock: { read: () => 0.1 },
+      shotTrails: graphics("trails"),
+      shotCores: graphics("cores"),
+      add: { image: () => image },
+      cameraView: () => EVERYWHERE,
+      waterAt: () => undefined,
+      snapshot: {
+        structure: FLAT_STRUCTURE,
+        lifts: [],
+        projectiles: [
+          {
+            id: 1,
+            skillId: undefined,
+            attackSkillId,
+            sprite: "spear",
+            from: { x: 0, y: 0 },
+            to: { x: 100, y: 0 },
+            fromLayer: 0,
+            toLayer: 0,
+            launchedAt: 0,
+            flightSeconds: 0.2,
+            colour: 0,
+            spell: false,
+          },
+        ],
+      },
+    }) as unknown as { updateProjectiles(now: number): void };
+    scene.updateProjectiles(0);
+    return calls;
+  }
+
+  it("paints its look under the sprite and what sits on the head over it, once a frame", async () => {
+    expect(await drawn("paragon.barbed-spear")).toEqual(["air on trails", "over on cores"]);
+  });
+
+  it("paints neither round a weapon's plain shot", async () => {
+    expect(await drawn(undefined)).toEqual([]);
   });
 });

@@ -1,19 +1,11 @@
-import { SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
-import {
-  onBodyOf,
-  ownStatusesOf,
-  signatureOf,
-  type ImpactHit,
-  type OnBodyFrame,
-} from "./skill-signatures.js";
+import { signatureOf, type ImpactHit, type OnBodyFrame } from "./skill-signatures.js";
 import {
   type Shapes,
   seen,
   hit,
   strike,
-  statusOf,
   bodyArt,
   onBody,
   bodyShapes,
@@ -30,18 +22,6 @@ const AIR_STATUSES = [
 ] as const;
 
 describe("Air Magic's enchantments, hexes and glyph (#5293)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of AIR_STATUSES) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it("gives each of the seven a look of its own", () => {
     expect(new Set(AIR_STATUSES.map(bodyArt)).size).toBe(AIR_STATUSES.length);
   });

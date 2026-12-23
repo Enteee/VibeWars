@@ -1182,6 +1182,7 @@ export const MESMER_STATUSES: Readonly<Record<MesmerStatusId, StatusDefinition>>
           rechargeFaster: {
             scaling: { attributeId: "mesmer.inspiration-magic", atZero: 0.1, atTwelve: 0.34 },
           },
+          rechargeFasterIfFinished: true,
         },
       ),
     ],

@@ -20,6 +20,7 @@ import {
   STEAL_SECONDS,
   stealOf,
 } from "./spirit-guards.js";
+import { HAND_GATHER } from "./spirit-gifts.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
 import { ASH, ASH_DARK, ASH_PALE, IRON, SPIRIT_CORE } from "./spirit-vocab.js";
 import { SHED_SECONDS, WEAPON_LAY } from "./spirit-weapons.js";
@@ -34,12 +35,15 @@ const SEVEN = [
   ["ritualist.resilient-weapon", "resilient-weapon"],
   ["ritualist.weapon-of-shadow", "weapon-of-shadow"],
 ] as const;
+/** Board C's seven and Spawning board I's Weapon of Renewal (#5673). */
+const RENEWAL = "ritualist.weapon-of-renewal";
+const EIGHT = [...SEVEN, [RENEWAL, "weapon-of-renewal"]] as const;
 const WARDING = "ritualist.weapon-of-warding";
 const REMEDY = "ritualist.weapon-of-remedy";
 const VENGEFUL = "ritualist.vengeful-weapon";
 const RESILIENT = "ritualist.resilient-weapon";
 const SHADOW = "ritualist.weapon-of-shadow";
-const ONE_LINK: readonly string[] = [REMEDY, VENGEFUL, "ritualist.xinraes-weapon"];
+const ONE_LINK: readonly string[] = [REMEDY, VENGEFUL, "ritualist.xinraes-weapon", RENEWAL];
 const STEALS = SEVEN.filter(([id]) => ONE_LINK.includes(id));
 
 function signature(id: string) {
@@ -145,14 +149,14 @@ describe("Restoration, the weapon spells (#5571)", () => {
   });
 
   describe("the worn look", () => {
-    it("paints each of the seven its own bar and tag", () => {
-      const looks = SEVEN.map(([id, status]) =>
+    it("paints each of the eight its own bar and tag", () => {
+      const looks = EIGHT.map(([id, status]) =>
         JSON.stringify(worn(signature(id).onBody, bearer(status))),
       );
-      expect(new Set(looks).size).toBe(7);
+      expect(new Set(looks).size).toBe(8);
     });
 
-    it.each(SEVEN)("%s: the bar lies across the blade, never along it", (id, status) => {
+    it.each(EIGHT)("%s: the bar lies across the blade, never along it", (id, status) => {
       const all = bars(worn(signature(id).onBody, bearer(status)));
       const blade = { x: 1, y: 0 };
       expect(all.length).toBeGreaterThan(0);
@@ -172,7 +176,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
       }
     });
 
-    it.each(SEVEN)(
+    it.each(EIGHT)(
       "%s: the bar sits just past the hand, a blade back from the tip",
       (id, status) => {
         const frame = bearer(status);
@@ -184,8 +188,8 @@ describe("Restoration, the weapon spells (#5571)", () => {
       },
     );
 
-    it.each(SEVEN)(
-      "%s: one cuff link for the three steal backs, two for the rest",
+    it.each(EIGHT)(
+      "%s: one cuff link for the three steal backs and Renewal, two for the rest",
       (id, status) => {
         expect(links(worn(signature(id).onBody, bearer(status)))).toHaveLength(
           ONE_LINK.includes(id) ? 1 : 2,
@@ -193,7 +197,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
       },
     );
 
-    it.each(SEVEN)("%s: with no blade, no bar and the cuff at the rim's front", (id, status) => {
+    it.each(EIGHT)("%s: with no blade, no bar and the cuff at the rim's front", (id, status) => {
       const frame = bearer(status, { tip: undefined, facing: { x: -1, y: 0 } });
       const all = worn(signature(id).onBody, frame);
       expect(bars(all)).toHaveLength(0);
@@ -277,7 +281,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
   });
 
   describe("the settle", () => {
-    it.each(SEVEN)("%s: plays for its first 0.4 s, lit only in the last 0.15 s", (id, status) => {
+    it.each(EIGHT)("%s: plays for its first 0.4 s, lit only in the last 0.15 s", (id, status) => {
       const art = signature(id).onBody;
       const age = (seconds: number) => worn(art, bearer(status, { clock: 10 + seconds }));
       const settled = age(0.9);
@@ -357,7 +361,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
       expect(art.life(strike(0.1, { hits: [] }))).toBe(0);
     });
 
-    it.each(SEVEN)("%s: nothing for the cast's own mark", (id, status) => {
+    it.each(EIGHT)("%s: nothing for the cast's own mark", (id, status) => {
       const art = signature(id).impact;
       const mark = hit({ marked: true, damage: 0, healed: 1, applied: [status] });
       expect(art.life(strike(0.05, { hits: [mark] }))).toBe(0);
@@ -489,7 +493,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
       return out;
     }
 
-    it.each(SEVEN)(
+    it.each(EIGHT)(
       "%s: nothing reaches r+8 over the body, the tip straight above its head",
       (id, status) => {
         const { onBody: art, impact } = signature(id);
@@ -510,7 +514,7 @@ describe("Restoration, the weapon spells (#5571)", () => {
       },
     );
 
-    it.each(SEVEN)("%s: everything stays in its bounds, wherever the blade is", (id, status) => {
+    it.each(EIGHT)("%s: everything stays in its bounds, wherever the blade is", (id, status) => {
       const { onBody: art, impact } = signature(id);
       for (const body of BODIES) {
         for (const tip of [
@@ -546,4 +550,48 @@ describe("Restoration, the weapon spells (#5571)", () => {
       }
     });
   });
+});
+
+describe("Spawning Power board I, Weapon of Renewal (#5673)", () => {
+  it("has the lay, the guard on the blade and the gather at the bearer's hand", () => {
+    const { cast, onBody: art, impact } = signature(RENEWAL);
+    expect(cast).toBe(WEAPON_LAY);
+    expect(art.wantsTip).toBe(true);
+    expect(art.end?.seconds).toBe(SHED_SECONDS);
+    expect(impact).toBe(HAND_GATHER);
+    expect(impact.energyOnly).toBe(true);
+    expect("casterBounds" in impact).toBe(true);
+    expect(statusOf(RENEWAL)).toBe("weapon-of-renewal");
+    expect(onBodyOf("weapon-of-renewal")?.skillId).toBe(RENEWAL);
+  });
+
+  it("wears Vengeful's plain bar and one link, with its own tag, the return", () => {
+    const renewal = worn(signature(RENEWAL).onBody, bearer("weapon-of-renewal"));
+    const vengeful = worn(signature(VENGEFUL).onBody, bearer("vengeful-weapon"));
+    expect(bars(renewal)).toEqual(bars(vengeful));
+    expect(links(renewal)).toEqual(links(vengeful));
+    expect(renewal).not.toEqual(vengeful);
+  });
+
+  it("paints the gather only on the rider's energy, with no hit", () => {
+    const { impact } = signature(RENEWAL);
+    const bearerHand = { casterFeet: { x: 300, y: 300 }, caster: { x: 300, y: 279 } };
+    const rider = strike(0.3, { ...bearerHand, hits: [], energy: true });
+    expect(impact.life(rider)).toBeGreaterThan(0);
+    expect(struck(impact, rider).length).toBeGreaterThan(0);
+    expect(impact.life({ ...rider, energy: false })).toBe(0);
+    expect(struck(impact, { ...rider, energy: false })).toEqual([]);
+    // A steal back's hits never set it off: Renewal steals nothing.
+    expect(impact.life(strike(0.1, { ...bearerHand, hits: [offender(), paid()] }))).toBe(0);
+  });
+
+  it.each([null, "ranger.power-shot", "warrior.sever-artery"])(
+    "sheds unlit on every end, spent by %s",
+    (spentBy) => {
+      const art = signature(RENEWAL).onBody;
+      const frame = bearer("weapon-of-renewal", { spentBy });
+      expect(cuffLit(ended(art, frame, 0.5))).toBe(false);
+      expect(linkY(ended(art, frame, 0.9))).toBeGreaterThan(linkY(ended(art, frame, 0)) + 3);
+    },
+  );
 });

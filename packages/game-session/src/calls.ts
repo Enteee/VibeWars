@@ -94,7 +94,8 @@ interface TeamCalls {
   nextStrokeId: number;
 }
 
-const TEAMS: readonly Team[] = [0, 1, 2];
+/** Every team a match can have (#2682); one its map lacks has nobody on it. */
+export const TEAMS: readonly Team[] = [0, 1, 2];
 
 /** A board for a match on `map`: every ping and stroke point lands on its ground (#3066). */
 export function createCallBoard(map: {

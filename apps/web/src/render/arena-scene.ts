@@ -16,6 +16,7 @@ import {
   type Vec2,
 } from "@vibewars/game-core";
 
+import { now } from "../capture-clock.js";
 import { t } from "../i18n/index.js";
 import { taggedName } from "../ui/bot-tag.js";
 import { nameplateName, playerLabelText, signetUrl } from "../ui/player-label.js";
@@ -203,7 +204,14 @@ import {
   type TrailDot,
   shotFadeAlpha,
 } from "./projectiles.js";
-import { NO_COVER, frameClock, snapView, type CameraView, type Cover } from "./camera-rig.js";
+import {
+  FRAME_GAP_MAX,
+  NO_COVER,
+  frameClock,
+  snapView,
+  type CameraView,
+  type Cover,
+} from "./camera-rig.js";
 import { edgeMarkers, type EdgeMarker, type EdgeShrine, type EdgeThing } from "./edge-markers.js";
 import {
   decayWalkMarker,
@@ -867,6 +875,8 @@ const ATMOSPHERE_CULL_MARGIN = 8;
 /** No offset: a drawing that is only lifted. */
 const NO_OFFSET = { x: 0, y: 0 } as const;
 
+/** The most effects one queue of passing art holds (#5814), as `MAX_IMPACTS` does for impacts. */
+export const MAX_QUEUED_EFFECTS = 64;
 const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
 /** A heal's motes start this far out from the feet, in radii (#4662). */
@@ -1703,7 +1713,7 @@ export class ArenaScene extends Phaser.Scene {
         | undefined;
     }
   >();
-  /** Flying spells' trails under their sprites, and their cores over them (#3292). */
+  /** Flying spells' trails under their sprites, and their cores over them (#3292); an attack skill's look the same (#5756). */
   private shotTrails: Phaser.GameObjects.Graphics | undefined;
   private shotCores: Phaser.GameObjects.Graphics | undefined;
   private readonly clock = new MatchClock();
@@ -1963,6 +1973,8 @@ export class ArenaScene extends Phaser.Scene {
   private reducedMotion = false;
   /** Seconds between frames in wall time: Phaser's own delta is clamped (#3225). */
   private readonly frameSeconds = frameClock();
+  /** When the last frame came, `now()` ms; undefined before the first. */
+  private frameAt: number | undefined;
   /**
    * Where each body stood last frame, and the way it last moved (#3226):
    * a stance streaks behind a body while it moves.
@@ -2421,9 +2433,42 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Whether no frame came for over `FRAME_GAP_MAX` (#5814): the tab is
+   * hidden, and the browser holds its frames while messages keep coming.
+   */
+  private asleep(): boolean {
+    return this.frameAt !== undefined && now() - this.frameAt > FRAME_GAP_MAX * 1000;
+  }
+
+  /** Add a passing effect to its queue, the oldest going past the cap; asleep, nobody would see it. */
+  private queueEffect<T>(queue: T[], effect: T): void {
+    if (this.asleep()) {
+      return;
+    }
+    queue.push(effect);
+    if (queue.length > MAX_QUEUED_EFFECTS) {
+      queue.splice(0, queue.length - MAX_QUEUED_EFFECTS);
+    }
+  }
+
+  /** Back from a hidden tab (#5814): what was playing as it hid is over. */
+  private dropQueuedEffects(): void {
+    this.areaFlashes = [];
+    this.swingFlashes = [];
+    this.beaconBolts = [];
+    this.signatureStrikes = [];
+    this.favorDrops = [];
+    this.minionBlows = [];
+    this.diseaseWalks = [];
+    this.addedBursts = [];
+    this.shoutMarks.length = 0;
+    this.eliteSigils.length = 0;
+  }
+
   /** Flash where an area skill landed. */
   public addAreaFlash(flash: AreaFlash): void {
-    this.areaFlashes.push(flash);
+    this.queueEffect(this.areaFlashes, flash);
   }
 
   /**
@@ -2448,13 +2493,13 @@ export class ArenaScene extends Phaser.Scene {
 
   public addSwingFlash(flash: SwingFlash): void {
     if (!prefersReducedMotion()) {
-      this.swingFlashes.push(flash);
+      this.queueEffect(this.swingFlashes, flash);
     }
   }
 
   /** Not behind reduced motion, unlike a swing: it is how you learn what hit you. */
   public addBeaconBolt(bolt: BeaconBolt): void {
-    this.beaconBolts.push(bolt);
+    this.queueEffect(this.beaconBolts, bolt);
   }
 
   public addImpacts(impacts: readonly Impact[]): void {
@@ -2462,7 +2507,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   public addParticleBursts(bursts: readonly ParticleBurst[]): void {
-    this.addedBursts.push(...bursts);
+    if (!this.asleep()) {
+      this.addedBursts.push(...bursts);
+    }
   }
 
   public addSignatureStrike(strike: SignatureStrike): void {
@@ -2471,7 +2518,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.strikeSeed += 1;
-    this.signatureStrikes.push({
+    this.queueEffect(this.signatureStrikes, {
       strike,
       art,
       startedAt: this.now,
@@ -2531,12 +2578,14 @@ export class ArenaScene extends Phaser.Scene {
   public addDiseaseRuns(runs: readonly DiseaseRun[]): void {
     for (const run of runs) {
       this.strikeSeed += 1;
-      this.diseaseWalks.push({ run, startedAt: this.now, seed: this.strikeSeed });
+      this.queueEffect(this.diseaseWalks, { run, startedAt: this.now, seed: this.strikeSeed });
     }
   }
 
   public addFavorDrops(drops: readonly FavorDrop[]): void {
-    this.favorDrops.push(...drops.map((drop) => ({ drop, startedAt: this.now })));
+    for (const drop of drops) {
+      this.queueEffect(this.favorDrops, { drop, startedAt: this.now });
+    }
   }
 
   public addSpiritPayments(payments: readonly SpiritPayment[]): void {
@@ -2553,7 +2602,7 @@ export class ArenaScene extends Phaser.Scene {
   private crumbleSpirit(spiritId: string, amount: number, statusId: string | undefined): void {
     const crumble = paymentCrumble(statusId, amount, this.spiritPiles.get(spiritId) ?? 0);
     this.spiritSeed += 1;
-    this.spiritCrumbles.push({
+    this.queueEffect(this.spiritCrumbles, {
       id: spiritId,
       flakes: crumble.flakes,
       startedAt: this.now,
@@ -2585,7 +2634,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.spiritSeed += 1;
     const shooter = this.drawnActors.find((actor) => actor.id === shot.spiritId);
-    this.spiritLands.push({
+    this.queueEffect(this.spiritLands, {
       shot,
       target: this.landBody(target),
       from: shooter?.position,
@@ -2608,7 +2657,7 @@ export class ArenaScene extends Phaser.Scene {
       "ritualist.destruction",
     );
     this.spiritSeed += 1;
-    this.spiritShards.push({
+    this.queueEffect(this.spiritShards, {
       urn: urn === undefined ? undefined : { at: urn.position, layer: urn.layer },
       struck: burst.struck,
       startedAt: this.now,
@@ -2633,7 +2682,7 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritTipped.add(urn.id);
     }
     this.spiritSeed += 1;
-    this.spiritBursts.push({
+    this.queueEffect(this.spiritBursts, {
       urn: urn === undefined ? undefined : { at: urn.position, layer: urn.layer },
       raised: burst.raised,
       startedAt: this.now,
@@ -2656,7 +2705,7 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritTipped.add(urn.id);
     }
     this.spiritSeed += 1;
-    this.spiritRains.push({
+    this.queueEffect(this.spiritRains, {
       urn:
         urn === undefined
           ? undefined
@@ -2703,7 +2752,7 @@ export class ArenaScene extends Phaser.Scene {
         const ritual = this.ritualOf(body.creatureLook, body.creatureSkillId);
         const last = this.drawnActors.find((actor) => actor.id === id) ?? this.spiritBodies.get(id);
         if (ritual !== undefined && last !== undefined) {
-          this.ritualEnds.push({
+          this.queueEffect(this.ritualEnds, {
             art: ritual,
             frame: this.ritualFrame(last),
             layer: last.layer,
@@ -2713,7 +2762,7 @@ export class ArenaScene extends Phaser.Scene {
         }
       } else {
         this.spiritSeed += 1;
-        this.spiritLinks.push({
+        this.queueEffect(this.spiritLinks, {
           at: body.position,
           layer: body.layer,
           startedAt: this.now,
@@ -2731,7 +2780,7 @@ export class ArenaScene extends Phaser.Scene {
         this.spiritWinds.find((wind) => wind.seen.id === id)?.body ??
         this.risenGone.get(id);
       if (body !== undefined) {
-        this.signetCollars.push({
+        this.queueEffect(this.signetCollars, {
           body: {
             at: body.position,
             tall: bodyTall(body),
@@ -2751,7 +2800,7 @@ export class ArenaScene extends Phaser.Scene {
 
   public addMinionBlow(blow: MinionBlow): void {
     this.minionBlowSeed += 1;
-    this.minionBlows.push({ blow, startedAt: this.now, seed: this.minionBlowSeed });
+    this.queueEffect(this.minionBlows, { blow, startedAt: this.now, seed: this.minionBlowSeed });
   }
 
   public addBackfires(message: CombatMessage): void {
@@ -2763,7 +2812,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   public addShoutMarks(marks: readonly ShoutMark[]): void {
-    addShoutMarks(this.shoutMarks, marks);
+    if (!this.asleep()) {
+      addShoutMarks(this.shoutMarks, marks);
+    }
   }
 
   /**
@@ -2772,6 +2823,9 @@ export class ArenaScene extends Phaser.Scene {
    * player turned Elite moments off or asks for reduced motion.
    */
   public addEliteCasts(casts: readonly EliteCast[]): void {
+    if (this.asleep()) {
+      return;
+    }
     addEliteSigils(this.eliteSigils, casts);
     if (
       anyInView(casts, this.cameras.main.worldView, (position, layer) =>
@@ -2868,6 +2922,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   public override update(time: number): void {
+    if (this.asleep()) {
+      this.dropQueuedEffects();
+    }
+    this.frameAt = now();
     const dt = this.frameSeconds(time);
     const effects = this.markGraphics;
     const floor = this.bandOf(this.snapshot.structure.ground);
@@ -5990,6 +6048,9 @@ export class ArenaScene extends Phaser.Scene {
         const frame = this.shotFrame(shot, position, clock);
         if (this.seesShot(frame, view, attack)) {
           attack.paintAir(trails, frame);
+          if (cores !== undefined) {
+            attack.paintOver?.(cores, frame);
+          }
         }
       }
       const spell = this.projectileImages.get(shot.id)?.spell;

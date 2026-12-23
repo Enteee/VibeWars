@@ -1,14 +1,20 @@
+import { ANNIHILATION_MATCH_RULES } from "@vibewars/game-core";
+import { PROTOCOL_VERSION, parsePeerRejoinChallenge } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import {
+  TEST_MATCH_ID,
   answerChallenges,
   hello,
   helloAs,
   playerIn,
   self,
   startMatch,
+  settle,
   starterBuild,
+  until,
 } from "./match-harness.test-support.js";
+import { rejoinProof } from "./rejoin-proof.js";
 
 /**
  * Network robustness (brief §25), over P2P (#375).
@@ -176,6 +182,94 @@ describe("reconnection over P2P (#375)", () => {
 
     expect(resumed.selfSessionId).toBe(dropper.selfSessionId);
     expect(playerIn(watcher.getSnapshot(), dropper.selfSessionId)).toBeDefined();
+  });
+
+  /** A dropped player's page reloaded, a new peer with room for one more seat, and what it hears. */
+  async function reloaded(options: Parameters<typeof startMatch>[0] = {}) {
+    const match = startMatch(options);
+    const watcher = await match.joinLocal();
+    const { connection: dropped, transport } = await match.join();
+    await match.step(0.05);
+    await transport.leave();
+    const page = match.network.join("page");
+    const nonces: string[] = [];
+    const heard: string[] = [];
+    page.on("rejoin-challenge", (data) => {
+      nonces.push(parsePeerRejoinChallenge(data)?.nonce ?? "");
+    });
+    for (const channel of ["welcome", "ended", "refuse"] as const) {
+      page.on(channel, () => heard.push(channel));
+    }
+    await settle();
+    const playerId = dropped.selfSessionId;
+    const ask = (): void => {
+      page.send("hello", hello({ rejoin: { playerId } }), "host");
+    };
+    const prove = async (token: string, nonce: string): Promise<void> => {
+      const proof = await rejoinProof(token, nonce, playerId, page.selfId);
+      page.send("rejoin-proof", { playerId, proof }, "host");
+    };
+    const seated = (): string[] => watcher.getSnapshot().players.map(({ sessionId }) => sessionId);
+    return { match, dropped, page, nonces, heard, ask, prove, seated };
+  }
+
+  it("takes the proof of the first challenge when the hello was said twice (#5808)", async () => {
+    const { match, dropped, nonces, heard, ask, prove, seated } = await reloaded();
+    const before = seated();
+
+    ask();
+    ask();
+    await until(() => nonces.length === 2);
+    await prove(dropped.rejoinToken, nonces[0] ?? "");
+    await until(() => heard.length > 0);
+    await match.step(0.05);
+
+    expect(heard).toEqual(["welcome"]);
+    expect(seated()).toEqual(before);
+  });
+
+  it("gives no second seat to a peer whose proof failed (#5808)", async () => {
+    const { match, nonces, heard, ask, prove, seated } = await reloaded();
+    const before = seated();
+
+    ask();
+    await until(() => nonces.length === 1);
+    await prove("0".repeat(32), nonces[0] ?? "");
+    await until(() => heard.length > 0);
+    await match.step(0.05);
+
+    expect(heard).toEqual(["refuse"]);
+    expect(seated()).toEqual(before);
+  });
+
+  it("tells the result to a player back after the end once, never to a spectator (#5808)", async () => {
+    const matchRules = { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 0.5 };
+    const player = await reloaded({ matchRules });
+    await player.match.step(1);
+    player.ask();
+    await settle();
+    expect(player.heard).toEqual(["ended", "refuse"]);
+    // The result is long and asks no proof: once per connection.
+    player.ask();
+    await settle();
+    expect(player.heard).toEqual(["ended", "refuse", "refuse"]);
+
+    const observer = await reloaded({ matchRules, spectators: ["page"] });
+    observer.page.send(
+      "observe",
+      { protocolVersion: PROTOCOL_VERSION, matchId: TEST_MATCH_ID },
+      "host",
+    );
+    await observer.match.step(1);
+    observer.ask();
+    await settle();
+    expect(observer.heard).toEqual(["refuse"]);
+
+    const spectator = await reloaded({ matchRules, spectators: ["page"] });
+    await spectator.match.step(1);
+    spectator.ask();
+    await settle();
+    expect(spectator.heard).toEqual(["refuse"]);
   });
 
   it("does not let a seated player take a second seat with another player's token", async () => {

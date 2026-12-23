@@ -74,6 +74,8 @@ jobs:
           SIZE: ${{ inputs.size }}
           SEEDS_INPUT: ${{ inputs.seeds }}
         run: |
+          # Without it an unknown map ends the loop and the bench runs empty.
+          set -o pipefail
           if [ "$EVENT" = pull_request ]; then
             plan=$(node scripts/ci/balance-plan.mjs "$BASE" "$HEAD")
             seeds=$(jq -r .seeds <<<"$plan")

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CREATURE_LOOKS,
   Vec,
@@ -13,6 +13,7 @@ import { packEmblem } from "@vibewars/game-protocol";
 
 import {
   gateWalls,
+  groundBaked,
   KnockdownLengths,
   outcomeArrived,
   sightDecks,
@@ -756,5 +757,47 @@ describe("sightWalls (#4974)", () => {
 
   it("is none on a map the client has no file for", () => {
     expect(sightWalls(undefined)([], [])).toEqual([]);
+  });
+});
+
+describe("groundBaked (#5814)", () => {
+  /** A ground still baking, which the test fails or finishes, and whether its failure was said. */
+  const baking = () => {
+    let resolve = (): void => undefined;
+    let reject = (_error: Error): void => undefined;
+    const settled = new Promise<undefined>((yes, no) => {
+      resolve = () => {
+        yes(undefined);
+      };
+      reject = no;
+    });
+    const ground = { resolve, reject };
+    const match = { left: false };
+    const say = vi.fn();
+    return { ground, match, say, baked: groundBaked(settled, () => match.left, say) };
+  };
+
+  it("says a failed bake in the match it failed in", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { ground, say, baked } = baking();
+    ground.reject(new Error("no bake"));
+    expect(await baked).toBe(false);
+    expect(say).toHaveBeenCalledOnce();
+    logged.mockRestore();
+  });
+
+  it("says nothing once the match was left while its ground baked", async () => {
+    const { ground, match, say, baked } = baking();
+    match.left = true;
+    ground.reject(new Error("no bake"));
+    expect(await baked).toBe(false);
+    expect(say).not.toHaveBeenCalled();
+  });
+
+  it("is in once it baked, with nothing said", async () => {
+    const { ground, say, baked } = baking();
+    ground.resolve();
+    expect(await baked).toBe(true);
+    expect(say).not.toHaveBeenCalled();
   });
 });

@@ -852,9 +852,18 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     | undefined;
   /**
    * Matches over, still sending their observers the end, which reaches
-   * them late (#480). Each room is left once its match has.
+   * them late (#480), or holding the result for a player whose connection
+   * dropped across the end (#5808). Each room is left once its match has.
    */
   const draining: { readonly host: MatchHost; readonly room: Transport }[] = [];
+  /** `over` is finished or abandoned: its room is left now, or once it is done with it. */
+  const letGo = (over: { readonly host: MatchHost; readonly room: Transport }): void => {
+    if (over.host.draining || over.host.holding) {
+      draining.push(over);
+    } else {
+      void over.room.leave();
+    }
+  };
   let closed = false;
   /** A queued lobby's countdown: when it ends, in whole ms on the lobby's clock, while it runs. */
   let countdownEndsAt: number | undefined;
@@ -1372,6 +1381,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     // is its group's.
     if (mode === "team-arena" && queued === undefined) {
       mapId = pick(mapsOf(mode)) ?? mapId;
+    }
+    // The channels are the next match's now: those over answer nobody again.
+    for (const over of draining) {
+      over.host.retire();
     }
     const room = scopeTransport(transport);
     try {
@@ -1900,12 +1913,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       const over = match;
       match = undefined;
       if (over.host.phase === "finished" || over.host.abandoned) {
-        if (over.host.draining) {
-          over.host.retire();
-          draining.push(over);
-        } else {
-          void over.room.leave();
-        }
+        letGo(over);
       } else {
         void over.host.close("host-left");
       }
@@ -3850,7 +3858,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       dropAway((leftAt) => nowMs() - leftAt >= RECONNECT_WINDOW_SECONDS * 1000);
       for (const ending of [...draining]) {
         ending.host.advance(seconds);
-        if (!ending.host.draining) {
+        if (!ending.host.draining && !ending.host.holding) {
           draining.splice(draining.indexOf(ending), 1);
           void ending.room.leave();
         }
@@ -3893,12 +3901,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           arenaLock = undefined;
         }
         zaishenFight = false;
-        if (match.host.draining) {
-          match.host.retire();
-          draining.push(match);
-        } else {
-          void match.room.leave();
-        }
+        letGo(match);
         match = undefined;
         phase = "waiting";
         if (queued !== undefined) {

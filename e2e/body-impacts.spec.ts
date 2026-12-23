@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { projection } from "./camera.js";
 import { importStarter, starterKey } from "./helpers/starter.js";
+import { settleCamera } from "./helpers/training.js";
 
 /** A starter build (#852) whose Sprint, a stance, lands on yourself: a glow (#1139). */
 const SPRINTER = "Warrior/Monk";
@@ -96,23 +97,6 @@ async function watchRightEdge(page: Page): Promise<void> {
         return frames.length > 0 && !frames.includes(true);
       },
       { timeout: 30_000, intervals: [0] },
-    )
-    .toBe(true);
-}
-
-/** Until the stage's camera, which follows you (#721), holds still. */
-async function settleCamera(page: Page): Promise<void> {
-  const stage = page.locator(".training-stage");
-  let last = "";
-  await expect
-    .poll(
-      async () => {
-        const now = `${String(await stage.getAttribute("data-zoom"))} ${String(await stage.getAttribute("data-camera"))}`;
-        const settled = now === last;
-        last = now;
-        return settled;
-      },
-      { intervals: [250] },
     )
     .toBe(true);
 }

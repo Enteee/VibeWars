@@ -132,12 +132,12 @@ jobs:
       url: >-
         https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/${{
         needs.build.outputs.target == 'release' && '' || format('{0}/', needs.build.outputs.target) }}
-    # next and release deploys are serialised, never cancelled: two quick
-    # merges queue, and the later one, the newer main, lands last. rc deploys
-    # have a group of their own, where a newer push cancels the older one, so
-    # they never cancel or replace a next or release deploy.
+    # A group per target: GitHub keeps one pending run per group and cancels
+    # an older one, so only deploys of the same target, where the newest wins,
+    # may share it. Writers of different groups race on gh-pages; the push
+    # below starts over when it loses.
     concurrency:
-      group: ${{ needs.build.outputs.target == 'rc' && 'pages-rc' || 'pages' }}
+      group: pages-${{ needs.build.outputs.target }}
       cancel-in-progress: ${{ needs.build.outputs.target == 'rc' }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -162,9 +162,9 @@ jobs:
           remote="https://github.com/$GITHUB_REPOSITORY.git"
           site="$RUNNER_TEMP/site"
 
-          # An rc deploy runs beside next and release deploys, so another push to
+          # Other targets and the ranking run beside this one, so another push to
           # gh-pages can land between the fetch and the push: start over then.
-          for attempt in 1 2 3; do # body unindented: the heredoc below must stay flush
+          for attempt in 1 2 3 4 5; do # body unindented: the heredoc below must stay flush
           cd "$RUNNER_TEMP"
           rm -rf "$site"
           git init -q "$site"
