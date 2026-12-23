@@ -4853,3 +4853,52 @@ describe("Spawning Power board J: the spent spirits' fields (#5681)", () => {
     expect(struck.hits).toMatchObject([{ id: "foe", damage: 1, applied: ["blind"] }]);
   });
 });
+
+describe("Spawning Power board J: the signets' and the lords' fields (#5678)", () => {
+  const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("hands the scene a Signet of Binding with the taken spirit's targeted hit and her price", () => {
+    const struck = signatureStrikeOf(
+      by("ritualist.signet-of-binding", [
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "ritualist.signet-of-binding",
+          targetId: "spirit",
+        },
+        { kind: "sacrifice", targetId: "me", amount: 80 },
+      ]),
+    );
+    expect(struck?.hits).toMatchObject([{ id: "spirit", targeted: true }]);
+    expect(struck?.casterPaid).toBeGreaterThan(0);
+  });
+
+  it("gives a failed Signet of Binding no hit and nothing at her", () => {
+    const struck = signatureStrikeOf(
+      by("ritualist.signet-of-binding", [
+        { kind: "spell-failed", targetId: "me", skillId: "ritualist.signet-of-binding" },
+      ]),
+    );
+    expect(struck?.hits ?? []).toEqual([]);
+    expect(struck?.onCaster ?? false).toBe(false);
+  });
+
+  it("gives Ritual Lord's end no hit, nothing at her and nothing paid", () => {
+    const struck = signatureStrikeOf(
+      by("ritualist.ritual-lord", [
+        { kind: "status-expired", targetId: "me", statusId: "ritual-lord" },
+      ]),
+    );
+    expect(struck?.hits ?? []).toEqual([]);
+    expect(struck?.onCaster ?? false).toBe(false);
+    expect(struck?.casterPaid ?? 0).toBe(0);
+  });
+});

@@ -3,15 +3,17 @@ import { seeded } from "./dark-strikes.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
+  CastArt,
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyArt,
   Point,
   SignaturePainter,
 } from "./skill-signatures.js";
 import { PAYOUT_SECONDS, payoutBounds } from "./spirit-ashes.js";
 import { take, takeRing } from "./spirit-ash-vocab.js";
-import { EYES_AT, LAND_SECONDS } from "./spirit-bindings.js";
+import { BIND_END_SECONDS, bindLinks, EYES_AT, LAND_SECONDS } from "./spirit-bindings.js";
 import {
   GATHER_SECONDS,
   gatherBounds,
@@ -22,10 +24,32 @@ import {
 } from "./spirit-channel.js";
 import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
 import { growthShard } from "./spirit-gift-vocab.js";
+import { castHand, price, priceRing } from "./spirit-heal-vocab.js";
+import { healCasterBounds } from "./spirit-heals.js";
 import { mend, underBar } from "./spirit-mend-vocab.js";
 import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
-import { SPENT_SECONDS, spentReach, spentRing } from "./spirit-spend-vocab.js";
-import { ashBand, ashDrift } from "./spirit-vocab.js";
+import {
+  BIND_SHORT,
+  BIND_STEP,
+  bindLay,
+  bindStake,
+  bindTo,
+  boundAt,
+  FLASH_UP,
+  layLinkAt,
+  looseLink,
+  lordEnd,
+  lordForm,
+  lordOf,
+  lordTell,
+  SPENT_SECONDS,
+  spentReach,
+  spentRing,
+} from "./spirit-spend-vocab.js";
+import { ashBand, ashDrift, dir, DRIFT_REACH, STAKE_TALL } from "./spirit-vocab.js";
+import { BAR_OVER, barLine, underLine } from "./spirit-weapon-vocab.js";
+import { SETTLE_LIT_SECONDS, SETTLE_SECONDS, SHED_SECONDS, settleOf } from "./spirit-weapons.js";
+import { CASTER_TALL } from "./steel-vocab.js";
 
 /**
  * Spawning Power board J, the spent spirits (#5681, study #5670): the
@@ -299,3 +323,252 @@ export const RECLAIM_ESSENCE = spendImpact({ gather: true });
  * was named. Never a line from the foe to her.
  */
 export const CONSUME_SOUL = spendImpact({ shards: "targeted", climbs: true, take: true });
+
+// --- Spawning Power board J, the signets and the lords (#5678) ----------------------
+
+/** How long the chain to a spirit and a lord's price play, s. */
+export const TAKEN_SECONDS = 0.6;
+/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
+const CASTER_HAND = 0.75;
+/** How far round the spirit's feet the stake, the flash and the chain's last links reach, px. */
+const TAKEN_REACH = BIND_SHORT + 2 * BIND_STEP + 4;
+/** How far round a lord-tell wearer the forming, the laid end and the loose links' drift reach, px. */
+const LORD_REACH = 30 + DRIFT_REACH;
+
+/** The caster on the frame, its height read off its hand, as 7E1 reads it; `undefined` once gone. */
+function casterOf(frame: ImpactFrame): { feet: Point; tall: number } | undefined {
+  if (frame.caster === undefined || frame.casterFeet === undefined) {
+    return undefined;
+  }
+  return {
+    feet: frame.casterFeet,
+    tall: Math.max(8, frame.casterFeet.y - frame.caster.y) / CASTER_HAND,
+  };
+}
+
+/**
+ * `painter` with each point near one end of a chain held under that end's
+ * body line: within `TAKEN_REACH` of the hand `hand` under `handTop`, of the
+ * spirit's end `end` under `endTop`. The middle runs free between them.
+ */
+function heldAtEnds(
+  painter: SignaturePainter,
+  hand: Point,
+  handTop: number,
+  end: Point,
+  endTop: number,
+): SignaturePainter {
+  const topOf = (p: Point): number =>
+    Math.hypot(p.x - hand.x, p.y - hand.y) <= TAKEN_REACH
+      ? handTop
+      : Math.hypot(p.x - end.x, p.y - end.y) <= TAKEN_REACH
+        ? endTop
+        : -Infinity;
+  const hold = (p: Point): Point => ({ x: p.x, y: Math.max(p.y, topOf(p)) });
+  return {
+    fillStyle: (colour, alpha) => painter.fillStyle(colour, alpha),
+    lineStyle: (width, colour, alpha) => painter.lineStyle(width, colour, alpha),
+    fillCircle: (x, y, r) => painter.fillCircle(x, Math.max(y, topOf({ x, y }) + r), r),
+    strokeCircle: (x, y, r) => painter.strokeCircle(x, Math.max(y, topOf({ x, y }) + r), r),
+    fillPoints: (points, close) => painter.fillPoints(points.map(hold), close),
+    strokePoints: (points, close) => painter.strokePoints(points.map(hold), close),
+    fillTriangle: (x0, y0, x1, y1, x2, y2) => {
+      const [a, b, c] = [hold({ x: x0, y: y0 }), hold({ x: x1, y: y1 }), hold({ x: x2, y: y2 })];
+      painter.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
+    },
+    lineBetween: (x0, y0, x1, y1) => {
+      const [a, b] = [hold({ x: x0, y: y0 }), hold({ x: x1, y: y1 })];
+      painter.lineBetween(a.x, a.y, b.x, b.y);
+    },
+  };
+}
+
+/** The spirit Signet of Binding took: the hit it was cast on. */
+function takenSpiritOf(frame: ImpactFrame): ImpactHit | undefined {
+  return frame.hits.find((hit) => hit.targeted && !hit.marked);
+}
+
+/**
+ * Signet of Binding's lay (#5678, study row 8): the chain laid link by link
+ * from her hand along her facing, sagging, ash rising off the hand. Let
+ * go, nothing: the land is the impact's, so no stake is ever driven at an
+ * empty spot. Stopped, the laid links drop loose where they were and the
+ * hand's ash drifts off. Under reduced motion the cast bar carries it.
+ */
+export const SPIRIT_TAKE_CAST: CastArt = {
+  paintGround(painter, frame) {
+    const { beat } = frame;
+    if (frame.reducedMotion || beat.phase !== "stopped" || beat.since >= BIND_END_SECONDS) {
+      return;
+    }
+    const fade = 1 - clamp01(beat.since / BIND_END_SECONDS);
+    const hand = castHand(frame.feet, CASTER_TALL, frame.facing);
+    const rnd = seeded(frame.seed + 179);
+    for (let index = 0; index < bindLinks(frame); index += 1) {
+      looseLink(painter, layLinkAt(hand, frame.facing, index), rnd, 0.8 * fade);
+    }
+  },
+  paintAir(painter, frame) {
+    const { beat } = frame;
+    const hand = castHand(frame.feet, CASTER_TALL, frame.facing);
+    const held = underLine(painter, barLine(frame.feet, CASTER_TALL));
+    const rnd = seeded(frame.seed + 181);
+    if (beat.phase === "stopped") {
+      if (!frame.reducedMotion && beat.since < BIND_END_SECONDS) {
+        const k = clamp01(beat.since / BIND_END_SECONDS);
+        ashDrift(held, hand, 4, UP, 0.7, rnd, 0.6 * (1 - k));
+      }
+      return;
+    }
+    if (beat.phase === "released" || frame.reducedMotion) {
+      return;
+    }
+    bindLay(held, hand, frame.facing, bindLinks(frame), clamp01(beat.progress), rnd, false);
+  },
+};
+
+/**
+ * Signet of Binding's land (#5678, row 8): on the spirit it took, the chain
+ * snapped taut from her hand to its feet, the core on the last link, and a
+ * stake driven there; the price at her hem only when she paid. The spirit's
+ * new side is the renderer's team colour. She gone: the stake alone. A
+ * failed signet sends no `skill-used`, so no hit and nothing plays.
+ */
+export const SPIRIT_TAKEN: ImpactArt = {
+  life: (frame) => (takenSpiritOf(frame) === undefined ? 0 : TAKEN_SECONDS),
+  paintGround(painter, frame) {
+    const spirit = takenSpiritOf(frame);
+    if (spirit === undefined || frame.age >= TAKEN_SECONDS) {
+      return;
+    }
+    const t = progress(frame, TAKEN_SECONDS);
+    const alpha = fadeOf(t, frame.reducedMotion);
+    const caster = casterOf(frame);
+    if (caster === undefined) {
+      bindStake(painter, spirit.at, alpha);
+      return;
+    }
+    bindStake(painter, boundAt(caster.feet, spirit.at), alpha);
+    if (frame.casterPaid > 0) {
+      priceRing(painter, caster.feet, t, alpha);
+    }
+  },
+  paintAir(painter, frame) {
+    const spirit = takenSpiritOf(frame);
+    const caster = casterOf(frame);
+    if (spirit === undefined || caster === undefined || frame.age >= TAKEN_SECONDS) {
+      return;
+    }
+    const t = progress(frame, TAKEN_SECONDS);
+    const d = dir(caster.feet, spirit.at);
+    const hand = castHand(caster.feet, caster.tall, d);
+    const end = boundAt(caster.feet, spirit.at);
+    const held = heldAtEnds(
+      painter,
+      hand,
+      barLine(caster.feet, caster.tall),
+      end,
+      barLine(spirit.at, spirit.tall),
+    );
+    // The chain and its flash fade over the land; reduced motion holds them whole.
+    bindTo(held, hand, end, frame.reducedMotion ? 1 : 1 - t);
+    if (frame.casterPaid > 0) {
+      const alpha = fadeOf(t, frame.reducedMotion);
+      price(painter, caster.feet, caster.tall, d, t, seeded(frame.seed + 191), alpha);
+    }
+  },
+  bounds: (x, y) => ({
+    left: x - TAKEN_REACH,
+    top: y - Math.max(STAKE_TALL, FLASH_UP + 3.2) - TAKEN_REACH,
+    right: x + TAKEN_REACH,
+    bottom: y + TAKEN_REACH,
+  }),
+  casterBounds: (hand) => healCasterBounds(hand),
+  emptyTarget: true,
+};
+
+/**
+ * Ritual Lord's price (#5678, row 11): 7E1's price at her hem when she
+ * paid, and nothing on her `marked` hit: the lead is the status's. Its end,
+ * a message holding only `status-expired`, pays nothing and plays nothing.
+ */
+export const LORD_PRICE: ImpactArt = {
+  life: (frame) => (frame.casterPaid > 0 && casterOf(frame) !== undefined ? TAKEN_SECONDS : 0),
+  paintGround(painter, frame) {
+    const caster = casterOf(frame);
+    if (caster === undefined || frame.casterPaid <= 0 || frame.age >= TAKEN_SECONDS) {
+      return;
+    }
+    const t = progress(frame, TAKEN_SECONDS);
+    priceRing(painter, caster.feet, t, fadeOf(t, frame.reducedMotion));
+  },
+  paintAir(painter, frame) {
+    const caster = casterOf(frame);
+    const facing = frame.shoutedFrom?.facing;
+    if (
+      caster === undefined ||
+      facing === undefined ||
+      frame.casterPaid <= 0 ||
+      frame.age >= TAKEN_SECONDS
+    ) {
+      return;
+    }
+    const t = progress(frame, TAKEN_SECONDS);
+    const alpha = fadeOf(t, frame.reducedMotion);
+    price(painter, caster.feet, caster.tall, facing, t, seeded(frame.seed + 193), alpha);
+  },
+  // Her feet are the marked hit: the price round them, as round her hand.
+  bounds: (x, y) => healCasterBounds({ x, y }),
+  casterBounds: (hand) => healCasterBounds(hand),
+};
+
+/**
+ * Ritual Lord's lead and Soul Twisting's twist (#5678, rows 11 and 12),
+ * told apart by `statusId`: iron at the casting hand for the status's life,
+ * never a shell, nothing on the ground. It condenses over the settle, lit
+ * for its last part; it ends laid (lit) when a use spent it, any use
+ * (Ritual Lord's end always names its own id), dropped when it ran out.
+ */
+export const LORD_WORN: OnBodyArt = {
+  paintUnder() {
+    // Nothing on the ground while worn.
+  },
+  paintOver(painter, frame) {
+    const lord = lordOf(frame.statusId);
+    if (lord === undefined) {
+      return;
+    }
+    const k = settleOf(frame);
+    if (k === undefined) {
+      lordTell(painter, lord, frame.at, frame.tall, frame.facing, { alpha: 1, lit: false });
+      return;
+    }
+    const lit = k >= 1 - SETTLE_LIT_SECONDS / SETTLE_SECONDS;
+    if (frame.reducedMotion) {
+      // A still: the tell at the hand the frame it lands, the lit frame kept.
+      lordTell(painter, lord, frame.at, frame.tall, frame.facing, { alpha: 1, lit });
+      return;
+    }
+    const rnd = seeded(frame.seed + 197);
+    lordForm(painter, lord, frame.at, frame.tall, frame.facing, k, lit, rnd);
+  },
+  bounds(x, y, tall, radius) {
+    const reach = Math.max(radius, ACTOR_RADIUS) + LORD_REACH;
+    return { left: x - reach, top: y - tall - BAR_OVER, right: x + reach, bottom: y + reach };
+  },
+  end: {
+    seconds: SHED_SECONDS,
+    paint(painter, frame, t) {
+      const lord = lordOf(frame.statusId);
+      if (lord === undefined) {
+        return;
+      }
+      lordEnd(painter, lord, frame.at, frame.tall, frame.facing, {
+        k: t,
+        laid: frame.spentBy !== null,
+        still: frame.reducedMotion,
+        rnd: seeded(frame.seed + 199),
+      });
+    },
+  },
+};

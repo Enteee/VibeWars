@@ -35,8 +35,12 @@ import { riderSpell } from "../spirit-riders.js";
 import {
   CONSUME_SOUL,
   FEAST_OF_SOULS,
+  LORD_PRICE,
+  LORD_WORN,
   RECLAIM_ESSENCE,
   RUPTURE_SOUL,
+  SPIRIT_TAKE_CAST,
+  SPIRIT_TAKEN,
   SPIRIT_TO_FLESH,
 } from "../spirit-spends.js";
 import {
@@ -193,4 +197,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.feast-of-souls": { cast: HAND_CAST, impact: FEAST_OF_SOULS },
   "ritualist.reclaim-essence": { cast: HAND_CAST, impact: RECLAIM_ESSENCE },
   "ritualist.consume-soul": { cast: HAND_CAST, impact: CONSUME_SOUL },
+  // Spawning Power board J, the signets and the lords (#5678): Creation's gather on Energy; Binding's
+  // lay, then the chain snapped taut to the spirit it took, a stake at its feet, and the price;
+  // Doom's plain strike; the lords' iron at the casting hand, the lead and the twist, laid or dropped.
+  "ritualist.signet-of-creation": { impact: SPIRIT_GATHER },
+  "ritualist.signet-of-binding": { cast: SPIRIT_TAKE_CAST, impact: SPIRIT_TAKEN },
+  "ritualist.doom": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.ritual-lord": { onBody: LORD_WORN, impact: LORD_PRICE },
+  "ritualist.soul-twisting": { onBody: LORD_WORN },
 };
