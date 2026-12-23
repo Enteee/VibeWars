@@ -270,6 +270,7 @@ export function ownSkills(
     activationMultiplier: 1,
     activationSecondsLess: 0,
     rechargeFaster: 0,
+    rechargeFasterIfFinished: false,
     rechargeSlower: 0,
     durationMultiplier: 1,
     healMultiplier: 1,

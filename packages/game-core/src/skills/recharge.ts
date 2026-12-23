@@ -15,7 +15,7 @@ export interface RechargeChange {
   readonly rechargeLongerSeconds: number;
 }
 
-/** A use that changed nothing, as one interrupted or knocked down. */
+/** What a use interrupted or knocked down did: nothing. */
 const NO_RECHARGE_CHANGE: RechargeChange = {
   rechargeFraction: 0,
   rechargeShorterSeconds: 0,
@@ -26,14 +26,18 @@ const NO_RECHARGE_CHANGE: RechargeChange = {
  * How many seconds `skill` recharges once `combatant` used it, paid for
  * under `rule`: the one rule for a cast that finished and for one
  * interrupted or knocked down, which recharges as if used (ADR-0029).
+ * `change` `undefined`: the cast was cancelled so, and a share for a
+ * finished use alone (#5812), Mantra of Inscriptions', leaves it.
  */
 export function usedRecharge(
   combatant: Combatant,
   skill: Skill,
   rule: CastRule,
   { rng, surroundings }: RechargeContext,
-  { rechargeFraction, rechargeShorterSeconds, rechargeLongerSeconds } = NO_RECHARGE_CHANGE,
+  change?: RechargeChange,
 ): number {
+  const { rechargeFraction, rechargeShorterSeconds, rechargeLongerSeconds } =
+    change ?? NO_RECHARGE_CHANGE;
   // A glyph's hold on the spell (#1730): Renewal's 0 over Sacrifice's 30 more.
   if (rule.rechargesInstantly) {
     return 0;
@@ -65,7 +69,7 @@ export function usedRecharge(
   const faster = stackedRechargeFaster([
     ...modifiers.skillRechargeFaster,
     ...typeShares,
-    rule.own.rechargeFaster,
+    change === undefined ? rule.own.rechargeFasterCancelled : rule.own.rechargeFaster,
     rule.rechargeFaster,
   ]);
   // "None Shall Pass!"'s seconds (#2320), never below 0 s.

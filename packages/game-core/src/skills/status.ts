@@ -2124,6 +2124,11 @@ export interface OwnSkillModifier {
   /** The share taken off the recharge, as `spellRechargeFaster`. 0: none. */
   readonly rechargeFaster: StatusStat;
   /**
+   * `rechargeFaster` answers only a use that finished (#5812), as Mantra of
+   * Inscriptions' "signets you successfully activate": not one interrupted.
+   */
+  readonly rechargeFasterIfFinished: boolean;
+  /**
    * The share the recharge grows by once `rechargeFaster` is off (#1886),
    * as Energizing Wind's "recharge 25% slower". 0: none.
    */
@@ -2174,6 +2179,8 @@ export interface OwnSkillBoost {
   readonly activationMultiplier: number;
   readonly activationSecondsLess: number;
   readonly rechargeFaster: number;
+  /** `rechargeFaster` for a use interrupted or knocked down: without the `rechargeFasterIfFinished` ones (#5812). */
+  readonly rechargeFasterCancelled: number;
   readonly rechargeSlower: number;
   readonly durationMultiplier: number;
   readonly healMultiplier: number;
@@ -2196,6 +2203,7 @@ export const NO_OWN_SKILL_BOOST: OwnSkillBoost = {
   activationMultiplier: 1,
   activationSecondsLess: 0,
   rechargeFaster: 0,
+  rechargeFasterCancelled: 0,
   rechargeSlower: 0,
   durationMultiplier: 1,
   healMultiplier: 1,
@@ -2267,6 +2275,9 @@ export function ownSkillBoost(active: readonly ActiveStatus[], skill: Skill): Ow
       activationSecondsLess:
         boost.activationSecondsLess + statAt(modifier.activationSecondsLess, ranks),
       rechargeFaster: Math.max(boost.rechargeFaster, statAt(modifier.rechargeFaster, ranks)),
+      rechargeFasterCancelled: modifier.rechargeFasterIfFinished
+        ? boost.rechargeFasterCancelled
+        : Math.max(boost.rechargeFasterCancelled, statAt(modifier.rechargeFaster, ranks)),
       rechargeSlower: Math.max(boost.rechargeSlower, modifier.rechargeSlower),
       durationMultiplier: boost.durationMultiplier * statAt(modifier.durationMultiplier, ranks),
       healMultiplier: boost.healMultiplier * modifier.healMultiplier,
