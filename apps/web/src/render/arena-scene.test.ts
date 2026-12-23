@@ -72,6 +72,7 @@ const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
+await import("../net/loaded-maps.test-support.js");
 const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");

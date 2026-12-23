@@ -187,7 +187,7 @@ export async function loadArenaMap(mapId: string): Promise<MapData> {
     return known;
   }
   const load = mapFiles()[`../../../../packages/game-maps/maps/${mapId}/map.json`];
-  if (load === undefined) {
+  if (typeof load !== "function") {
     throw new Error(`no arena named ${JSON.stringify(mapId)}`);
   }
   const map = await load();

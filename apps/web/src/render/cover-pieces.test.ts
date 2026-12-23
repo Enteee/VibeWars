@@ -10,6 +10,7 @@ import {
   splitZones,
   wallPieces,
 } from "./cover-pieces.js";
+import "../net/loaded-maps.test-support.js";
 import { mapStructure } from "../net/maps.js";
 
 describe("clipToBox (#3350)", () => {
