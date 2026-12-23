@@ -20,8 +20,8 @@
  *   body moves, one flat while it stands, each body from its own `moving`.
  * - **The rakes** (onBody, on the Ranger): the fury stances' claw rakes on
  *   the band's front, three parallel for Heket's Rampage, two crossed for
- *   Tiger's Fury and Bestial Fury. They open round the fang while
- *   `strike-as-one` is worn.
+ *   Tiger's Fury and Bestial Fury. While `strike-as-one` is worn the three
+ *   open round the fang and the X slides beside it.
  *
  * Nothing is drawn between the two bodies, and no amount is ever read.
  */
@@ -134,11 +134,11 @@ const PARALLEL_OPEN: readonly Rake[] = [-0.62, -0.28, 0.3].map((a) => ({
 }));
 /** Tiger's Fury and Bestial Fury: two crossing at the middle. */
 const CROSSED: readonly Rake[] = [-0.26, 0.26].map((a) => ({ from: a, to: -a, lit: 0.55 }));
-/** The crossed pair round the fang: each on its own side, still leaning in, so they would cross past its tip. */
-const CROSSED_OPEN: readonly Rake[] = [-0.56, 0.56].map((a) => ({
-  from: a,
-  to: a * 0.34,
-  lit: 0.55,
+/** The crossed pair beside the fang: the same X, slid to the fang's straight side. */
+const CROSSED_ASIDE: readonly Rake[] = CROSSED.map((rake) => ({
+  ...rake,
+  from: rake.from - 0.55,
+  to: rake.to - 0.55,
 }));
 
 /** How far round a body anything of board O's reaches, u: the collar on the pet's r+8 with its outline. */
@@ -519,11 +519,11 @@ function paintPrints(painter: SignaturePainter, frame: OnBodyFrame, alpha: numbe
 
 // --- The rakes ---------------------------------------------------------------------
 
-/** `rakes` on the band's front, or `open` ones while the fang stands there. */
-function paintRakes(rakes: readonly Rake[], open: readonly Rake[]) {
+/** `rakes` on the band's front, or the `clear` ones while the fang stands there. */
+function paintRakes(rakes: readonly Rake[], clear: readonly Rake[]) {
   return (painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void => {
     const { at, facing, radius } = frame;
-    for (const { from, to, lit } of frame.worn.includes(STRIKE_AS_ONE_STATUS) ? open : rakes) {
+    for (const { from, to, lit } of frame.worn.includes(STRIKE_AS_ONE_STATUS) ? clear : rakes) {
       const root = step(at, turn(facing, from), radius + RAKE_FROM);
       const tip = step(at, turn(facing, to), radius + RAKE_TO);
       tawnyLine(painter, [root, tip], RAKE_WIDE, alpha);
@@ -532,7 +532,7 @@ function paintRakes(rakes: readonly Rake[], open: readonly Rake[]) {
   };
 }
 
-const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_OPEN);
+const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_ASIDE);
 
 // --- The skills --------------------------------------------------------------------
 

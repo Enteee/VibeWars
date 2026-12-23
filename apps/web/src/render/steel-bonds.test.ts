@@ -657,13 +657,16 @@ describe("the stances (#5669)", () => {
     }
   });
 
-  it("opens the rakes round the fang while Strike as One is worn", () => {
+  it("clears the fang while Strike as One is worn, the X still crossed", () => {
     for (const id of FURIES) {
       for (const facing of FACINGS) {
         const frame = worn(id, { facing }, ["strike-as-one"]);
         const [back, front, tip] = fangOf(frame);
         const drawn = strokesOf(id, frame);
         expect(drawn).toHaveLength(id === HEKET ? 3 : 2);
+        if (id !== HEKET) {
+          expect(crosses(drawn[0]?.points ?? [], drawn[1]?.points ?? [])).toBe(true);
+        }
         for (const { points, width } of drawn) {
           for (const edge of [
             [back, front],
