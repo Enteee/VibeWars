@@ -198,25 +198,19 @@ Each claim the issue left to the study, against `b9f061013c`:
 - **`signatureStrikeOf` counts removal only on bodies already hit.**
   Confirmed (`:475-486`), unless the art sets `removalHits`.
 - **The release on a miss has no hit.** Confirmed for a lone target:
-  `riders(rule?.onFailedToHit ?? [], failed)` (`weapon-attack.ts:1796`)
-  runs the spend with no `damage` event. With a neighbour, Pious Assault's
-  splash on a miss does make hits (row 4, panel 4).
-- **One `status-removed` per message however many foes the cleave lands
-  on: confirmed for the hits, contradicted for a mixed message.** The loss
+  `riders(rule?.onFailedToHit ?? [], hit.length === 0 ? failed : [])`
+  (`weapon-attack.ts:1799`) runs the spend with no `damage` event. With a
+  neighbour, Pious Assault's splash on a miss does make hits (row 4,
+  panel 4).
+- **One `status-removed` per message: confirmed (since #5749).** The loss
   is a caster-side effect (`effectActsOnCaster`, `effects.ts:3952`,
   `remove-status` from the caster `:3989-3990`), so `resolveSkillEffects`
   runs it once for all the hits (`:4198`), and the `if removed` that
-  follows holds for every target (`:3805-3812`). But for the three
-  hit-or-miss skills a single strike lands the hits' effects
-  (`weapon-attack.ts:1793`) and then the failed victims' `onFailedToHit`
-  (`:1796`) in the same message: a cleave that hits one foe and misses or is
-  blocked by another spends twice (two `status-removed`, when two are
-  there), and a Wearying Strike whose Dervish had exactly one enchantment
-  then reads `caster-lacks` on the second pass and takes Weakness as well.
-  For the art this changes nothing (one ring per message, keyed on
-  `casterRemoved`, never on Weakness); the game-core fix is #5749 (miss
-  riders fire only when the attack hit no one), out of this study's scope
-  (§ Gaps).
+  follows holds for every target (`:3805-3812`). For the three hit-or-miss
+  skills, a strike lands the hits' effects (`weapon-attack.ts:1792-1794`)
+  and runs the failed victims' `onFailedToHit` only when it hit no one
+  (`:1799`). A cleave that hits one foe and misses another spends once, and
+  no second pass reads `caster-lacks` and adds Wearying Strike's Weakness.
 - **The payoffs are real fields.** `applied` (`skill-signatures.ts:327`),
   `knocked` (`:341`), `removedEnchantments` (`:317`), `removedIds` (`:319`),
   `damage` (`:302`) and `healed` (`:309`) on `ImpactHit`; `casterApplied`
@@ -278,7 +272,7 @@ Row 11, and the scenes folded into skill rows:
 - **A foe on another layer** (row 11, panel 3): not cleaved
   (`cleaveVictims` reads `floors`, `weapon-attack.ts:221-240`), not a hit,
   not reached. Its band is still tested: every body drawn counts.
-- **A mixed message that spends twice** (§ What the frame says): one ring.
+- **A mixed message, one foe hit and one missed** (§ What the frame says): one spend, one ring.
 
 ## Floors
 
@@ -399,10 +393,10 @@ Each needs data the client lacks. None is added; each is cut or is a card.
   the ring alone. Nothing else says it.
 - **A splash from a blow** (Pious Assault, A's gap): no flag. A missed Pious
   beside a neighbour makes splash hits that draw as A's reap.
-- **The double spend in a mixed message** (§ What the frame says): a
-  game-core bug, not a look's, fixed by #5749: miss riders fire only when
-  the attack hit no one, so the loss runs once per use, as GW1's "lose 1
-  Dervish enchantment" reads.
+- **The double spend in a mixed message**: fixed, not pending. #5749 is on
+  main: miss riders fire only when the attack hit no one
+  (`weapon-attack.ts:1799`), so the loss runs once per use, as GW1's "lose
+  1 Dervish enchantment" reads. Nothing is left for the art or game-core.
 - **Unblockable, the recharge, the amounts**: +8, +8, +13, +17, 35, 75%,
   18, 26, 17 s, 13 s, 9 s, 3 s: none drives anything.
 - **"Enchanted"**: never read from the snapshot or the effect bar; only
