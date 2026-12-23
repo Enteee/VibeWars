@@ -530,6 +530,9 @@ describe("the signature registry (#5272)", () => {
  * So are Healing Signet's breath (#5616), drawn only on a hit a heal reached,
  * and Steady Stance's glint, only with the trigger's `energy`:
  * steel-footing.test.ts tests them.
+ * So are Beast Mastery's calls (#5668), drawn only toward the hit the shout
+ * named, and Predatory Bond's feed, only on a heal: steel-bonds.test.ts tests
+ * them.
  * So are the feint (#5649), drawn only on an `interrupted` hit, and the
  * clinch, its push only toward a `targeted` hit and its falls only under a
  * `knocked` one: steel-brawl.test.ts tests them.
@@ -741,6 +744,12 @@ const FLOURISHES: readonly string[] = [
   "ritualist.weapon-of-renewal",
   "ritualist.wielders-zeal",
   "ritualist.wielders-remedy",
+  "ranger.call-of-haste",
+  "ranger.call-of-protection",
+  "ranger.symbiotic-bond",
+  "ranger.otyughs-cry",
+  "ranger.predatory-bond",
+  "ranger.strike-as-one",
   "ritualist.rupture-soul",
   "ritualist.spirit-to-flesh",
   "ritualist.feast-of-souls",
@@ -1368,10 +1377,8 @@ describe("a status given to the pet is the skill's own (#5666)", () => {
     );
   const givers = [...SKILLS_BY_ID.values()].filter((skill) => petStatuses(skill).length > 0);
 
-  it("takes Strike as One's pet half, Feral Aggression's and Run as One's once", () => {
-    expect(ownOf("ranger.strike-as-one")).toEqual(
-      expect.arrayContaining(["strike-as-one", "strike-as-one-pet"]),
-    );
+  it("takes Strike as One's pet half after its own, Feral Aggression's and Run as One's once", () => {
+    expect(ownOf("ranger.strike-as-one")).toEqual(["strike-as-one", "strike-as-one-pet"]);
     expect(ownOf("ranger.feral-aggression")).toContain("feral-aggression");
     expect(ownOf("ranger.run-as-one").filter((id) => id === "run-as-one")).toHaveLength(1);
   });
