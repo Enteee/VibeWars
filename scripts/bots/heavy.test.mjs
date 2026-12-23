@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   EXIT_GAVE_UP,
@@ -186,7 +186,6 @@ describe("spawnInGroup", () => {
   it("kills what a wrapper started, not only the wrapper", async () => {
     const marker = `sleep ${String(4000 + (process.pid % 1000))}`;
     const child = spawnInGroup(["bash", "-c", `${marker}; true`], process.env);
-    await new Promise((r) => setTimeout(r, 300));
     const alive = () => {
       try {
         return execFileSync("pgrep", ["-f", marker]).length > 0;
@@ -194,10 +193,13 @@ describe("spawnInGroup", () => {
         return false;
       }
     };
-    expect(alive()).toBe(true);
+    await vi.waitFor(() => {
+      expect(alive()).toBe(true);
+    }, 5000);
     child.kill("SIGTERM");
     await child.exited;
-    await new Promise((r) => setTimeout(r, 200));
-    expect(alive()).toBe(false);
+    await vi.waitFor(() => {
+      expect(alive()).toBe(false);
+    }, 5000);
   });
 });

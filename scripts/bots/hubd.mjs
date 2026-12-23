@@ -6533,6 +6533,9 @@ async function serveSpool(employee, role, req, res) {
   }
 }
 
+/** The pause between passes over the spools. Shorter in the tests, which wait on many. */
+const LOOP_MS = Number(process.env.HUBD_LOOP_MS ?? 300);
+
 async function main() {
   if (!fs.existsSync(COMPANY)) {
     console.error(`hubd: ${COMPANY} not found; run claude-llc-init first`);
@@ -6706,7 +6709,7 @@ async function main() {
       await syncSkills(cfg);
       lastBudgetCheck = Date.now();
     }
-    await sleep(Number(process.env.HUBD_LOOP_MS ?? 300));
+    await sleep(LOOP_MS);
   }
 }
 

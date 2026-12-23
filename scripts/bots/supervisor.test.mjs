@@ -241,8 +241,12 @@ describe("the supervisor against a real tmux server (#722)", () => {
       fs.mkdirSync(dir, { recursive: true });
     }
 
-    writeStaff(["developer"], { firing: ["developer@2"] });
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // Two hires, one after the other: the second starts in a later pass than
+    // the first, so the pass that read the firing is over by then.
+    writeStaff(["developer", "qa-tester"], { firing: ["developer@2"] });
+    await until(() => panes().includes("qa-tester qa-tester"), "the first hire's pane");
+    writeStaff(["developer", "qa-tester", "qa-tester@2"], { firing: ["developer@2"] });
+    await until(() => panes().includes("qa-tester qa-tester@2"), "the second hire's pane");
     expect(panes()).toContain("developer developer@2");
     expect(alive(child)).toBe(true);
 
@@ -254,7 +258,11 @@ describe("the supervisor against a real tmux server (#722)", () => {
     expect(fs.existsSync(path.join(rig?.root ?? "", "bus", "developer@2"))).toBe(false);
     expect(fs.existsSync(path.join(rig?.root ?? "", "hub", "developer@2"))).toBe(false);
     expect(fs.existsSync(wt)).toBe(true);
-    expect(panes()).toEqual(["developer developer"]);
+    expect(panes()).toEqual([
+      "developer developer",
+      "qa-tester qa-tester",
+      "qa-tester qa-tester@2",
+    ]);
   });
 
   it("also stops one that ran `company ready`", async () => {
