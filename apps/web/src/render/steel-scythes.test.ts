@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
+import { playsAtCaster, signatureStrikeOf } from "./combat-feedback.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import {
@@ -12,19 +15,26 @@ import {
   type Point,
   type SignaturePainter,
 } from "./skill-signatures.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import { hit, marks, recorder, strike, type Mark } from "./signatures/test-support.js";
 import { CRIT_FLASH } from "./steel-axe.js";
 import {
+  banded,
   bestPath,
+  GRAINS,
   halfWidth,
   meet,
   MIRROR_GAIN,
+  paintDrawIn,
   reapImpact,
   reapPath,
+  RING_FROM,
+  RING_TO,
   runs,
   SAND_GRAIN,
   SAND_SHADE,
+  secondStarAt,
   SPAN,
+  STAR_STEP,
   type ReapPath,
 } from "./steel-scythes.js";
 import { MOTION } from "./steel-swords.js";
@@ -33,11 +43,13 @@ import {
   type BarBody,
   CASTER_TALL,
   chestAt,
+  ELITE_GOLD,
   ENERGY,
   FOE_STEEL,
   IRON,
   IRON_DARK,
   overBand,
+  RIM,
   STEEL,
   STEEL_EDGE,
 } from "./steel-vocab.js";
@@ -956,5 +968,625 @@ describe("reduced motion and the sand (#5737)", () => {
         ).toEqual([]);
       }
     }
+  });
+});
+
+// --- Board B, the release (#5758) ---------------------------------------------------------
+
+const WOUNDING = "dervish.wounding-strike";
+const EREMITES = "dervish.eremites-attack";
+const REAPERS = "dervish.reapers-sweep";
+const PIOUS = "dervish.pious-assault";
+const WEARYING = "dervish.wearying-strike";
+const IRRESISTIBLE = "dervish.irresistible-sweep";
+const RENDING = "dervish.rending-sweep";
+const TWIN_MOON = "dervish.twin-moon-sweep";
+const EIGHT = [
+  WOUNDING,
+  EREMITES,
+  REAPERS,
+  PIOUS,
+  WEARYING,
+  IRRESISTIBLE,
+  RENDING,
+  TWIN_MOON,
+] as const;
+/** The four that spend on a miss or at release, and ring alone. */
+const ALONE = [PIOUS, WEARYING, IRRESISTIBLE, TWIN_MOON] as const;
+/** The two elites, with the hairline. */
+const ELITES = [WOUNDING, REAPERS] as const;
+/** A stance by its category, and an enchantment that is not one (steel-sweeps.test.ts's pair). */
+const STANCE = "frenzy";
+const NOT_STANCE = "regeneration";
+/** A Dervish enchantment spent, and a second, as a message's `casterRemoved`. */
+const SPENT = ["mystic-regeneration"] as const;
+const SPENT_TWO = ["mystic-regeneration", "vow-of-strength"] as const;
+
+/** The release's tails: one per grain drawn, a shade stroke 0.8 wide from the tail to the grain. */
+function tails(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) => mark.name === "strokePoints" && mark.colour === SAND_SHADE && mark.width === 0.8,
+  );
+}
+
+/** Each drawn grain's centre, the far end of its tail. */
+function grainsOf(drawn: readonly Mark[]): Point[] {
+  return tails(drawn).map((mark) => mark.points[1] ?? PRIMARY);
+}
+
+/** The strip's steel sliver: the crescent's steel at 0.42, the sliver's at 0.95. */
+function strips(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) => mark.name === "fillPoints" && mark.colour === STEEL && mark.alpha > 0.9,
+  );
+}
+
+function hairlines(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.colour === ELITE_GOLD);
+}
+
+function stars(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.colour === ATTACK_STAR_COLOUR);
+}
+
+/** K's fall's three ticks, iron on the ground. */
+function fallTicks(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) => mark.name === "strokePoints" && mark.colour === IRON && mark.width === 1.6,
+  );
+}
+
+function centreOf(mark: Mark): Point {
+  const n = mark.points.length;
+  return {
+    x: mark.points.reduce((sum, p) => sum + p.x, 0) / n,
+    y: mark.points.reduce((sum, p) => sum + p.y, 0) / n,
+  };
+}
+
+/** A Dervish message spending her enchantment with no other event: a lone miss. */
+function lonelySpend(skillId: string): CombatMessage {
+  return {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "status-removed", targetId: "me", statusId: "mystic-regeneration" }],
+  };
+}
+
+describe("Scythe Mastery board B, the hooks (#5758)", () => {
+  it.each(EIGHT)(
+    "%s: a Scythe Mastery attack that spends the Dervish's enchantment, an impact and nothing else",
+    (id) => {
+      const skill = getSkill(id);
+      expect(skill?.type).toBe("attack");
+      expect(skill?.attributeId).toBe("dervish.scythe-mastery");
+      // Board B's rule: each spends one of the caster's own enchantments.
+      expect(removesOwnEnchantment(skill)).toBe(true);
+      const signature = signatureOf(id);
+      expect(signature?.impact).toBeDefined();
+      for (const hook of [
+        "cast",
+        "projectile",
+        "onBody",
+        "spiritBody",
+        "groundAura",
+        "groundPulse",
+      ]) {
+        expect(signature !== undefined && hook in signature, hook).toBe(false);
+      }
+      const impact = impactOf(id);
+      for (const field of ["emptyTarget", "energyOnly", "removalHits", "casterLostOnly"]) {
+        expect(field in impact, field).toBe(false);
+      }
+      expect(impact.casterRemovedOnly === true).toBe(ALONE.includes(id as (typeof ALONE)[number]));
+      expect(impact.casterBounds !== undefined).toBe(true);
+      expect(impact.hitBounds !== undefined).toBe(true);
+    },
+  );
+
+  it.each(EIGHT)("%s: capped, so no air past AIR_CAP nor past the still flash", (id) => {
+    const foes = [FOE, NORTH_CLEAVE, SOUTH_CLEAVE];
+    const spent = { casterRemoved: SPENT };
+    expect(air(id, reap(0.1, foes, spent)).length).toBeGreaterThan(0);
+    expect(air(id, reap(AIR_CAP, foes, spent))).toEqual([]);
+    const still = (age: number) => reap(age, foes, { ...spent, reducedMotion: true });
+    expect(air(id, still(STILL_FLASH - 0.01)).length).toBeGreaterThan(0);
+    expect(air(id, still(STILL_FLASH))).toEqual([]);
+  });
+});
+
+describe("the release, a ring of sand off the Dervish (#5758)", () => {
+  it.each(EIGHT)(
+    "%s: drawn only with casterRemoved and the Dervish there, once per message",
+    (id) => {
+      const foes = [FOE, NORTH_CLEAVE, SOUTH_CLEAVE];
+      expect(tails(air(id, reap(0.1, foes)))).toEqual([]);
+      expect(tails(air(id, reap(0.1, foes, { casterRemoved: SPENT }))).length).toBeGreaterThan(0);
+      expect(tails(air(id, reap(0.1, foes, { ...GONE, casterRemoved: SPENT })))).toEqual([]);
+      // One ring whatever the length.
+      const one = air(id, reap(0.1, foes, { casterRemoved: SPENT }));
+      const two = air(id, reap(0.1, foes, { casterRemoved: SPENT_TWO }));
+      expect(two).toEqual(one);
+    },
+  );
+
+  it.each(NINE)("%s: board A draws no ring, whatever casterRemoved holds", (id) => {
+    const foes = [FOE, NORTH_CLEAVE, SOUTH_CLEAVE];
+    expect(air(id, reap(0.1, foes, { casterRemoved: SPENT }))).toEqual(air(id, reap(0.1, foes)));
+  });
+
+  it("has all 14 grains at full spread on an open frame, every other one 1.2 u in", () => {
+    const feet = WEST.casterFeet;
+    for (const frame of [
+      reap(0.3, [FOE], { casterRemoved: SPENT }),
+      reap(0.05, [FOE], { casterRemoved: SPENT, reducedMotion: true }),
+    ]) {
+      const grains = grainsOf(air(EREMITES, frame));
+      expect(grains).toHaveLength(GRAINS);
+      const reaches = grains.map((p) => distance(p, feet));
+      const far = ACTOR_RADIUS + RING_TO;
+      expect(reaches.filter((r) => Math.abs(r - far) < 1e-6)).toHaveLength(GRAINS / 2);
+      expect(reaches.filter((r) => Math.abs(r - (far - 1.2)) < 1e-6)).toHaveLength(GRAINS / 2);
+      // None on the vertical, and every grain 1.1 u.
+      for (const p of grains) {
+        expect(Math.abs(p.x - feet.x)).toBeGreaterThan(1);
+      }
+      const sizes = air(EREMITES, frame).filter(
+        (mark) => mark.name === "fillCircle" && mark.colour === SAND_GRAIN && mark.width > 1,
+      );
+      expect(sizes.map((mark) => mark.width)).toEqual(Array(GRAINS).fill(1.1));
+    }
+  });
+
+  it("travels out from r+2 to r+6 over the first 300 ms", () => {
+    const feet = WEST.casterFeet;
+    const reach = (age: number): number =>
+      Math.max(
+        ...grainsOf(air(EREMITES, reap(age, [FOE], { casterRemoved: SPENT }))).map((p) =>
+          distance(p, feet),
+        ),
+      );
+    const early = reach(0.05);
+    const mid = reach(0.15);
+    const full = reach(0.3);
+    expect(early).toBeGreaterThan(ACTOR_RADIUS + RING_FROM);
+    expect(mid).toBeGreaterThan(early);
+    expect(full).toBeGreaterThan(mid);
+    expect(full).toBeCloseTo(ACTOR_RADIUS + RING_TO, 6);
+    expect(reach(0.45)).toBeCloseTo(full, 6);
+  });
+
+  it("fades with the reap and is gone with it", () => {
+    const alphaAt = (age: number): number =>
+      Math.max(
+        ...tails(air(EREMITES, reap(age, [FOE], { casterRemoved: SPENT }))).map(
+          (mark) => mark.alpha,
+        ),
+        0,
+      );
+    expect(alphaAt(0.35)).toBeCloseTo(0.8, 6);
+    expect(alphaAt(0.5)).toBeLessThan(0.8);
+    expect(alphaAt(0.5)).toBeGreaterThan(0);
+    expect(alphaAt(0.6)).toBe(0);
+  });
+
+  it.each(ALONE)("%s: a lone spend plays at the Dervish and paints the ring only", (id) => {
+    const spend = signatureStrikeOf(lonelySpend(id));
+    if (spend === undefined) {
+      throw new Error(`${id} makes a strike of its spend`);
+    }
+    expect(spend.hits).toEqual([]);
+    expect(playsAtCaster(spend, impactOf(id))).toBe(true);
+    expect(playsAtCaster({ ...spend, casterRemoved: [] }, impactOf(id))).toBe(false);
+    const frame = reap(0.15, [], { casterRemoved: SPENT });
+    const drawn = painted(id, frame);
+    expect(tails(drawn).length).toBe(GRAINS);
+    // Nothing but the ring's grains, shade dots and tails.
+    for (const mark of drawn) {
+      expect([SAND_GRAIN, SAND_SHADE]).toContain(mark.colour);
+      for (const p of mark.points) {
+        expect(distance(p, WEST.casterFeet)).toBeLessThan(ACTOR_RADIUS + RING_TO + 2);
+      }
+    }
+  });
+
+  it.each(EIGHT.filter((id) => !ALONE.includes(id as (typeof ALONE)[number])))(
+    "%s: a lone spend does not play at the Dervish",
+    (id) => {
+      const spend = signatureStrikeOf(lonelySpend(id));
+      expect(spend !== undefined && playsAtCaster(spend, impactOf(id))).toBe(false);
+    },
+  );
+});
+
+describe("the payoffs of board B, each only on its field (#5758)", () => {
+  /** board A's row: the primary and two cleaved foes 40 px either side, the Dervish 38 px north. */
+  const ROW = [
+    { ...FOE },
+    { at: { x: 260, y: 300 }, facing: { x: 0, y: 1 } },
+    { at: { x: 340, y: 300 }, facing: { x: 0, y: 1 } },
+  ] as const;
+  const FAR = dervish({ x: 300, y: 262 });
+  const row = (
+    age: number,
+    fields: readonly Partial<ImpactHit>[],
+    frame: Partial<ImpactFrame> = {},
+  ) =>
+    reap(
+      age,
+      ROW.map((foe, index) => ({ ...foe, ...fields[index] })),
+      { ...FAR, ...frame },
+    );
+  /** The Dervish west of a lone foe: every payoff clears. */
+  const lone = (age: number, fields: Partial<ImpactHit>, frame: Partial<ImpactFrame> = {}) =>
+    reap(age, [{ ...FOE, ...fields }], frame);
+
+  it("the strip only on Irresistible's stance and Rending's enchantment, one per hit, at the far rim", () => {
+    for (const id of EIGHT) {
+      const stanced = strips(air(id, lone(0.05, { removedIds: [STANCE] })));
+      const enchanted = strips(air(id, lone(0.05, { removedEnchantments: 1 })));
+      expect(stanced.length, id).toBe(id === IRRESISTIBLE ? 1 : 0);
+      expect(enchanted.length, id).toBe(id === RENDING ? 1 : 0);
+      expect(strips(air(id, lone(0.05, { removedIds: [NOT_STANCE] }))), id).toEqual([]);
+      expect(strips(air(id, lone(0.05, {}))), id).toEqual([]);
+    }
+    // One per hit, never per count.
+    expect(air(RENDING, lone(0.05, { removedEnchantments: 3 }))).toEqual(
+      air(RENDING, lone(0.05, { removedEnchantments: 1 })),
+    );
+    expect(air(IRRESISTIBLE, lone(0.05, { removedIds: [STANCE, "frenzy", NOT_STANCE] }))).toEqual(
+      air(IRRESISTIBLE, lone(0.05, { removedIds: [STANCE] })),
+    );
+    // One at each hit that lost one, on its far rim.
+    const frame = row(0.05, [
+      { removedEnchantments: 1 },
+      { removedEnchantments: 2 },
+      { removedEnchantments: 1 },
+    ]);
+    const each = strips(air(RENDING, frame));
+    expect(each).toHaveLength(3);
+    for (const sliver of each) {
+      const centre = centreOf(sliver);
+      const owner = frame.hits.reduce((best, next) =>
+        distance(chestAt(next.at, next.tall), centre) <
+        distance(chestAt(best.at, best.tall), centre)
+          ? next
+          : best,
+      );
+      expect(distance(centre, FAR.casterFeet)).toBeGreaterThan(distance(owner.at, FAR.casterFeet));
+    }
+    // A struck foe only: an unstruck one keeps its enchantment unmarked.
+    expect(strips(air(RENDING, lone(0.05, { removedEnchantments: 1, damage: 0 })))).toEqual([]);
+  });
+
+  it("the strip's centre lies farther from the Dervish than the foe's feet at every facing it is drawn", () => {
+    let drawn = 0;
+    for (let deg = 0; deg < 360; deg += 15) {
+      const from = dervish(around(PRIMARY, deg, 39));
+      const sliver = strips(air(RENDING, lone(0.05, { removedEnchantments: 1 }, from)))[0];
+      if (sliver === undefined) continue;
+      drawn += 1;
+      expect(distance(centreOf(sliver), from.casterFeet), `${String(deg)}°`).toBeGreaterThan(
+        distance(PRIMARY, from.casterFeet),
+      );
+    }
+    expect(drawn).toBeGreaterThan(18);
+  });
+
+  it("the hairline only on Wounding Strike and Reaper's Sweep, released or not", () => {
+    for (const id of [...EIGHT, ...NINE]) {
+      const elite = ELITES.includes(id as (typeof ELITES)[number]);
+      for (const casterRemoved of [[], SPENT]) {
+        const gold = hairlines(air(id, lone(0.05, {}, { casterRemoved })));
+        expect(gold.length > 0, `${id} ${String(casterRemoved.length)}`).toBe(elite);
+      }
+    }
+    // Just inside the lit edge, where the lune is thicker than 2.2.
+    const frame = lone(0.05, {});
+    const path = bestPath(WEST.casterFeet, [PRIMARY], bodies(frame));
+    for (const p of hairlines(air(WOUNDING, frame)).flatMap((mark) => mark.points)) {
+      const j = path.points.reduce(
+        (best, _, index) =>
+          Math.abs(
+            Math.atan2(p.y - WEST.casterFeet.y, p.x - WEST.casterFeet.x) -
+              (path.angles[index] ?? 0),
+          ) <
+          Math.abs(
+            Math.atan2(p.y - WEST.casterFeet.y, p.x - WEST.casterFeet.x) - (path.angles[best] ?? 0),
+          )
+            ? index
+            : best,
+        0,
+      );
+      const edge = (path.radii[j] ?? 0) + halfWidth(path.ks[j] ?? 0);
+      expect(edge - distance(p, WEST.casterFeet)).toBeCloseTo(1.3, 6);
+      expect(halfWidth(path.ks[j] ?? 0)).toBeGreaterThan(2.2);
+    }
+  });
+
+  it("the second star only on Twin Moon Sweep with damage 2, STAR_STEP past the renderer's along the bite's normal", () => {
+    for (const id of [...EIGHT, ...NINE]) {
+      expect(stars(air(id, lone(0.05, { damage: 2 }))).length, id).toBe(id === TWIN_MOON ? 1 : 0);
+      expect(stars(air(id, lone(0.05, { damage: 1 }))), id).toEqual([]);
+    }
+    // A blocked blow is not struck: no bite, no star.
+    expect(stars(air(TWIN_MOON, lone(0.05, { damage: 0, blocked: true })))).toEqual([]);
+    const frame = lone(0.05, { damage: 2 });
+    const drawn = air(TWIN_MOON, frame);
+    const mouth = slits(drawn)[0]?.points[0] ?? PRIMARY;
+    const chest = chestAt(PRIMARY, 28);
+    const second = stars(drawn)[0];
+    expect(second).toBeDefined();
+    const centre = second === undefined ? mouth : centreOf(second);
+    const normal = along(chest, mouth);
+    const out = { x: centre.x - mouth.x, y: centre.y - mouth.y };
+    expect(Math.hypot(out.x, out.y)).toBeGreaterThan(STAR_STEP);
+    expect(Math.abs(out.x * normal.y - out.y * normal.x)).toBeLessThan(1e-6);
+    // Two cleaved foes struck twice: a star each, one ring.
+    const twice = row(0.05, [{ damage: 2 }, { damage: 2 }, { damage: 1 }], {
+      casterRemoved: SPENT,
+    });
+    expect(stars(air(TWIN_MOON, twice)).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("the second star is left out where it would cross a band, and the bite stays", () => {
+    let found = 0;
+    for (const { from, foes } of layouts()) {
+      const frame = reap(
+        0.05,
+        foes.map((foe) => ((foe.damage ?? 1) > 0 ? { ...foe, damage: 2 } : foe)),
+        from,
+      );
+      const all = bodies(frame);
+      const drawn = air(TWIN_MOON, frame);
+      const starred = stars(drawn).map(centreOf);
+      for (const slit of slits(drawn)) {
+        const mouth = slit.points[0] ?? PRIMARY;
+        const owner = frame.hits.find(
+          (each) =>
+            Math.abs(distance(mouth, chestAt(each.at, each.tall)) - (ACTOR_RADIUS - 1)) < 1e-6,
+        );
+        if (owner?.damage !== 2) continue;
+        const chest = chestAt(owner.at, owner.tall);
+        const at = secondStarAt(chest, Math.atan2(mouth.y - chest.y, mouth.x - chest.x));
+        const shown = starred.some((p) => distance(p, at) < 1e-6);
+        expect(shown).toBe(!banded(at, all, 2.8));
+        if (!shown) found += 1;
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
+  it("K's fall only on Reaper's Sweep, at each struck hit with knocked", () => {
+    for (const id of [...EIGHT, ...NINE]) {
+      const fell = fallTicks(ground(id, lone(0.1, { knocked: true })));
+      expect(fell.length > 0, id).toBe(id === REAPERS);
+      expect(fallTicks(ground(id, lone(0.1, {}))), id).toEqual([]);
+    }
+    // Its life runs the fall out.
+    expect(impactOf(REAPERS).life(lone(0.1, { knocked: true }))).toBeGreaterThan(0.7);
+    expect(impactOf(REAPERS).life(lone(0.1, {}))).toBe(0.7);
+    // One per knocked hit: two knocked, more ticks than one.
+    const one = fallTicks(ground(REAPERS, row(0.1, [{ knocked: true }, {}, {}])));
+    const two = fallTicks(ground(REAPERS, row(0.1, [{ knocked: true }, {}, { knocked: true }])));
+    expect(two.length).toBeGreaterThan(one.length);
+  });
+
+  it("Pious Assault: a round under each hit with damage 2 or more, and none else", () => {
+    const frame = row(0.05, [{ damage: 2 }, { damage: 1 }, { damage: 3 }]);
+    const under = roundsUnder(ground(PIOUS, frame), frame.hits);
+    expect(under.map((each) => frame.hits.indexOf(each))).toEqual([0, 2]);
+    expect(ground(PIOUS, row(0.05, [{}, {}, {}]))).toEqual([]);
+    for (const id of EIGHT.filter((other) => other !== PIOUS)) {
+      expect(roundBlades(ground(id, frame)), id).toEqual([]);
+    }
+  });
+
+  it("Twin Moon's heal on the Dervish is off the crescent and draws no draw-in; Wearying's Weakness draws nothing", () => {
+    const foes = [FOE, { at: { x: 300, y: 338 } }, { at: { x: 335, y: 290 } }];
+    const healed = reap(0.05, [...foes, healOn(WEST.casterFeet, 2)]);
+    expect(washes(air(TWIN_MOON, healed))).toEqual([]);
+    expect(air(TWIN_MOON, healed)).toEqual(air(TWIN_MOON, reap(0.05, foes)));
+    expect(painted(WEARYING, reap(0.05, foes, { casterApplied: ["weakness"] }))).toEqual(
+      painted(WEARYING, reap(0.05, foes)),
+    );
+  });
+
+  it.each(EIGHT)(
+    "%s: A's reap unchanged with nothing spent and no payoff, the hairline aside",
+    (id) => {
+      for (const frame of [
+        reap(0.05, [FOE, NORTH_CLEAVE, SOUTH_CLEAVE]),
+        row(0.2, [{ critical: true }, {}, {}]),
+        reap(0.3, [FOE], { reducedMotion: true }),
+      ]) {
+        const drawn = painted(id, frame).filter((mark) => mark.colour !== ELITE_GOLD);
+        expect(drawn).toEqual(painted(FARMERS, frame));
+      }
+    },
+  );
+});
+
+/** Every field a board-B payoff keys on, over board A's. */
+const EVERY_RELEASE: Partial<ImpactHit> = {
+  ...EVERYTHING,
+  removedIds: [STANCE],
+  removedEnchantments: 1,
+  knocked: true,
+};
+
+describe("the bands and the boxes of board B, on every frame (#5758)", () => {
+  const AGES = [0.01, 0.15, 0.3, 0.45, 0.59, 0.7];
+  /** The layouts with every board-B field on each struck foe. */
+  const released = () =>
+    layouts().map(({ from, foes }) => ({
+      from,
+      foes: foes.map((foe) =>
+        (foe.damage ?? 1) > 0 && foe.targeted !== false
+          ? { ...foe, ...EVERY_RELEASE, damage: 2 }
+          : foe,
+      ),
+    }));
+
+  it.each(EIGHT)(
+    "%s: no grain, tail, strip, notch, hairline, star or fall reaches r+8 or the bar line",
+    (id) => {
+      const failures: string[] = [];
+      for (const { from, foes } of released()) {
+        seed += 1;
+        const strikeSeed = seed;
+        for (const age of AGES) {
+          for (const reducedMotion of [false, true]) {
+            const frame = strike(age, {
+              at: PRIMARY,
+              radius: ACTOR_RADIUS,
+              ...from,
+              hits: foes.map((foe) => hit(foe)),
+              energy: true,
+              casterRemoved: SPENT,
+              reducedMotion,
+              seed: strikeSeed,
+            });
+            const all = bodies(frame);
+            for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+              const over = all.find((body) => overBand(point, body));
+              if (over !== undefined) {
+                failures.push(
+                  `${String(age)}: ${JSON.stringify(point)} over ${JSON.stringify(over.at)} from ${JSON.stringify(from.casterFeet)}`,
+                );
+              }
+            }
+          }
+        }
+      }
+      expect(failures, id).toEqual([]);
+    },
+  );
+
+  it.each(EIGHT)("%s: nothing reaches a band with the Dervish gone, and no ring", (id) => {
+    for (const { foes } of released().slice(0, 48)) {
+      const frame = reap(0.05, foes.slice(0, 1).concat(foes.slice(2)), {
+        ...GONE,
+        casterRemoved: SPENT,
+      });
+      const all = bodies(frame);
+      const drawn = painted(id, frame);
+      expect(tails(drawn)).toEqual([]);
+      const over = drawn
+        .flatMap((mark) => mark.points)
+        .filter((point) => all.some((body) => overBand(point, body)));
+      expect(over).toEqual([]);
+    }
+  });
+
+  it.each(EIGHT)("%s: paints only inside its bounds, its hits' and its casterBounds", (id) => {
+    const art = impactOf(id);
+    const outside: string[] = [];
+    for (const { from, foes } of released()) {
+      for (const frame of [
+        reap(0.05, foes, { ...from, energy: true, casterRemoved: SPENT }),
+        reap(0.3, foes, { ...from, energy: true, casterRemoved: SPENT, reducedMotion: true }),
+        reap(0.05, foes, { ...GONE, casterRemoved: SPENT }),
+        reap(0.2, [], { ...from, casterRemoved: SPENT }),
+      ]) {
+        const boxes = [
+          art.bounds(frame.at.x, frame.at.y, frame.radius),
+          ...frame.hits.flatMap((each) =>
+            art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+          ),
+          ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+        ].filter((box): box is Box => box !== undefined);
+        for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+          if (!boxes.some((box) => inside(box, point))) {
+            outside.push(JSON.stringify(point));
+          }
+        }
+      }
+    }
+    expect(outside, id).toEqual([]);
+  });
+
+  it.each(EIGHT)("%s: reduced motion holds one still, the ring at full spread", (id) => {
+    seed += 1;
+    const strikeSeed = seed;
+    const still = (age: number) =>
+      reap(age, [{ ...FOE, ...EVERY_RELEASE }, NORTH_CLEAVE], {
+        reducedMotion: true,
+        casterRemoved: SPENT,
+        seed: strikeSeed,
+      });
+    const early = air(id, still(0.01));
+    for (const age of [0.05, 0.1, STILL_FLASH - 0.001]) {
+      expect(air(id, still(age)), String(age)).toEqual(early);
+    }
+    const reaches = grainsOf(early).map((p) => distance(p, WEST.casterFeet));
+    expect(Math.max(...reaches)).toBeCloseTo(ACTOR_RADIUS + RING_TO, 6);
+  });
+
+  it.each(EIGHT)("%s: every colour is an imported constant, and the ring is matte", (id) => {
+    const known = new Set([
+      SAND_GRAIN,
+      SAND_SHADE,
+      STEEL,
+      STEEL_EDGE,
+      IRON,
+      IRON_DARK,
+      ELITE_GOLD,
+      ATTACK_STAR_COLOUR,
+      MOTION,
+      CRIT_FLASH,
+      RIM,
+    ]);
+    const frame = reap(0.1, [{ ...FOE, ...EVERY_RELEASE }, NORTH_CLEAVE], {
+      casterRemoved: SPENT,
+    });
+    const drawn = painted(id, frame);
+    expect(drawn.filter((mark) => !known.has(mark.colour))).toEqual([]);
+    expect(drawn.filter((mark) => mark.colour === SAND_GRAIN).every((m) => m.alpha <= 0.95)).toBe(
+      true,
+    );
+    expect(
+      ground(id, frame).filter((mark) => mark.colour === SAND_GRAIN || mark.colour === SAND_SHADE),
+    ).toEqual([]);
+  });
+});
+
+describe("the release reads apart from A's draw-in at game zoom (#5758)", () => {
+  /** The quadrants round `feet` that `shapes`' circles touch: east or west, north or south. */
+  function quadrants(
+    shapes: readonly { name: string; colour: number; args: number[] }[],
+    feet: Point,
+  ): Set<string> {
+    const out = new Set<string>();
+    for (const shape of shapes) {
+      if (shape.name !== "fillCircle" || shape.colour !== SAND_GRAIN) continue;
+      const [x = 0, y = 0] = shape.args;
+      if (Math.abs(x - feet.x) < 1e-6 || Math.abs(y - feet.y) < 1e-6) continue;
+      out.add(`${x > feet.x ? "e" : "w"}${y > feet.y ? "s" : "n"}`);
+    }
+    return out;
+  }
+
+  it("the draw-in only in front of the Dervish, the release in all four quadrants round her", () => {
+    const feet = WEST.casterFeet;
+    const drawIn = recorder();
+    paintDrawIn(drawIn, feet, PRIMARY, [{ at: feet, tall: CASTER_TALL }], 1);
+    const way = along(feet, PRIMARY);
+    const grains = drawIn.shapes.filter(
+      (shape) => shape.name === "fillCircle" && shape.colour === SAND_GRAIN,
+    );
+    expect(grains.length).toBeGreaterThan(0);
+    for (const shape of grains) {
+      const [x = 0, y = 0] = shape.args;
+      expect((x - feet.x) * way.x + (y - feet.y) * way.y).toBeGreaterThanOrEqual(-1e-6);
+    }
+    expect(quadrants(drawIn.shapes, feet).size).toBeLessThan(4);
+    const release = recorder();
+    impactOf(WEARYING).paintAir(release, reap(0.2, [], { casterRemoved: SPENT }));
+    expect(quadrants(release.shapes, feet)).toEqual(new Set(["en", "es", "wn", "ws"]));
   });
 });
