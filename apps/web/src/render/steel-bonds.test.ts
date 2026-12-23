@@ -14,7 +14,8 @@ import { STACK_STEP, creatureSlices, stackLifts } from "./sprite-stack.js";
 import { OVER_HEAD } from "./steel-arrows.js";
 import { CALL_OF, FEED_SECONDS, bandOf, collarPainter, fangOf } from "./steel-bonds.js";
 import { TAWNY, TAWNY_DARK, TAWNY_LIT, forgetSides } from "./steel-pounces.js";
-import { ELITE_GOLD } from "./steel-vocab.js";
+import { meleeBodies } from "./steel-stances.js";
+import { ELITE_GOLD, overBand } from "./steel-vocab.js";
 
 const HASTE = "ranger.call-of-haste";
 const PROTECTION = "ranger.call-of-protection";
@@ -493,6 +494,15 @@ describe("the collar", () => {
   });
 });
 
+/** The fang where it stands, for a body it always finds a place on. */
+function fangAt(frame: OnBodyFrame): [Point, Point, Point] {
+  const fang = fangOf(frame);
+  if (fang === undefined) {
+    throw new Error("the fang found no place");
+  }
+  return fang;
+}
+
 describe("the fang", () => {
   const ranger = (statusId: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
     onBody(12, { statusId, at: RANGER, radius: ACTOR_RADIUS, tall: 28, worn: [statusId], ...at });
@@ -530,7 +540,7 @@ describe("the fang", () => {
     const box = art.bounds(RANGER.x, RANGER.y, 28, ACTOR_RADIUS);
     for (const facing of FACINGS) {
       const frame = ranger("strike-as-one", { facing });
-      const tip = fangOf(frame)[2];
+      const tip = fangAt(frame)[2];
       expect(Math.hypot(tip.x - RANGER.x, tip.y - RANGER.y)).toBeGreaterThan(ACTOR_RADIUS + 6);
       for (const p of over(art, frame).flatMap((mark) => mark.points)) {
         expect(Math.hypot(p.x - RANGER.x, p.y - RANGER.y)).toBeLessThan(ACTOR_RADIUS + 8);
@@ -618,14 +628,14 @@ describe("the stances (#5669)", () => {
   it("lays two lit prints behind the way a body moves, one behind its facing while it stands", () => {
     for (const frame of [worn(RUN), petWorn({ facing: EAST })]) {
       const standing = pads(frame);
-      const moving = pads({ ...frame, moving: SOUTH });
+      const moving = pads({ ...frame, moving: EAST, facing: SOUTH });
       expect(standing).toHaveLength(1);
       expect(moving).toHaveLength(2);
       for (const mark of standing) {
         expect(middle(mark.points).x).toBeLessThan(frame.at.x - frame.radius);
       }
       for (const mark of moving) {
-        expect(middle(mark.points).y).toBeLessThan(frame.at.y - frame.radius);
+        expect(middle(mark.points).x).toBeLessThan(frame.at.x - frame.radius);
       }
       const lit = (at: OnBodyFrame): boolean =>
         over(bodyOf(RUN), at).some((mark) => mark.colour === TAWNY_LIT);
@@ -652,7 +662,8 @@ describe("the stances (#5669)", () => {
       for (const id of FURIES) {
         const at = middle(strokesOf(id, worn(id, { facing })).flatMap((mark) => mark.points));
         const forward = (at.x - RANGER.x) * facing.x + (at.y - RANGER.y) * facing.y;
-        expect(forward).toBeGreaterThan(ACTOR_RADIUS + 2);
+        // Up the screen the front is the figure's own: there the rakes slide beside it.
+        expect(forward).toBeGreaterThan(facing.y < -0.5 ? 0 : ACTOR_RADIUS + 2);
       }
     }
   });
@@ -661,7 +672,7 @@ describe("the stances (#5669)", () => {
     for (const id of FURIES) {
       for (const facing of FACINGS) {
         const frame = worn(id, { facing }, ["strike-as-one"]);
-        const [back, front, tip] = fangOf(frame);
+        const [back, front, tip] = fangAt(frame);
         const drawn = strokesOf(id, frame);
         expect(drawn).toHaveLength(id === HEKET ? 3 : 2);
         if (id !== HEKET) {
@@ -688,6 +699,46 @@ describe("the stances (#5669)", () => {
           }
         }
       }
+    }
+  });
+
+  it("slides every mark round the band off the figure and every bar line, whichever way it faces", () => {
+    for (let index = 0; index < 64; index += 1) {
+      const a = (index / 64) * 2 * Math.PI;
+      const facing = { x: Math.cos(a), y: Math.sin(a) };
+      const frames = [undefined, facing].flatMap((moving) => [
+        ...STANCES.flatMap((id) => [
+          { id, frame: worn(id, { facing, moving }) },
+          { id, frame: worn(id, { facing, moving }, ["strike-as-one"]) },
+        ]),
+        { id: AS_ONE, frame: worn(AS_ONE, { facing, moving }) },
+        { id: RUN, frame: petWorn({ facing, moving }) },
+      ]);
+      for (const { id, frame } of frames) {
+        const drawn = over(bodyOf(id), frame);
+        expect(drawn.length, id).toBeGreaterThan(0);
+        const bodies = meleeBodies(frame);
+        for (const p of drawn.flatMap(inkOf)) {
+          const onFigure = p.y < frame.at.y && Math.abs(p.x - frame.at.x) < 0.6 * frame.radius;
+          expect(onFigure, `${id} ${String(index)}`).toBe(false);
+          expect(bodies.some((body) => overBand(p, body))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("points the prints' toes the way the body goes, wherever they slid to", () => {
+    for (const moving of FACINGS) {
+      const drawn = over(bodyOf(RUN), worn(RUN, { moving }));
+      const pad = middle(
+        drawn.filter((mark) => mark.name === "fillPoints").flatMap((mark) => mark.points),
+      );
+      const toes = middle(
+        drawn.filter((mark) => mark.colour === TAWNY_LIT).flatMap((mark) => mark.points),
+      );
+      const toward = { x: toes.x - pad.x, y: toes.y - pad.y };
+      const long = Math.hypot(toward.x, toward.y);
+      expect((toward.x * moving.x + toward.y * moving.y) / long).toBeGreaterThan(0.98);
     }
   });
 

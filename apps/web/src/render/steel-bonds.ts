@@ -23,6 +23,10 @@
  *   Tiger's Fury and Bestial Fury. While `strike-as-one` is worn the three
  *   open round the fang and the X slides beside it.
  *
+ * The fang, the prints and the rakes keep off the figure and the bar lines:
+ * where their place on the band would lie over either, they slide round the
+ * band toward the bottom until they clear (`wornPlace`).
+ *
  * Nothing is drawn between the two bodies, and no amount is ever read.
  */
 import { VIEW_SQUASH } from "./camera.js";
@@ -56,7 +60,15 @@ import {
   ringOf,
   type BarkColours,
 } from "./steel-signets.js";
-import { FADE_SECONDS } from "./steel-stances.js";
+import {
+  FADE_SECONDS,
+  around,
+  clearOf,
+  kept,
+  meleeBodies,
+  snapped,
+  towardBottom,
+} from "./steel-stances.js";
 import { HOBBLE_SECONDS, hobble } from "./steel-strikes.js";
 import { ELITE_GOLD, along, lerpPoint, step, stroke, turn } from "./steel-vocab.js";
 
@@ -99,6 +111,7 @@ const FANG_FROM = 1.5;
 const FANG_TO = 6.5;
 const FANG_HALF = 2;
 const FANG_HOOK = 1.2;
+const FANG_EDGE = 0.8;
 
 /** A print, u: how far past the rim it lies, its length toe to heel; a moving pair's half-gap. */
 const PRINT_STAND = { out: 4.2, size: 4 };
@@ -140,6 +153,20 @@ const CROSSED_ASIDE: readonly Rake[] = CROSSED.map((rake) => ({
   from: rake.from - 0.55,
   to: rake.to - 0.55,
 }));
+
+/** Each fury stance's rakes: alone on the front, and with the fang there. */
+const RAKES_OF = {
+  "hekets-rampage": [PARALLEL, PARALLEL_OPEN],
+  "tigers-fury": [CROSSED, CROSSED_ASIDE],
+  "bestial-fury": [CROSSED, CROSSED_ASIDE],
+} as const;
+
+function isFury(id: string): id is keyof typeof RAKES_OF {
+  return Object.hasOwn(RAKES_OF, id);
+}
+
+/** The figure's half-width over its feet, in radii: its shoulders, or a pet's flanks and tail. */
+const FIGURE_HALF = 0.6;
 
 /** How far round a body anything of board O's reaches, u: the collar on the pet's r+8 with its outline. */
 const BODY_REACH = 10;
@@ -422,18 +449,99 @@ const COLLAR: OnBodyArt = {
 /** Strike as One's own status on the Ranger; the pet's half draws nothing. */
 const STRIKE_AS_ONE_STATUS = "strike-as-one";
 
-/** The fang's three points on the rim's front toward `facing`: the back and front base corners, and the hooked tip. */
-export function fangOf(frame: OnBodyFrame): [Point, Point, Point] {
-  const { at, facing, radius } = frame;
-  const side = { x: -facing.y, y: facing.x };
-  const base = off(at, facing.x, facing.y, radius + FANG_FROM);
-  const tip = off(off(at, facing.x, facing.y, radius + FANG_TO), side.x, side.y, FANG_HOOK);
-  return [off(base, side.x, side.y, -FANG_HALF), off(base, side.x, side.y, FANG_HALF), tip];
+/** Where a front mark sits: the `way` it is laid off, and its `hand`, -1 mirrored, its sides swapped. */
+interface Place {
+  readonly way: Point;
+  readonly hand: 1 | -1;
+}
+
+/** Whether no point of `points` lies on the figure, over its feet within its width. */
+function clearOfFigure({ at, radius }: OnBodyFrame, points: readonly Point[]): boolean {
+  return points.every((p) => p.y >= at.y || Math.abs(p.x - at.x) >= radius * FIGURE_HALF);
+}
+
+const places = new Map<string, { readonly place: Place | undefined }>();
+
+/**
+ * Where round the band a worn mark sits: at `way`, snapped, where all
+ * `pointsAt` gives stay off the figure and under every bar line; else slid
+ * round the band toward the bottom until they do, as B's stride (#5714).
+ * Mirrored at a step only where that clears and the mark as it is does not.
+ * `mark` names the shape, one place kept for each. `undefined` when no place
+ * clears.
+ */
+function wornPlace(
+  frame: OnBodyFrame,
+  mark: string,
+  way: Point,
+  pointsAt: (place: Place) => readonly Point[],
+): Place | undefined {
+  return kept(places, frame, frame.at, `${mark} ${String(way.x)} ${String(way.y)}`, () => {
+    const bodies = meleeBodies(frame);
+    return towardBottom(way)
+      .flatMap((way): Place[] => [
+        { way, hand: 1 },
+        { way, hand: -1 },
+      ])
+      .find((place) => {
+        const points = pointsAt(place);
+        return clearOfFigure(frame, points) && clearOf(points, bodies);
+      });
+  });
+}
+
+/** One rake's two ends round the body, laid off `place`. */
+function rakeEnds(
+  { at, radius }: OnBodyFrame,
+  { from, to }: Rake,
+  { way, hand }: Place,
+): [Point, Point] {
+  return [
+    step(at, turn(way, from * hand), radius + RAKE_FROM),
+    step(at, turn(way, to * hand), radius + RAKE_TO),
+  ];
+}
+
+/** The fang's back and front base corners and its hooked tip, laid off `place`. */
+function fangPoints({ at, radius }: OnBodyFrame, { way, hand }: Place): [Point, Point, Point] {
+  const side = { x: -way.y * hand, y: way.x * hand };
+  const base = step(at, way, radius + FANG_FROM);
+  const tip = step(step(at, way, radius + FANG_TO), side, FANG_HOOK);
+  return [step(base, side, -FANG_HALF), step(base, side, FANG_HALF), tip];
+}
+
+/** The rakes on the band's front, opened round the fang or slid beside it while it stands there. */
+function rakesIn(worn: readonly string[]): readonly Rake[] {
+  const fury = worn.find(isFury);
+  return fury === undefined ? [] : RAKES_OF[fury][worn.includes(STRIKE_AS_ONE_STATUS) ? 1 : 0];
+}
+
+/** The one place the fang and the rakes worn with it share, so they slide as one and stay apart. */
+function frontPlace(frame: OnBodyFrame): Place | undefined {
+  const rakes = rakesIn(frame.worn);
+  const fanged = frame.worn.includes(STRIKE_AS_ONE_STATUS);
+  const mark = `front ${String(fanged)} ${frame.worn.find(isFury) ?? ""}`;
+  return wornPlace(frame, mark, snapped(frame.facing), (place) => [
+    ...rakes.flatMap((rake) =>
+      rakeEnds(frame, rake, place).flatMap((end) => around(end, (RAKE_WIDE + OUTLINE) / 2)),
+    ),
+    ...(fanged ? fangPoints(frame, place).flatMap((p) => around(p, FANG_EDGE / 2)) : []),
+  ]);
+}
+
+/** The fang's three points on the rim's front, or beside the figure: the back and front base corners, and the hooked tip. */
+export function fangOf(frame: OnBodyFrame): [Point, Point, Point] | undefined {
+  const place = frontPlace(frame);
+  return place === undefined ? undefined : fangPoints(frame, place);
 }
 
 function paintFang(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
-  const [back, front, tip] = fangOf(frame);
-  tawnyShape(painter, [back, front, tip], 0.8, alpha);
+  const fang = fangOf(frame);
+  if (fang === undefined) {
+    return;
+  }
+  const [back, front, tip] = fang;
+  tawnyShape(painter, [back, front, tip], FANG_EDGE, alpha);
   stroke(painter, [front, tip], 0.6, ELITE_GOLD, alpha);
   stroke(painter, [back, tip], 0.5, TAWNY_LIT, alpha);
 }
@@ -480,59 +588,94 @@ const FANG = wornMark(STRIKE_AS_ONE_STATUS, paintFang);
 
 // --- The prints --------------------------------------------------------------------
 
-/** One paw print at `p`, `size` u long, toes toward `v`: a pad and three toes, outlined dark. */
+/** One paw print's pad and its toes' middles. */
+interface Print {
+  readonly pad: readonly Point[];
+  readonly toes: readonly Point[];
+}
+
+/** A paw print at `p`, `size` u long, toes toward `v`. */
+function printAt(p: Point, v: Point, size: number): Print {
+  const side = { x: -v.y, y: v.x };
+  const heel = step(p, v, -size * 0.15);
+  return {
+    pad: PAD.map(({ x, y }) => step(step(heel, v, x * size * 0.34), side, y * size * 0.3)),
+    toes: TOES.map((across) =>
+      step(step(p, v, size * (0.42 - Math.abs(across) * 0.3)), side, across * size),
+    ),
+  };
+}
+
+/** A toe's radius on a print `size` u long, its dark edge aside. */
+const toeOf = (size: number): number => size * 0.16;
+/** How wide the toes' and the pad's dark edges stand out, u. */
+const TOE_EDGE = 0.2;
+const PAD_EDGE = 0.5;
+
+/** One paw print: a pad and three toes, outlined dark. */
 function paintPrint(
   painter: SignaturePainter,
-  p: Point,
-  v: Point,
+  print: Print,
   size: number,
   toes: number,
   alpha: number,
 ): void {
-  const side = { x: -v.y, y: v.x };
-  const heel = step(p, v, -size * 0.15);
-  const pad = PAD.map(({ x, y }) => step(step(heel, v, x * size * 0.34), side, y * size * 0.3));
-  tawnyShape(painter, pad, 0.5, alpha);
-  for (const across of TOES) {
-    const toe = step(step(p, v, size * (0.42 - Math.abs(across) * 0.3)), side, across * size);
+  tawnyShape(painter, print.pad, PAD_EDGE, alpha);
+  for (const toe of print.toes) {
     painter.fillStyle(TAWNY_DARK, alpha);
-    painter.fillCircle(toe.x, toe.y, size * 0.16 + 0.2);
+    painter.fillCircle(toe.x, toe.y, toeOf(size) + TOE_EDGE);
     painter.fillStyle(toes, alpha);
-    painter.fillCircle(toe.x, toe.y, size * 0.16 - 0.2);
+    painter.fillCircle(toe.x, toe.y, toeOf(size) - TOE_EDGE);
   }
 }
 
-/** Run as One's prints at the band's back: behind the way it moves, two and lit, or behind the facing, one. */
+/**
+ * Run as One's prints on the band: behind the way it moves, two and lit, or
+ * behind the facing, one; beside the figure where they would lie on it. Only
+ * their place slides: the toes point the way the body goes, wherever they sit.
+ */
 function paintPrints(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
-  const { at, facing, moving, radius } = frame;
-  if (moving === undefined) {
-    const p = step(at, facing, -(radius + PRINT_STAND.out));
-    paintPrint(painter, p, facing, PRINT_STAND.size, TAWNY, alpha);
+  const running = frame.moving !== undefined;
+  const { out, size } = running ? PRINT_MOVE : PRINT_STAND;
+  const toward = snapped(frame.moving ?? frame.facing);
+  const side = { x: -toward.y, y: toward.x };
+  const printsAt = ({ way }: Place): Print[] => {
+    // Beside the figure the pair lies along the way out: its outer print keeps the distance.
+    const outer = running ? PRINT_APART * Math.abs(side.x * way.x + side.y * way.y) : 0;
+    const seat = step(frame.at, way, frame.radius + out - outer);
+    return (running ? [-PRINT_APART, PRINT_APART] : [0]).map((across) =>
+      printAt(step(seat, side, across), toward, size),
+    );
+  };
+  const back = { x: -toward.x, y: -toward.y };
+  const place = wornPlace(frame, `prints ${String(running)}`, back, (at) =>
+    printsAt(at).flatMap(({ pad, toes }) => [
+      ...pad.flatMap((p) => around(p, PAD_EDGE / 2)),
+      ...toes.flatMap((p) => around(p, toeOf(size) + TOE_EDGE)),
+    ]),
+  );
+  if (place === undefined) {
     return;
   }
-  const back = step(at, moving, -(radius + PRINT_MOVE.out));
-  const side = { x: -moving.y, y: moving.x };
-  for (const across of [-PRINT_APART, PRINT_APART]) {
-    paintPrint(painter, step(back, side, across), moving, PRINT_MOVE.size, TAWNY_LIT, alpha);
+  for (const print of printsAt(place)) {
+    paintPrint(painter, print, size, running ? TAWNY_LIT : TAWNY, alpha);
   }
 }
 
 // --- The rakes ---------------------------------------------------------------------
 
-/** `rakes` on the band's front, or the `clear` ones while the fang stands there. */
-function paintRakes(rakes: readonly Rake[], clear: readonly Rake[]) {
-  return (painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void => {
-    const { at, facing, radius } = frame;
-    for (const { from, to, lit } of frame.worn.includes(STRIKE_AS_ONE_STATUS) ? clear : rakes) {
-      const root = step(at, turn(facing, from), radius + RAKE_FROM);
-      const tip = step(at, turn(facing, to), radius + RAKE_TO);
-      tawnyLine(painter, [root, tip], RAKE_WIDE, alpha);
-      stroke(painter, [lerpPoint(root, tip, lit), tip], 0.6, TAWNY_LIT, alpha);
-    }
-  };
+/** The worn fury's rakes, on the band's front or beside the figure. */
+function paintRakes(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const place = frontPlace(frame);
+  if (place === undefined) {
+    return;
+  }
+  for (const rake of rakesIn(frame.worn)) {
+    const [root, tip] = rakeEnds(frame, rake, place);
+    tawnyLine(painter, [root, tip], RAKE_WIDE, alpha);
+    stroke(painter, [lerpPoint(root, tip, rake.lit), tip], 0.6, TAWNY_LIT, alpha);
+  }
 }
-
-const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_ASIDE);
 
 // --- The skills --------------------------------------------------------------------
 
@@ -612,7 +755,7 @@ export const PREDATORY_BOND = callSignature(FED);
 export const STRIKE_AS_ONE = capped({ impact: AS_ONE, onBody: FANG });
 export const RUN_AS_ONE = capped({ onBody: wornMark("run-as-one", paintPrints) });
 export const HEKETS_RAMPAGE = capped({
-  onBody: wornMark("hekets-rampage", paintRakes(PARALLEL, PARALLEL_OPEN)),
+  onBody: wornMark("hekets-rampage", paintRakes),
 });
-export const TIGERS_FURY = capped({ onBody: wornMark("tigers-fury", CROSSED_RAKES) });
-export const BESTIAL_FURY = capped({ onBody: wornMark("bestial-fury", CROSSED_RAKES) });
+export const TIGERS_FURY = capped({ onBody: wornMark("tigers-fury", paintRakes) });
+export const BESTIAL_FURY = capped({ onBody: wornMark("bestial-fury", paintRakes) });
