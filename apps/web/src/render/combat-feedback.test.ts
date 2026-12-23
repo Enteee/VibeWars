@@ -41,7 +41,7 @@ import {
   turnBeatsOf,
   type SignatureStrike,
 } from "./combat-feedback.js";
-import { signatureOf } from "./skill-signatures.js";
+import { SKILL_SIGNATURES, signatureOf } from "./skill-signatures.js";
 import { hit as hitOf, seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
@@ -1073,6 +1073,7 @@ describe("signature strikes (#5279)", () => {
       casterPaid: 0,
       casterLost: false,
       casterApplied: [],
+      casterRemoved: [],
       stepped: false,
       casterDown: false,
       fallen: [],
@@ -1638,6 +1639,38 @@ describe("signature strikes (#5279)", () => {
       expect(strike?.casterApplied).toEqual(["blind"]);
       expect(strike?.hits.map((hit) => hit.id)).toEqual(["foe"]);
       expect(signatureStrikeOf(heal("mesmer.signet-of-midnight", []))?.casterApplied).toEqual([]);
+    });
+
+    it("lists what a strike took off its own caster, and makes it no hit (#5757)", () => {
+      const spend = heal("elementalist.mind-burn", [
+        used("elementalist.mind-burn", "foe"),
+        { kind: "status-removed", targetId: "me", statusId: "mystic-regeneration" },
+        { kind: "status-removed", targetId: "me", statusId: "vow-of-strength" },
+      ]);
+      const strike = signatureStrikeOf(spend);
+      expect(strike?.casterRemoved).toEqual(["mystic-regeneration", "vow-of-strength"]);
+      expect(strike?.hits.map((hit) => hit.id)).toEqual([]);
+      expect(signatureStrikeOf(heal("elementalist.mind-burn", []))?.casterRemoved).toEqual([]);
+    });
+
+    it("keeps a foe's removal on its hit, out of casterRemoved (#5757)", () => {
+      const strip = heal("elementalist.mind-burn", [
+        { kind: "damage", targetId: "foe", amount: 20, unreduced: 20, critical: false },
+        { kind: "status-removed", targetId: "foe", statusId: "vow-of-strength" },
+      ]);
+      const strike = signatureStrikeOf(strip);
+      expect(strike?.hits).toMatchObject([{ id: "foe", removedIds: ["vow-of-strength"] }]);
+      expect(strike?.casterRemoved).toEqual([]);
+    });
+
+    it("folds a caster's removal into its hit when the caster is one, and lists it too (#5757)", () => {
+      const sweep = heal("elementalist.mind-burn", [
+        { kind: "heal", targetId: "me", amount: 30 },
+        { kind: "status-removed", targetId: "me", statusId: "vow-of-strength" },
+      ]);
+      const strike = signatureStrikeOf(sweep);
+      expect(strike?.hits).toMatchObject([{ id: "me", removedIds: ["vow-of-strength"] }]);
+      expect(strike?.casterRemoved).toEqual(["vow-of-strength"]);
     });
 
     it("lands a removal alone on the target of a cleanse that asks for it", () => {
@@ -2216,6 +2249,42 @@ describe("the rider preparations' messages (#5517)", () => {
     expect(lord.casterLostOnly).toBeUndefined();
     expect(playsAtCaster({ ...strike, onCaster: true }, lord)).toBe(true);
     expect(playsAtCaster(strike, lord)).toBe(false);
+  });
+
+  it("plays a hitless spend of the caster's status at the caster only for an art that opts in (#5757)", () => {
+    const spent = signatureStrikeOf({
+      ...lost,
+      events: [{ kind: "status-removed", targetId: "me", statusId: "vow-of-strength" }],
+    });
+    const art = signatureOf("ranger.marksmans-wager")?.impact;
+    if (spent === undefined || art === undefined) {
+      throw new Error("Marksman's Wager has an impact");
+    }
+    const opted = { ...art, casterRemovedOnly: true } as const;
+    expect(spent).toMatchObject({
+      hits: [],
+      casterRemoved: ["vow-of-strength"],
+      casterLost: false,
+    });
+    expect(playsAtCaster(spent, opted)).toBe(true);
+    expect(playsAtCaster(spent, art)).toBe(false);
+    expect(playsAtCaster({ ...spent, casterRemoved: [] }, opted)).toBe(false);
+    const struck = signatureStrikeOf({
+      ...lost,
+      events: [
+        { kind: "damage", targetId: "them", amount: 20, unreduced: 20, critical: false },
+        { kind: "status-removed", targetId: "me", statusId: "vow-of-strength" },
+      ],
+    });
+    expect(struck?.casterRemoved).toEqual(["vow-of-strength"]);
+    expect(struck !== undefined && playsAtCaster(struck, opted)).toBe(false);
+  });
+
+  it("has no art yet that plays a hitless spend of its caster's status (#5757)", () => {
+    const opted = Object.entries(SKILL_SIGNATURES)
+      .filter(([, signature]) => signature?.impact?.casterRemovedOnly === true)
+      .map(([id]) => id);
+    expect(opted).toEqual([]);
   });
 
   it("gives Barbed Arrows' rider message beside the arrow's its one hit, the bleed applied", () => {

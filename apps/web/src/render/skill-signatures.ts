@@ -387,6 +387,8 @@ export interface ImpactFrame {
   readonly casterLost: boolean;
   /** The status ids it gave its own caster, in event order (#5486): Signet of Midnight's Blind. */
   readonly casterApplied: readonly string[];
+  /** The status ids it took off its own caster, in event order (#5757): a Dervish attack's spent enchantment. */
+  readonly casterRemoved: readonly string[];
   /**
    * Where the minion its message destroyed last stood (#5408), as Feast for
    * the Dead spends one: found after it has left; `undefined` for none.
@@ -487,6 +489,12 @@ export interface ImpactArt {
    * art that draws that case, as `energyOnly`.
    */
   readonly casterLostOnly?: true;
+  /**
+   * Whether it plays at its caster for a strike that only removed a status
+   * from its caster and hit nobody (#5757): a Dervish's release on a whiff.
+   * Only for an art that draws that case.
+   */
+  readonly casterRemovedOnly?: true;
   /**
    * Whether a body this strike only took statuses off is one of its hits
    * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
