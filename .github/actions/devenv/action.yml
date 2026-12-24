@@ -137,6 +137,30 @@ runs:
         key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
         restore-keys: pnpm-${{ runner.os }}-
 
+    # Incremental `tsc --build` from an earlier run's output. tsc never deletes
+    # what a removed source emitted, and a stale file in dist/ would still
+    # resolve, so the key holds the file names: an added, removed or renamed
+    # file builds cold.
+    - name: Hash the source file names
+      id: tsc-files
+      shell: bash
+      run: echo "hash=$(git ls-files -- packages apps/web | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: |
+          packages/*/dist
+          apps/web/dist-types
+        key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'devenv.lock') }}-${{ steps.tsc-files.outputs.hash }}-${{ github.sha }}
+        restore-keys: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'devenv.lock') }}-${{ steps.tsc-files.outputs.hash }}-
+
+    # tsc compares a source's content only if it is newer than the
+    # .tsbuildinfo. Another run's output, saved after this checkout, would hide
+    # every change, so make every source newer than what was just restored.
+    - name: Touch the sources
+      shell: bash
+      run: git ls-files -z | xargs -0 touch -c
+
     # Realises the shell, writes .pre-commit-config.yaml and runs
     # `pnpm install` (frozen, because CI=true), all once, up front, so the
     # first real check is not charged for it.

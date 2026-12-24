@@ -45,11 +45,12 @@ the shell to run a hook of a few seconds, and 16 jobs per run queued behind
 the account's concurrent-job limit, about 2.5 min per run. Pull request
 runs now also cancel the run their next push supersedes.
 
-**D4. The `enterTest` checks run as separate steps** of the
-`format + lint + typecheck + test + build` job, in `enterTest`'s order,
-ending with `test:e2e` against the shell's pinned Chromium. The list is
-duplicated, with a comment on both sides; the job keeps its name because it
-is the required status check.
+**D4. The `enterTest` checks run as separate steps** of the jobs `check`
+(format, typecheck, build), `lint` and three `test-shard`s; `test:e2e` runs
+against the shell's pinned Chromium in the `e2e` shards. The list is
+duplicated, with a comment on both sides.
+`format + lint + typecheck + test + build` aggregates the first three; it
+keeps that name because it is the required status check.
 
 ## Consequences
 
