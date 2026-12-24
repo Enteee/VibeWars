@@ -1532,6 +1532,32 @@ describe("a Team Lobby (#1458)", () => {
     expect(sideOf(ann)?.chosen?.proposerId).toBe(idOf(host));
   });
 
+  it("shows teammates a proposal's name cleaned as a player's is (#5802)", async () => {
+    const { lobby, members } = await teamLobby(["Ann"], [0, 0], draws(), undefined, undefined, 2);
+    const [host, ann] = members;
+    if (host === undefined || ann === undefined) {
+      throw new Error("two members");
+    }
+    await begin(lobby);
+    for (const [sent, shown] of [
+      ["\u202eSun\u200brise Spike", "Sunrise Spike"],
+      ["\u200b\u202e", "Team Build"],
+      // Twice as long once normalised: past the wire's cap, Ann would refuse it.
+      ["\u0958".repeat(40), "\u0915\u093c".repeat(20)],
+    ] as const) {
+      for (const [slot, build] of [WARRIOR, MONK].entries()) {
+        await ask(lobby, host, {
+          kind: "propose",
+          slot,
+          size: 2,
+          name: sent,
+          build: JSON.parse(JSON.stringify(build)) as JsonValue,
+        });
+      }
+      expect(ann.connection.getSnapshot().proposalNames.get(idOf(host))).toBe(shown);
+    }
+  });
+
   it("replaces a member's proposal with a new one, clearing its votes, and withdraws it", async () => {
     const { lobby, members } = await teamLobby(["Ann"], [0, 0], draws(), undefined, undefined, 2);
     const [host, ann] = members;
@@ -2173,9 +2199,10 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     bob.connection.claim(2);
     bob.connection.claim(4);
+    // No slot of any side: the wire drops it, unanswered (#5802).
     bob.connection.claim(-1);
     await settle();
-    expect(refused).toEqual(["slot-taken", "invalid-slot", "invalid-slot"]);
+    expect(refused).toEqual(["slot-taken", "invalid-slot"]);
     bob.connection.claim(3);
     await settle();
     expect(sideOf(host)?.claims).toEqual([null, null, idOf(ann), idOf(bob)]);
