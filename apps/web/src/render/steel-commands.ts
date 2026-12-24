@@ -33,6 +33,7 @@
  */
 
 import { getSkill } from "@vibewars/game-core";
+import { CAST_BAR_RISE } from "./cast-badge.js";
 import { capped, CASTER_HAND } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -47,7 +48,7 @@ import { hold } from "./steel-hammers.js";
 import { rally, type RallyKind, rallyOwner } from "./steel-shouts.js";
 import { bark, type Spine } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
-import { type BarBody, CASTER_TALL, chestAt } from "./steel-vocab.js";
+import { type BarBody, CASTER_TALL, chestAt, lineY, OVER_LINE } from "./steel-vocab.js";
 
 /** What a command does for who hears it: the plate's shape. */
 export type CommandKind = "move" | "guard" | "strike" | "life";
@@ -71,6 +72,8 @@ function commandBark(elite: boolean): ImpactArt {
 
 /** How far round a hand the glint reaches, u: A's star. */
 const GLINT_REACH = 5;
+/** How far a body's bars stand over its r+8 line, u: to the cast bar's top. */
+const BARS_HIGH = CAST_BAR_RISE - OVER_LINE;
 
 /** A body that got Energy: its hand and its chest. */
 interface Gifted extends BarBody {
@@ -98,7 +101,8 @@ const ORDER = commandBark(false);
 
 /**
  * Never Give Up! (#5890): the bark, then A's glint at every hand that got
- * Energy, moved whole out of the bar columns of the frame's other bodies.
+ * Energy, moved whole off the bars of the frame's other bodies. A body whose
+ * bars lie wholly under the glint, as an ally's far to the south, moves nothing.
  */
 const COMMAND_GLINT: ImpactArt = {
   ...ORDER,
@@ -114,10 +118,14 @@ const COMMAND_GLINT: ImpactArt = {
       bodies.push({ at: frame.casterFeet, tall: CASTER_TALL });
     }
     for (const { at, hand, chest } of giftedOf(frame)) {
+      const foot = Math.max(hand.y, chest.y) + GLINT_REACH;
       const bands = bodies
         .filter((body) => body.at !== at)
         .map((body) => ({ at: body.at, tall: body.tall, out: Math.sign(at.x - body.at.x) || 1 }));
-      const held = hold(hand, GLINT_REACH, bands);
+      const level = bands.filter((band) => lineY(band) - BARS_HIGH < foot);
+      const slid = hold(hand, GLINT_REACH, level);
+      // In a knot with no way out sideways it drops, and there every body counts.
+      const held = slid.y > hand.y ? hold(hand, GLINT_REACH, bands) : slid;
       const to = { x: chest.x + held.x - hand.x, y: chest.y + held.y - hand.y };
       paintGlintAt(painter, held, to, alpha);
     }
