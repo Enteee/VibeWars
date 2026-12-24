@@ -1376,20 +1376,21 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     allyRoom.send("stay-together", { memberKey: KEY_A.ticketId }, "host");
     await settle();
     await queued.step(STAY_TOGETHER_SECONDS);
-    // The ally's consent to another set (the PR 1092 attack), then one by another key.
+    // The ally's consent to another set (the PR 1092 attack), then one by
+    // another key, never checked: a peer's one check is spent (#5801).
     const elsewhere = [KEY_A.ticketId, "f".repeat(64)];
     for (const consent of [await consentOf(KEY_A, elsewhere), await consentOf(KEY_H)]) {
-      const checked = verifications;
       allyRoom.send(
         "party-consent",
         { memberKey: KEY_A.ticketId, consent, claim: { rating: 800, asOf: 0 } },
         "host",
       );
-      await until(() => verifications > checked);
+      await settle();
     }
-    // The host's own consent too: three checks, and still no party.
-    await until(() => verifications >= before + 3);
+    // The host's own consent too: two checks, and still no party.
+    await until(() => verifications >= before + 2);
     await settle();
+    expect(verifications).toBe(before + 2);
     expect(answers.get("host")).toEqual([]);
     await queued.step(PARTY_CONSENT_MS / 1000 - TICK_SECONDS);
     expect(answers.get("host")).toEqual([]);

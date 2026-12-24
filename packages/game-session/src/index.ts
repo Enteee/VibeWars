@@ -10,7 +10,7 @@ export { packSnapshot, snapshotAssembler } from "./snapshot-parts.js";
 export type { Transport, TransportTrouble } from "./transport.js";
 
 export { NO_CALLS } from "./match-connection.js";
-export { PING_SECONDS, createCallBoard } from "./calls.js";
+export { PINGS_PER_SECOND, PING_BURST, PING_SECONDS, createCallBoard } from "./calls.js";
 export type { CallBoard } from "./calls.js";
 export type {
   CallsSnapshot,
@@ -96,6 +96,7 @@ export {
   PROFILE_INTERVAL_MS,
   RANKED_RESULT_TIMEOUT_MS,
   RANKED_START_TIMEOUT_MS,
+  RELAY_HOLDING_EVERY_MS,
   SHARE_INTERVAL_MS,
   WARMUP_AFTER_MS,
   WARMUP_GAP_MS,

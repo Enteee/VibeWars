@@ -179,6 +179,13 @@ export const LOBBY_PROOF_MS = 10_000;
 export const RELAY_CRED_EVERY_MS = 60_000;
 
 /**
+ * The least time between two `relay-holding` changes of one member the
+ * host applies (#5801), on the lobby's clock. Inside it the latest one
+ * waits, and is applied when it ends.
+ */
+export const RELAY_HOLDING_EVERY_MS = 5_000;
+
+/**
  * From a ranked start, on the lobby's clock, until every seat must have
  * signed it (ADR-0055), or the match is cancelled, unrated.
  */
@@ -224,8 +231,8 @@ interface PartyProposal {
   readonly digest: Promise<Uint8Array>;
   /** Each verified consent, and the claim it came with (#3575), by member key. */
   readonly consents: Map<string, { readonly consent: string; readonly claim: TicketClaim }>;
-  /** Peers whose consent is being checked: one each, still. */
-  readonly checking: Set<string>;
+  /** Peers whose consent was checked, good or bad: one each (#5801). */
+  readonly tried: Set<string>;
   /** On the lobby's clock. */
   readonly endsAt: number;
   /** Formed or split, and those it concerns told. */
@@ -323,6 +330,8 @@ interface RankedRound {
   /** What the round on signs, and the signatures it has, by pubkey. */
   digest: Uint8Array;
   sigs: Map<string, string>;
+  /** Whose result signature was checked this round, good or bad, by pubkey: one each (#5801). */
+  tried: Set<string>;
   /** In the result round, each signer's stamp (#3746), by pubkey. */
   work: Map<string, string>;
   /** When the round on runs out, on the lobby's clock. */
@@ -784,6 +793,17 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         forwarded.delete(pair);
       }
     }
+  };
+  /**
+   * Each member's last applied `relay-holding` (#5801): when, and the
+   * latest one since, waiting for `RELAY_HOLDING_EVERY_MS` to end.
+   */
+  const holdings = new Map<string, { readonly at: number; next: boolean | undefined }>();
+  const applyHolding = (peerId: string, on: boolean): void => {
+    holdings.set(peerId, { at: nowMs(), next: undefined });
+    relayAdmission.holding(peerId, on);
+    tellRelayRooms();
+    tellRelayOffers();
   };
   const relayRoomsHandlers = new Set<(wanted: boolean) => void>();
   const goneHandlers = new Set<(peerId: string) => void>();
@@ -1860,7 +1880,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         keys: new Map(current.keys),
         digest: admissionDigest("vibewars-party", groupId, partyMembers.join(""), queueMode),
         consents: new Map(),
-        checking: new Set(),
+        tried: new Set(),
         endsAt: clockMs() + PARTY_CONSENT_MS,
         settled: false,
       };
@@ -2793,6 +2813,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       away.set(to, leftAt);
     }
     relayAdmission.gone(from);
+    holdings.delete(from);
     forgetForwards(from, true);
     if (match !== undefined) {
       rekey(match.starts, from, to);
@@ -3014,9 +3035,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (holding === undefined) {
       return;
     }
-    relayAdmission.holding(from, holding.on);
-    tellRelayRooms();
-    tellRelayOffers();
+    const last = holdings.get(from);
+    if (last !== undefined && nowMs() - last.at < RELAY_HOLDING_EVERY_MS) {
+      last.next = holding.on;
+      return;
+    }
+    applyHolding(from, holding.on);
   });
 
   // A holder's sealed login for a seated member (#2529): forwarded seated
@@ -3219,6 +3243,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     away.delete(peerId);
     members.delete(peerId);
     relayAdmission.gone(peerId);
+    holdings.delete(peerId);
     tellRelayRooms();
     forgetForwards(peerId, true);
     tellRelayOffers();
@@ -3434,6 +3459,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       stage: "start",
       digest: startDigest(start, ranked.crypto.sha256),
       sigs: new Map(),
+      tried: new Set(),
       work: new Map(),
       endsAt: clockMs() + RANKED_START_TIMEOUT_MS,
       startSigs: {},
@@ -3462,6 +3488,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     round.result = result;
     round.digest = resultDigest(result, ranked.crypto.sha256);
     round.sigs = new Map();
+    round.tried = new Set();
     // Every seat's stamp may still be running (#3746): the grace is its worst case.
     round.endsAt = clockMs() + RANKED_RESULT_TIMEOUT_MS + RANKED_WORK_GRACE_MS;
     toHumans("ranked-result", { result } satisfies WireRankedResult);
@@ -3650,7 +3677,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
             ),
             digest: admissionDigest("vibewars-party", groupId, party.join(""), mode),
             consents: new Map(),
-            checking: new Set(),
+            tried: new Set(),
             endsAt: clockMs() + PARTY_CONSENT_MS,
             settled: false,
           };
@@ -3754,15 +3781,14 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       memberKey === undefined ||
       said?.memberKey !== memberKey ||
       proposal.consents.has(memberKey) ||
-      proposal.checking.has(from)
+      proposal.tried.has(from)
     ) {
       return;
     }
-    proposal.checking.add(from);
+    proposal.tried.add(from);
     void proposal.digest.then((digest) => {
-      proposal.checking.delete(from);
-      // One that does not verify is no consent: the party waits for a
-      // good one until `PARTY_CONSENT_MS`, then splits.
+      // One that does not verify is no consent, and its peer has no
+      // other: the party splits at `PARTY_CONSENT_MS`.
       if (closed || proposal.settled || !verify(memberKey, digest, said.consent)) {
         return;
       }
@@ -3851,6 +3877,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           pendingProofs.delete(peerId);
           unproven.add(peerId);
           refuse(peerId, "unproven");
+        }
+      }
+      for (const [peerId, { at, next }] of holdings) {
+        if (next !== undefined && nowMs() - at >= RELAY_HOLDING_EVERY_MS) {
+          applyHolding(peerId, next);
         }
       }
       tellRelayRooms();
@@ -4016,7 +4047,8 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   });
 
   // A seat's result signature (#3573) and stamp (#3746): one that does not
-  // verify, or is unpaid, is none, and its seat leaves if no good one comes in time.
+  // verify, or is unpaid, is none, and its seat, which has no other this
+  // round (#5801), leaves when the round runs out.
   transport.on("ranked-result-sig", (data, from) => {
     const seat = rankedSeatOf(from);
     const said = parsePeerRankedResultSig(data);
@@ -4026,7 +4058,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       result === undefined ||
       said?.startHash !== result.startHash ||
       result.leavers.includes(seat.pubkey) ||
-      seat.round.sigs.has(seat.pubkey) ||
+      seat.round.tried.has(seat.pubkey)
+    ) {
+      return;
+    }
+    seat.round.tried.add(seat.pubkey);
+    if (
       !seat.ranked.crypto.verify(seat.pubkey, seat.round.digest, said.sig) ||
       !validWork(
         result.startHash,
@@ -4049,6 +4086,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     shareBudget.forget(peerId);
     profileBudget.forget(peerId);
     resyncBudget.forget(peerId);
+    holdings.delete(peerId);
     throttled.delete(peerId);
     welcomed.delete(peerId);
     judged.delete(peerId);
