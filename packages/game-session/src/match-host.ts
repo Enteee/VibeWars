@@ -1743,8 +1743,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }),
   });
 
-  /** The match as it stands, with the bodies of `entries`, in their order. */
-  const snapshot = ({ entries }: WireRoster): WireSnapshot => ({
+  /** The match as it stands, with the bodies `named` in the roster. */
+  const snapshot = (named: ReadonlySet<string>): WireSnapshot => ({
     tick: sim.tick,
     elapsedSeconds: sim.elapsedSeconds,
     score: [...sim.score.byTeam.values()],
@@ -1752,10 +1752,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     preMatch: preMatch(),
     winningTeam: wireTeam(sim.outcome.winningTeam),
     endReason: sim.outcome.reason ?? null,
-    players: entries.flatMap(({ id }) => {
-      const participant = sim.get(id);
-      return participant === undefined ? [] : [wirePlayer(participant)];
-    }),
+    players: [...sim.participants()].flatMap((participant) =>
+      named.has(participant.id) ? [wirePlayer(participant)] : [],
+    ),
     // The newest, if ever there were more than a snapshot may carry: a
     // client refuses a whole snapshot past the cap.
     projectiles: sim.projectiles.slice(-MAX_WIRE_PROJECTILES).map((shot) => ({
@@ -1952,7 +1951,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         transport.send("roster", part, live);
       }
     }
-    const full = snapshot(who);
+    const full = snapshot(new Set(who.entries.map(({ id }) => id)));
     // By the tick, so every run of a match sends the same bytes.
     const keyframe = keyframeDue || sim.tick % KEYFRAME_TICKS === 0;
     const { delta, sent } = diffPlayers(full, keyframe ? undefined : lastSent);
