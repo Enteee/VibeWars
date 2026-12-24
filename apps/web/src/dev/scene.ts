@@ -172,7 +172,8 @@ function bound(actor: RenderableActor, kinds: readonly string[]): RenderableActo
 /**
  * `scene` on another floor (#5607): `&map=id&cx=x&cy=y` moves its camera there,
  * `&zoom=z` sets its zoom, and every body moves with the camera; `&lift=px` raises the camera
- * alone, for bodies a deck lifts.
+ * alone, for bodies a deck lifts. `&tight=k` draws the actors' columns together to `k` of their
+ * spacing, down to a blow's reach (#5852).
  */
 function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
   const map = query.get("map");
@@ -183,6 +184,7 @@ function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
   const y = Number(query.get("cy") ?? scene.camera.y);
   const dx = x - scene.camera.x;
   const dy = y - scene.camera.y;
+  const tight = Number(query.get("tight") ?? 1);
   return {
     ...scene,
     map,
@@ -192,7 +194,11 @@ function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
       y: y + Number(query.get("lift") ?? 0),
       zoom: Number(query.get("zoom") ?? scene.camera.zoom),
     },
-    actors: scene.actors.map((actor) => ({ ...actor, x: actor.x + dx, y: actor.y + dy })),
+    actors: scene.actors.map((actor) => ({
+      ...actor,
+      x: x + (actor.x - scene.camera.x) * tight,
+      y: actor.y + dy,
+    })),
     creatures: scene.creatures.map((creature) => ({
       ...creature,
       x: creature.x + dx,
