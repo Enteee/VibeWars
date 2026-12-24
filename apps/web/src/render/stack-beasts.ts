@@ -68,6 +68,11 @@ export function quadrupedNeck(): {
   };
 }
 
+/** How high a standing four-legged figure's back lies over its feet, in body radii: the top of its body's highest slice. */
+export function quadrupedBack(): number {
+  return (LEG_SLICES + BODY_SLICES) * STACK_STEP;
+}
+
 /**
  * A low, long animal: three slices of legs, the diagonal pairs swapping
  * in a stride, a five-slice body, a tail curling behind on one lift, a

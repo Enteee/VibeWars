@@ -1,8 +1,10 @@
 /**
- * The steel companions (#5682, Ranger slice 1P1 of #5273), after
- * `docs/art/5273-steel-companions-study.md`: board P, Beast Mastery's heals
- * and raises, Comfort Animal, Revive Animal, Companionship and Heal as One.
- * The Ranger tends the beast, in two marks read off each hit, never off the
+ * The steel companions (#5682, #5683, Ranger slices 1P1 and 1P2 of #5273),
+ * after `docs/art/5273-steel-companions-study.md`: board P, Beast Mastery's
+ * heals and raises, Comfort Animal, Revive Animal, Companionship and Heal as
+ * One, and its as One pair, Rampage as One and Feral Aggression.
+ *
+ * The heals tend the beast, in two marks read off each hit, never off the
  * skill:
  *
  * - **the tend**, on a hit with `healed`: the Ranger's hand passing across
@@ -15,10 +17,19 @@
  *
  * One cast for the four, three fur ticks gathering into the hand point,
  * which says nothing of where the heal will land. Heal as One lays the
- * elite gold hairline on its tend and rouse, never on its cast. Nothing is
- * drawn between two bodies, nothing keys on an amount, and nothing reaches
- * past r+8 or over a body's bar line. Under reduced motion each beat holds
- * its end state.
+ * elite gold hairline on its tend and rouse, never on its cast.
+ *
+ * The as One pair is worn, each keyed on its own status, with no stance band:
+ *
+ * - **the hackles** (Rampage as One, on the Ranger and on the pet): a
+ *   gold-lined ridge of raised fur, along the pet's back and across the
+ *   Ranger's shoulders, its teeth leaning back while that body moves;
+ * - **the fury** (Feral Aggression, on the pet): board O's crossed rakes on
+ *   the pet's bare rim.
+ *
+ * Nothing is drawn between two bodies, nothing keys on an amount, and nothing
+ * reaches past r+8 or over a body's bar line. Under reduced motion each beat
+ * holds its end state.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -34,12 +45,16 @@ import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
+import { quadrupedBack } from "./stack-beasts.js";
+import { bondBounds, paintRakes, petPoint, settled, wornMark } from "./steel-bonds.js";
 import { TAWNY, TAWNY_DARK, TAWNY_LIT } from "./steel-pounces.js";
-import { ELITE_GOLD, step, turn } from "./steel-vocab.js";
+import { ELITE_GOLD, lerpPoint, step, turn } from "./steel-vocab.js";
 
 /** The pet's drawn radius, px: every pet is the wolf, a `beast`. */
 export const PET_RADIUS = CREATURE_DRAWN_RADIUS.beast;
@@ -73,6 +88,21 @@ const CAST_FROM = 5;
 const CAST_TO = 1.5;
 const CAST_TICK = 3;
 const CAST_SPREAD = 0.7;
+/**
+ * The hackles' ridge: on a pet ahead of its middle and behind it, in radii; on
+ * a standing body half its length, in radii, and how high the shoulders are
+ * (the garments' `shoulderY`), in its `tall`; and its width, px.
+ */
+const RIDGE_AHEAD = 0.25;
+const RIDGE_BEHIND = 0.85;
+const RIDGE_HALF = 0.55;
+const SHOULDER_UP = 1.7 / STACK_HEIGHT;
+const RIDGE_WIDE = 1.4;
+/** Where each tooth stands along the ridge, half its base, its height and its lean on the move, px. */
+const TEETH = [0.12, 0.37, 0.62, 0.87];
+const TOOTH_HALF = 0.9;
+const TOOTH_TALL = 2.2;
+const TOOTH_LEAN = 1.1;
 
 /** A body a mark lies on: its feet, the way it faces, and its drawn radius. */
 interface Tended {
@@ -281,7 +311,69 @@ export const TEND_CAST: CastArt = {
   },
 };
 
-// --- The four ----------------------------------------------------------------------
+// --- The hackles -------------------------------------------------------------------
+
+/** Whether the frame's body is a pet, lying along the ground, and not one that stands. */
+const isPet = ({ radius }: OnBodyFrame): boolean => radius < ACTOR_RADIUS;
+
+/** The ridge: along the drawn back from front to back on a pet, level across the shoulders on a standing body. */
+export function ridgeOf(frame: OnBodyFrame): [Point, Point] {
+  const { at, radius, tall } = frame;
+  if (isPet(frame)) {
+    const back = quadrupedBack();
+    return [petPoint(frame, RIDGE_AHEAD, back), petPoint(frame, -RIDGE_BEHIND, back)];
+  }
+  const y = at.y - tall * SHOULDER_UP;
+  return [
+    { x: at.x - radius * RIDGE_HALF, y },
+    { x: at.x + radius * RIDGE_HALF, y },
+  ];
+}
+
+/** How far the teeth lean against the way the body moves: along the ground on a pet, sideways on a standing body. */
+function leanOf(frame: OnBodyFrame): Point {
+  const { x, y } = frame.moving ?? { x: 0, y: 0 };
+  return { x: -x * TOOTH_LEAN, y: isPet(frame) ? -y * TOOTH_LEAN * VIEW_SQUASH : 0 };
+}
+
+/**
+ * The hackles: the ridge with its gold hairline and four lit teeth standing
+ * up the screen off it, rising from `startedAt`, so again on a recast, and
+ * leaning back while this body moves.
+ */
+function paintHackles(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const [front, back] = ridgeOf(frame);
+  outlined(painter, [front, back], RIDGE_WIDE, TAWNY, alpha);
+  painter.lineStyle(0.5, ELITE_GOLD, alpha);
+  painter.lineBetween(front.x, front.y, back.x, back.y);
+  const tall = TOOTH_TALL * settled(frame);
+  const lean = leanOf(frame);
+  for (const along of TEETH) {
+    const root = lerpPoint(front, back, along);
+    const tooth = [
+      { x: root.x + TOOTH_HALF, y: root.y },
+      { x: root.x - TOOTH_HALF, y: root.y },
+      { x: root.x + lean.x, y: root.y - tall + lean.y },
+    ];
+    painter.fillStyle(TAWNY_LIT, alpha);
+    painter.fillPoints(tooth, true);
+    painter.lineStyle(0.5, TAWNY_DARK, alpha);
+    painter.strokePoints(tooth, true);
+  }
+}
+
+/** Everything the hackles reach: board O's box, and up to a standing body's top. */
+function hacklesBounds(x: number, y: number, tall: number, radius: number): Box {
+  const box = bondBounds(x, y, tall, radius);
+  return { ...box, top: Math.min(box.top, y - tall) };
+}
+
+/** The as One pair's fade in: a recast while worn never fades it again. */
+function asOneIn(frame: OnBodyFrame): number {
+  return frame.renewedAt === null ? settled(frame) : 1;
+}
+
+// --- The skills ---------------------------------------------------------------------
 
 /** The box round a hit's feet: the Ranger's tend, the rouse, inside r+8 of a body. */
 export function companionBounds(at: Point): Box {
@@ -342,3 +434,11 @@ export const REVIVE_ANIMAL = careSignature(false, true);
 export const COMPANIONSHIP = careSignature(false, false);
 /** Heal as One: the cast, no gold; the gold-ridged tend on each healed body, the gold-arced rouse. */
 export const HEAL_AS_ONE = careSignature(true, true);
+/** Rampage as One: the hackles on both bodies, each at its own radius and its own `moving`. */
+export const RAMPAGE_AS_ONE = capped({
+  onBody: { ...wornMark("rampage-as-one", paintHackles, asOneIn), bounds: hacklesBounds },
+});
+/** Feral Aggression: the furies' crossed rakes on the pet's bare rim, nothing on the Ranger. */
+export const FERAL_AGGRESSION = capped({
+  onBody: wornMark("feral-aggression", paintRakes, asOneIn),
+});
