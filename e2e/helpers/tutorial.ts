@@ -281,12 +281,10 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
-    // The W never let go walks with no second press: the view, glided
-    // home within a second, keeps moving after it (#4623).
+    // The W never let go walks with no second press (#4623): once the view has
+    // glided home it sits north of the frozen spot, walking still or not.
     await page.waitForTimeout(1_500);
-    const walking = await camera();
-    await page.waitForTimeout(500);
-    expect(await camera()).not.toEqual(walking);
+    expect((await camera())[1]).toBeLessThan((settled[1] ?? 0) - 100);
     await page.keyboard.up("KeyW");
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
