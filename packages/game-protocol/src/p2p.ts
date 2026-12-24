@@ -1465,7 +1465,8 @@ export interface PeerLobbyJoin {
   /**
    * The morale, in percent, its Heroes' Ascent run carries into the next
    * map (#2686), as the joiner claims it, `MIN_WIRE_MORALE` to
-   * `MAX_WIRE_MORALE`; 0 in any other lobby. The host clamps it, and seats it only in a queued Heroes' Ascent.
+   * `MAX_WIRE_MORALE`; 0 in any other lobby. The host clamps it, and seats
+   * it only in a queued Heroes' Ascent.
    */
   readonly ascentMorale: number;
   /**
