@@ -227,7 +227,7 @@ joins two state reads to no event: cut, named as a gap only.
 The paw. The payoff is the feed, on the message under
 `ranger.predatory-season` whose source is **the attacker, not the
 spirit** (`applyRiders`, `weapon-attack.ts:1003-1050`), with one `heal`
-on the attacker itself (`nature-rituals.test.ts:362`): the attacker is
+on the attacker itself (`nature-rituals.test.ts`): the attacker is
 both the message's caster and its one hit, and `ImpactFrame.at` is the
 attacker's feet. Each physical blow a bearer lands, swing, arrow or
 attack skill, not a wand's or staff's (`weapon-attack.ts:1025`). At
