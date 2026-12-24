@@ -30,6 +30,14 @@ export const PING_SECONDS = 2.6;
  */
 export const STROKES_PER_SECOND = 15;
 
+/**
+ * How many pings one player may have shown (#5801), sustained and at
+ * once: a click a quarter-second, eight after a stall. So a flood never
+ * fills its team's `MAX_WIRE_PINGS`.
+ */
+export const PINGS_PER_SECOND = 4;
+export const PING_BURST = 8;
+
 /** A match team: 0, 1 and, in a three-team match (#2683), 2. */
 export type Team = 0 | 1 | 2;
 
@@ -37,7 +45,8 @@ export interface CallBoard {
   /**
    * `callerId` on `team` calls or pings at match time `now`. A call needs
    * `isCallable(team, targetId)` (#4585); a ping is pulled into the
-   * arena, and one off the number line is dropped. A stroke's points are
+   * arena, and one off the number line or past the caller's
+   * `PINGS_PER_SECOND` is dropped. A stroke's points are
    * pulled in too, and one past the caller's `STROKES_PER_SECOND` is
    * dropped: it is never in the view, only in `freshStrokes` and
    * `strokes`. Whether the team's view changed.
@@ -108,8 +117,9 @@ export function createCallBoard(map: {
     1: { target: null, pings: [], nextPingId: 1, strokes: [], fresh: [], nextStrokeId: 1 },
     2: { target: null, pings: [], nextPingId: 1, strokes: [], fresh: [], nextStrokeId: 1 },
   };
-  // Keyed by player, so a reconnect does not refill it; on the match clock.
+  // Keyed by player, so a reconnect does not refill them; on the match clock.
   const strokeBudget = new MessageBudget(STROKES_PER_SECOND, STROKES_PER_SECOND, () => undefined);
+  const pingBudget = new MessageBudget(PINGS_PER_SECOND, PING_BURST, () => undefined);
 
   const clamp = (value: number, max: number): number => Math.min(max, Math.max(0, value));
   const onGround = (x: number, y: number): WirePoint => {
@@ -161,6 +171,9 @@ export function createCallBoard(map: {
         return false;
       }
       if (!Number.isFinite(call.x) || !Number.isFinite(call.y)) {
+        return false;
+      }
+      if (!pingBudget.take(callerId, now * 1000)) {
         return false;
       }
       const [x, y] = onGround(call.x, call.y);

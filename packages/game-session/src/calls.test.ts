@@ -8,7 +8,13 @@ import {
 } from "@vibewars/game-protocol";
 import { isCallable } from "@vibewars/game-core";
 
-import { PING_SECONDS, STROKES_PER_SECOND, createCallBoard } from "./calls.js";
+import {
+  PINGS_PER_SECOND,
+  PING_BURST,
+  PING_SECONDS,
+  STROKES_PER_SECOND,
+  createCallBoard,
+} from "./calls.js";
 
 const BOUNDS = { width: 960, height: 640, bounds: { kind: "rect" } } as const;
 /** b is team 0's living foe; everyone else is not. */
@@ -138,17 +144,32 @@ describe("createCallBoard (#443)", () => {
     expect(board.call(0, "d", { kind: "ping", x: 0, y: Infinity }, 0, foeB)).toBe(false);
   });
 
-  it("keeps the newest 32 pings, from one player too", () => {
+  it("keeps the newest 32 pings", () => {
     const board = createCallBoard(BOUNDS);
     expect(MAX_WIRE_PINGS).toBe(32);
     for (let i = 0; i < MAX_WIRE_PINGS + 3; i += 1) {
-      board.call(0, "a", { kind: "ping", x: i, y: 0 }, 0, foeB);
+      board.call(0, `p${String(i)}`, { kind: "ping", x: i, y: 0 }, 0, foeB);
     }
     const { pings } = board.view(0, 0);
     expect(pings).toHaveLength(MAX_WIRE_PINGS);
     expect(pings.map((ping) => ping.x)).toEqual(
       Array.from({ length: MAX_WIRE_PINGS }, (_, i) => i + 3),
     );
+  });
+
+  it("drops one player's pings past its budget, and no one else's (#5801)", () => {
+    const board = createCallBoard(BOUNDS);
+    const ping = (callerId: string, now: number): boolean =>
+      board.call(0, callerId, { kind: "ping", x: 1, y: 1 }, now, foeB);
+    const flood = (now: number): number =>
+      Array.from({ length: MAX_WIRE_PINGS * 2 }, () => ping("a", now)).filter(Boolean).length;
+    expect(flood(0)).toBe(PING_BURST);
+    expect(ping("c", 0)).toBe(true);
+    expect(board.view(0, 0).pings.map(({ byId }) => byId)).toEqual([
+      ...Array.from({ length: PING_BURST }, () => "a"),
+      "c",
+    ]);
+    expect(flood(1)).toBe(PINGS_PER_SECOND);
   });
 
   it("numbers each team's pings on its own, so the gaps tell nothing of the other's", () => {

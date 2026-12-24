@@ -14,7 +14,7 @@ import {
   start,
   WIRE_PLAYER_KEY,
 } from "./lobby-harness.test-support.js";
-import { RELAY_CRED_EVERY_MS } from "./lobby-host.js";
+import { RELAY_CRED_EVERY_MS, RELAY_HOLDING_EVERY_MS } from "./lobby-host.js";
 import { settle } from "./match-harness.test-support.js";
 import { testCosmetics } from "./player-key.test-support.js";
 import { RELAY_ADMIT_MS, RELAY_ROOMS_LINGER_MS } from "./relay-admission.js";
@@ -78,6 +78,7 @@ describe("a lobby host's relay holders (#2529)", () => {
     await settle();
     lobby.host.connection.setRelayHolding(true);
     await settle();
+    lobby.lobby.advance(RELAY_HOLDING_EVERY_MS / 1000);
     bo.connection.setRelayHolding(false);
     await settle();
     // The host's own player needs no relay to reach the host: never a member to mint for.
@@ -92,6 +93,58 @@ describe("a lobby host's relay holders (#2529)", () => {
       { holders: [id(lobby.host), id(ann), id(bo)], members },
       { holders: [id(lobby.host), id(ann)], members },
     ]);
+  });
+
+  it("applies one change a member each RELAY_HOLDING_EVERY_MS, then the latest (#5801)", async () => {
+    const lobby = await openLobby();
+    const guest = await lobby.join("Guest");
+    const told = offers(lobby.host);
+    const wanted: boolean[] = [];
+    lobby.lobby.onRelayRooms((on) => wanted.push(on));
+    guest.connection.setRelayHolding(true);
+    await settle();
+    lobby.lobby.relayAsk("joiner", pub("J"));
+    const lists = told.length;
+    expect(wanted).toEqual([false, true]);
+    for (const on of [false, true, false]) {
+      guest.connection.setRelayHolding(on);
+      await settle();
+    }
+    lobby.lobby.advance(RELAY_HOLDING_EVERY_MS / 1000 - 1);
+    expect(told).toHaveLength(lists);
+    expect(wanted).toEqual([false, true]);
+    lobby.lobby.advance(1);
+    await settle();
+    expect(told).toHaveLength(lists + 1);
+    expect(told.at(-1)?.holders).toEqual([]);
+    expect(wanted).toEqual([false, true, false]);
+    // The change applied late starts a window of its own.
+    guest.connection.setRelayHolding(true);
+    await settle();
+    expect(told).toHaveLength(lists + 1);
+    lobby.lobby.advance(RELAY_HOLDING_EVERY_MS / 1000);
+    await settle();
+    expect(told.at(-1)?.holders).toEqual([guest.transport.selfId]);
+  });
+
+  it("applies no waiting change of a member that left (#5801)", async () => {
+    const lobby = await openLobby();
+    const guest = await lobby.join("Guest");
+    const told = offers(lobby.host);
+    for (const on of [true, false, true]) {
+      guest.connection.setRelayHolding(on);
+      await settle();
+    }
+    await guest.connection.disconnect();
+    await settle();
+    const wanted: boolean[] = [];
+    lobby.lobby.onRelayRooms((on) => wanted.push(on));
+    lobby.lobby.advance(RELAY_HOLDING_EVERY_MS / 1000);
+    await settle();
+    expect(told.at(-1)?.holders).toEqual([]);
+    // Nobody holds: an ask is answered by no admit, and no room is wanted.
+    lobby.lobby.relayAsk("joiner", pub("J"));
+    expect(wanted).toEqual([false]);
   });
 
   it("tells every member, the host's own player and a member in a match too", async () => {
