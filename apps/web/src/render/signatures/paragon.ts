@@ -4,6 +4,7 @@ import type { SignatureTable } from "../skill-signatures.js";
 import { CAUTERY_SIGNET } from "../spirit-heals.js";
 import { STEEL_CHANTS_SIGNATURES } from "../steel-chants.js";
 import { STEEL_COMMANDS_SIGNATURES } from "../steel-commands.js";
+import { STEEL_ECHOES_SIGNATURES } from "../steel-echoes.js";
 import { STEEL_SPEARS_SIGNATURES } from "../steel-spears.js";
 
 export const PARAGON_SIGNATURES: SignatureTable = {
@@ -12,6 +13,8 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_COMMANDS_SIGNATURES,
   // Command, the anthems (1D1, #5923): the held word, the pair, the anthem plate.
   ...STEEL_CHANTS_SIGNATURES,
+  // Leadership, the chants (1E1, #5937): Command's held word and pair, the crest on the anthem plate.
+  ...STEEL_ECHOES_SIGNATURES,
   // The sear, from Restoration board E, the costly hands (#5619).
   "paragon.cautery-signet": CAUTERY_SIGNET,
 };

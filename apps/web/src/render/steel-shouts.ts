@@ -36,6 +36,7 @@
  * No amount drives a look.
  */
 
+import { GROUND_ART_LOOK } from "./ground-effect-look.js";
 import { TURN, capped } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -82,27 +83,38 @@ import {
 
 /**
  * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
- * in and bracket, the two self shouts' capped bar and sawtooth (#5630), and
- * "For Great Justice!"'s crossed blades (#5650).
+ * in and bracket, the two self shouts' capped bar and sawtooth (#5630),
+ * "For Great Justice!"'s crossed blades (#5650), and Leadership's crest.
  */
-export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice";
+export type RallyKind =
+  "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice" | CrestKind;
+
+/**
+ * Leadership's crest in its three states (#5937, `steel-echoes.ts`): a
+ * filled spearhead, bare, hot-tipped, or walled between two posts.
+ */
+export type CrestKind = "bare" | "hot" | "walled";
 
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
  * each one's shape. Only those with a look: an id here that paints nothing
  * would take the plate from the one that does. The Paragon's Command shouts
- * (#5889, `steel-commands.ts`) and anthems (#5923, `steel-chants.ts`) share
- * it, so a body under both professions wears one plate.
+ * (#5889, `steel-commands.ts`), anthems (#5923, `steel-chants.ts`) and
+ * Leadership chants (#5937) share it, so a body under both professions wears
+ * one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
   ["anthem-of-envy", "fear"],
+  ["anthem-of-flame", "hot"],
+  ["anthem-of-fury", "bare"],
   ["anthem-of-guidance", "fear"],
   ["anthem-of-weariness", "fear"],
   ["brace-yourself", "shields"],
   ["cant-touch-this", "shields"],
   ["charge", "charge"],
   ["crippling-anthem", "fear"],
+  ["defensive-anthem", "walled"],
   ["fall-back", "charge"],
   ["fear-me", "fear"],
   ["find-their-weakness", "fear"],
@@ -146,6 +158,10 @@ const EDGE = 0.5;
 const ENGRAVE = 0.75;
 const HAIR = 0.5;
 const MOVING_WIDTH = 0.9;
+/** How far each post of the walled crest stands from the spearhead's middle, u. */
+const POST_AT = 1.6;
+/** The hot crest's tip: the fire pool's own colour. */
+const HOT_TIP = GROUND_ART_LOOK.fire.pool;
 const ARC_STEPS = 6;
 /** The break's life, s; its first gap and its slide along the rim, rad; how much the halves fade. */
 export const BREAK_SECONDS = 0.25;
@@ -275,18 +291,20 @@ function paintSkin(
   painter.strokePoints(points, true);
 }
 
-/**
- * The engraved shape's strokes on a plate at `a`, in iron: each a run of
- * points `x` along the rim and `y` out from the body, u, round its middle.
- */
-export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[][] {
+/** Places a shape on a plate at `a`: `x` along the rim and `y` out from the body, u, round its middle. */
+function plateSpot(frame: OnBodyFrame, a: number): (x: number, y: number) => Point {
   const mid = on(frame.at, frame.radius - GLYPH_AT, a);
   const out = { x: Math.cos(a), y: Math.sin(a) };
   const along = { x: -Math.sin(a), y: Math.cos(a) };
-  const p = (x: number, y: number): Point => ({
+  return (x, y) => ({
     x: mid.x + along.x * x + out.x * y,
     y: mid.y + along.y * x + out.y * y,
   });
+}
+
+/** The engraved shape's strokes on a plate at `a`, in iron. */
+export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[][] {
+  const p = plateSpot(frame, a);
   if (kind === "watch") {
     const ring: Point[] = [];
     for (let index = 0; index <= 12; index += 1) {
@@ -316,23 +334,38 @@ export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[]
       [p(-1.5, 1.1), p(1.5, -1.1)],
     ];
   }
+  if (kind === "walled") {
+    return [
+      [p(-POST_AT, -1.1), p(-POST_AT, 1.1)],
+      [p(POST_AT, -1.1), p(POST_AT, 1.1)],
+    ];
+  }
+  if (kind === "bare" || kind === "hot") {
+    return [];
+  }
   return [[p(-1.8, -0.7), p(-0.9, 0.9), p(0, -0.7), p(0.9, 0.9), p(1.8, -0.7)]];
 }
 
-/** The eye's iron pupil on a plate at `a`. */
-function pupilOf(frame: OnBodyFrame, a: number): Point[] {
-  const mid = on(frame.at, frame.radius - GLYPH_AT, a);
-  const out = { x: Math.cos(a), y: Math.sin(a) };
-  const along = { x: -Math.sin(a), y: Math.cos(a) };
-  return [
-    [-0.35, -0.35],
-    [0.35, -0.35],
-    [0.35, 0.35],
-    [-0.35, 0.35],
-  ].map(([x = 0, y = 0]) => ({
-    x: mid.x + along.x * x + out.x * y,
-    y: mid.y + along.y * x + out.y * y,
-  }));
+/** The shape's filled parts on a plate at `a`: the eye's pupil, the crest's spearhead and its hot tip. */
+function fillsOf(
+  kind: RallyKind,
+  frame: OnBodyFrame,
+  a: number,
+): { points: Point[]; colour: number }[] {
+  const p = plateSpot(frame, a);
+  if (kind === "watch") {
+    const pupil = [p(-0.35, -0.35), p(0.35, -0.35), p(0.35, 0.35), p(-0.35, 0.35)];
+    return [{ points: pupil, colour: IRON }];
+  }
+  if (kind === "bare" || kind === "hot" || kind === "walled") {
+    const head = [p(0, 1.3), p(0.8, 0), p(0, -1.3), p(-0.8, 0)];
+    const tip = [p(0, 1.3), p(0.5, 0.5), p(-0.5, 0.5)];
+    return [
+      { points: head, colour: IRON },
+      ...(kind === "hot" ? [{ points: tip, colour: HOT_TIP }] : []),
+    ];
+  }
+  return [];
 }
 
 /** What a plate wears beside its shape, and when its end is the break. */
@@ -400,9 +433,9 @@ function paintPlate(
   for (const line of glyphOf(kind, frame, a)) {
     stroke(painter, line, ENGRAVE, IRON, alpha);
   }
-  if (kind === "watch") {
-    painter.fillStyle(IRON, alpha);
-    painter.fillPoints(pupilOf(frame, a), true);
+  for (const { points, colour } of fillsOf(kind, frame, a)) {
+    painter.fillStyle(colour, alpha);
+    painter.fillPoints(points, true);
   }
   if (look.hairline) {
     stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
