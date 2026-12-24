@@ -81,6 +81,8 @@ const rows = {
   "paragon.signet-of-synergy": { glyph: "signet-plus-bare" },
   // "Not enchanted" (#1916)
   "paragon.natural-temper": { glyph: "leaf", modifier: "up" },
+  // Stand-in art (#2292).
+  "paragon.cautery-signet": { glyph: "signet-flame" },
 };
 
 export default rows;

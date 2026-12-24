@@ -112,6 +112,8 @@ const rows = {
   "mesmer.illusion-of-pain": { glyph: "zigzag-plus" },
   "mesmer.feedback": { glyph: "bolt-uturn" },
   "mesmer.ether-phantom": { glyph: "drop-ghost" },
+  // Stand-in art (#2325).
+  "mesmer.shatter-storm": { glyph: "cloud-shards", modifier: "area" },
 };
 
 export default rows;

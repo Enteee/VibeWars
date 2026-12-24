@@ -32,7 +32,7 @@ const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
 const SEARING = "elementalist.searing-heat";
 const GUST = "elementalist.gust";
 const BOLT = "elementalist.lightning-bolt";
-const SHATTER = "elementalist.shatter-storm";
+const SHATTER = "mesmer.shatter-storm";
 const RIDE = "elementalist.ride-the-lightning";
 const MIRROR = "elementalist.mirror-of-ice";
 

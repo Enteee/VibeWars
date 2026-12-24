@@ -434,12 +434,12 @@ const COSTLY = [
   "ritualist.flesh-of-my-flesh",
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
-  "ritualist.cautery-signet",
+  "paragon.cautery-signet",
 ] as const;
 type Costly = (typeof COSTLY)[number];
 
 function costly(id: Costly) {
-  const found = RITUALIST_SIGNATURES[id];
+  const found = signatureOf(id);
   if (found?.cast === undefined || found.impact === undefined) {
     throw new Error(`${id} lacks a hook`);
   }
@@ -474,7 +474,7 @@ describe("Restoration board E, the costly hands (#5619)", () => {
       expect(impact.emptyTarget === true).toBe(
         id === "ritualist.spirit-transfer" || id === "ritualist.draw-spirit",
       );
-      expect(impact.removalHits === true).toBe(id === "ritualist.cautery-signet");
+      expect(impact.removalHits === true).toBe(id === "paragon.cautery-signet");
       expect(impact.casterBounds !== undefined).toBe(id === "ritualist.flesh-of-my-flesh");
       expect(impact.hitBounds !== undefined).toBe(true);
       expect(signatureOf(id)).toBeDefined();
@@ -555,7 +555,7 @@ describe("Restoration board E, the costly hands (#5619)", () => {
   });
 
   describe("Cautery Signet", () => {
-    const art = costly("ritualist.cautery-signet").impact;
+    const art = costly("paragon.cautery-signet").impact;
     const caster = hit({ at: { x: 200, y: 281 }, damage: 0, burned: true });
     const far = (at: Partial<ImpactHit> = {}) =>
       hit({ at: { x: 900, y: 900 }, damage: 0, removed: 2, removedIds: ["a", "b", "c"], ...at });
@@ -618,7 +618,7 @@ describe("Restoration board E, the costly hands (#5619)", () => {
         strike(0, { ...casterless, hits: [hit({ at, tall, facing, targeted: true })] }),
       ],
       [
-        "ritualist.cautery-signet",
+        "paragon.cautery-signet",
         strike(0, {
           ...casterless,
           hits: [hit({ at, tall, facing, burned: true, removed: 2, removedIds: ["a", "b"] })],
@@ -681,10 +681,7 @@ describe("Restoration board E, the costly hands (#5619)", () => {
       ],
       ["ritualist.spirit-transfer", { hits: [spiritHit(), ally({ healed: 1 })] }],
       ["ritualist.draw-spirit", { hits: [hit({ targeted: true, damage: 0 })] }],
-      [
-        "ritualist.cautery-signet",
-        { hits: [hit({ burned: true, removed: 1, removedIds: ["a"] })] },
-      ],
+      ["paragon.cautery-signet", { hits: [hit({ burned: true, removed: 1, removedIds: ["a"] })] }],
     ];
     for (const [id, at] of frames) {
       const art = costly(id).impact;
