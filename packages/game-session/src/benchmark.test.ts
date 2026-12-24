@@ -38,6 +38,13 @@ const SCENARIOS: readonly Scenario[] = [
   { label: "8v8", perTeam: 8, seconds: 6 },
 ];
 
+/**
+ * The most the host may send each 8v8 peer, in bytes a second (#5797):
+ * half of what whole snapshots every tick took. Bytes, not time, so it
+ * is the same on every machine.
+ */
+const MAX_8V8_BYTES_PER_SECOND = 120 * 1024;
+
 /** What a tick may take: all of its interval, at the ruleset's rate. */
 const BUDGET_MS = TICK_SECONDS * 1000;
 
@@ -224,5 +231,7 @@ describe("load benchmark", () => {
       // timed a host talking to nobody.
       expect(result.bytesPerPeerPerSecond).toBeGreaterThan(0);
     }
+    const largest = results.find(({ label }) => label === "8v8");
+    expect(largest?.bytesPerPeerPerSecond).toBeLessThan(MAX_8V8_BYTES_PER_SECOND);
   });
 });

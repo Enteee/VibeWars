@@ -1,6 +1,7 @@
 import { ANNIHILATION_MATCH_RULES } from "@vibewars/game-core";
 import {
   PROTOCOL_VERSION,
+  parseWireRosterPart,
   parseWireSnapshotPart,
   type Channel,
   type PeerObserve,
@@ -148,6 +149,33 @@ describe("a match's observers (#480)", () => {
     // Every tick, from the first it watched.
     expect(snapshots[0]?.tick).toBe(before + 1);
     expect(snapshots.at(-1)?.tick).toBe(ticks - DELAY_TICKS);
+  });
+
+  it("who join mid-stream are sent the roster and a whole snapshot first, then what the players were (#5797)", async () => {
+    const { match } = await twoPlayers(["early", "late"]);
+    const early = await observe(match, "early");
+    const kept = record(early.transport, ["roster", "snapshot"]);
+    // Off the keyframe tick, once the held stream runs.
+    await match.step(OBSERVER_DELAY_SECONDS + 5 * TICK_SECONDS);
+    const late = await observe(match, "late");
+    const sent = record(late.transport, ["roster", "snapshot"]);
+    kept.length = 0;
+    await match.step(3 * TICK_SECONDS);
+    expect(sent.map(({ channel }) => channel)).toEqual([
+      "roster",
+      "snapshot",
+      "snapshot",
+      "snapshot",
+    ]);
+    expect(parseWireRosterPart(sent[0]?.data, 2)?.entries).toHaveLength(2);
+    const parts = sent.slice(1).map(({ data }) => parseWireSnapshotPart(data, 2));
+    const first = parts[0]?.tick ?? 0;
+    expect((sent[1]?.at ?? 0) - first).toBe(DELAY_TICKS);
+    expect(parts.map((part) => part?.since)).toEqual([null, first, first + 1]);
+    // Who already watched got the same ticks as deltas all along.
+    const followed = kept.slice(-3).map(({ data }) => parseWireSnapshotPart(data, 2));
+    expect(followed.map((part) => part?.since)).toEqual([first - 1, first, first + 1]);
+    expect(late.viewer.getSnapshot()).toEqual(early.viewer.getSnapshot());
   });
 
   it("move nothing in the match, and are sent nothing of a seat's own", async () => {

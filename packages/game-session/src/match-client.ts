@@ -22,6 +22,7 @@ import {
   joinMatchChart,
   parseWireSkillBar,
   parseWireWeaponSets,
+  parseWireRosterPart,
   parseWireSnapshotPart,
   type AdrenalineMessage,
   type CastRefusedMessage,
@@ -65,9 +66,10 @@ import {
 import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
 import { rejoinProof } from "./rejoin-proof.js";
 import { joinReplay, MAX_REPLAY_CHARS, type RecordedReplay, type Sha256 } from "./replay.js";
-import { snapshotAssembler } from "./snapshot-parts.js";
+import { rosterAssembler } from "./roster-parts.js";
+import { snapshotApplier } from "./snapshot-delta.js";
 import type { Transport } from "./transport.js";
-import { combatMessage, matchSnapshot, playerSnapshots, wear } from "./wire.js";
+import { combatMessage, matchSnapshot, playerSnapshots, wear, type WireIdentity } from "./wire.js";
 
 /**
  * A match on another peer's browser, as the match view sees every match:
@@ -288,6 +290,8 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
   let traps: WireTraps["traps"] = [];
   /** When each of your team's dead comes back, as last sent (#3367), by id. */
   let respawns = new Map<string, number | null>();
+  /** Who each body is, as last sent (#5797), by id. */
+  let roster: ReadonlyMap<string, WireIdentity> = new Map();
   /** Each seat's cape as last sent (#3554), by id. */
   let capes = new Map<string, WireCape>();
   const worn = new Map<string, SeatWorn>();
@@ -363,10 +367,22 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
    */
   const teamCount = (): WireTeamCount => welcomed?.map.teamCount ?? 3;
 
-  // A tick's snapshot comes in parts (#662); what follows sees it whole.
-  const assemble = snapshotAssembler();
+  // A tick's snapshot comes in parts (#662), as what changed since the
+  // last (#5797); what follows sees it whole.
+  const apply = snapshotApplier();
+  const assembleRoster = rosterAssembler();
   // Nothing of the stream counts before the welcome: what comes earlier is
   // a match this peer watched before, its host still draining it (#480).
+  fromHost(
+    "roster",
+    (value) => parseWireRosterPart(value, teamCount()),
+    (part) => {
+      if (welcomed === undefined) {
+        return;
+      }
+      roster = assembleRoster(part) ?? roster;
+    },
+  );
   fromHost(
     "snapshot",
     (value) => parseWireSnapshotPart(value, teamCount()),
@@ -374,7 +390,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       if (welcomed === undefined) {
         return;
       }
-      const snapshot = assemble(part);
+      const snapshot = apply(part);
       if (snapshot === undefined) {
         return;
       }
@@ -383,7 +399,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
         return;
       }
       // One naming a status this build has no index for is malformed (#632).
-      const players = playerSnapshots(snapshot, capes, worn);
+      const players = playerSnapshots(snapshot, roster, capes, worn);
       if (players !== undefined) {
         latest = { wire: snapshot, players };
       }

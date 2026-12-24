@@ -366,6 +366,8 @@ export const GLIMMERING_MARK: SkillSignature = capped({
     bounds: bodyBounds(1.05, SIGIL * 2.6),
   },
   impact: {
+    // The sparks need a foe to jump to: the hex going on and a pulse on the marked foe alone stay generic (#5935).
+    takes: (strike) => strike.hits.length >= 2,
     // Each damage second, not the hex going on.
     life: (frame) => (frame.hits.some((hit) => hit.damage > 0) ? GLIMMER_SECONDS : 0),
     paintGround: none,

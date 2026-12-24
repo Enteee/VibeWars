@@ -6,6 +6,7 @@ import {
   parseWireSeatCosmetics,
   parseWireCombatBatch,
   parseWireEnded,
+  parseWireRosterPart,
   parseWireSnapshotPart,
   type Channel,
   type MapDescriptor,
@@ -33,9 +34,16 @@ import {
   onFromHost,
 } from "./match-client.js";
 import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
-import { snapshotAssembler } from "./snapshot-parts.js";
+import { rosterAssembler } from "./roster-parts.js";
+import { snapshotApplier } from "./snapshot-delta.js";
 import type { Transport } from "./transport.js";
-import { combatMessage, observedSnapshot, playerSnapshots, wear } from "./wire.js";
+import {
+  combatMessage,
+  observedSnapshot,
+  playerSnapshots,
+  wear,
+  type WireIdentity,
+} from "./wire.js";
 
 /**
  * A lobby spectator watching the lobby's match (#480): the same snapshots,
@@ -79,6 +87,8 @@ export function connectObserver(options: ConnectObserverOptions): Promise<Observ
   let latest:
     { readonly wire: WireSnapshot; readonly players: readonly PlayerSnapshot[] } | undefined;
   let ended: WireEnded | undefined;
+  /** Who each body is, as last sent (#5797), by id. */
+  let roster: ReadonlyMap<string, WireIdentity> = new Map();
   /** Each seat's cape as last sent (#3554), by id. */
   let capes = new Map<string, WireCape>();
   const worn = new Map<string, SeatWorn>();
@@ -146,10 +156,22 @@ export function connectObserver(options: ConnectObserverOptions): Promise<Observ
     tell("reconnecting");
   };
 
-  // A tick's snapshot comes in parts (#662); what follows sees it whole.
-  const assemble = snapshotAssembler();
+  // A tick's snapshot comes in parts (#662), as what changed since the
+  // last (#5797); what follows sees it whole.
+  const apply = snapshotApplier();
+  const assembleRoster = rosterAssembler();
   // Nothing of the stream counts before `observing`: what comes earlier is
   // a match this peer watched before, its host still draining it (#480).
+  fromHost(
+    "roster",
+    (value) => parseWireRosterPart(value, teamCount),
+    (part) => {
+      if (!settled) {
+        return;
+      }
+      roster = assembleRoster(part) ?? roster;
+    },
+  );
   fromHost(
     "snapshot",
     (value) => parseWireSnapshotPart(value, teamCount),
@@ -157,13 +179,13 @@ export function connectObserver(options: ConnectObserverOptions): Promise<Observ
       if (!settled) {
         return;
       }
-      const snapshot = assemble(part);
+      const snapshot = apply(part);
       // Only ever forward: one late or replayed is dropped.
       if (snapshot === undefined || (latest !== undefined && snapshot.tick <= latest.wire.tick)) {
         return;
       }
       // One naming a status this build has no index for is malformed (#632).
-      const players = playerSnapshots(snapshot, capes, worn);
+      const players = playerSnapshots(snapshot, roster, capes, worn);
       if (players !== undefined) {
         latest = { wire: snapshot, players };
       }
