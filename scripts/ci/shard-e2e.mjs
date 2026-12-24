@@ -6,7 +6,9 @@
  * a minute, so the shards ran from 210 s to 550 s. This lists the tests,
  * weighs each by the committed `e2e-durations.json`, packs them longest
  * first into the lightest shard, and runs only this shard's tests, each as
- * a `file:line` filter. The listing is current by construction; only the
+ * a `file:line` filter (a whole spec file when its tests are defined in a
+ * helper), and checks with Playwright that the filters select those tests (#5860).
+ * The listing is current by construction; only the
  * weights can go stale, and a stale weight makes a shard slower, never a
  * test missing: every test lands in exactly one shard.
  *
@@ -22,15 +24,16 @@ import { fileURLToPath } from "node:url";
 const DURATIONS_URL = new URL("./e2e-durations.json", import.meta.url);
 
 /**
- * @typedef {{ file: string, line: number, key: string }} Test
+ * @typedef {{ file: string, filter: string, key: string }} Test
  * @typedef {{ title: string, file: string, line: number }} Spec
- * @typedef {{ title?: string, specs?: Spec[], suites?: Suite[] }} Suite
+ * @typedef {{ title?: string, file?: string, specs?: Spec[], suites?: Suite[] }} Suite
  */
 
 /**
- * Flatten Playwright's `--list --reporter=json` into tests. Tests that share
- * a `file:line` (a loop of `test()` calls) cannot be told apart by a line
- * filter, so they form one unit.
+ * Flatten Playwright's `--list --reporter=json` into tests, each under its spec
+ * file. Tests with one filter form one unit: a loop of `test()` calls shares a
+ * line. A test defined in a helper reports the helper's location, which as a
+ * filter matches no test file, so every test of such a spec filters on the file.
  * @param {string} reportJson
  * @param {string} [testDir]
  * @returns {Test[]}
@@ -41,28 +44,34 @@ export const listTests = (reportJson, testDir = "e2e") => {
   const report = /** @type {{ suites?: Suite[] }} */ (parsed);
   /** @type {Test[]} */
   const tests = [];
-  /**
-   * @param {Suite} suite
-   * @param {string[]} path
-   */
-  const walk = (suite, path) => {
-    for (const spec of suite.specs ?? []) {
-      const file = `${testDir}/${spec.file}`;
+  for (const fileSuite of report.suites ?? []) {
+    /** @type {{ spec: Spec, path: string[] }[]} */
+    const found = [];
+    /**
+     * @param {Suite} suite
+     * @param {string[]} path
+     */
+    const walk = (suite, path) => {
+      for (const spec of suite.specs ?? []) found.push({ spec, path });
+      for (const child of suite.suites ?? []) walk(child, [...path, child.title ?? ""]);
+    };
+    walk(fileSuite, []);
+    const file = `${testDir}/${String(fileSuite.file)}`;
+    const wholeFile = found.some(({ spec }) => spec.file !== fileSuite.file);
+    for (const { spec, path } of found) {
       tests.push({
         file,
-        line: spec.line,
+        filter: wholeFile ? file : `${file}:${String(spec.line)}`,
         key: [file, ...path, spec.title].join(" › "),
       });
     }
-    for (const child of suite.suites ?? []) walk(child, [...path, child.title ?? ""]);
-  };
-  for (const fileSuite of report.suites ?? []) walk(fileSuite, []);
+  }
   return tests;
 };
 
 /**
  * Pack units longest first into the lightest shard. Returns the filters
- * (`file:line`) of one shard, 1-based.
+ * of one shard, 1-based.
  * @param {Test[]} tests
  * @param {Record<string, number>} durations seconds by test key
  * @param {number} shard
@@ -83,10 +92,9 @@ export const shardFilters = (tests, durations, shard, total) => {
   /** @type {Map<string, { filter: string, weight: number }>} */
   const units = new Map();
   for (const test of tests) {
-    const filter = `${test.file}:${String(test.line)}`;
-    const unit = units.get(filter) ?? { filter, weight: 0 };
+    const unit = units.get(test.filter) ?? { filter: test.filter, weight: 0 };
     unit.weight += durations[test.key] ?? median;
-    units.set(filter, unit);
+    units.set(test.filter, unit);
   }
   const sorted = [...units.values()].sort(
     (a, b) => b.weight - a.weight || a.filter.localeCompare(b.filter),
@@ -109,48 +117,74 @@ export const shardFilters = (tests, durations, shard, total) => {
 };
 
 /**
+ * Throws unless `selected`, what Playwright lists for a shard's filters, is
+ * exactly the tests packed into that shard. A filter that matches nothing is
+ * no error to Playwright, so the tests would not run and nothing would fail.
+ * @param {Test[]} tests
+ * @param {string[]} filters
+ * @param {Test[]} selected
+ */
+export const assertSelects = (tests, filters, selected) => {
+  const planned = tests.filter((t) => filters.includes(t.filter)).map((t) => t.key);
+  const got = selected.map((t) => t.key);
+  if (JSON.stringify(planned.sort()) !== JSON.stringify(got.sort())) {
+    const missing = planned.filter((key) => !got.includes(key));
+    throw new Error(
+      `the shard's filters select ${String(got.length)} tests, not its ${String(planned.length)}; missing: ${missing.join("; ")}`,
+    );
+  }
+};
+
+/**
  * A durations table from Playwright's `list` reporter output: the lines
- * `✓  1 [chromium] › e2e/a.spec.ts:12:1 › title (3.2s)`.
+ * `✓  1 [chromium] › e2e/a.spec.ts:12:1 › title (3.2s)`. A test defined in a
+ * helper prints the helper's path; `tests` says which spec it belongs to.
  * @param {string} listOutput
+ * @param {Test[]} [tests]
  * @returns {Record<string, number>}
  */
-export const tableFromListOutput = (listOutput) => {
+export const tableFromListOutput = (listOutput, tests = []) => {
+  const byTitle = new Map(tests.map((t) => [t.key.slice(t.file.length), t.key]));
   /** @type {Record<string, number>} */
   const table = {};
   for (const line of listOutput.split("\n")) {
-    const m =
-      /\[chromium\] › (e2e\/[^:]+\.spec\.ts):\d+:\d+ › (.*) \((\d+(?:\.\d+)?)(ms|s|m)\)$/.exec(
-        line,
-      );
+    const m = /\[chromium\] › (e2e\/[^:]+\.ts):\d+:\d+ › (.*) \((\d+(?:\.\d+)?)(ms|s|m)\)$/.exec(
+      line,
+    );
     if (m === null) continue;
     const seconds = Number(m[3]) * { ms: 0.001, s: 1, m: 60 }[/** @type {"ms"|"s"|"m"} */ (m[4])];
-    const key = `${String(m[1])} › ${String(m[2])}`;
+    const title = ` › ${String(m[2])}`;
+    const key = String(m[1]).endsWith(".spec.ts") ? `${String(m[1])}${title}` : byTitle.get(title);
+    if (key === undefined) throw new Error(`no spec lists the test on: ${line}`);
     table[key] = Math.round(((table[key] ?? 0) + seconds) * 10) / 10;
   }
   return Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b)));
+};
+
+/** @param {string[]} filters */
+const listing = (filters) => {
+  const run = spawnSync(
+    "pnpm",
+    ["exec", "playwright", "test", "--list", "--reporter=json", ...filters],
+    { encoding: "utf8", maxBuffer: 1 << 26 },
+  );
+  if (run.status !== 0) throw new Error(`playwright --list failed: ${run.stderr}`);
+  return listTests(run.stdout);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [first, second, ...rest] = process.argv.slice(2);
   if (first === "--table") {
     process.stdout.write(
-      `${JSON.stringify(tableFromListOutput(fs.readFileSync(0, "utf8")), null, 2)}\n`,
+      `${JSON.stringify(tableFromListOutput(fs.readFileSync(0, "utf8"), listing([])), null, 2)}\n`,
     );
   } else {
-    const listing = spawnSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {
-      encoding: "utf8",
-      maxBuffer: 1 << 26,
-    });
-    if (listing.status !== 0) throw new Error(`playwright --list failed: ${listing.stderr}`);
+    const tests = listing([]);
     /** @type {unknown} */
     const table = JSON.parse(fs.readFileSync(DURATIONS_URL, "utf8"));
     const durations = /** @type {Record<string, number>} */ (table);
-    const filters = shardFilters(
-      listTests(listing.stdout),
-      durations,
-      Number(first),
-      Number(second),
-    );
+    const filters = shardFilters(tests, durations, Number(first), Number(second));
+    assertSelects(tests, filters, listing(filters));
     console.log(`shard ${String(first)}/${String(second)}: ${String(filters.length)} test groups`);
     const run = spawnSync("pnpm", ["exec", "playwright", "test", ...filters, ...rest], {
       stdio: "inherit",

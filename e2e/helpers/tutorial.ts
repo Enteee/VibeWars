@@ -87,8 +87,8 @@ export const BY_THE_LOW_ENTRY = { x: 4150, y: 2250 };
  * (#3363): below the target frame at the top, which a click calls.
  */
 export const CLEAR_ABOVE = 200;
-/** How far a long stride reaches, in world units: still inside the view. */
-export const LONG_STRIDE = 500;
+/** A long walk's stride: at the Near view (640 u high) 500 u clicks into the HUD's edge. */
+export const LONG_STRIDE = 400;
 /**
  * The holy hall (#4553, #4586), west of the statue door: the relic on the
  * floor by the door, the shrine 1160 u west at the far end.
@@ -281,20 +281,22 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
-    // The W never let go walks with no second press: the view, glided
-    // home within a second, keeps moving after it (#4623).
+    // The W never let go walks with no second press (#4623): once the view has
+    // glided home it sits north of the frozen spot, walking still or not.
     await page.waitForTimeout(1_500);
-    const walking = await camera();
-    await page.waitForTimeout(500);
-    expect(await camera()).not.toEqual(walking);
+    const [, walkedY] = await camera();
     await page.keyboard.up("KeyW");
+    // On a slow runner W has already reached the pad, which closes the view.
+    const together = "Together. Hold your breath.";
+    if (!(await hasSaid(together))) {
+      expect(walkedY).toBeLessThan((settled[1] ?? 0) - 100);
+    }
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")
       .map(Number);
     // Once on the pad the guide speaks and the view closes: a retry that
     // starts after that has nothing to project, so it asks the log first.
-    const together = "Together. Hold your breath.";
     await expect(async () => {
       if (await hasSaid(together)) {
         return;
@@ -604,9 +606,19 @@ export function learnTests(mapId: string): void {
     const onTo = async (point: { x: number; y: number }, leg: string, lift = 0): Promise<void> => {
       await expect(async () => {
         await walkTo(point, LONG_STRIDE);
-        const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "")
-          .split(",")
-          .map(Number);
+        // A click aimed while the camera still follows lands further west, off the ledge.
+        let last = "";
+        await expect
+          .poll(
+            async () => {
+              const seen = last;
+              last = (await stage.getAttribute("data-camera")) ?? "";
+              return last === seen;
+            },
+            { intervals: [250], timeout: 10_000 },
+          )
+          .toBe(true);
+        const [cx = 0, cy = 0] = last.split(",").map(Number);
         expect(
           Math.hypot(cx - point.x, cy - point.y - lift),
           `${leg}: at ${String(cx)},${String(cy)}`,
@@ -807,6 +819,8 @@ export function learnTests(mapId: string): void {
       "data-mark",
       `${String(HALL_LEVER.x)},${String(HALL_LEVER.y)}`,
     );
+    // Near enough the lever that the view, which follows you (#721), shows it.
+    await walkTo({ x: 1120, y: 1800 });
     const target = page.locator(".hud-target");
     await expect(async () => {
       const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
