@@ -15,7 +15,7 @@ import {
   type AreaFlash,
   type FloatingText,
 } from "./arena-snapshot.js";
-import { type Impact, impactsFor } from "./body-impacts.js";
+import { type Impact, impactsFor, particlesFor } from "./body-impacts.js";
 import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
 import type { RestorationBurst, SpiritSeen, SpiritShot } from "./spirit-bindings.js";
@@ -5096,6 +5096,22 @@ describe("an impact that declines a message (#5921)", () => {
         expect(signatureStrikeOf(message)).toEqual(plain);
         expect(asked).toEqual([plain]);
         expect(marksShown(FIREBALL)).toEqual({ impacts: [], strikes: 1 });
+      },
+    );
+  });
+
+  it("draws nothing for a declined message that only ends a status", () => {
+    const spent: CombatMessage = {
+      ...message,
+      events: [{ kind: "status-expired", targetId: "foe", statusId: "burning" }],
+    };
+    taking(
+      () => false,
+      () => {
+        expect(signatureStrikeOf(spent)).toBeUndefined();
+        expect(marksShown(FIREBALL, spent.events)).toEqual({ impacts: [], strikes: 0 });
+        expect(impactsFor(spent)).toEqual([]);
+        expect(particlesFor(spent)).toEqual([]);
       },
     );
   });
