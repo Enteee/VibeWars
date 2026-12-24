@@ -7,7 +7,7 @@
 import type Phaser from "phaser";
 
 import type { Box } from "../vector/path.js";
-import { composing } from "./composition/compose.js";
+import { composing, groundBedOf } from "./composition/compose.js";
 import { BAKE_BUDGET_MS, EnvironmentLayer, type GroundCover } from "./environment-layer.js";
 import { fileMap } from "../../net/maps.js";
 import {
@@ -35,7 +35,7 @@ export interface Environment2 {
 export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): Environment2 {
   return {
     layer: (phaser, world, covers) =>
-      new EnvironmentLayer(phaser, composing(scene), world, covers, budget),
+      new EnvironmentLayer(phaser, composing(scene), groundBedOf(scene), world, covers, budget),
     drawsStair,
     drawsWall,
     decor: ENV2_DECOR,

@@ -2864,6 +2864,7 @@ export class ArenaScene extends Phaser.Scene {
         1,
         this.now,
         this.reducedMotion,
+        this.mapShown(),
       );
     }
     const inView = this.mapInView();

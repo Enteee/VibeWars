@@ -145,6 +145,25 @@ function deckFootAt(scene: EnvironmentScene, prop: DecorPlacement): DeckPlatform
   );
 }
 
+/** The ground's floor of `scene`, which every map has. */
+function groundOf(scene: EnvironmentScene): EnvironmentScene["floors"][number] {
+  const ground = scene.floors.find(({ source }) => source === "ground");
+  if (ground === undefined) {
+    throw new Error(`env2: map ${scene.mapId} has no ground`);
+  }
+  return ground;
+}
+
+/**
+ * The colour the ground's base is filled with, known before anything is
+ * composed. Plates lie on their bed (#5052): the joints between them are
+ * the base showing through.
+ */
+export function groundBedOf(scene: EnvironmentScene): number {
+  const material = MATERIALS[groundOf(scene).material];
+  return material.pattern === "plates" ? material.seam : material.base;
+}
+
 /**
  * `compose` a piece at a time: each step one water body, floor, band,
  * pit, deck, wall, flight or prop, so a map's load spreads it over
@@ -179,13 +198,9 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
   const stairPaints = new Map<number, Placed[]>();
 
   // The ground's base: its material over its outline, its openings cut out.
-  const groundFloor = scene.floors.find(({ source }) => source === "ground");
-  if (groundFloor === undefined) {
-    throw new Error(`env2: map ${scene.mapId} has no ground`);
-  }
+  const groundFloor = groundOf(scene);
   const groundMaterial = MATERIALS[groundFloor.material];
-  // Plates lie on their bed (#5052): the joints between them are the base showing through.
-  const groundBed = groundMaterial.pattern === "plates" ? groundMaterial.seam : groundMaterial.base;
+  const groundBed = groundBedOf(scene);
   const base: Placed[] = [];
   put(
     base,
