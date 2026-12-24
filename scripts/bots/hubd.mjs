@@ -6387,25 +6387,34 @@ function isRequest(name) {
  *
  * @param {string} employee the spool directory's name
  * @param {string | null} role the employee's, or `null` if nobody is employed
- *   under that name: then its requests are refused, and nothing is created
+ *   under that name: then its requests are refused, and at most the res/ that
+ *   an answer needs is created
  * @returns {Promise<void>}
  */
 async function drain(employee, role) {
   const home = path.join(HUB, employee);
-  if (role === null && !fs.existsSync(path.join(home, "req"))) {
-    return;
+  const staffed = role !== null;
+  if (staffed) {
+    fs.mkdirSync(home, { recursive: true });
   }
-  fs.mkdirSync(home, { recursive: true });
   /** @type {import("./jail-fs.mjs").JailDir | undefined} */
   let req;
   /** @type {import("./jail-fs.mjs").JailDir | undefined} */
   let res;
   try {
-    req = openJailDir(home, "req", { create: true });
+    req = openJailDir(home, "req", { create: staffed });
+    // A fired seat's spool can be removed at any moment: with no request
+    // waiting, creating anything in it would bring it back (#5888).
+    if (!staffed && !req.list().some(isRequest)) {
+      req.close();
+      return;
+    }
     res = openJailDir(home, "res", { create: true });
   } catch (error) {
     req?.close();
-    refused(employee, "req/ or res/", error);
+    if (staffed || !(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+      refused(employee, "req/ or res/", error);
+    }
     return;
   }
   try {

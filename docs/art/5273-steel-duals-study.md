@@ -98,7 +98,7 @@ look is ours, and the end or the flare is ours.
   of kind `"blocked"`. **The counter** is the `bearer-blocks` trigger's
   own message, caster the Assassin, one hit on the attacker: A's thrust
   from her main hand to it, with its shadow and the renderer's star, when
-  the hand is within the blade's reach (the blade and its blur, 24 u);
+  the hand is within 37 u of the landing, which is any foe in melee;
   the star alone when it is not.
 - **The elite hairline.** Fox's Promise and Flashing Blades are the
   board's elites and the gold goes on their marks: the pledge's thread,
@@ -232,7 +232,7 @@ range (row 8), the dual beside the bar (row 10).
    look that stands on the stance band whatever she does, J's flare on a
    `"blocked"` beat, A's thrust from her hand to the attacker on the
    trigger message with `casterBounds`, and for an attacker whose landing
-   is past 24 u from her hand, the star alone. The reach is geometry from
+   is past 37 u from her hand, the star alone. The reach is geometry from
    `casterFeet` and the hit's `at`, not a range or a snapshot read.
 9. **The plan: confirmed, 8.** Nothing moves into or out of B. D's three
    duals and F's Vampiric Assault take the dual whole, with the stars by
@@ -436,7 +436,7 @@ field, no game-core change. Every art that draws at the hand sets
   as `holy-guard.ts:215-221` times its own. And `impact` under the same
   id for the trigger's message (`cause: "skill"`, caster the Assassin,
   `statuses/assassin.ts:503-515`): for its one hit, A's thrust from
-  `caster` to the landing with its shadow when `caster` is within 24 u of
+  `caster` to the landing with its shadow when `caster` is within 37 u of
   the landing, else nothing of ours beyond the renderer's star;
   `casterBounds` set when the thrust is drawn.
 - **Timing**: thrusts and land 400 ms, then the fade to 0.7 s; the blur

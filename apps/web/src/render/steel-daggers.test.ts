@@ -1,21 +1,34 @@
-import { getSkill } from "@vibewars/game-core";
+import { getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
-import { STANCE_COLOUR } from "./body-rings.js";
+import { ENCHANT_RING_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
 import type { Box } from "./graphics-cull.js";
+import type { GuardBeat } from "./guard-beats.js";
 import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
-import { CRIT_FLASH, OPENER } from "./steel-axe.js";
 import {
+  bodyArt,
+  hit,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  type Mark,
+} from "./signatures/test-support.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
+import { CRIT_FLASH, OPENER } from "./steel-axe.js";
+import { paintFlare, placeAt, PLACES } from "./steel-blocks.js";
+import {
+  COUNTER_REACH,
   handOf,
   handsOf,
   inBands,
@@ -24,6 +37,7 @@ import {
   latchOf,
   MAIN_HAND,
   OFF_HAND,
+  restShadows,
   secondStarAt,
   SHADOW,
   smallStarAt,
@@ -32,6 +46,7 @@ import {
 } from "./steel-daggers.js";
 import { FALL_SECONDS } from "./steel-blows.js";
 import { bandsOf } from "./steel-hammers.js";
+import { FADE_SECONDS } from "./steel-stances.js";
 import {
   along,
   type BarBody,
@@ -39,6 +54,8 @@ import {
   ELITE_GOLD,
   ENERGY,
   lineY,
+  overBand,
+  SPARK,
   STEEL,
 } from "./steel-vocab.js";
 
@@ -1033,5 +1050,324 @@ describe("the duals' bars, bounds and reduced motion (#5852)", () => {
       ground(id, lead(age, { knocked: true }, { reducedMotion: true, seed: 87 }));
     expect(still(0.3)).toEqual(still(0.01));
     expect(still(0.7)).not.toEqual([]);
+  });
+});
+
+// --- The elites (#5883) ------------------------------------------------------------------
+
+const PROMISE = "assassin.foxs-promise";
+const FLASHING = "assassin.flashing-blades";
+/** test-support's body: feet at 200, 300, radius 14, its status from 10 s. */
+const FEET = { x: 200, y: 300 };
+const RING = 14;
+/** A figure's height over its feet, a standing body's `tall`. */
+const FIGURE = STACK_HEIGHT * ACTOR_RADIUS;
+/** Fifteen degrees a step, all the way round. */
+const FACINGS = Array.from({ length: 24 }, (_, index) => ({
+  x: Math.cos((index * Math.PI) / 12),
+  y: Math.sin((index * Math.PI) / 12),
+}));
+/** The four ends the pledge can meet: her own attack's miss, either way it is told, and the two that are not hers. */
+const MISSED: readonly Partial<OnBodyFrame>[] = [
+  { spentBy: JAGGED },
+  { spentBy: null, endedBySwing: true },
+];
+const LEFT: readonly Partial<OnBodyFrame>[] = [
+  { spentBy: null, endedBySwing: false },
+  { spentBy: "mesmer.shatter-enchantment" },
+];
+
+function under(id: string, frame: OnBodyFrame): Mark[] {
+  return marks((painter) => {
+    bodyArt(id).paintUnder(painter, frame);
+  });
+}
+
+function over(id: string, frame: OnBodyFrame): Mark[] {
+  return marks((painter) => {
+    bodyArt(id).paintOver(painter, frame);
+  });
+}
+
+function ended(at: Partial<OnBodyFrame>, t: number): Mark[] {
+  return marks((painter) => bodyArt(PROMISE).end?.paint(painter, onBody(12, at), t));
+}
+
+/** A `kind` beat `age` seconds before `clock`. */
+function beatAgo(kind: "blocked" | "missed" | "held", age: number, clock = 12): GuardBeat {
+  return { kind, at: clock - age };
+}
+
+/** Flashing Blades' counter: one struck attacker, the Assassin at `distance` from it, `degrees` round it. */
+function counter(age: number, degrees = 180, distance = 30, at: Partial<ImpactFrame> = {}) {
+  return lead(age, {}, { ...standing(degrees, distance), ...at });
+}
+
+/** How far the Assassin's main hand is from where the counter lands. */
+function handToLanding(frame: ImpactFrame): number {
+  const [struck] = frame.hits;
+  if (frame.caster === undefined || frame.casterFeet === undefined || struck === undefined) {
+    throw new Error("nobody counters");
+  }
+  const land = landingOf(frame, struck);
+  const hand = handOf(frame.caster, along(frame.casterFeet, struck.at), MAIN_HAND);
+  return land === undefined ? Infinity : Math.hypot(land.at.x - hand.x, land.at.y - hand.y);
+}
+
+describe("the elites' hooks (#5883)", () => {
+  it("Fox's Promise is worn with an end, and nothing else", () => {
+    expect(Object.keys(signatureOf(PROMISE) ?? {})).toEqual(["onBody"]);
+    expect(bodyArt(PROMISE).end?.seconds).toBe(FADE_SECONDS);
+  });
+
+  it("Flashing Blades is worn with no end, and counters", () => {
+    expect(Object.keys(signatureOf(FLASHING) ?? {}).sort()).toEqual(["impact", "onBody"]);
+    expect("end" in bodyArt(FLASHING)).toBe(false);
+    const impact = art(FLASHING);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(false);
+    expect(impact.emptyTarget).toBeUndefined();
+    expect(impact.energyOnly).toBeUndefined();
+    expect(air(FLASHING, counter(AIR_CAP - 0.01))).not.toEqual([]);
+    expect(air(FLASHING, counter(AIR_CAP))).toEqual([]);
+  });
+
+  it.each([PROMISE, FLASHING])("%s is an elite, worn under its own status", (id) => {
+    expect(getSkill(id)?.elite).toBe(true);
+    expect(statusOf(id)).toBe(id.slice("assassin.".length));
+  });
+});
+
+describe("Fox's Promise: the pledge and its break (#5883)", () => {
+  it("two charcoal shadows with a gold thread, each 2.8 u under its rest hand, out to the enchantment ring's line at most", () => {
+    for (const facing of FACINGS) {
+      const frame = onBody(12, { facing });
+      const drawn = under(PROMISE, frame);
+      expect(charcoal(drawn)).toHaveLength(2);
+      expect(coloured(drawn, ELITE_GOLD)).toHaveLength(2);
+      const shadows = restShadows(frame);
+      expect(shadows).toHaveLength(2);
+      for (const [index, side] of [MAIN_HAND, OFF_HAND].entries()) {
+        const hand = handOf(FEET, facing, side);
+        expect(shadows[index]?.hilt.x).toBeCloseTo(hand.x, 6);
+        expect(shadows[index]?.hilt.y).toBeCloseTo(hand.y + 2.8, 6);
+      }
+      for (const p of drawn.flatMap((mark) => mark.points)) {
+        expect(Math.hypot(p.x - FEET.x, p.y - FEET.y)).toBeLessThan(
+          RING + ENCHANT_RING_OFFSET + 0.5,
+        );
+      }
+      expect(over(PROMISE, frame)).toEqual([]);
+    }
+  });
+
+  it("the same at every clock, renewed or hexed, and under reduced motion", () => {
+    const still = under(PROMISE, onBody(12));
+    for (const at of [{ renewedAt: 12.9 }, { hexed: true }, { reducedMotion: true }]) {
+      expect(under(PROMISE, onBody(13, at))).toEqual(still);
+    }
+    expect(under(PROMISE, onBody(10.01))).toEqual(still);
+    expect(under(PROMISE, onBody(15.99))).toEqual(still);
+  });
+
+  it("her own miss cuts each shadow in two, a spark at the cut, and it is over in 250 ms", () => {
+    for (const at of MISSED) {
+      const early = ended(at, 0.1);
+      expect(charcoal(early)).toHaveLength(4);
+      expect(coloured(early, SPARK)).toHaveLength(2);
+      const cut = restShadows(onBody(12)).map(({ hilt, point }) => ({
+        x: (hilt.x + point.x) / 2,
+        y: (hilt.y + point.y) / 2,
+      }));
+      // No half touches the cut, and they part further as it goes.
+      const gap = (drawn: readonly Mark[]): number =>
+        Math.min(
+          ...charcoal(drawn)
+            .flatMap((mark) => mark.points)
+            .flatMap((p) => cut.map((c) => Math.hypot(p.x - c.x, p.y - c.y))),
+        );
+      expect(gap(early)).toBeGreaterThan(1);
+      expect(gap(ended(at, 0.6))).toBeGreaterThan(gap(early));
+      expect(ended(at, 0.9)).toEqual([]);
+    }
+  });
+
+  it("a run-out or a foe's removal fades the pledge whole, uncut", () => {
+    const whole = under(PROMISE, onBody(12));
+    for (const at of LEFT) {
+      for (const t of [0.1, 0.5, 0.9]) {
+        const drawn = ended(at, t);
+        expect(coloured(drawn, SPARK)).toEqual([]);
+        expect(drawn.map((mark) => mark.points)).toEqual(whole.map((mark) => mark.points));
+        for (const [index, mark] of drawn.entries()) {
+          expect(mark.alpha).toBeCloseTo((whole[index]?.alpha ?? 0) * (1 - t), 6);
+        }
+      }
+    }
+  });
+
+  it("reduced motion: the break is one frame for its 250 ms", () => {
+    const still = ended({ spentBy: JAGGED, reducedMotion: true }, 0.05);
+    expect(charcoal(still)).toHaveLength(4);
+    expect(ended({ spentBy: JAGGED, reducedMotion: true }, 0.8)).toEqual(still);
+    expect(ended({ spentBy: JAGGED, reducedMotion: true }, 0.9)).toEqual([]);
+  });
+});
+
+describe("Flashing Blades: the blades up and the flare (#5883)", () => {
+  it("two 9 u blades on J's two flanks, points up, a gold hairline each, whatever the facing", () => {
+    const drawn = over(FLASHING, onBody(12));
+    const up = blades(drawn);
+    expect(up).toHaveLength(2);
+    expect(coloured(drawn, ELITE_GOLD)).toHaveLength(2);
+    for (const [index, place] of [PLACES[0], PLACES[2]].entries()) {
+      const grip = placeAt(FEET, RING, place ?? 0);
+      const [hilt, tip] = up[index]?.points ?? [];
+      expect(hilt?.x).toBeCloseTo(grip.x, 6);
+      expect(hilt?.y).toBeCloseTo(grip.y + 1.2, 6);
+      expect(tip?.x).toBeCloseTo(grip.x, 6);
+      expect((hilt?.y ?? 0) - (tip?.y ?? 0)).toBeCloseTo(9, 6);
+    }
+    for (const facing of FACINGS) {
+      expect(over(FLASHING, onBody(12, { facing }))).toEqual(drawn);
+    }
+    expect(under(FLASHING, onBody(12))).toEqual([]);
+  });
+
+  it("a block flares for 250 ms at J's place; a miss or a hold changes nothing", () => {
+    const plain = over(FLASHING, onBody(12));
+    for (const kind of ["missed", "held"] as const) {
+      expect(over(FLASHING, onBody(12, { guardBeat: beatAgo(kind, 0.05) }))).toEqual(plain);
+    }
+    expect(over(FLASHING, onBody(12, { guardBeat: beatAgo("blocked", 0.3) }))).toEqual(plain);
+    for (const facing of FACINGS) {
+      const frame = onBody(12, { facing, guardBeat: beatAgo("blocked", 0.05) });
+      const flare = marks((painter) => {
+        paintFlare(painter, frame);
+      });
+      expect(flare).not.toEqual([]);
+      expect(over(FLASHING, frame)).toEqual([...plain, ...flare]);
+    }
+  });
+
+  it("reduced motion: the flare is one still at full", () => {
+    const at = (age: number): Mark[] =>
+      over(FLASHING, onBody(12, { reducedMotion: true, guardBeat: beatAgo("blocked", age) }));
+    expect(at(0.2)).toEqual(at(0.01));
+  });
+});
+
+describe("Flashing Blades' counter (#5883)", () => {
+  it("one thrust from the main hand with its shadow, no notch, onto an attacker within reach", () => {
+    for (const degrees of [0, 180]) {
+      const frame = counter(0.1, degrees);
+      expect(handToLanding(frame)).toBeLessThanOrEqual(COUNTER_REACH);
+      const drawn = painted(FLASHING, frame);
+      expect(blades(drawn)).toHaveLength(1);
+      expect(charcoal(drawn)).toHaveLength(1);
+      expect(coloured(drawn, ELITE_GOLD)).toEqual([]);
+      const [hilt, tip] = blades(drawn)[0]?.points ?? [];
+      if (!hilt || !tip || !frame.caster || !frame.casterFeet) {
+        throw new Error("no blade");
+      }
+      const hand = handOf(frame.caster, along(frame.casterFeet, FOE_AT), MAIN_HAND);
+      expect(along(hilt, tip).x).toBeCloseTo(along(hand, tip).x, 6);
+      expect(along(hilt, tip).y).toBeCloseTo(along(hand, tip).y, 6);
+    }
+  });
+
+  it("reaches a foe at full melee range from every side that lands, and nobody from 64 u", () => {
+    let landed = 0;
+    for (let degrees = 0; degrees < 360; degrees += 1) {
+      expect(painted(FLASHING, counter(0.1, degrees, 64)), String(degrees)).toEqual([]);
+      const frame = counter(0.1, degrees, RANGE_MELEE);
+      if (handToLanding(frame) === Infinity) {
+        continue;
+      }
+      landed += 1;
+      // The blade itself may be cut short at a bar, as every dagger's is.
+      expect(painted(FLASHING, frame), String(degrees)).not.toEqual([]);
+    }
+    expect(landed).toBeGreaterThan(240);
+  });
+
+  it("nothing of ours past its reach, from an archer, with the Assassin gone, or for no damage", () => {
+    let reached = 0;
+    for (let distance = 28; distance <= 80; distance += 2) {
+      const frame = counter(0.1, 180, distance);
+      const within = handToLanding(frame) <= COUNTER_REACH;
+      reached += within ? 1 : 0;
+      expect(painted(FLASHING, frame).length > 0, String(distance)).toBe(within);
+    }
+    expect(reached).toBeGreaterThan(0);
+    expect(painted(FLASHING, counter(0.1, 180, 300))).toEqual([]);
+    expect(painted(FLASHING, counter(0.1, 180, 30, GONE))).toEqual([]);
+    expect(painted(FLASHING, lead(0.1, { damage: 0 }, standing(180, 30)))).toEqual([]);
+  });
+
+  it("the same still at every age within the still flash", () => {
+    const still = (age: number): Mark[] =>
+      painted(FLASHING, counter(age, 180, 30, { reducedMotion: true, seed: 88 }));
+    expect(still(0.01)).not.toEqual([]);
+    expect(still(0.14)).toEqual(still(0.01));
+  });
+});
+
+describe("the elites' bars and bounds (#5883)", () => {
+  /** The bearer and a figure at melee range in each of the eight directions. */
+  const bodies: readonly BarBody[] = [
+    { at: FEET, tall: FIGURE },
+    ...Array.from({ length: 8 }, (_, index) => ({
+      at: {
+        x: FEET.x + Math.cos((index * Math.PI) / 4) * 2 * RING,
+        y: FEET.y + Math.sin((index * Math.PI) / 4) * 2 * RING,
+      },
+      tall: FIGURE,
+    })),
+  ];
+  const overBars = (drawn: readonly Mark[], near: readonly BarBody[]): Point[] =>
+    drawn.flatMap((mark) => mark.points).filter((point) => near.some((b) => overBand(point, b)));
+  /** Everything both elites paint on a bearer facing `facing`: worn, flaring, breaking and fading. */
+  const everything = (facing: Point): Mark[] => {
+    const at = { facing, tall: FIGURE };
+    return [
+      ...under(PROMISE, onBody(12, at)),
+      ...[0, 0.1, 0.24].flatMap((age) =>
+        over(FLASHING, onBody(12, { ...at, guardBeat: beatAgo("blocked", age) })),
+      ),
+      ...[...MISSED, ...LEFT].flatMap((end) =>
+        [0, 0.2, 0.5, 0.8, 1].flatMap((t) => ended({ ...at, ...end }, t)),
+      ),
+    ];
+  };
+
+  it("worn, flaring, breaking or fading: nothing reaches r+8 over the bearer or a melee neighbour", () => {
+    for (const facing of FACINGS) {
+      expect(overBars(everything(facing), bodies), JSON.stringify(facing)).toEqual([]);
+    }
+  });
+
+  it("the blades up clear a melee neighbour due south", () => {
+    const south = { at: { x: FEET.x, y: FEET.y + 2 * RING }, tall: FIGURE };
+    const drawn = over(FLASHING, onBody(12, { tall: FIGURE }));
+    expect(blades(drawn)).toHaveLength(2);
+    expect(overBars(drawn, [south])).toEqual([]);
+  });
+
+  it("worn, flaring, breaking or fading: every painted point inside the bounds", () => {
+    for (const id of [PROMISE, FLASHING]) {
+      const box = bodyArt(id).bounds(FEET.x, FEET.y, FIGURE, RING);
+      for (const facing of FACINGS) {
+        const points = everything(facing).flatMap((mark) => mark.points);
+        expect(points.filter((p) => !inside(box, p))).toEqual([]);
+      }
+    }
+  });
+
+  it("the counter: nothing over a bar, and inside its bounds, on any frame", () => {
+    for (const frame of frames()) {
+      expectUnderBars(FLASHING, frame);
+      expectInBounds(FLASHING, frame);
+    }
   });
 });

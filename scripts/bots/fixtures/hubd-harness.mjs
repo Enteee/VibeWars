@@ -446,6 +446,12 @@ export async function startHubd(remaining, before, extra) {
         fs.rmSync(path.join(state, name), { recursive: true, force: true, maxRetries: 5 });
       }
       plant(root, state, 5000);
+      // hubd reads staff.json once per pass and recreates the spool of every
+      // seat it read (#5888). The first answer can come from a pass that began
+      // before plant(); the second proves a later one, which no longer serves
+      // a seat hired during the test, so clearRoot can remove its directory.
+      await this.request("manager", "note", ["ls"]);
+      await this.request("manager", "note", ["ls"]);
       clearRoot(root);
       writeAtomic(hub, "kpis.json", JSON.stringify({ claude: null }));
       for (const name of [

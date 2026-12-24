@@ -74,7 +74,10 @@ jobs:
           ref: ${{ steps.source.outputs.ref }}
           persist-credentials: false
 
+      # The site is built cold on purpose: no tsc output from an earlier run.
       - uses: ./.github/actions/devenv
+        with:
+          tsc-cache: "false"
 
       # The base comes from the repository name, not a literal, so a fork or
       # a rename deploys to its own path.
