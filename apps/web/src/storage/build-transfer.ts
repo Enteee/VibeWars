@@ -55,18 +55,39 @@ export const BUILD_FORMAT_VERSION = 5;
 export const MAX_PASTE_CHARS = 64 * 1024;
 /** Problems kept; the rest are counted in one closing line, so a toast stays one screen. */
 export const MAX_PROBLEMS = 12;
+/**
+ * UTF-16 units kept of one problem, which may quote the paste. Room for the
+ * longest honest one in any language, a team member's name in front.
+ */
+export const MAX_PROBLEM_CHARS = 300;
 
-/** A paste's problems: keeps the first `MAX_PROBLEMS` and counts the rest (#5800). */
+/** `problem` cut to `MAX_PROBLEM_CHARS`, never through a surrogate pair. */
+function cutProblem(problem: string): string {
+  if (problem.length <= MAX_PROBLEM_CHARS) {
+    return problem;
+  }
+  return `${problem.slice(0, MAX_PROBLEM_CHARS - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
+}
+
+/** A paste's problems, each cut: keeps the first `MAX_PROBLEMS` and counts the rest (#5800). */
 export class Problems {
   readonly #kept: string[] = [];
   #dropped = 0;
 
   push(problem: string): void {
     if (this.#kept.length < MAX_PROBLEMS) {
-      this.#kept.push(problem);
+      this.#kept.push(cutProblem(problem));
     } else {
       this.#dropped += 1;
     }
+  }
+
+  /** Adds all of `other`'s, those it kept as `line` words them. */
+  pushAll(other: Problems, line: (problem: string) => string): void {
+    for (const problem of other.#kept) {
+      this.push(line(problem));
+    }
+    this.#dropped += other.#dropped;
   }
 
   get empty(): boolean {
@@ -208,43 +229,46 @@ export function importBuild(text: string, id: string, now: number): ImportResult
     return { ok: false, problems: [t("storage.buildNotJson")] };
   }
 
-  return readBuild(parsed, id, now);
+  const problems = new Problems();
+  const character = readBuild(parsed, id, now, problems);
+  return character === undefined
+    ? { ok: false, problems: problems.list() }
+    : { ok: true, character };
 }
 
 /**
  * Validate and adopt one parsed build: what `importBuild` does after
  * parsing the text, and what a team code's every member goes through
- * (#577), so both read builds the one way.
+ * (#577), so both read builds the one way. `undefined` when refused, with
+ * why in `problems`, which the caller passes empty.
  */
-export function readBuild(parsed: unknown, id: string, now: number): ImportResult {
+export function readBuild(
+  parsed: unknown,
+  id: string,
+  now: number,
+  problems: Problems,
+): StoredCharacter | undefined {
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, problems: [t("storage.buildNotObject")] };
+    problems.push(t("storage.buildNotObject"));
+    return undefined;
   }
 
   const record = parsed as Record<string, unknown>;
   if (record.format !== BUILD_FORMAT) {
-    return {
-      ok: false,
-      problems: [t("storage.buildWrongFormat", { format: BUILD_FORMAT })],
-    };
+    problems.push(t("storage.buildWrongFormat", { format: BUILD_FORMAT }));
+    return undefined;
   }
   const formatVersion = record.formatVersion;
   if (typeof formatVersion !== "number" || !Number.isInteger(formatVersion)) {
-    return { ok: false, problems: [t("storage.buildNoFormatVersion")] };
+    problems.push(t("storage.buildNoFormatVersion"));
+    return undefined;
   }
   if (formatVersion !== BUILD_FORMAT_VERSION) {
-    return {
-      ok: false,
-      problems: [
-        t("storage.buildFormatVersion", {
-          version: formatVersion,
-          supported: BUILD_FORMAT_VERSION,
-        }),
-      ],
-    };
+    problems.push(
+      t("storage.buildFormatVersion", { version: formatVersion, supported: BUILD_FORMAT_VERSION }),
+    );
+    return undefined;
   }
-
-  const problems = new Problems();
 
   const name = sanitizeCharacterName(record.name, "");
   if (name === "") {
@@ -273,17 +297,19 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
   const skillBar = readSkillBar(record.skillBar, problems);
 
   if (!problems.empty) {
-    return { ok: false, problems: problems.list() };
+    return undefined;
   }
   if (!isProfessionId(record.primaryProfession)) {
     // Unreachable: the check above pushed a problem and returned. Present
     // so the type narrows without a non-null assertion (ADR-0008).
-    return { ok: false, problems: [t("storage.unknownPrimaryProfessionPlain")] };
+    problems.push(t("storage.unknownPrimaryProfessionPlain"));
+    return undefined;
   }
 
   const equipment = parseBuildEquipment(record.equipment);
   if (equipment === undefined) {
-    return { ok: false, problems: [t("storage.buildEquipmentMalformed")] };
+    problems.push(t("storage.buildEquipmentMalformed"));
+    return undefined;
   }
 
   const character: StoredCharacter = {
@@ -307,15 +333,16 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
     for (const problem of invalid) {
       problems.push(problem.message);
     }
-    return { ok: false, problems: problems.list() };
+    return undefined;
   }
 
   // Belt and braces: the structural guard the storage layer will apply
   // when this is read back. Failing here would mean export and storage
   // disagree about the record shape.
   if (!isStoredCharacter(character)) {
-    return { ok: false, problems: [t("storage.schemaMismatch")] };
+    problems.push(t("storage.schemaMismatch"));
+    return undefined;
   }
 
-  return { ok: true, character };
+  return character;
 }

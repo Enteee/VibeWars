@@ -5,6 +5,7 @@ import { ENGLISH_NAMES, type GameNames } from "./game-names.js";
 import { GROUPS, type Group } from "./groups.js";
 import { LANGUAGES, LOCALES } from "./languages.js";
 import type { Message } from "./message.js";
+import { MAX_PROBLEM_CHARS } from "../storage/build-transfer.js";
 
 /** Every locale file present, by its folder's code, English included. */
 const files = import.meta.glob<{ default: Catalog }>("./locales/*/ui.ts", { eager: true });
@@ -47,6 +48,18 @@ describe.each(catalogs)("the %s catalog (#2648)", (code, catalog) => {
         texts.every((text) => text.trim() !== ""),
         key,
       ).toBe(true);
+    }
+  });
+
+  it("has no import problem the cap would cut, a 40-letter member name in front (#5800)", () => {
+    const longest = (key: MessageKey): number => {
+      const message = catalog[key];
+      const texts = typeof message === "string" ? [message] : Object.values(message);
+      return Math.max(...texts.map((text) => text.length));
+    };
+    const member = longest("storage.teamMember") + 40;
+    for (const key of keys.filter((key) => key.startsWith("storage."))) {
+      expect(member + longest(key), key).toBeLessThanOrEqual(MAX_PROBLEM_CHARS);
     }
   });
 

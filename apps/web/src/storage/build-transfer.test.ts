@@ -8,6 +8,7 @@ import {
   BUILD_FORMAT_VERSION,
   MAX_PASTE_CHARS,
   MAX_PROBLEMS,
+  MAX_PROBLEM_CHARS,
   exportBuild,
   importBuild,
   looksLikeBuild,
@@ -324,6 +325,25 @@ describe("build import rejects bad input", () => {
     const attributes = Array.from({ length: 1000 }, () => ({ attributeId: "no.such", rank: 1 }));
 
     expect(reject({ ...base, attributes })).toHaveLength(MAX_PROBLEMS + 1);
+  });
+
+  it("cuts a problem that quotes the paste, never through a surrogate pair (#5800)", () => {
+    const long = "x".repeat(30_000);
+    const emoji = "😀".repeat(1000);
+    const problems = [
+      ...reject({ ...base, primaryProfession: long, secondaryProfession: `${long}y` }),
+      ...reject({ ...base, primaryProfession: emoji, secondaryProfession: `x${emoji}` }),
+      ...reject({ ...base, attributes: [{ attributeId: long, rank: 0.5 }] }),
+      ...reject({ ...base, attributes: [{ attributeId: long, rank: 1 }] }),
+      ...reject({ ...base, skillBar: [long, null, null, null, null, null, null, null] }),
+    ];
+
+    expect(problems).toHaveLength(7);
+    for (const problem of problems) {
+      expect(problem.length).toBeLessThanOrEqual(MAX_PROBLEM_CHARS);
+      expect(problem.endsWith("…")).toBe(true);
+      expect(problem).not.toMatch(/\p{Surrogate}/u);
+    }
   });
 
   it("cuts a long name as the lobby does (#5800)", () => {

@@ -150,18 +150,19 @@ export function importTeam(text: string, newId: () => string, now: number): Team
 
   const characters: TeamCharacter[] = [];
   entries.forEach((entry, index) => {
-    const result = readBuild(entry, newId(), now);
-    if (result.ok) {
-      characters.push(teamCharacter(result.character, result.character.id));
+    const refused = new Problems();
+    const character = readBuild(entry, newId(), now, refused);
+    if (character !== undefined) {
+      characters.push(teamCharacter(character, character.id));
       return;
     }
     const memberName =
       typeof entry === "object" && entry !== null
         ? sanitizeCharacterName((entry as Record<string, unknown>).name, t("storage.unnamedMember"))
         : t("storage.unnamedMember");
-    for (const problem of result.problems) {
-      problems.push(t("storage.teamMember", { number: index + 1, name: memberName, problem }));
-    }
+    problems.pushAll(refused, (problem) =>
+      t("storage.teamMember", { number: index + 1, name: memberName, problem }),
+    );
   });
   if (!problems.empty) {
     return { ok: false, problems: problems.list() };

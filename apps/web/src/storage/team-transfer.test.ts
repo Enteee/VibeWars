@@ -22,6 +22,7 @@ import {
   BUILD_FORMAT_VERSION,
   MAX_PASTE_CHARS,
   MAX_PROBLEMS,
+  MAX_PROBLEM_CHARS,
   buildPayload,
   exportBuild,
 } from "./build-transfer.js";
@@ -372,6 +373,27 @@ describe("team import", () => {
 
     expect(problems).toHaveLength(MAX_PROBLEMS + 1);
     expect(problems.at(-1)).toBe(t("storage.moreProblems", { count: 16 - MAX_PROBLEMS }));
+  });
+
+  it("counts the problems each member dropped, not its closing line (#5800)", () => {
+    const attributes = Array.from({ length: 100 }, () => 0);
+    const bad = { ...buildPayload(BOB), attributes };
+    const result = importTeam(code(Array(8).fill(bad), { size: 8 }), ids(), 0);
+
+    expect(!result.ok && result.problems.at(-1)).toBe(
+      t("storage.moreProblems", { count: 800 - MAX_PROBLEMS }),
+    );
+  });
+
+  it("cuts a member's problem that quotes a well-compressed paste (#5800)", () => {
+    const bad = { ...buildPayload(BOB), primaryProfession: "x".repeat(30_000) };
+    const text = code(Array(8).fill(bad), { size: 8 });
+    const result = importTeam(text, ids(), 0);
+    const problems = result.ok ? [] : result.problems;
+
+    expect(text.length).toBeLessThan(MAX_PASTE_CHARS);
+    expect(problems).toHaveLength(8);
+    expect(Math.max(...problems.map((problem) => problem.length))).toBe(MAX_PROBLEM_CHARS);
   });
 
   it("cuts long team and member names, in the team and in a problem (#5800)", () => {
