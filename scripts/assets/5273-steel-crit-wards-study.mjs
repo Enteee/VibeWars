@@ -334,6 +334,24 @@ const MEASURE = [0, 1, 2].map((i) => {
   );
   return { covered, touching };
 });
+// The probe behind open point 2: how far up the right side a touching south
+// neighbour's open column (the band rule, r+8 and everything above it in its
+// column) leaves a hone clear, and how many 0.5 rad apart fit in that arc.
+const CLEAR_ARC = (() => {
+  const southNb = neighbour(Math.PI / 2, 2 * BODY);
+  const a0 = E.honePlace(ME, 0).a;
+  const step = a0 - E.honePlace(ME, 1).a;
+  let clear = 0;
+  for (let k = 0; k <= 314; k++) {
+    const fromBottom = k / 100;
+    if (E.honeCovered(E.honePlace(ME, (a0 - (Math.PI / 2 - fromBottom)) / step), [southNb])) break;
+    clear = fromBottom;
+  }
+  return { clear, fit: Math.floor(clear / E.HONE_STEP) + 1 };
+})();
+console.log(
+  `a touching south neighbour leaves the right rim clear within ${CLEAR_ARC.clear.toFixed(2)} rad of the bottom: room for ${String(CLEAR_ARC.fit)} hones ${String(E.HONE_STEP)} rad apart, not three`,
+);
 console.log(
   MEASURE.map(
     (m, i) =>
@@ -574,7 +592,7 @@ rows.push({
     }),
     pair([], {
       hand: "main",
-      me: { over: faded(E.ward(ME, "assassins-remedy", { lit: 0.6 }), 0.5), ring: true },
+      me: { over: faded(E.ward(ME, "assassins-remedy"), 0.4), ring: true },
       air: E.lead(ME, FOE, {}),
     }),
     zoomRow([
@@ -590,18 +608,18 @@ rows.push({
         ids: [],
         hand: "main",
         me: {
-          over: faded(E1.ward([32 + 148, 118], "assassins-remedy", { lit: 0.6 }), 0.5),
+          over: faded(E1.ward([32 + 148, 118], "assassins-remedy"), 0.4),
           ring: true,
         },
         air: (c, t) => E1.lead(c, t, {}),
-        label: "the eighth: flare, fade",
+        label: "the eighth: the fade",
       },
     ]),
   ],
   captions: [
     "Worn: the edge with a nick across its middle, the cleanse's mark, on the ring. She is Bleeding (the renderer's cue); the ward waits for an attack skill.",
     "An attack skill lands and a condition leaves her: a message under `assassin.assassins-remedy`, her as source, after the skill's own, with her `status-removed`. The cue fades as the renderer fades it; her worn art flares the nicked hone on `firedAt`. A use with nothing to remove sends no message, so `firedAt` does not move and E draws nothing, though a charge still went.",
-    "The eighth use: the same message with her `status-expired` as well. The flare plays and the plain fade follows it. The mark never counts down: the snapshot carries no charge count, and counting messages on the client would be the heuristic the epic forbids. Eight nicks across a 7.5 u stroke would not read at game zoom in any case. The gap is named.",
+    "The eighth use: the same message with her `status-expired` as well. The status leaves in the same tick, so the flare has no frame: the plain fade is all that plays, as at Dark Apostasy's unpaid end. The mark never counts down: the snapshot carries no charge count, and counting messages on the client is the heuristic the epic forbids.",
     "Game zoom. The nick makes a small cross of the stroke, apart from the plain edge at 1 px/unit by its crossing; the flare is the same bright stroke as every ward's.",
   ],
 });

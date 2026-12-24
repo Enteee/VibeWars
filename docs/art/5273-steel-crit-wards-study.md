@@ -346,12 +346,22 @@ them is named.
   ignored, nothing on this board is spent. Way of the Assassin's stance band
   and taken ring, and every enchantment ring, are the renderer's.
 - **`firedAt`, the one hook E asks for** on `OnBodyFrame`: when the body's
-  own message under this status's skill last landed, match clock s; `null`
+  own message under this status's skill last fired, match clock s; `null`
   if it never did. Read from the messages every client gets, as
   `backfiredAt` is (`guard-beats.ts`, `BackfireBeats`): a map keyed by the
-  caster and the message's `skillId`, set on every message whose
-  `casterSessionId` is the body, read for the frame's `statusId`, which for
-  these eight is the skill's id. Slice E2 brings it.
+  caster and the message's `skillId`. The status id is not the skill id
+  (`sharpen-daggers` against `assassin.sharpen-daggers`): the map is read
+  with the skill id `onBodyOf` already pairs with the status
+  (`ON_BODY_SKILL`, `skill-signatures.ts:926`), the lookup the frame's own
+  art came from. The ward's cast goes out under that skill id too, so a
+  message carrying a `status-applied` on the caster herself is skipped: the
+  cast and every recast put the hone on and never flare it. The firing
+  messages apply nothing to her: the strip removes from the foe and costs
+  her Energy, the cleanse removes from her, the bleed applies to the foe.
+  A firing message that also carries her `status-expired` under this status
+  ends it in the same tick: no frame shows the flare and the `OnBodyEnd`
+  fade is all that plays, at Dark Apostasy's unpaid end and at Assassin's
+  Remedy's eighth use alike. Slice E2 brings it.
 - **No cast art** for any of the nine. The casts are 0 to 1 s and the cast
   bar is the renderer's; the hone appears when the status lands.
 - **Dark Apostasy's strip**: a message with `cause: "skill"`, `skillId:
@@ -368,8 +378,10 @@ them is named.
   message and its riders (`simulation.ts:6670-6705`, `status.ts:4892-4927`),
   with her `status-removed` and, on the last charge, her `status-expired`.
   No impact art: the message moves her `firedAt` and the worn art flares
-  the nicked hone. A use that removed nothing sends no message, so nothing
-  moves and nothing flares.
+  the nicked hone. On the eighth use the status leaves in the same tick,
+  so the fade is all that plays, as at Dark Apostasy's unpaid end. A use
+  that removed nothing sends no message, so nothing moves and nothing
+  flares.
 - **Sharpen Daggers' bleed**: a message under `assassin.sharpen-daggers`,
   `sourceId` the bearer, right after the blow's
   (`weapon-attack.ts:1029-1047`), with the foe's `status-applied` Bleeding.
@@ -435,8 +447,10 @@ Lane `area:render-4`, after D2 (#5931), three slices:
 2. **The covered hones.** A neighbour standing right below her covers the
    second and third hone with its bars while it stands there. If that is a
    loss in play, the fix is a frame that names its neighbours, a renderer
-   card, not a different place: the probe in the script shows no set of
-   three places up the right side clear of a touching south neighbour.
+   card, not a different place. The script probes it: the band rule is the
+   open column over r+8, so a touching south neighbour covers her whole
+   right rim above 0.90 rad from the bottom, and three hones 0.5 rad apart
+   need 1.0 rad. Two fit clear of it; the third never does.
 3. **The haste stroke alone** is the faintest mark on the board, by design.
    If Deadly Haste must read at 1 px/unit on wet sand, the stroke takes a
    thin edge line and becomes the plain hone's dim twin.
