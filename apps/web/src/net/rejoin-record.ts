@@ -80,6 +80,31 @@ export function clearRejoinRecord(storage: RecordStorage = localStorage): void {
   }
 }
 
+/** Ends the guard on the record this page took, while there is one. */
+let endGuard: (() => void) | undefined;
+
+/**
+ * From here a page going away writes `record`, just taken, back as it was
+ * (#5874): the page still has to load before its lobby join, which writes
+ * a newer one, can take over.
+ */
+export function guardRejoinRecord(record: RejoinRecord): void {
+  releaseRejoinRecord();
+  const onPageHide = (): void => {
+    writeRejoinRecord(record);
+  };
+  window.addEventListener("pagehide", onPageHide);
+  endGuard = () => {
+    window.removeEventListener("pagehide", onPageHide);
+  };
+}
+
+/** The guard goes: the lobby join has the record now, or the rejoin was given up. */
+export function releaseRejoinRecord(): void {
+  endGuard?.();
+  endGuard = undefined;
+}
+
 /**
  * The record a page left, taken: it is deleted as it is read, so only one
  * page tries at a time; one that goes before it is back in writes it back

@@ -9,7 +9,12 @@ import {
 import type * as GameSession from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { takeRejoinRecord, type RejoinRecord } from "./rejoin-record.js";
+import {
+  guardRejoinRecord,
+  releaseRejoinRecord,
+  takeRejoinRecord,
+  type RejoinRecord,
+} from "./rejoin-record.js";
 import { connectMatchFor, forgetRejoin, joinLobbyByCode } from "./session.js";
 import type * as Transport from "./transport/index.js";
 
@@ -106,8 +111,38 @@ describe("a page going away while it takes its seat back (#5874)", () => {
   });
 
   afterEach(() => {
+    releaseRejoinRecord();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("leaves its record as it was while it loads, before it joins its lobby", () => {
+    guardRejoinRecord(RECORD);
+    hide();
+    expect(takeRejoinRecord(NOW)).toEqual(RECORD);
+  });
+
+  it("leaves nothing once the rejoin was given up before it joined its lobby", () => {
+    guardRejoinRecord(RECORD);
+    releaseRejoinRecord();
+    hide();
+    expect(takeRejoinRecord(NOW)).toBeUndefined();
+  });
+
+  it("hands its record to the lobby join, which alone writes it from then on", async () => {
+    const { lobby } = seated();
+    net.joinLobby.mockResolvedValue(lobby);
+    guardRejoinRecord(RECORD);
+    const joining = join(RECORD);
+    // Its room is still being derived: the guard has the record.
+    hide();
+    expect(takeRejoinRecord(NOW)).toEqual(RECORD);
+
+    await joining;
+    const written = vi.spyOn(localStorage, "setItem");
+    hide();
+    expect(written).toHaveBeenCalledOnce();
+    expect(takeRejoinRecord(NOW)).toEqual({ ...RECORD, lobbyToken: "new-lobby-secret" });
   });
 
   it("leaves its record as it was before its lobby answers", async () => {

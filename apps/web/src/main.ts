@@ -27,7 +27,12 @@ import {
   modeMapIds,
 } from "./net/maps.js";
 import { RANKED_STARTER_ID } from "./net/transport/ranked-receipts.js";
-import { type RejoinRecord, takeRejoinRecord } from "./net/rejoin-record.js";
+import {
+  guardRejoinRecord,
+  type RejoinRecord,
+  releaseRejoinRecord,
+  takeRejoinRecord,
+} from "./net/rejoin-record.js";
 import {
   connectMatchFor,
   observeMatchFor,
@@ -501,6 +506,9 @@ async function main(): Promise<void> {
   // A page back from a reload mid-match (#4110): taken, so only this one tries.
   const rejoinTaken = takeRejoinRecord(Date.now());
   const rejoinRecord = rejoinTaken === "failed" ? undefined : rejoinTaken;
+  if (rejoinRecord !== undefined) {
+    guardRejoinRecord(rejoinRecord);
+  }
   // Every screen reads its text in the player's language (#2648).
   await loadLocale();
   const screenRoot = requireElement("#screens");
@@ -1903,6 +1911,7 @@ async function main(): Promise<void> {
 
   /** The rejoin over (#4110), in or not: its countdown and timers go. */
   const endRejoin = (): void => {
+    releaseRejoinRecord();
     if (rejoining !== undefined) {
       window.clearInterval(rejoining.tick);
       window.clearTimeout(rejoining.deadline);

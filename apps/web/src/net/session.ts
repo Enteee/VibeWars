@@ -99,7 +99,12 @@ import {
 } from "./transport/index.js";
 import type { NostrQueue } from "./transport/nostr-queue.js";
 import { relayRoomsSwitch } from "./relay-room.js";
-import { clearRejoinRecord, type RejoinRecord, writeRejoinRecord } from "./rejoin-record.js";
+import {
+  clearRejoinRecord,
+  type RejoinRecord,
+  releaseRejoinRecord,
+  writeRejoinRecord,
+} from "./rejoin-record.js";
 import type { RelayHold } from "./transport/relay-offer.js";
 import { receiptCrypto, verifyHostProof, verifyPlayerProof } from "./transport/player-key.js";
 import { rankedWork } from "./transport/ranked-work.js";
@@ -634,6 +639,10 @@ export async function joinLobbyByCode(
     void joined?.disconnect();
   };
   window.addEventListener("pagehide", onPageHide);
+  if (rejoin !== undefined) {
+    // This listener has the record from here (#5874): one writer, never two.
+    releaseRejoinRecord();
+  }
   const guest = joinGuestRoom(lobbyRoom);
   const room = guest.transport;
   try {
