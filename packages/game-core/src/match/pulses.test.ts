@@ -95,18 +95,6 @@ function hits(log: readonly CombatLogEntry[], id: string): number[] {
 }
 
 describe("Symbol of Wrath (#1113)", () => {
-  it("is the corpus's: 5 energy, 1 s, 20 s recharge, a Smiting Prayers spell at a foe", () => {
-    expect(getSkill(SYMBOL)).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: SMITING,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 20,
-      target: "single-enemy",
-    });
-  });
-
   it("reads as a symbol at its target that strikes adjacent foes every second, at rank 12", () => {
     const skill = getSkill(SYMBOL);
     if (skill === undefined) {

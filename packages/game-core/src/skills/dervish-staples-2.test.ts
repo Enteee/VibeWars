@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_NEARBY, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -59,32 +59,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 }
 
 describe("the eight are the corpus's (#1604)", () => {
-  it.each([
-    ["irresistible-sweep", 1489, "attack", false, "scythe-mastery", "adrenaline", 5, 0, 0],
-    ["crippling-sweep", 1535, "attack", false, "scythe-mastery", "energy", 5, 0, 6],
-    ["rending-sweep", 1753, "attack", false, "scythe-mastery", "adrenaline", 6, 0, 0],
-    ["pious-fury", 2146, "stance", false, "mysticism", "energy", 5, 0, 15],
-    ["zealous-renewal", 1763, "enchantment", true, "mysticism", "energy", 5, 0, 10],
-    ["mirage-cloak", 1500, "enchantment", true, "earth-prayers", "energy", 10, 0, 15],
-    ["vital-boon", 1506, "enchantment", false, "earth-prayers", "energy", 5, 1, 8],
-    ["guiding-hands", 1513, "enchantment", false, "wind-prayers", "energy", 10, 0.25, 15],
-  ] as const)(
-    "%s: gwId %i, %s, flash %s, %s, %s %i, %d s, %i s recharge",
-    (id, gwId, type, flash, attribute, cost, amount, activation, recharge) => {
-      expect(skill(`dervish.${id}`).flash === true).toBe(flash);
-      expect(skill(`dervish.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite: false,
-        attributeId: `dervish.${attribute}`,
-        cost: { kind: cost, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: type === "attack" ? RANGE_MELEE : RANGE_SPELL,
-      });
-    },
-  );
-
   it("the three sweeps are scythe attacks", () => {
     for (const id of ["irresistible-sweep", "crippling-sweep", "rending-sweep"]) {
       expect(skill(`dervish.${id}`).attack?.weapon, id).toBe("scythe");

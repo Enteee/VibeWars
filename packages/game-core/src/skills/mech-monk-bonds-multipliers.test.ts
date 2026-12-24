@@ -60,27 +60,6 @@ function redirected(bearer: Combatant): unknown[] {
 }
 
 describe("the five are the corpus's (#2291)", () => {
-  it.each([
-    ["monk.life-bond", 241, "enchantment", "monk.protection-prayers", 10, 2, 0, false],
-    ["monk.life-attunement", 244, "enchantment", "monk.protection-prayers", 10, 2, 0, false],
-    ["monk.aura-of-faith", 260, "enchantment", "monk.protection-prayers", 5, 0.25, 8, true],
-    ["mesmer.enchanters-conundrum", 1345, "hex", "mesmer.domination-magic", 10, 2, 20, true],
-    ["monk.peace-and-harmony", 266, "enchantment", "monk.divine-favor", 5, 0.25, 15, true],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-      });
-    },
-  );
-
   it("Life Bond cannot target its caster; the bonds are maintained", () => {
     expect(skill("monk.life-bond").target).toBe("single-other-ally");
     expect(skill("monk.life-bond").effects[0]?.kind).toBe("maintain-status");

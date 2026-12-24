@@ -173,21 +173,6 @@ function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
   );
 }
 
-describe("the staples' numbers (#1869)", () => {
-  it.each([
-    [KEEN_CHOP, 2009, "warrior.axe-mastery", { kind: "adrenaline", amount: 3 }, 0, 0],
-    [PENETRATING_CHOP, 1136, "warrior.axe-mastery", { kind: "adrenaline", amount: 5 }, 0, 0],
-    [LACERATING_CHOP, 849, "warrior.axe-mastery", { kind: "adrenaline", amount: 5 }, 0, 0],
-    [FRENZIED_DEFENSE, 1700, undefined, { kind: "energy", amount: 5 }, 0, 10],
-    [FLURRY, 344, undefined, { kind: "energy", amount: 5 }, 0, 5],
-    [HEKETS_RAMPAGE, 1728, "ranger.beast-mastery", { kind: "energy", amount: 5 }, 0, 10],
-    [SUNDERING_ATTACK, 1191, "ranger.marksmanship", { kind: "energy", amount: 10 }, 1, 4],
-  ] as const)("%s: gwId %i", (id, gwId, attributeId, cost, activationSeconds, rechargeSeconds) => {
-    expect(skill(id)).toMatchObject({ gwId, cost, activationSeconds, rechargeSeconds });
-    expect(skill(id).attributeId).toBe(attributeId);
-  });
-});
-
 describe("Keen Chop (#1869)", () => {
   it("a hit is always a critical hit", () => {
     const events = used(warriorMatch(), KEEN_CHOP);

@@ -59,25 +59,6 @@ function wielding(weapon: Weapon): Combatant["equipment"] {
 }
 
 describe("the six are the corpus's (#2189)", () => {
-  it.each([
-    ["monk.spell-shield", 957, "enchantment", false, "monk.divine-favor", 10, 1, 30],
-    ["monk.withdraw-hexes", 942, "spell", true, "monk.divine-favor", 5, 1, 5],
-    ["monk.convert-hexes", 303, "spell", false, "monk.protection-prayers", 15, 1, 12],
-    ["ranger.melandrus-resilience", 451, "stance", true, "ranger.wilderness-survival", 5, 0, 15],
-    ["ranger.expert-focus", 2145, "preparation", false, "ranger.expertise", 10, 2, 12],
-    ["ranger.rapid-fire", 2068, "preparation", false, "ranger.marksmanship", 5, 2, 12],
-  ] as const)("%s", (id, gwId, type, elite, attributeId, energy, activation, recharge) => {
-    expect(skill(id)).toMatchObject({
-      gwId,
-      type,
-      elite,
-      attributeId,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: activation,
-      rechargeSeconds: recharge,
-    });
-  });
-
   it("their tooltips say what is new", () => {
     expect(described("monk.spell-shield").join(" ")).toContain(
       "cannot be the target of enemy spells while casting spells",

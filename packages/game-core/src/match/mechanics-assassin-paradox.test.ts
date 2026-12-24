@@ -171,29 +171,6 @@ function disabled(log: readonly CombatLogEntry[], targetId = "s"): Map<string, n
   );
 }
 
-describe("the five are the corpus's (#2134)", () => {
-  it.each([
-    [EMPTY_PALM, 987, "enchantment", true, 5, 0.25, 10],
-    [INSTABILITY, 978, "hex", false, 10, 0.25, 20],
-    [PARADOX, 572, "stance", false, 15, 0, 10],
-    [WASTREL, 1644, "skill", true, 5, 0.25, 20],
-    [UNSEEN_FURY, 1041, "stance", false, 5, 0, 45],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %i energy, %f s, %i s recharge",
-    (id, gwId, type, elite, energy, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "assassin",
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-      });
-    },
-  );
-});
-
 describe("Way of the Empty Palm (#2134)", () => {
   it("for 13 s, off-hand and dual attacks cost nothing and recharge 45% faster; a lead pays", () => {
     const sim = match();

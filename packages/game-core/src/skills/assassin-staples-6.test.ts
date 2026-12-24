@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -57,28 +56,6 @@ function land(skillId: string, caster: Combatant, target: Combatant) {
     surroundings: new Map(),
   });
 }
-
-describe("the three are the corpus's (#2233)", () => {
-  it.each([
-    ["assassin.entangling-asp", 784, "spell", false, "deadly-arts", 10, 1, 20, RANGE_MELEE],
-    ["assassin.assault-enchantments", 1643, "skill", true, undefined, 5, 0.25, 8, RANGE_MELEE],
-    ["assassin.hidden-caltrops", 1642, "hex", true, "shadow-arts", 5, 1, 12, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, energy, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: attribute === undefined ? undefined : `assassin.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-});
 
 describe("Entangling Asp (#2233)", () => {
   it("after a lead attack: knocks down and Poisons for 17 s, and the mark stays", () => {

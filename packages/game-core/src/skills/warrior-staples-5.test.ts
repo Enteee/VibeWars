@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_EARSHOT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_EARSHOT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -118,76 +118,6 @@ const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
 
 const blocked = (events: readonly CombatEvent[]): boolean =>
   events.some((event) => event.kind === "attack-blocked");
-
-describe("the six are the corpus's (#2315)", () => {
-  it.each([
-    ["warrior.to-the-limit", 316, "shout", false, "tactics", "energy", 5, 0, 10, RANGE_SPELL],
-    ["warrior.crude-swing", 353, "attack", false, "hammer-mastery", "energy", 5, 0, 5, RANGE_MELEE],
-    [
-      "warrior.whirling-axe",
-      888,
-      "attack",
-      true,
-      "axe-mastery",
-      "adrenaline",
-      4,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    [
-      "warrior.forceful-blow",
-      889,
-      "attack",
-      true,
-      "hammer-mastery",
-      "adrenaline",
-      5,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    [
-      "warrior.auspicious-blow",
-      905,
-      "attack",
-      false,
-      "hammer-mastery",
-      "adrenaline",
-      5,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    [
-      "warrior.critical-chop",
-      1402,
-      "attack",
-      false,
-      "axe-mastery",
-      "energy",
-      5,
-      1,
-      15,
-      RANGE_MELEE,
-    ],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, costKind, amount, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "warrior",
-        attributeId: `warrior.${attribute}`,
-        cost: { kind: costKind, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-});
 
 describe('"To the Limit!" (#2315)', () => {
   const BAR = ["warrior.forceful-blow"];

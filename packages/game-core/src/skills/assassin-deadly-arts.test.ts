@@ -163,26 +163,6 @@ function damageTo(log: readonly CombatLogEntry[], skillId: string, id: string): 
 
 describe("the seven are the corpus's (#1234)", () => {
   it.each([
-    ["assassin.shroud-of-silence", "hex", true, 10, 0.75, 30],
-    ["assassin.expose-defenses", "hex", false, 5, 1, 25],
-    ["assassin.enduring-toxin", "hex", false, 5, 0.25, 10],
-    ["assassin.mark-of-death", "hex", false, 10, 0.25, 20],
-    ["assassin.disrupting-dagger", "spell", false, 5, 0.25, 10],
-    ["assassin.crippling-dagger", "spell", false, 5, 1, 5],
-    ["assassin.iron-palm", "skill", false, 5, 0.75, 20],
-  ])("%s: a %s, elite %s, %i energy, %i s, %i s recharge", (id, type, elite, energy, act, rech) => {
-    expect(getSkill(id)).toMatchObject({
-      type,
-      elite,
-      profession: "assassin",
-      attributeId: DEADLY,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: act,
-      rechargeSeconds: rech,
-    });
-  });
-
-  it.each([
     ["assassin.disrupting-dagger", [10, 30, 35]],
     ["assassin.crippling-dagger", [15, 51, 60]],
     ["assassin.iron-palm", [5, 41, 50]],

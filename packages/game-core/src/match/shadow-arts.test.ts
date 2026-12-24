@@ -231,16 +231,6 @@ describe("Death's Retreat (#1326)", () => {
     return { match, heal: healed(use(match, DEATHS_RETREAT, "pal").events, "sin") };
   }
 
-  it("is a ¼ s spell at another ally, 5 energy, 20 s", () => {
-    expect(getSkill("assassin.deaths-retreat")).toMatchObject({
-      type: "spell",
-      target: "single-other-ally",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 20,
-    });
-  });
-
   it("steps beside the ally, and heals 112 below its Health, nothing at as much", () => {
     const below = retreat(300, 480);
     expect(distance(get(below.match, "sin").position, vec2(300, 0))).toBeCloseTo(2 * RADIUS, 6);

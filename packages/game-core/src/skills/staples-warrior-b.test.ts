@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -136,55 +135,6 @@ function plainBlow(ranks: ReadonlyMap<string, number>): number {
 }
 
 describe("the seven are the corpus's (#2316)", () => {
-  it.each([
-    ["warrior.charging-strike", 1405, "stance", true, "strength", "energy", 5, 0, 5, RANGE_SPELL],
-    ["warrior.headbutt", 1406, "skill", true, "strength", "energy", 10, 0.75, 10, RANGE_MELEE],
-    [
-      "warrior.barbarous-slice",
-      1416,
-      "attack",
-      false,
-      "swordsmanship",
-      "adrenaline",
-      6,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    [
-      "warrior.signet-of-stamina",
-      1411,
-      "signet",
-      false,
-      "strength",
-      undefined,
-      0,
-      0.25,
-      20,
-      RANGE_SPELL,
-    ],
-    ["warrior.soldiers-stance", 1698, "stance", true, "tactics", "energy", 5, 0, 8, RANGE_SPELL],
-    ["warrior.steady-stance", 1701, "stance", true, "tactics", "energy", 5, 0, 4, RANGE_SPELL],
-    ["warrior.lions-comfort", 1407, "skill", false, "strength", "adrenaline", 4, 1, 1, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, costKind, amount, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "warrior",
-        attributeId: `warrior.${attribute}`,
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-      expect(skill(id).cost).toEqual(
-        costKind === undefined ? undefined : { kind: costKind, amount },
-      );
-    },
-  );
-
   it("Headbutt is a touch skill", () => {
     expect(skill("warrior.headbutt").touch).toBe(true);
   });

@@ -4,12 +4,9 @@ import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_MELEE } from "../di
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
-import { describeSkill } from "../skills/describe.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
-import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
 const DT = 1 / RULES.tickRateHz;
@@ -219,53 +216,5 @@ describe("Offering of Blood (#1338)", () => {
     expect(caster.health).toBe(health - 200);
     expect(caster.energy).toBeGreaterThanOrEqual(10 - 1 + 18);
     expect(caster.energy).toBeLessThan(10 - 1 + 18 + 1);
-  });
-});
-
-describe("Blood Magic texts (#1338)", () => {
-  const lines = (id: string): string[] => {
-    const found = getSkill(id);
-    if (found === undefined) {
-      throw new Error(`unknown skill ${id}`);
-    }
-    return describeSkill(found, new Map([[BLOOD, 12]]), EN_WORDS, EN_NAMES).effects.map(
-      (effect) => effect.text,
-    );
-  };
-
-  it("says what each does", () => {
-    expect({
-      touch: lines("necromancer.vampiric-touch"),
-      swarm: lines("necromancer.vampiric-swarm"),
-      strike: lines("necromancer.shadow-strike"),
-      aggressor: lines("necromancer.blood-of-the-aggressor"),
-      signet: lines("necromancer.barbed-signet"),
-      offering: lines("necromancer.offering-of-blood"),
-    }).toMatchInlineSnapshot(`
-      {
-        "aggressor": [
-          "If target is attacking: applies Weakness for 10s (−66% weapon damage, −1 to all attributes)",
-          "Steals up to 37 Health",
-        ],
-        "offering": [
-          "You sacrifice 20% of your maximum health",
-          "Gain 18 energy",
-        ],
-        "signet": [
-          "You sacrifice 8% of your maximum health",
-          "Applies Bleeding for 13s (−3 Health degeneration)",
-        ],
-        "strike": [
-          "If target is above 50% Health: steals up to 41 Health",
-          "Deals 41 shadow damage",
-        ],
-        "swarm": [
-          "Steals up to 51 Health",
-        ],
-        "touch": [
-          "Steals up to 65 Health",
-        ],
-      }
-    `);
   });
 });

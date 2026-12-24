@@ -162,7 +162,14 @@ import {
   SPLINTER_SHOT,
   VOLLEY,
 } from "../steel-volleys.js";
-import { COMFORT_ANIMAL, COMPANIONSHIP, HEAL_AS_ONE, REVIVE_ANIMAL } from "../steel-companions.js";
+import {
+  COMFORT_ANIMAL,
+  COMPANIONSHIP,
+  FERAL_AGGRESSION,
+  HEAL_AS_ONE,
+  RAMPAGE_AS_ONE,
+  REVIVE_ANIMAL,
+} from "../steel-companions.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const RANGER_SIGNATURES: SignatureTable = {
@@ -328,4 +335,6 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.revive-animal": REVIVE_ANIMAL,
   "ranger.companionship": COMPANIONSHIP,
   "ranger.heal-as-one": HEAL_AS_ONE,
+  "ranger.rampage-as-one": RAMPAGE_AS_ONE,
+  "ranger.feral-aggression": FERAL_AGGRESSION,
 };

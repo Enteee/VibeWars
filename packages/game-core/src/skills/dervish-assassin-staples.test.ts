@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_NEARBY, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_NEARBY, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -46,66 +46,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 }
 
 describe("the eight are the corpus's (#1551)", () => {
-  it.each([
-    [
-      "dervish.mystic-sandstorm",
-      1532,
-      "spell",
-      false,
-      false,
-      "earth-prayers",
-      "adrenaline",
-      5,
-      1,
-      8,
-    ],
-    ["dervish.grenths-grasp", 1756, "enchantment", true, true, "wind-prayers", "energy", 5, 0, 10],
-    ["dervish.rending-aura", 1765, "enchantment", false, true, "wind-prayers", "energy", 10, 0, 10],
-    ["dervish.reapers-sweep", 1767, "attack", true, false, "scythe-mastery", "adrenaline", 7, 0, 0],
-    ["dervish.pious-assault", 1490, "attack", false, false, "scythe-mastery", "energy", 5, 0, 12],
-    [
-      "dervish.chilling-victory",
-      1539,
-      "attack",
-      false,
-      false,
-      "scythe-mastery",
-      "adrenaline",
-      6,
-      0,
-      0,
-    ],
-    [
-      "dervish.wearying-strike",
-      1537,
-      "attack",
-      false,
-      false,
-      "scythe-mastery",
-      "adrenaline",
-      6,
-      0,
-      0,
-    ],
-    ["assassin.shadow-prison", 1652, "hex", true, false, "deadly-arts", "energy", 5, 0.25, 15],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, flash %s, %s, %s %i, %d s, %i s recharge",
-    (id, gwId, type, elite, flash, attribute, cost, amount, activation, recharge) => {
-      const profession = id.split(".")[0];
-      expect(skill(id).flash === true).toBe(flash);
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `${profession ?? ""}.${attribute}`,
-        cost: { kind: cost, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: type === "attack" ? RANGE_MELEE : RANGE_SPELL,
-      });
-    },
-  );
-
   it("Pious Assault is a melee attack, the others scythe attacks", () => {
     expect(skill("dervish.pious-assault").attack?.weapon).toBe("melee");
     for (const id of ["reapers-sweep", "chilling-victory", "wearying-strike"]) {

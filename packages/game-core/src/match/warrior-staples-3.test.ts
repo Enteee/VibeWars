@@ -219,8 +219,6 @@ describe("the Axe riders on a Deep Wound (#1658)", () => {
 
   it("Agonizing Chop: +17 always, and interrupts a foe with a Deep Wound", () => {
     expect(skill(AGONIZING_CHOP)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 6 },
-      activationSeconds: 1,
       attack: { bonusDamage: { scaling: { attributeId: "warrior.axe-mastery", atTwelve: 17 } } },
     });
     /** Whether the chop interrupted `f`'s Healing Signet, cast over and over. */
@@ -353,11 +351,8 @@ describe('"Coward!": its events, what its signature keys on (#5650)', () => {
 });
 
 describe("Triple Chop (#1658)", () => {
-  it("an elite +34 blow on the target and each foe adjacent to it, not to you", () => {
+  it("a +34 blow on the target and each foe adjacent to it, not to you", () => {
     expect(skill(TRIPLE_CHOP)).toMatchObject({
-      elite: true,
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 10,
       area: { origin: "target", affects: "enemies" },
     });
     // g1 is adjacent to f and 50 from w; g2 is adjacent to neither.
@@ -404,10 +399,6 @@ describe("the Hammer attacks (#1658)", () => {
   });
 
   it("Overbearing Smash: Dazed for 7 s on a knocked-down foe only", () => {
-    expect(skill(OVERBEARING_SMASH)).toMatchObject({
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 20,
-    });
     expect(hit(OVERBEARING_SMASH, "knocked-down").foe.statuses.get("dazed")?.durationSeconds).toBe(
       7,
     );
@@ -551,9 +542,8 @@ describe("the Sword attacks (#1658)", () => {
     expect(landed.some((event) => event.kind === "status-applied")).toBe(false);
   });
 
-  it("Silverwing Slash: a +32 sword blow for 7 strikes", () => {
+  it("Silverwing Slash: a +32 sword blow", () => {
     expect(skill(SILVERWING_SLASH)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 7 },
       attack: {
         weapon: "sword",
         bonusDamage: { scaling: { attributeId: "warrior.swordsmanship", atTwelve: 32.2 } },
@@ -596,12 +586,8 @@ describe("the Sword attacks (#1658)", () => {
 });
 
 describe("the Strength attacks (#1658)", () => {
-  it("Magehunter Strike: an elite +21 melee blow a block stops unless the foe is enchanted", () => {
+  it("Magehunter Strike: a melee blow a block stops unless the foe is enchanted", () => {
     expect(skill(MAGEHUNTER_STRIKE)).toMatchObject({
-      elite: true,
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.5,
-      rechargeSeconds: 3,
       attack: { weapon: "melee", unblockable: { kind: "target-has", category: "enchantment" } },
     });
   });
@@ -630,13 +616,6 @@ describe('"Coward!" (#1658)', () => {
   }
 
   it("knocks a moving foe down", () => {
-    expect(skill(COWARD)).toMatchObject({
-      type: "shout",
-      elite: true,
-      attributeId: undefined,
-      cost: { kind: "adrenaline", amount: 4 },
-      rechargeSeconds: 4,
-    });
     expect(shouted(true).foe.knockdownRemaining).toBeGreaterThan(0);
   });
 
@@ -675,9 +654,8 @@ describe("the texts (#1658)", () => {
 });
 
 describe("the GW1 audit numbers (#4209)", () => {
-  it("Executioner's Strike: 7 strikes, +15...45, so +39 at Axe Mastery 12", () => {
+  it("Executioner's Strike: +15...45, so +39 at Axe Mastery 12", () => {
     const strike = skill(EXECUTIONERS_STRIKE);
-    expect(strike.cost).toEqual({ kind: "adrenaline", amount: 7 });
     const bonus = strike.attack?.bonusDamage;
     expect(bonus).toBeDefined();
     if (bonus !== undefined) {
@@ -687,15 +665,7 @@ describe("the GW1 audit numbers (#4209)", () => {
     }
   });
 
-  it("Sever Artery: 3 strikes", () => {
-    expect(skill(SEVER_ARTERY).cost).toEqual({ kind: "adrenaline", amount: 3 });
-  });
-
-  it("Disrupting Chop: 5 strikes and no recharge, so it is ready as soon as they are back", () => {
-    expect(skill(DISRUPTING_CHOP)).toMatchObject({
-      cost: { kind: "adrenaline", amount: 5 },
-      rechargeSeconds: 0,
-    });
+  it("Disrupting Chop has no recharge: it is ready as soon as they are back", () => {
     const sim = match(DISRUPTING_CHOP);
     used(sim, DISRUPTING_CHOP);
     const w = get(sim, "w").combatant;

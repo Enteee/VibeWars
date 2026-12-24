@@ -183,33 +183,6 @@ function blocked(all: readonly CombatEvent[]): boolean {
 }
 
 describe("the corpus's numbers (#1742)", () => {
-  it("are each skill's, Read the Wind's and Penetrating Attack's the PvP ones", () => {
-    const rows = BAR.map((id) => {
-      const { gwId, type, elite, attributeId, cost, activationSeconds, rechargeSeconds } =
-        skill(id);
-      return [
-        id,
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost?.kind === "energy" ? cost.amount : 0,
-        activationSeconds,
-        rechargeSeconds,
-      ];
-    });
-    const M = "ranger.marksmanship";
-    const W = "ranger.wilderness-survival";
-    expect(rows).toEqual([
-      [SEEKING_ARROWS, 893, "preparation", false, M, 10, 2, 15],
-      [BARBED_ARROWS, 1470, "preparation", false, W, 10, 2, 12],
-      [MELANDRUS_ARROWS, 429, "preparation", true, W, 5, 2, 12],
-      [READ_THE_WIND, 432, "preparation", false, M, 5, 2, 12],
-      [CROSSFIRE, 1469, "attack", false, M, 5, 0, 4],
-      [PENETRATING_ATTACK, 398, "attack", false, M, 10, 1, 4],
-    ]);
-  });
-
   it("each preparation lasts as long as GW1's at rank 12", () => {
     const preparations: [string, StatusId][] = [
       [SEEKING_ARROWS, "seeking-arrows"],

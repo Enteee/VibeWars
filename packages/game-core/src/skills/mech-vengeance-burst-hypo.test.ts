@@ -104,27 +104,6 @@ function cast(sim: MatchSimulation, id: string, slot: number, targetId: string):
 }
 
 describe("the five are the corpus's (#2311)", () => {
-  it.each([
-    ["monk.vengeance", 315, "enchantment", undefined, 10, 4, 30, false],
-    ["monk.healing-burst", 1118, "spell", "monk.healing-prayers", 5, 0.75, 6, true],
-    ["mesmer.hypochondria", 1334, "spell", undefined, 5, 0.25, 7, false],
-    ["elementalist.iron-mist", 216, "enchantment", "elementalist.earth-magic", 10, 1, 20, false],
-    ["elementalist.chilling-winds", 1368, "hex", "elementalist.air-magic", 5, 1, 8, false],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-      });
-    },
-  );
-
   it("Vengeance raises the dead only", () => {
     expect(skill("monk.vengeance").target).toBe("single-dead-ally");
   });

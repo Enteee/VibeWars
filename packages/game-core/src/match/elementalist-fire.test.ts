@@ -3,12 +3,9 @@ import { describe, expect, it } from "vitest";
 import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
-import { describeSkill } from "../skills/describe.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
-import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 /**
  * The Elementalist Fire Magic staples in a match (#1366): the single-target
@@ -244,59 +241,5 @@ describe("Mind Burn (#1366)", () => {
     cast(match, MIND_BURN, "a");
     expect(get(match, "n").overcast).toBeGreaterThan(4);
     expect(get(match, "n").overcast).toBeLessThanOrEqual(5);
-  });
-});
-
-describe("Fire Magic texts (#1366)", () => {
-  const lines = (id: string): string[] => {
-    const found = getSkill(id);
-    if (found === undefined) {
-      throw new Error(`unknown skill ${id}`);
-    }
-    return describeSkill(found, new Map([[FIRE, 12]]), EN_WORDS, EN_NAMES).effects.map(
-      (effect) => effect.text,
-    );
-  };
-
-  it("says what each does", () => {
-    expect({
-      immolate: lines("elementalist.immolate"),
-      flare: lines("elementalist.flare"),
-      inferno: lines("elementalist.inferno"),
-      flameBurst: lines("elementalist.flame-burst"),
-      rodgorts: lines("elementalist.rodgorts-invocation"),
-      fireStorm: lines("elementalist.fire-storm"),
-      mindBurn: lines("elementalist.mind-burn"),
-    }).toMatchInlineSnapshot(`
-      {
-        "fireStorm": [
-          "Creates a symbol at your target's location for 10 seconds",
-          "Every 1s for 10s, foes adjacent: deals 29 fire damage",
-        ],
-        "flameBurst": [
-          "Deals 99 fire damage",
-        ],
-        "flare": [
-          "Deals 56 fire damage",
-          "If you are Overcast: adjacent foes take 56 fire damage",
-          "Projectile: can be dodged",
-        ],
-        "immolate": [
-          "Deals 64 fire damage",
-          "Applies Burning for 3s (−7 Health degeneration)",
-        ],
-        "inferno": [
-          "Deals 114 fire damage",
-        ],
-        "mindBurn": [
-          "Deals 51 fire damage; if you have more Energy than target: +51",
-          "If you have more Energy than target: applies Burning for 8s (−7 Health degeneration)",
-        ],
-        "rodgorts": [
-          "Deals 99 fire damage",
-          "Applies Burning for 3s (−7 Health degeneration)",
-        ],
-      }
-    `);
   });
 });

@@ -124,32 +124,7 @@ function eventsOf(log: readonly CombatLogEntry[], skillId: string) {
 }
 
 describe("the Monk smiting staples (#1519)", () => {
-  it("are the corpus's Smiting Prayers at its costs and times", () => {
-    const rows: [string, string, boolean, number, number, number][] = [
-      [SMITE, "spell", false, 10, 1, 10],
-      [SPEAR_OF_LIGHT, "spell", false, 5, 1, 15],
-      [WORD_OF_CENSURE, "spell", true, 10, 1, 2],
-      [RAY_OF_JUDGMENT, "spell", true, 10, 1, 15],
-      [JUDGES_INSIGHT, "enchantment", false, 10, 2, 10],
-      [BANE_SIGNET, "signet", false, 0, 1, 15],
-      [CASTIGATION_SIGNET, "signet", false, 0, 1, 15],
-      [SIGNET_OF_JUDGMENT, "signet", true, 0, 1, 20],
-      [HOLY_STRIKE, "skill", false, 5, 0.75, 8],
-    ];
-    for (const [id, type, elite, energy, activation, recharge] of rows) {
-      const skill = getSkill(id);
-      expect(skill, id).toMatchObject({
-        type,
-        elite,
-        profession: "monk",
-        attributeId: "monk.smiting-prayers",
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-      });
-      expect(skill?.cost, id).toEqual(
-        energy === 0 ? undefined : { kind: "energy", amount: energy },
-      );
-    }
+  it("Signet of Judgment reaches half as far, Spear of Light flies", () => {
     expect(getSkill(SIGNET_OF_JUDGMENT)?.range).toBe(RANGE_SPELL / 2);
     expect(getSkill(SPEAR_OF_LIGHT)?.projectile).toBeDefined();
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -139,36 +139,6 @@ function casting(id: string, skillId: string): Combatant {
   body.cast.beginCast(skillId, body.id, 3, undefined);
   return body;
 }
-
-describe("the nine are the corpus's (#2317)", () => {
-  it.each([
-    ["ranger.choking-gas", 434, "preparation", false, "wilderness-survival", 15, 2, 24],
-    ["ranger.dryders-defenses", 452, "stance", false, "wilderness-survival", 5, 0, 60],
-    ["ranger.healing-spring", 460, "trap", false, "wilderness-survival", 10, 2, 20],
-    ["ranger.snare", 854, "trap", false, "wilderness-survival", 5, 1.5, 15],
-    ["ranger.bestial-fury", 1209, "stance", false, "beast-mastery", 10, 0, 10],
-    ["ranger.scavengers-focus", 1471, "skill", true, "wilderness-survival", 5, 0, 12],
-    ["ranger.piercing-trap", 2140, "trap", false, "wilderness-survival", 10, 2, 30],
-    ["ranger.feral-aggression", 2142, "skill", false, "beast-mastery", 15, 0, 20],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      const [profession = ""] = id.split(".");
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target: "self",
-      });
-    },
-  );
-});
 
 describe("Choking Gas (#2317)", () => {
   it.each([

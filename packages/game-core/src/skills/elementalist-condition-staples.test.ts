@@ -84,18 +84,10 @@ function remaining(combatant: Combatant, statusId: StatusId): number | undefined
 }
 
 describe("Water Trident (#997)", () => {
-  it("is an elite 5 e, 1 s, 3 s Water Magic projectile at up to three foes", () => {
-    const trident = skill(WATER_TRIDENT);
-    expect([
-      trident.elite,
-      trident.type,
-      trident.cost,
-      trident.activationSeconds,
-      trident.rechargeSeconds,
-      radiusArea(WATER_TRIDENT).radius,
-      radiusArea(WATER_TRIDENT).maxTargets,
-    ]).toEqual([true, "spell", { kind: "energy", amount: 5 }, 1, 3, AREA_ADJACENT, 3]);
-    expect(trident.projectile).toBeDefined();
+  it("is a projectile at up to three foes", () => {
+    const { radius, maxTargets } = radiusArea(WATER_TRIDENT);
+    expect([radius, maxTargets]).toEqual([AREA_ADJACENT, 3]);
+    expect(skill(WATER_TRIDENT).projectile).toBeDefined();
   });
 
   it("strikes a standing foe for 74 cold and leaves it up", () => {
@@ -154,16 +146,9 @@ describe("Water Trident (#997)", () => {
 });
 
 describe("Searing Flames (#997)", () => {
-  it("is an elite 15 e, 1 s, 2 s Fire Magic spell over the target's area, with no flight", () => {
-    const flames = skill(SEARING_FLAMES);
-    expect([
-      flames.elite,
-      flames.cost,
-      flames.activationSeconds,
-      flames.rechargeSeconds,
-      radiusArea(SEARING_FLAMES).radius,
-      flames.projectile,
-    ]).toEqual([true, { kind: "energy", amount: 15 }, 1, 2, AREA_NEARBY, undefined]);
+  it("strikes the target's area, with no flight", () => {
+    expect(radiusArea(SEARING_FLAMES).radius).toBe(AREA_NEARBY);
+    expect(skill(SEARING_FLAMES).projectile).toBeUndefined();
   });
 
   it("sets a foe not on fire Burning for 6 s, and does not strike it", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_EARSHOT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_EARSHOT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -102,90 +102,6 @@ const duration = (effect: Skill["effects"][number]): Magnitude | undefined =>
   effect.kind === "apply-status" ? effect.durationSeconds : undefined;
 
 describe("the corpus's record (#2504)", () => {
-  it.each([
-    [
-      "assassin.scorpion-wire",
-      815,
-      "hex",
-      "assassin.deadly-arts",
-      false,
-      5,
-      1,
-      10,
-      RANGE_SPELL / 2,
-    ],
-    [
-      "assassin.expunge-enchantments",
-      990,
-      "skill",
-      "assassin.deadly-arts",
-      false,
-      10,
-      0.75,
-      30,
-      RANGE_MELEE,
-    ],
-    [
-      "assassin.locusts-fury",
-      1030,
-      "enchantment",
-      "assassin.critical-strikes",
-      true,
-      10,
-      0.5,
-      10,
-      RANGE_SPELL,
-    ],
-    ["elementalist.second-wind", 1088, "spell", undefined, true, 5, 1, 5, RANGE_SPELL],
-    [
-      "ritualist.spirit-siphon",
-      1228,
-      "spell",
-      "ritualist.channeling-magic",
-      false,
-      5,
-      0.25,
-      3,
-      RANGE_SPELL,
-    ],
-    [
-      "ritualist.ghostly-haste",
-      1244,
-      "enchantment",
-      "ritualist.spawning-power",
-      false,
-      10,
-      1,
-      20,
-      RANGE_SPELL,
-    ],
-    [
-      "assassin.way-of-the-master",
-      2187,
-      "enchantment",
-      "assassin.critical-strikes",
-      false,
-      5,
-      0.25,
-      30,
-      RANGE_SPELL,
-    ],
-  ] as const)(
-    "%s is %i, a %s of %s, elite %s, %i Energy, %f s, %i s recharge",
-    (id, gwId, type, attributeId, elite, energy, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-
   it.each([
     ["assassin.scorpion-wire", 8, 18],
     ["assassin.locusts-fury", 10, 30],

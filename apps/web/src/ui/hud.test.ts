@@ -520,12 +520,21 @@ describe("carrierLines (#1226)", () => {
   });
 });
 
-describe("objectiveScoreToast in a Relic Run (#1387)", () => {
-  const relics = [{ team: 0, place: { kind: "spawn" as const } }];
-  const score = (scoreTeam0: number, scoreTeam1: number) => ({
-    score: [scoreTeam0, scoreTeam1],
-    relics,
-    altar: undefined,
+describe.each([
+  {
+    objective: "relic-run",
+    objectives: { relics: [{ team: 0, place: { kind: "spawn" as const } }], altar: undefined },
+    ours: "hud.relicScoredOurs",
+    theirs: "hud.relicScoredTheirs",
+  },
+  {
+    objective: "king-of-the-hill",
+    objectives: { relics: [], altar: { x: 0, y: 0 } },
+    ours: "hud.altarPointOurs",
+    theirs: "hud.altarPointTheirs",
+  },
+] as const)("objectiveScoreToast in $objective (#1387, #1399)", (row) => {
+  const none = {
     capturePoints: [],
     gates: [],
     switches: [],
@@ -533,14 +542,19 @@ describe("objectiveScoreToast in a Relic Run (#1387)", () => {
     breakables: [],
     decks: [],
     lifts: [],
+  };
+  const score = (scoreTeam0: number, scoreTeam1: number) => ({
+    ...none,
+    ...row.objectives,
+    score: [scoreTeam0, scoreTeam1],
   });
-  const ours = { text: t("hud.relicScoredOurs"), side: "ours" };
-  const theirs = { text: t("hud.relicScoredTheirs"), side: "theirs" };
+  const ours = { text: t(row.ours), side: "ours" };
+  const theirs = { text: t(row.theirs), side: "theirs" };
   const toast = (
     before: Parameters<typeof objectiveScoreToast>[0],
     after: Parameters<typeof objectiveScoreToast>[1],
     selfTeam: number | undefined,
-  ) => objectiveScoreToast(before, after, selfTeam, "relic-run");
+  ) => objectiveScoreToast(before, after, selfTeam, row.objective);
 
   it("toasts your side's point as ours and the foe's as theirs", () => {
     expect(toast(score(0, 0), score(1, 0), 0)).toEqual(ours);
@@ -560,87 +574,17 @@ describe("objectiveScoreToast in a Relic Run (#1387)", () => {
     expect(toast(score(1, 1), score(2, 2), 1)).toEqual(ours);
   });
 
-  it("says nothing without a score, on the first snapshot, or outside a Relic Run", () => {
+  it("says nothing without a point, or on the first snapshot", () => {
     expect(toast(score(1, 1), score(1, 1), 0)).toBeUndefined();
     expect(toast(undefined, score(1, 0), 0)).toBeUndefined();
-    // A kill-count match raises the score too, silently.
-    expect(objectiveScoreToast(score(4, 0), score(5, 0), 0, "kill-count")).toBeUndefined();
   });
 
   it("says nothing on a mid-match rejoin, whose first frame follows the 0-0 placeholder", () => {
-    const placeholder = {
-      score: [0, 0],
-      relics: [],
-      altar: undefined,
-      capturePoints: [],
-      gates: [],
-      switches: [],
-      teleports: [],
-      breakables: [],
-      decks: [],
-      lifts: [],
-    };
-    expect(toast(placeholder, score(2, 1), 0)).toBeUndefined();
-  });
-});
-
-describe("objectiveScoreToast in King of the Hill (#1399)", () => {
-  const altar = { x: 0, y: 0 };
-  const score = (scoreTeam0: number, scoreTeam1: number) => ({
-    score: [scoreTeam0, scoreTeam1],
-    relics: [],
-    altar,
-    capturePoints: [],
-    gates: [],
-    switches: [],
-    teleports: [],
-    breakables: [],
-    decks: [],
-    lifts: [],
-  });
-  const ours = { text: t("hud.altarPointOurs"), side: "ours" };
-  const theirs = { text: t("hud.altarPointTheirs"), side: "theirs" };
-  const toast = (
-    before: Parameters<typeof objectiveScoreToast>[0],
-    after: Parameters<typeof objectiveScoreToast>[1],
-    selfTeam: number | undefined,
-  ) => objectiveScoreToast(before, after, selfTeam, "king-of-the-hill");
-
-  it("toasts your side's point as ours and the foe's as theirs", () => {
-    expect(toast(score(0, 0), score(1, 0), 0)).toEqual(ours);
-    expect(toast(score(0, 0), score(1, 0), 1)).toEqual(theirs);
-    expect(toast(score(2, 3), score(2, 4), 1)).toEqual(ours);
-    expect(toast(score(2, 3), score(2, 4), 0)).toEqual(theirs);
-  });
-
-  it("reads a spectator's side as team 0's", () => {
-    expect(toast(score(0, 0), score(1, 0), undefined)).toEqual(ours);
-    expect(toast(score(0, 0), score(0, 1), undefined)).toEqual(theirs);
-  });
-
-  it("toasts two points between frames once", () => {
-    expect(toast(score(1, 0), score(3, 0), 0)).toEqual(ours);
-  });
-
-  it("says nothing without a point, on the first snapshot, or after the placeholder", () => {
-    expect(toast(score(1, 1), score(1, 1), 0)).toBeUndefined();
-    expect(toast(undefined, score(1, 0), 0)).toBeUndefined();
-    const placeholder = {
-      score: [0, 0],
-      relics: [],
-      altar: undefined,
-      capturePoints: [],
-      gates: [],
-      switches: [],
-      teleports: [],
-      breakables: [],
-      decks: [],
-      lifts: [],
-    };
+    const placeholder = { ...none, score: [0, 0], relics: [], altar: undefined };
     expect(toast(placeholder, score(2, 1), 0)).toBeUndefined();
   });
 
-  it("stays silent in Kill Count and Annihilation", () => {
+  it("stays silent in Kill Count and Annihilation, which raise the score too", () => {
     expect(objectiveScoreToast(score(4, 0), score(5, 0), 0, "kill-count")).toBeUndefined();
     expect(objectiveScoreToast(score(4, 0), score(5, 0), 0, "annihilation")).toBeUndefined();
   });

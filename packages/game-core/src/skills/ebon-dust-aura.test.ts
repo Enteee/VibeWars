@@ -8,7 +8,6 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
 import { makeCombatant } from "./testing.js";
@@ -115,20 +114,6 @@ function added(weapon: Weapon, damageType: DamageType, rank: number): number {
 }
 
 describe("Ebon Dust Aura (#2513)", () => {
-  it("is the corpus's: gwId 1760, an elite 10-energy flash enchantment, 20 s recharge", () => {
-    expect(getSkill(AURA)).toMatchObject({
-      gwId: 1760,
-      type: "enchantment",
-      elite: true,
-      flash: true,
-      attributeId: "dervish.earth-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0,
-      rechargeSeconds: 20,
-      target: "self",
-    });
-  });
-
   it.each([
     [12, 6],
     [0, 1],

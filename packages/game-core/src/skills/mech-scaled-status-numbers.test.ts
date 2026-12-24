@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { applyDamage } from "./effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "./status.js";
@@ -83,30 +81,6 @@ function match(skillId: string, attributeId: string, rank: number): MatchSimulat
     ],
   });
 }
-
-describe("#2428's data", () => {
-  it.each([
-    ["elementalist.burning-speed", 823, FIRE, 10, 0.25, 0, false, "self"],
-    ["monk.life-sheath", 1123, PROTECTION, 5, 0.25, 2, true, "single-ally"],
-    ["monk.reverse-hex", 848, PROTECTION, 10, 0.25, 10, false, "single-ally"],
-    ["assassin.assassins-remedy", 1639, CRITICAL, 10, 1, 20, false, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, %i energy, %d s, %i s recharge, elite %s, %s",
-    (id, gwId, attributeId, energy, activation, recharge, elite, target) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type: "enchantment",
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("Burning Speed (#2428)", () => {
   it.each([

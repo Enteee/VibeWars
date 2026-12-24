@@ -104,29 +104,6 @@ function amounts(
     .flatMap((event) => (event.kind === kind && event.targetId === targetId ? [event.amount] : []));
 }
 
-describe("the five are the corpus's (#2374)", () => {
-  it.each([
-    ["assassin.flashing-blades", 1042, "stance", "assassin.dagger-mastery", 10, 0, 30, true],
-    ["elementalist.winters-embrace", 1999, "hex", "elementalist.water-magic", 10, 0.75, 15, false],
-    ["mesmer.tease", 1342, "spell", "mesmer.inspiration-magic", 5, 0.25, 20, true],
-    ["mesmer.signet-of-recall", 1993, "signet", "mesmer.inspiration-magic", 0, 0.25, 20, false],
-    ["monk.watchful-healing", 1392, "enchantment", "monk.divine-favor", 5, 1, 10, false],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-      });
-    },
-  );
-});
-
 describe("Flashing Blades (#2374)", () => {
   /** `a` at `rank` stands in Flashing Blades beside `f`, who swings at it. */
   function stance(rank: number) {

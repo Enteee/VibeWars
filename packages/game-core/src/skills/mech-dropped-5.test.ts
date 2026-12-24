@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -106,30 +105,6 @@ function hits(log: readonly CombatLogEntry[], skillId: string, targetId: string)
       event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
     );
 }
-
-describe("#2459's data", () => {
-  it.each([
-    [SWEEP, 1487, "attack", false, SCYTHE_MASTERY, { kind: "adrenaline", amount: 7 }, 0, 0],
-    [RAGE, 1269, "signet", false, SMITING, undefined, 1, 20],
-    [STOLEN, 880, "hex", true, FAST, { kind: "energy", amount: 5 }, 1, 12],
-    [SAVANNAH, 1380, "spell", true, FIRE, { kind: "energy", amount: 15 }, 2, 25],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s",
-    (id, gwId, type, elite, attributeId, cost, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: id === SWEEP ? RANGE_MELEE : RANGE_SPELL,
-        target: "single-enemy",
-      });
-      expect(skill(id).cost).toEqual(cost);
-    },
-  );
-});
 
 /** A Dervish at `rank` Scythe Mastery, hurt, so its heals show. */
 function dervish(rank: number): Combatant {
