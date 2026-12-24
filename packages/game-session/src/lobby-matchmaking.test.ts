@@ -250,7 +250,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     await settle();
     lobby.host.connection.startMatch();
     await settle();
-    expect(rejected).toEqual(["a team mode finds a match instead"]);
+    expect(rejected).toEqual(["team-mode-queues"]);
     expect(lobby.matches).toHaveLength(0);
     expect(phaseOf(lobby.host)).toBe("waiting");
   });
@@ -296,13 +296,13 @@ describe("a party lobby's matchmaking (#1766)", () => {
     const build = starterBuild("Warrior/Monk");
     ann.connection.propose({ name: "Team", members: [build, build, build, build] });
     await settle();
-    const told: string[] = [];
-    ann.connection.onNotice((text) => told.push(text));
+    const told: unknown[] = [];
+    ann.connection.onNotice((...notice) => told.push(notice));
 
     host.connection.selectTeamSize(2);
     await settle();
 
-    expect(told).toEqual(["Team size is now 2: your proposal was withdrawn"]);
+    expect(told).toEqual([["proposal-withdrawn", 2, undefined]]);
     for (const who of party) {
       const shown = who.connection.getSnapshot();
       expect([shown.phase, shown.teamSize, shown.teamLobby?.stage]).toEqual([

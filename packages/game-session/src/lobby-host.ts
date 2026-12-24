@@ -17,7 +17,6 @@ import {
   MAX_HANDOVER_REMOVED,
   MAX_LOBBY_PLAYERS,
   PROTOCOL_VERSION,
-  TEAM_ARENA_SIZES,
   helloProtocolVersion,
   isTeamArenaSize,
   isTeamQueueMode,
@@ -48,6 +47,7 @@ import {
   type PeerRelayCredIn,
   type PeerRelayOffers,
   type LobbyRefusal,
+  type LobbyStartRejection,
   type WireCape,
   type WireChatLine,
   type WireSharedTrack,
@@ -659,13 +659,13 @@ const isReady = (member: Member): boolean => member.bot !== null || member.ready
 /** Whether the lobby satisfies the rules for starting, and if not, why. */
 export function canStart(
   players: readonly { readonly team: WireTeam | null; readonly ready: boolean }[],
-): { ok: true } | { ok: false; reason: string } {
+): { ok: true } | { ok: false; reason: LobbyStartRejection } {
   const assigned = players.filter((player) => player.team !== null);
   if (assigned.length === 0) {
-    return { ok: false, reason: "nobody has joined a team" };
+    return { ok: false, reason: "no-team" };
   }
   if (!assigned.every((player) => player.ready)) {
-    return { ok: false, reason: "not everyone on a team is ready" };
+    return { ok: false, reason: "not-ready" };
   }
   return { ok: true };
 }
@@ -1281,8 +1281,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     tellHeir();
   };
 
-  const note = (kind: WireLobbyNote["kind"], reason: string, to?: string): void => {
-    const message: WireLobbyNote = { kind, reason };
+  const note = (message: WireLobbyNote, to?: string): void => {
     transport.send("lobby-note", message, to);
   };
 
@@ -1350,7 +1349,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   };
 
   const refuse = (peerId: string, reason: LobbyRefusal): void => {
-    note("refused", reason, peerId);
+    note({ kind: "refused", reason }, peerId);
   };
 
   /** Whole seconds left until `endsAt`. */
@@ -1461,7 +1460,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       // bots, and nobody stays ready to start the same failure again.
       dropCodedBots();
       clearReady();
-      note("start-rejected", "the match could not be created", local.selfId);
+      note({ kind: "start-rejected", reason: "match-not-created" }, local.selfId);
       broadcast();
       return;
     }
@@ -1514,7 +1513,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   const beginTeamLobby = (forQueue = false, ascentRound: number | null = null): boolean => {
     const size = teamSize();
     if (([0, 1] as const).some((team) => humansOn(team).length > size)) {
-      note("start-rejected", `a team plays at most ${String(size)}`, local.selfId);
+      note({ kind: "start-rejected", reason: "team-too-big", detail: size }, local.selfId);
       return false;
     }
     phase = "team-lobby";
@@ -2051,14 +2050,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     }
     const party = humans();
     if (party > size) {
-      const fits = TEAM_ARENA_SIZES.filter((each) => each >= party).map(
-        (each) => `${String(each)}v${String(each)}`,
-      );
-      note(
-        "notice",
-        `Your party has ${String(party)} players: pick ${fits.join(" or ")}`,
-        member.id,
-      );
+      note({ kind: "notice", reason: "party-too-big", detail: party }, member.id);
       return false;
     }
     arenaSize = size;
@@ -2099,11 +2091,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     const players = Math.max(humansOn(0).length, humansOn(1).length);
     if (players > size) {
       const team = humansOn(0).length === players ? 1 : 2;
-      note(
-        "notice",
-        `Team ${String(team)} has ${String(players)} players: team size can't go below ${String(players)}`,
-        member.id,
-      );
+      note({ kind: "notice", reason: "team-size-too-small", detail: players, team }, member.id);
       return false;
     }
     hostedSize = size;
@@ -2129,11 +2117,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       for (const [proposerId, { builds }] of [...side.proposals]) {
         if (builds.length !== size) {
           dropProposal(side, proposerId);
-          note(
-            "notice",
-            `Team size is now ${String(size)}: your proposal was withdrawn`,
-            proposerId,
-          );
+          note({ kind: "notice", reason: "proposal-withdrawn", detail: size }, proposerId);
         }
       }
     }
@@ -2270,7 +2254,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           command.team !== null &&
           humansOn(command.team).length >= teamSize()
         ) {
-          note("notice", `Team ${String(command.team + 1)} is full`, member.id);
+          note({ kind: "notice", reason: "team-full", team: command.team + 1 }, member.id);
           return false;
         }
         member.team = command.team;
@@ -2337,11 +2321,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           [...members.values()].map((other) => ({ team: other.team, ready: isReady(other) })),
         );
         if (!check.ok) {
-          note("start-rejected", check.reason, member.id);
+          note({ kind: "start-rejected", reason: check.reason }, member.id);
           return false;
         }
         if (matchmaking !== undefined && teamQueueModeOf(mode, arenaSize) !== undefined) {
-          note("start-rejected", "a team mode finds a match instead", member.id);
+          note({ kind: "start-rejected", reason: "team-mode-queues" }, member.id);
           return false;
         }
         if (options.teamLobby) {
@@ -2375,7 +2359,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         // claims are bots.
         const size = teamSizeOf(queueMode);
         if (members.size > size) {
-          note("start-rejected", `a side plays ${String(size)}`, member.id);
+          note({ kind: "start-rejected", reason: "side-too-big", detail: size }, member.id);
           return false;
         }
         for (const other of members.values()) {
@@ -3160,7 +3144,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       return;
     }
     if (!shareBudget.take(from, nowMs())) {
-      note("share-throttled", "", from);
+      note({ kind: "share-throttled", reason: "" }, from);
       return;
     }
     const shared: WireSharedTrack = { from, trackId, source };
@@ -3195,7 +3179,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (!chatBudget.take(from, nowMs())) {
       if (!throttled.has(from)) {
         throttled.add(from);
-        note("chat-throttled", "", from);
+        note({ kind: "chat-throttled", reason: "" }, from);
       }
       return;
     }
@@ -3349,7 +3333,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   /** Not all seated in time: everyone is sent off, and the queue told who never came. */
   const fallThrough = (plan: QueuedPlan, noShows: readonly string[] = unseated(plan)): void => {
     closed = true;
-    note("refused", "fell-through" satisfies LobbyRefusal);
+    note({ kind: "refused", reason: "fell-through" satisfies LobbyRefusal });
     plan.onFellThrough(ticketsOf(plan.group, noShows));
     void transport.leave();
   };
@@ -3973,7 +3957,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       const ending = [...(match === undefined ? [] : [match]), ...draining.splice(0)];
       match = undefined;
       await Promise.all(ending.map(({ host: over }) => over.close("host-left")));
-      note("refused", "host-left" satisfies LobbyRefusal);
+      note({ kind: "refused", reason: "host-left" satisfies LobbyRefusal });
       await transport.leave();
     },
   };

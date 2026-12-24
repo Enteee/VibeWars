@@ -4,11 +4,14 @@ import {
   FORMATION_TIMEOUT_MS,
   MAX_LOBBY_PLAYERS,
   PROTOCOL_VERSION,
+  TEAM_ARENA_SIZES,
   isLobbyCode,
   isTeamQueueMode,
   teamSizeOf,
   type JsonValue,
+  type LobbyNotice,
   type LobbyRefusal,
+  type LobbyStartRejection,
   type LobbyTeamSize,
   type PeerHello,
   type QueueMode,
@@ -61,7 +64,7 @@ import { publishMatchTick, type CaptureMatchTick } from "../capture-clock.js";
 import { keySignet } from "../identity/key-signet.js";
 import { TRACKS } from "../music/tracks/index.js";
 import { frameTiming } from "../render/frame-timing.js";
-import { t, type MessageKey } from "../i18n/index.js";
+import { formatList, t, type MessageKey } from "../i18n/index.js";
 import { leaderboard } from "./leaderboard.js";
 import { linkLobbyRoom, needsRoom } from "./lobby-room.js";
 import { holdBots } from "./hold-bots.js";
@@ -1318,6 +1321,44 @@ export function lobbyRefusalNotice(reason: LobbyRefusal): string {
       return t("session.removeInMatch");
     default:
       return t("session.refused");
+  }
+}
+
+/** What the lobby says when the host's own start did not happen (#5849); `detail` as `WireLobbyNote`'s. */
+export function startRejectionNotice(reason: LobbyStartRejection, detail = 0): string {
+  switch (reason) {
+    case "no-team":
+      return t("session.startNoTeam");
+    case "not-ready":
+      return t("session.startNotReady");
+    case "team-too-big":
+      return t("session.startTeamTooBig", { size: detail });
+    case "side-too-big":
+      return t("session.startSideTooBig", { size: detail });
+    case "team-mode-queues":
+      return t("session.startTeamModeQueues");
+    case "match-not-created":
+      return t("session.startMatchNotCreated");
+  }
+}
+
+/** What the lobby says of a host's notice (#5849); `detail` and `team` as `WireLobbyNote`'s. */
+export function lobbyNoticeText(notice: LobbyNotice, detail = 0, team = 0): string {
+  switch (notice) {
+    case "team-full":
+      return t("session.teamFull", { team });
+    case "party-too-big": {
+      const fits = TEAM_ARENA_SIZES.filter((size) => size >= detail);
+      const sizes = formatList(
+        fits.map((size) => t("matches.sizeChip", { size })),
+        "or",
+      );
+      return t("session.partyTooBig", { players: detail, sizes });
+    }
+    case "team-size-too-small":
+      return t("session.teamSizeTooSmall", { team, players: detail });
+    case "proposal-withdrawn":
+      return t("session.proposalWithdrawn", { size: detail });
   }
 }
 

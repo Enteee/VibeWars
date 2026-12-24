@@ -41,6 +41,7 @@ import {
   lobbyClosedNotice,
   matchEndedNotice,
   lobbyRelayStatus,
+  lobbyNoticeText,
   lobbyRefusalNotice,
   matchFailureNotice,
   openPartyBoard,
@@ -52,6 +53,7 @@ import {
   TEAM_RESULT_SECONDS,
   watchHostMove,
   handoverNotice,
+  startRejectionNotice,
   type HostMove,
   type HostedLobby,
   type PartyPlace,
@@ -3463,15 +3465,15 @@ async function main(): Promise<void> {
       const { groupId, members, consents, claims } = formed;
       queueTeam(current, mode, { party: { members, key, groupId, consents, claims }, board });
     });
-    joined.onStartRejected((reason) => {
+    joined.onStartRejected((reason, detail) => {
       if (lobby === joined) {
-        lobbyNotice = reason;
+        lobbyNotice = startRejectionNotice(reason, detail);
         lobbyChanged();
       }
     });
-    joined.onNotice((text) => {
+    joined.onNotice((notice, detail, team) => {
       if (lobby === joined) {
-        lobbyNotice = text;
+        lobbyNotice = lobbyNoticeText(notice, detail, team);
         lobbyChanged();
       }
     });

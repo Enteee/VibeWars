@@ -194,10 +194,12 @@ export default {
   "session.notHost": "Doar gazda poate face asta.",
   "session.notPickable": "Doar într-un Joc găzduit gazda poate alege harta.",
   "session.partyFull": "Grupul e plin.",
+  "session.partyTooBig": "Grupul tău are {players} jucători: alege {sizes}",
   "session.peerUnreachable":
     "Lobby-ul a fost găsit, dar conectarea la gazdă a eșuat. Una dintre rețelele voastre blochează conexiunile directe.",
   "session.proposalRefused":
     "Acest build de echipă nu poate fi propus: trebuie să aibă mărimea echipei tale și builduri valide.",
+  "session.proposalWithdrawn": "Mărimea echipei e acum {size}: propunerea ta a fost retrasă",
   "session.protocolMismatch":
     "Această filă rulează o versiune învechită de VibeWars. Reîncarcă pagina.",
   "session.refused": "Gazda a refuzat.",
@@ -205,8 +207,17 @@ export default {
   "session.removed": "Gazda te-a eliminat din lobby.",
   "session.seatRefused": "Locul acesta nu face parte din buildul de echipă ales.",
   "session.seatTaken": "Altcineva a ocupat locul primul.",
+  "session.startMatchNotCreated": "Meciul nu a putut fi creat",
+  "session.startNoTeam": "Nimeni nu a intrat într-o echipă",
+  "session.startNotReady": "Nu toți cei din echipe sunt gata",
+  "session.startSideTooBig": "O parte joacă în {size}",
+  "session.startTeamModeQueues": "Un mod de echipă caută în schimb un meci",
+  "session.startTeamTooBig": "O echipă joacă în cel mult {size}",
+  "session.teamFull": "Echipa {team} e plină",
   "session.teamPlanRejected":
     "Planul de echipă al grupului tău nu a fost acceptat; joacă o echipă presetată în locul tău.",
+  "session.teamSizeTooSmall":
+    "Echipa {team} are {players} jucători: mărimea echipei nu poate coborî sub {players}",
   "session.teamSplit": "Echipa s-a despărțit",
   "session.ticketUsed": "Acest bilet e deja în meci, în altă filă.",
   "session.turnRelayHint":

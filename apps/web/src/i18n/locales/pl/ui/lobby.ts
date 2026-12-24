@@ -197,18 +197,29 @@ export default {
   "session.notHost": "Może to zrobić tylko host.",
   "session.notPickable": "Mapę może wybrać host tylko w Grze prywatnej.",
   "session.partyFull": "Grupa jest pełna.",
+  "session.partyTooBig": "Liczba graczy w twojej grupie: {players}. Wybierz {sizes}",
   "session.peerUnreachable":
     "Znaleziono lobby, ale nie udało się połączyć z hostem. Jedna z waszych sieci blokuje połączenia bezpośrednie.",
   "session.proposalRefused":
     "Nie można zaproponować tego buildu drużyny: musi mieć rozmiar twojej strony i dozwolone buildy.",
+  "session.proposalWithdrawn": "Rozmiar drużyny to teraz {size}: twoja propozycja została wycofana",
   "session.protocolMismatch": "Ta karta używa nieaktualnej wersji VibeWars. Odśwież stronę.",
   "session.refused": "Host odrzucił to.",
   "session.removeInMatch": "Podczas meczu nie można usuwać członków.",
   "session.removed": "Host usunął cię z lobby.",
   "session.seatRefused": "To miejsce nie należy do wybranego buildu drużyny.",
   "session.seatTaken": "Ktoś zajął to miejsce pierwszy.",
+  "session.startMatchNotCreated": "Nie udało się utworzyć meczu",
+  "session.startNoTeam": "Nikt nie dołączył do drużyny",
+  "session.startNotReady": "Nie wszyscy w drużynach są gotowi",
+  "session.startSideTooBig": "Liczba graczy po jednej stronie: {size}",
+  "session.startTeamModeQueues": "Tryb drużynowy szuka zamiast tego meczu",
+  "session.startTeamTooBig": "Maksymalna liczba graczy w drużynie: {size}",
+  "session.teamFull": "Drużyna {team} jest pełna",
   "session.teamPlanRejected":
     "Plan drużyny twojej grupy nie został przyjęty; zagra gotowa drużyna.",
+  "session.teamSizeTooSmall":
+    "Liczba graczy w drużynie {team}: {players}. Rozmiar drużyny nie może być mniejszy niż {players}",
   "session.teamSplit": "Drużyna się rozpadła",
   "session.ticketUsed": "Ten bilet jest już w meczu, w innej karcie.",
   "session.turnRelayHint":

@@ -161,6 +161,9 @@ export const MAX_WIRE_TEXT = 256;
  */
 export const MAX_TEAM_BUILD_NAME_WIRE = 40;
 
+/** The highest number a `WireLobbyNote` carries as its `detail`: a size or a count. */
+const MAX_NOTE_NUMBER = 99;
+
 /** The highest hero rank (#2702). */
 export const MAX_HERO_RANK = 15;
 
@@ -1994,19 +1997,64 @@ export interface WireSharedTrack {
   readonly source: string;
 }
 
-/** Lobby host to one peer: a start it turned down, or a member it turned away. */
-export interface WireLobbyNote {
-  readonly kind: "start-rejected" | "notice" | "refused" | "chat-throttled" | "share-throttled";
-  /**
-   * For `"start-rejected"`, the words the host is shown. For `"notice"`
-   * (#2104), the words this peer is shown: what the host did to its
-   * choice, or would not do. For `"refused"`,
-   * one of `LOBBY_REFUSALS`. For `"chat-throttled"` (#479), empty: this
-   * peer's chat lines are being dropped, too many too fast. For
-   * `"share-throttled"` (#2745), empty: this peer shared a track too soon.
-   */
-  readonly reason: string;
-}
+/**
+ * Lobby host to one peer: a start it turned down, or a member it turned
+ * away. No kind carries words (#5849): `reason` is a code, and the peer
+ * puts it into its player's language.
+ */
+export type WireLobbyNote =
+  | {
+      readonly kind: "start-rejected";
+      readonly reason: LobbyStartRejection;
+      /** How many a side plays, for `"team-too-big"` and `"side-too-big"`. */
+      readonly detail?: number;
+    }
+  | {
+      /** What the host did to this peer's choice, or would not do (#2104). */
+      readonly kind: "notice";
+      readonly reason: LobbyNotice;
+      /**
+       * The players of the party or team that is too big for the size
+       * picked, or the new team size of `"proposal-withdrawn"`.
+       */
+      readonly detail?: number;
+      /** The team meant, counted from 1, for `"team-full"` and `"team-size-too-small"`. */
+      readonly team?: number;
+    }
+  | {
+      /**
+       * For `"refused"`, `reason` is one of `LOBBY_REFUSALS`. For
+       * `"chat-throttled"` (#479), empty: this peer's chat lines are being
+       * dropped, too many too fast. For `"share-throttled"` (#2745), empty:
+       * this peer shared a track too soon.
+       */
+      readonly kind: "refused" | "chat-throttled" | "share-throttled";
+      readonly reason: string;
+    };
+
+/** Why the host did not start the match its player asked for. */
+export const LOBBY_START_REJECTIONS = [
+  "no-team",
+  "not-ready",
+  "team-too-big",
+  "side-too-big",
+  "team-mode-queues",
+  "match-not-created",
+] as const;
+
+/** One of `LOBBY_START_REJECTIONS`. */
+export type LobbyStartRejection = (typeof LOBBY_START_REJECTIONS)[number];
+
+/** What the host did to a peer's choice, or would not do (#2104). */
+export const LOBBY_NOTICES = [
+  "team-full",
+  "party-too-big",
+  "team-size-too-small",
+  "proposal-withdrawn",
+] as const;
+
+/** One of `LOBBY_NOTICES`. */
+export type LobbyNotice = (typeof LOBBY_NOTICES)[number];
 
 /** Why a lobby host turns a peer away, or sends everyone off. */
 export const LOBBY_REFUSALS = [
@@ -4390,17 +4438,44 @@ export function parseWireLobbyCommand(value: unknown): WireLobbyCommand | undefi
 /** The `"lobby-note"` channel. */
 export function parseWireLobbyNote(value: unknown): WireLobbyNote | undefined {
   const raw = fields(value);
-  return raw !== undefined &&
-    isOneOf(raw.kind, [
-      "start-rejected",
-      "notice",
-      "refused",
-      "chat-throttled",
-      "share-throttled",
-    ] as const) &&
-    isString(raw.reason, MAX_WIRE_TEXT)
-    ? { kind: raw.kind, reason: raw.reason }
-    : undefined;
+  if (raw === undefined) {
+    return undefined;
+  }
+  const { kind, reason, detail, team } = raw;
+  switch (kind) {
+    case "start-rejected":
+      return isOneOf(reason, LOBBY_START_REJECTIONS) && isNoteNumber(detail)
+        ? { kind, reason, ...(detail === undefined ? {} : { detail }) }
+        : undefined;
+    case "notice":
+      return isOneOf(reason, LOBBY_NOTICES) && isNoteNumber(detail) && isNoteTeam(team)
+        ? {
+            kind,
+            reason,
+            ...(detail === undefined ? {} : { detail }),
+            ...(team === undefined ? {} : { team }),
+          }
+        : undefined;
+    case "refused":
+    case "chat-throttled":
+    case "share-throttled":
+      return isString(reason, MAX_WIRE_TEXT) ? { kind, reason } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** The `detail` of a `WireLobbyNote`: none, or a whole one from 0 to `MAX_NOTE_NUMBER`. */
+function isNoteNumber(value: unknown): value is number | undefined {
+  return (
+    value === undefined ||
+    (isNumber(value) && Number.isInteger(value) && value >= 0 && value <= MAX_NOTE_NUMBER)
+  );
+}
+
+/** The `team` of a `WireLobbyNote`: none, or one of the two teams, counted from 1. */
+function isNoteTeam(value: unknown): value is 1 | 2 | undefined {
+  return value === undefined || value === 1 || value === 2;
 }
 
 function parseProposalBuild(value: unknown): WireProposalBuild | undefined {

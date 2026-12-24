@@ -177,10 +177,13 @@ export default {
   "session.notHost": "ホストのみ実行できます。",
   "session.notPickable": "ホストがマップを選べるのはホストゲームだけです。",
   "session.partyFull": "パーティーは満員です。",
+  "session.partyTooBig": "パーティーは{players}人です。{sizes}を選んでください",
   "session.peerUnreachable":
     "ロビーは見つかりましたが、ホストに接続できませんでした。どちらかのネットワークが直接接続をブロックしています。",
   "session.proposalRefused":
     "このチームビルドは提案できません。自チームの人数に合った正しいビルドが必要です。",
+  "session.proposalWithdrawn":
+    "チームの人数が{size}人に変わったため、あなたの提案は取り下げられました",
   "session.protocolMismatch":
     "このタブのVibeWarsは古いバージョンです。ページを再読み込みしてください。",
   "session.refused": "ホストに拒否されました。",
@@ -188,8 +191,17 @@ export default {
   "session.removed": "ホストによりロビーから外されました。",
   "session.seatRefused": "その席は選択されたチームビルドのものではありません。",
   "session.seatTaken": "その席は先に取られました。",
+  "session.startMatchNotCreated": "マッチを作成できませんでした",
+  "session.startNoTeam": "まだ誰もチームに参加していません",
+  "session.startNotReady": "チームの全員が準備完了ではありません",
+  "session.startSideTooBig": "片方のチームは{size}人です",
+  "session.startTeamModeQueues": "チームモードでは代わりにマッチを検索します",
+  "session.startTeamTooBig": "1チームは最大{size}人です",
+  "session.teamFull": "チーム{team}は満員です",
   "session.teamPlanRejected":
     "パーティーのチームプランは承認されませんでした。プリセットチームでプレイします。",
+  "session.teamSizeTooSmall":
+    "チーム{team}は{players}人います。チームの人数を{players}人未満にはできません",
   "session.teamSplit": "チームが解散しました",
   "session.ticketUsed": "このチケットは別のタブですでにマッチに参加しています。",
   "session.turnRelayHint":

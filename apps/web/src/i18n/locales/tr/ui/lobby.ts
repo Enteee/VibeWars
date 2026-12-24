@@ -186,10 +186,12 @@ export default {
   "session.notHost": "Bunu yalnızca kurucu yapabilir.",
   "session.notPickable": "Haritayı kurucu yalnızca Özel Oyun'da seçebilir.",
   "session.partyFull": "Grup dolu.",
+  "session.partyTooBig": "Grubunda {players} oyuncu var: {sizes} seç",
   "session.peerUnreachable":
     "Lobi bulundu ama kurucusuna bağlanılamadı. Ağlarından biri doğrudan bağlantıları engelliyor.",
   "session.proposalRefused":
     "Bu takım dizilimi önerilemez: tarafının boyutuna uygun ve geçerli dizilimler gerekli.",
+  "session.proposalWithdrawn": "Takım boyutu artık {size}: önerin geri çekildi",
   "session.protocolMismatch":
     "Bu sekme VibeWars'ın eski bir sürümünü çalıştırıyor. Sayfayı yenile.",
   "session.refused": "Kurucu bunu reddetti.",
@@ -197,8 +199,17 @@ export default {
   "session.removed": "Kurucu seni lobiden çıkardı.",
   "session.seatRefused": "Bu yer, seçilen takım diziliminde yok.",
   "session.seatTaken": "Bu yeri senden önce biri aldı.",
+  "session.startMatchNotCreated": "Maç oluşturulamadı",
+  "session.startNoTeam": "Kimse bir takıma katılmadı",
+  "session.startNotReady": "Takımlardaki herkes hazır değil",
+  "session.startSideTooBig": "Bir taraftaki oyuncu sayısı: {size}",
+  "session.startTeamModeQueues": "Takım modu bunun yerine maç arar",
+  "session.startTeamTooBig": "Bir takımdaki en fazla oyuncu sayısı: {size}",
+  "session.teamFull": "Takım {team} dolu",
   "session.teamPlanRejected":
     "Grubunun takım planı kabul edilmedi; senin için hazır bir takım oynuyor.",
+  "session.teamSizeTooSmall":
+    "Takım {team} içinde {players} oyuncu var: takım boyutu {players} değerinin altına inemez",
   "session.teamSplit": "Takım dağıldı",
   "session.ticketUsed": "Bu bilet başka bir sekmede zaten maçta.",
   "session.turnRelayHint":

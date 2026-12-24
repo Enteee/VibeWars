@@ -1515,8 +1515,22 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ],
   ["map pick refusal (#1994)", parseWireLobbyNote, { kind: "refused", reason: "not-pickable" }],
   ["Team Lobby refusal (#1458)", parseWireLobbyNote, { kind: "refused", reason: "slot-taken" }],
-  ["start-rejected", parseWireLobbyNote, { kind: "start-rejected", reason: "nobody is ready" }],
-  ["notice (#2104)", parseWireLobbyNote, { kind: "notice", reason: "Red is full" }],
+  ["start-rejected", parseWireLobbyNote, { kind: "start-rejected", reason: "not-ready" }],
+  [
+    "start-rejected with a size (#5849)",
+    parseWireLobbyNote,
+    { kind: "start-rejected", reason: "team-too-big", detail: 4 },
+  ],
+  [
+    "notice with a team (#2104)",
+    parseWireLobbyNote,
+    { kind: "notice", reason: "team-full", team: 2 },
+  ],
+  [
+    "notice with a count and a team (#5849)",
+    parseWireLobbyNote,
+    { kind: "notice", reason: "team-size-too-small", detail: 3, team: 1 },
+  ],
   ["lobby refusal", parseWireLobbyNote, { kind: "refused", reason: "lobby-full" }],
   ["fell-through (#871)", parseWireLobbyNote, { kind: "refused", reason: "fell-through" }],
   [
@@ -3632,8 +3646,28 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "a note with a long reason",
     parseWireLobbyNote,
-    { kind: "start-rejected", reason: "x".repeat(MAX_WIRE_TEXT + 1) },
+    { kind: "refused", reason: "x".repeat(MAX_WIRE_TEXT + 1) },
   ],
+  [
+    "a start-rejected in words (#5849)",
+    parseWireLobbyNote,
+    { kind: "start-rejected", reason: "the match could not be created" },
+  ],
+  [
+    "a notice with a start-rejected code (#5849)",
+    parseWireLobbyNote,
+    { kind: "notice", reason: "no-team" },
+  ],
+  ...[-1, 3.5, 100, "4"].map((detail): [string, (value: unknown) => unknown, unknown] => [
+    `a start-rejected with detail ${JSON.stringify(detail)} (#5849)`,
+    parseWireLobbyNote,
+    { kind: "start-rejected", reason: "team-too-big", detail },
+  ]),
+  ...[0, 3].map((team): [string, (value: unknown) => unknown, unknown] => [
+    `a notice with team ${String(team)} (#5849)`,
+    parseWireLobbyNote,
+    { kind: "notice", reason: "team-full", team },
+  ]),
   ["match-start without a match", parseWireMatchStart, { mapId: "isle" }],
   [
     "match-start without teamPlanRejected",

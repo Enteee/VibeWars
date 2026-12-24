@@ -174,18 +174,28 @@ export default {
   "session.notHost": "Chỉ chủ phòng mới làm được việc này.",
   "session.notPickable": "Chỉ Trận tự tạo mới cho chủ phòng chọn bản đồ.",
   "session.partyFull": "Tổ đội đã đầy.",
+  "session.partyTooBig": "Tổ đội của bạn có {players} người: hãy chọn {sizes}",
   "session.peerUnreachable":
     "Đã tìm thấy sảnh nhưng không kết nối được chủ phòng. Một trong các mạng đang chặn kết nối trực tiếp.",
   "session.proposalRefused":
     "Không thể đề xuất build đội này: cần đúng cỡ đội của bạn và các build hợp lệ.",
+  "session.proposalWithdrawn": "Cỡ đội giờ là {size}: đề xuất của bạn đã bị rút lại",
   "session.protocolMismatch": "Tab này đang chạy phiên bản VibeWars cũ. Hãy tải lại trang.",
   "session.refused": "Chủ phòng đã từ chối.",
   "session.removeInMatch": "Không thể mời thành viên ra trong trận.",
   "session.removed": "Chủ phòng đã mời bạn khỏi sảnh.",
   "session.seatRefused": "Chỗ này không thuộc build đội đã chọn.",
   "session.seatTaken": "Có người đã lấy chỗ này trước.",
+  "session.startMatchNotCreated": "Không thể tạo trận đấu",
+  "session.startNoTeam": "Chưa ai vào đội",
+  "session.startNotReady": "Chưa phải mọi người trong đội đều sẵn sàng",
+  "session.startSideTooBig": "Mỗi bên chơi {size} người",
+  "session.startTeamModeQueues": "Chế độ đội sẽ tìm trận thay vào đó",
+  "session.startTeamTooBig": "Một đội chơi tối đa {size} người",
+  "session.teamFull": "Đội {team} đã đầy",
   "session.teamPlanRejected":
     "Kế hoạch đội của tổ đội bạn không được chấp nhận; một đội có sẵn sẽ chơi thay.",
+  "session.teamSizeTooSmall": "Đội {team} có {players} người: cỡ đội không thể dưới {players}",
   "session.teamSplit": "Đội đã tan",
   "session.ticketUsed": "Vé này đã ở trong trận, tại một tab khác.",
   "session.turnRelayHint":

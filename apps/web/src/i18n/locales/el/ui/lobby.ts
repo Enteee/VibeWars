@@ -189,10 +189,12 @@ export default {
   "session.notHost": "Μόνο ο οικοδεσπότης μπορεί να το κάνει αυτό.",
   "session.notPickable": "Μόνο στο Ιδιωτικό παιχνίδι ο οικοδεσπότης διαλέγει χάρτη.",
   "session.partyFull": "Η παρέα είναι γεμάτη.",
+  "session.partyTooBig": "Η παρέα σου έχει {players} παίκτες: διάλεξε {sizes}",
   "session.peerUnreachable":
     "Το λόμπι βρέθηκε, αλλά η σύνδεση με τον οικοδεσπότη απέτυχε. Κάποιο από τα δίκτυά σας μπλοκάρει τις απευθείας συνδέσεις.",
   "session.proposalRefused":
     "Αυτή η σύνθεση ομάδας δεν μπορεί να προταθεί: χρειάζεται το μέγεθος της πλευράς σου και έγκυρες συνθέσεις.",
+  "session.proposalWithdrawn": "Το μέγεθος ομάδας είναι πλέον {size}: η πρότασή σου αποσύρθηκε",
   "session.protocolMismatch":
     "Αυτή η καρτέλα τρέχει παλιά έκδοση του VibeWars. Φόρτωσε ξανά τη σελίδα.",
   "session.refused": "Ο οικοδεσπότης το απέρριψε.",
@@ -200,8 +202,17 @@ export default {
   "session.removed": "Ο οικοδεσπότης σε αφαίρεσε από το λόμπι.",
   "session.seatRefused": "Αυτή η θέση δεν ανήκει στην επιλεγμένη σύνθεση ομάδας.",
   "session.seatTaken": "Κάποιος πήρε πρώτος αυτή τη θέση.",
+  "session.startMatchNotCreated": "Δεν ήταν δυνατή η δημιουργία του αγώνα",
+  "session.startNoTeam": "Κανείς δεν έχει μπει σε ομάδα",
+  "session.startNotReady": "Δεν είναι όλοι στις ομάδες έτοιμοι",
+  "session.startSideTooBig": "Παίκτες ανά πλευρά: {size}",
+  "session.startTeamModeQueues": "Οι ομαδικές λειτουργίες αναζητούν αγώνα",
+  "session.startTeamTooBig": "Μέγιστος αριθμός παικτών ανά ομάδα: {size}",
+  "session.teamFull": "Η ομάδα {team} είναι γεμάτη",
   "session.teamPlanRejected":
     "Το πλάνο ομάδας της παρέας σου δεν έγινε δεκτό· θα παίξει μια έτοιμη ομάδα.",
+  "session.teamSizeTooSmall":
+    "Η ομάδα {team} έχει {players} παίκτες: το μέγεθος ομάδας δεν μπορεί να είναι κάτω από {players}",
   "session.teamSplit": "Η ομάδα διαλύθηκε",
   "session.ticketUsed": "Αυτό το εισιτήριο είναι ήδη στον αγώνα, σε άλλη καρτέλα.",
   "session.turnRelayHint":
