@@ -70,12 +70,25 @@ Slice cut, Out of scope.
 7. **Slices**: 1D1, the five anthems; 1D2, the refrain. Lane
    `area:render-5`, after 1C3 (#5892).
 
+## Settled while drawing (supersedes the above where they differ)
+
+- `shoutedFrom` is set for any caster (`arena-scene.ts:5526`), an echo too,
+  so the refrain's bark has its origin.
+- The held word is not at the chest: it lies on the ground in front of the
+  singer, r+5.8 (near) and r+2.6 (far), where the bark leaves from, so it
+  becomes the bark. `CastFrame` has `feet` and `facing`; no radius field, so
+  the renderer uses `ACTOR_RADIUS`. An anthem holds two arcs, the refrain one.
+- The far bark is 0.25 of the ring's life behind (10 u), at 0.6.
+- The refrain's edge: r+4.8, 2.2 rad off the facing on the shield side (past
+  the renderer's block arc, 45 to 105 degrees), slid 0.6 rad off the top. The
+  rim has no second free run at most facings, so it is off the rim.
+- Guidance over Go for the Eyes!: Guidance breaks as the attack skill starts,
+  the plate passes to Go for the Eyes!, and that breaks at the attack. Two
+  breaks in a row: an open point.
+- C's vocab gained `sung` on the plate and the break, `more` on
+  `plateOwner`, and exports `spine` and `SPINE`; C's own art is unchanged.
+
 ## To do
 
-- `scripts/assets/steel-chant-vocab.mjs`, stacked on
-  `steel-command-vocab.mjs` (`command`, `commandBreak`, `callBark`, `atPlaces`,
-  `rimArc`, `on`), nothing copied.
-- `scripts/assets/5273-steel-chants-study.mjs`, built like
-  `5273-steel-commands-study.mjs`: family row, six skill rows, floors, reads
-  apart, stack and reduced motion. Look at the png at 800 px or less.
-- Rewrite this file under the final headings, then lint, prettier and the PR.
+- Look at the png (crops, 800 px or less) and fix what reads badly.
+- Rewrite this file under the final headings, prettier, eslint, the PR.
