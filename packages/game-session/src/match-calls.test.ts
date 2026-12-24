@@ -1,6 +1,5 @@
 import {
   MAX_STROKE_POINTS,
-  MAX_WIRE_PINGS,
   MAX_WIRE_STROKES,
   STROKE_SECONDS,
   parseWireCalls,
@@ -11,6 +10,7 @@ import {
 } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
+import { PING_BURST } from "./calls.js";
 import { MESSAGE_BURST } from "./intent-budget.js";
 import type { PeerMatchConnection } from "./match-client.js";
 import {
@@ -156,18 +156,21 @@ describe("calls through the P2P host (#443)", () => {
     expect(back.getCalls().target?.targetId).toBe(b.connection.selfSessionId);
   });
 
-  it("shows a flood's newest pings, and ignores what is over the message budget (#730)", async () => {
+  it("shows PING_BURST pings of one player's flood, and a teammate's still lands (#5801)", async () => {
     const match = startMatch();
     const { a, c } = await fourInAMatch(match);
-    // The whole burst at one match time: the budget lets at most a burst through.
+    // The whole burst at one match time.
     for (let i = 0; i < MESSAGE_BURST * 3; i += 1) {
       a.connection.sendCall({ kind: "ping", x: i, y: i });
     }
+    c.connection.sendCall({ kind: "ping", x: 300, y: 200 });
     await settle();
     await match.step(TICK_SECONDS);
     const { pings } = c.connection.getCalls();
-    expect(pings).toHaveLength(MAX_WIRE_PINGS);
-    expect(Math.max(...pings.map((ping) => ping.x))).toBeLessThan(MESSAGE_BURST);
+    expect(pings.map(({ x }) => x)).toEqual([
+      ...Array.from({ length: PING_BURST }, (_, i) => i),
+      300,
+    ]);
   });
 
   it("sends a team its calls once a tick, however many came in (#730)", async () => {
