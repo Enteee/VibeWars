@@ -819,9 +819,23 @@ the whole game: online play is peer to peer from the page itself.
 - **A manual run cannot publish a side branch.** `workflow_dispatch`
   builds whatever `--ref` it is given, so `deploy` is held back by the
   environments' deployment-branch rules instead: `test` accepts `main`,
-  `prod` accepts `main` and tags, `rc` accepts `main` and `release/**`. Those rules live in the repository
+  `prod` accepts `main` and tags, `rc` accepts `main` and `release/**`,
+  `ranking` accepts `main`. `ranking.yml`'s `deploy` is in `ranking` and
+  `trailer.yml`'s `publish`, which uploads to a release, is in `prod`
+  (#5803). Those rules live in the repository
   settings, not in this repo, so a review cannot see them change. Re-check
-  them when anything touches `pages.yml`.
+  them when anything touches `pages.yml`, `ranking.yml` or `trailer.yml`.
+- **No checkout keeps a git credential.** Every `actions/checkout` sets
+  `persist-credentials: false`, so a later step finds no token in
+  `.git/config`.
+- **The Nix installer's tarball is pinned by hash.** Its release publishes
+  none, so `.github/actions/devenv` checks our own `sha256` on every run,
+  cached or not. `write-jobs.test.mjs` checks these last three rules.
+- **Dependabot updates the pinned actions.** `dependabot[bot]` is no
+  collaborator, so its pull requests stay hidden from the company until the
+  operator boards them, and they change workflows from a branch that is not
+  cicd-engineer's, so only the operator merges them. Their CI counts as
+  same-repository and runs on company runners when those are on.
 
 ## Dependencies
 

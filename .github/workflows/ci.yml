@@ -32,6 +32,8 @@ jobs:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # The one job that saves the Nix store cache; the others restore it.
       - uses: ./.github/actions/devenv
@@ -75,6 +77,8 @@ jobs:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/devenv
 
       # Keyed on the commit so every run saves; prettier skips only a file
@@ -121,6 +125,8 @@ jobs:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/devenv
 
       - name: Lint
@@ -134,6 +140,8 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/devenv
 
       # Tests resolve the workspace packages through `exports`, into dist/.
@@ -179,6 +187,8 @@ jobs:
       shards: ${{ steps.applies.outputs.shards }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # A layered map must draw within 2.7x a frozen reference map in software GL (#3157,
       # #3164, #3243): a ratio on this runner, so a slow runner does not trip it.
@@ -227,6 +237,8 @@ jobs:
         shard: ${{ fromJSON(needs.render-bench-applies.outputs.shards) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/devenv
 
@@ -314,6 +326,8 @@ jobs:
         shard: ${{ fromJSON(github.event_name == 'push' && '[1,2]' || '[1,2,3,4,5,6]') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # An asset-only pull request skips the work below, but the job still
       # reports (#1609). A diff that fails to classify runs everything:
