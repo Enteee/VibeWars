@@ -552,9 +552,9 @@ describe("the rally plate (#5629)", () => {
     expect(shouted(["soldiers-stance"])).toBe(false);
     expect(coloured(drill(["soldiers-stance"]), SPARK)).toEqual([]);
     expect(rallyOwner(["soldiers-stance"])).toBeUndefined();
-    // A chant lights the drill and draws no plate (the study's named gap).
+    // A chant lights the drill and owns the plate too (#5937).
     expect(shouted(["defensive-anthem", "soldiers-stance"])).toBe(true);
-    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBeUndefined();
+    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBe("defensive-anthem");
   });
 
   it("changes with no amount: the same plate however long it has left", () => {
