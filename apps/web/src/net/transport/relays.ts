@@ -18,6 +18,12 @@ export const APP_ID = `vibewars-p${PROTOCOL_VERSION}`;
  * are gone. The 2026-11-13 probe also dropped nos.lol (no `OK` to a publish
  * in 3 runs) and added relay.grigic.org, relay.hackshed.dev and
  * nostr.chaima.info (delivered and answered `OK true` in 2 runs).
+ * Re-probed 2026-12-24 (#5880): cdn.satellite.earth (HTTP 403) and
+ * nostr.chaima.info (HTTP 404) refuse every connection, so both are gone;
+ * relay.nostr.blockhenge.com and relay.nostrmap.net came in (delivered,
+ * answered `OK true` and gave a kind 30078 event back in 2 runs).
+ * offchain.pub did too, but refuses an address its fifth socket, so two
+ * players behind one router would lose it.
  *
  * The list is `relays.json`, so the leaderboard job (#3574) reads the
  * same one.
