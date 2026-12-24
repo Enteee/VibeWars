@@ -11,7 +11,8 @@
  * Fox's Promise and Flashing Blades; then board C's off-hands out of order
  * (docs/art/5273-steel-offhands-study.md, #5855), the first four (#5884),
  * Falling Spider, Falling Lotus Strike, Black Spider Strike and Repeating
- * Strike.
+ * Strike, and the last three (#5893), Golden Phoenix Strike, Moebius Strike
+ * and Golden Skull Strike.
  *
  * One idea across the board: a lead reads as an opening, an off-hand as
  * the answer to it. A short straight
@@ -45,7 +46,10 @@
  * the thrust comes down on the lying foe's near side, slid toward the
  * Assassin clear of the bands, and the bolt lies level on the body. The hit
  * proves the foe was down, or hexed; nothing here reads its pose or its
- * statuses.
+ * statuses. The eye on the down-screen end is her own enchantment's: always
+ * on Golden Phoenix Strike, which throws the spokes too, and on Golden Skull
+ * Strike only when its Daze landed. Moebius Strike follows a dual, so it has
+ * no eye; it and Golden Skull Strike wear the gold.
  *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
@@ -1020,6 +1024,8 @@ interface ChainLook {
   readonly mark: "opening" | "answer" | "bolt" | "dual";
   /** What let a bolt in, as the eye on one of its ends. */
   readonly eye?: Eye;
+  /** The status a hit must have applied to show the `eye`; absent, every hit shows it. */
+  readonly eyeWhen?: string;
   /** The strike comes down on a lying foe. */
   readonly stoop?: boolean;
   readonly payoff?: ChainPayoff;
@@ -1029,7 +1035,7 @@ interface ChainLook {
   readonly elite?: boolean;
   /**
    * A spoke to each body splashed: Jungle Strike's when its bonus splashed
-   * (`bonus`), Death Blossom's with every blow (`blow`). Only the body it was
+   * (`bonus`), Death Blossom's and Golden Phoenix Strike's with every blow (`blow`). Only the body it was
    * used on is stabbed.
    */
   readonly spokes?: "bonus" | "blow";
@@ -1066,7 +1072,7 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
       for (const hit of stabbed(frame)) {
         const land = landOf(frame, hit);
         // Jungle Strike's two damage events, the blow and its bonus: the foe was Crippled, and the strike splashed.
-        // Death Blossom's splash runs from the foe itself, so it needs no landing.
+        // A blow's splash runs from the foe itself, so it needs no landing.
         if (spokes === "blow" || (spokes === "bonus" && land !== undefined && hit.damage >= 2)) {
           paintSpokes(painter, frame, hit, alpha);
         }
@@ -1105,7 +1111,8 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
         if (mark === "opening" || mark === "answer") {
           paintOpening(painter, land, bodies, alpha);
         }
-        if (look.eye !== undefined) {
+        const seen = look.eyeWhen === undefined || hit.applied.includes(look.eyeWhen);
+        if (look.eye !== undefined && seen) {
           const eyed = eyedLatchOf(land, bodies, frame.casterFeet, look.eye);
           paintLatch(painter, land, eyed?.latch, alpha, elite);
           if (eyed !== undefined) {
@@ -1410,6 +1417,22 @@ export const BLACK_SPIDER_STRIKE = offHand("assassin.black-spider-strike", {
 /** Repeating Strike (#5884): the bolt alone; the longer recharge has no tell but the bar's. */
 export const REPEATING_STRIKE = offHand("assassin.repeating-strike");
 
+/** Golden Phoenix Strike (#5893): the bolt with her enchantment's eye, and a spoke to each foe it splashed. */
+export const GOLDEN_PHOENIX_STRIKE = offHand("assassin.golden-phoenix-strike", {
+  eye: "enchantment",
+  spokes: "blow",
+});
+
+/** Moebius Strike (#5893, elite): the bolt in A's gold; the recharge of her other attacks has no tell but the bar's. */
+export const MOEBIUS_STRIKE = offHand("assassin.moebius-strike", { elite: true });
+
+/** Golden Skull Strike (#5893, elite): the bolt in A's gold, and her enchantment's eye when it Dazed. */
+export const GOLDEN_SKULL_STRIKE = offHand("assassin.golden-skull-strike", {
+  elite: true,
+  eye: "enchantment",
+  eyeWhen: "dazed",
+});
+
 export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   // Dagger Mastery, the leads (#5691): the thrust, its shadow and the opening.
   "assassin.jagged-strike": JAGGED_STRIKE,
@@ -1441,4 +1464,8 @@ export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   "assassin.falling-lotus-strike": FALLING_LOTUS_STRIKE,
   "assassin.black-spider-strike": BLACK_SPIDER_STRIKE,
   "assassin.repeating-strike": REPEATING_STRIKE,
+  // Dagger Mastery, the enchanted and the elites (C2, #5893): the enchantment eye, the spokes, the hairline.
+  "assassin.golden-phoenix-strike": GOLDEN_PHOENIX_STRIKE,
+  "assassin.moebius-strike": MOEBIUS_STRIKE,
+  "assassin.golden-skull-strike": GOLDEN_SKULL_STRIKE,
 };
