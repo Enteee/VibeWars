@@ -74,6 +74,32 @@ async function startTwoPlayerMatch(host: Page, guest: Page): Promise<string> {
   return invite;
 }
 
+/**
+ * A patch of the arena's floor below the middle of a 1280 x 720 page, clear
+ * of the bodies and the HUD: its mean and the spread of its pixels, each
+ * pixel the sum of its red, green and blue.
+ */
+async function floorPatch(page: Page): Promise<{ mean: number; spread: number }> {
+  const shot = await page.screenshot({ clip: { x: 468, y: 408, width: 64, height: 64 } });
+  return page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    if (context === null) throw new Error("no 2d context");
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, image.width, image.height);
+    const sums: number[] = [];
+    for (let at = 0; at < data.length; at += 4) {
+      sums.push((data[at] ?? 0) + (data[at + 1] ?? 0) + (data[at + 2] ?? 0));
+    }
+    return {
+      mean: sums.reduce((all, sum) => all + sum, 0) / sums.length,
+      spread: Math.max(...sums) - Math.min(...sums),
+    };
+  }, shot.toString("base64"));
+}
+
 const NO_ANSWER = "Couldn't reach that lobby. Check the invite link, and ask the host to open it.";
 const CLOSED = "That lobby is closed. Ask the host to open it.";
 
@@ -584,6 +610,21 @@ test("a guest whose page reloads mid-match is put back in its seat (#4110)", asy
     );
     await expect(guest.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/, { timeout: 25_000 });
     await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0);
+    // The ground is never the cleared canvas, which reads 34: flat in its
+    // floor's colour, then paved (#5945). How soon is the machine's to say:
+    // software GL takes some 300 ms a frame (#5955 is to make it faster).
+    let darkest = Infinity;
+    await expect
+      .poll(
+        async () => {
+          const { mean, spread } = await floorPatch(guest);
+          darkest = Math.min(darkest, mean);
+          return spread;
+        },
+        { intervals: [250], timeout: 90_000 },
+      )
+      .toBeGreaterThan(60);
+    expect(darkest, "the ground's darkest shot").toBeGreaterThan(60);
     expect(
       await guest.evaluate(() => (window as unknown as { overlayTexts: string[] }).overlayTexts),
     ).toEqual(["Putting you back in your match. Your seat is held."]);
