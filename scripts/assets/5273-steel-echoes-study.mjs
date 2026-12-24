@@ -295,7 +295,7 @@ const rows = [];
       "The crest, 2.6x: Leadership's shape on D's plate, where Command cuts its strike. The Paragon's spearhead, a filled iron diamond over the double spine: bare for Anthem of Fury, hot-tipped for Anthem of Flame, between two posts for Defensive Anthem.",
       "The echo arc, 2.6x: D's far word, worn. The same gold-spined steel arc astern on the spear side, off the rim, the mirror of the refrain's edge. Closed for a gift on an ally; cut open on the singer for a rhythm, who gives up armor for it. D's pulse runs along it on a renewal.",
       "Why an arc: a chant is two words, near and far, and the far one is the one that stays. An echo is a word kept on the body after the singing. It is held where the pair went out, outside the rim, so a body wears a plate and an echo both.",
-      "The ember, 2.6x: the one Fire bit on a Steel board. A small hot dot on the ground at a burned foe's feet, 300 ms, where Blazing Finale or Burning Refrain set it. The flames on the body are the renderer's Burning cue. Never a Fire impact, never on the singer.",
+      "The ember: the one Fire bit on a Steel board. A hot dot just below a burned foe's feet, 8 u clear of the body, 300 ms, set by Blazing Finale or Burning Refrain. The flames on the body are the renderer's Burning cue. Never a Fire impact, never on the singer.",
     ],
   });
 }
@@ -415,7 +415,7 @@ rows.push({
     captions: [
       "As every gift: one held arc, C's call turned to the ally named, no ring. Blazing Finale is the one echo that fires instead of renewing, so its arc is laid with an ember at each end: the pyre set, waiting.",
       "Worn, the closed arc on the ally, two embers. It is not a rhythm: the bearer gives up nothing, so the steel is whole. 30 s and no renewal; a second cast moves the end and pulses once (gap 2's rule).",
-      "The fire beat: each time a chant or shout ends on the bearer, every adjacent foe gets the Burning cue, and an ember on the ground at its feet, 300 ms. The embers ring the bearer because the foes do. The arc itself does not flash.",
+      "The fire beat: each time a chant or shout ends on the bearer, every adjacent foe gets the Burning cue, and an ember on the ground just below its feet, 300 ms. The embers ring the bearer because the foes do. The arc itself does not flash; the call is the cast's only.",
       "With no foe adjacent nothing is sent, so nothing is drawn: the fire happened to nobody. The one message names the Paragon who cast the finale and the foes it burned, not the bearer, so the beat is at the foes (gap 3).",
     ],
   });
@@ -443,7 +443,7 @@ rows.push({
   captions: [
     "The held arc, the call. The brand is a gift with a renewal, like Hasty Refrain, and a fire, like the finale: one ember, at the arc's leading tip, where the blow goes.",
     "Worn, the closed arc with its one ember. Any hit counts, a plain swing too, not only attack skills. 20 s, renewed on any word ending on the bearer, with D's pulse.",
-    "The fire beat on a hit: the Burning cue on the foe and the ember at its feet, 300 ms. It comes in a message of its own under the refrain's id with the ally as source, after the blow's, so the ember follows the bite by a frame.",
+    "The fire beat on a hit: the Burning cue on the foe and the ember just below its feet, 300 ms; no call. It comes in a message of its own under the refrain's id with the ally as source, after the blow's, so the ember follows the bite by a frame.",
     "The test is the server's: a foe with less Health than the bearer takes the plain blow and no fire. Nothing on the arc says which foes qualify; the player reads the bars.",
   ],
 });

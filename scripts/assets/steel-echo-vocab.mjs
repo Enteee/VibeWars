@@ -191,14 +191,22 @@ export const steelEchoVocab = (/** @type {number} */ S) => {
   /** The ember's radius on the ground at a burned foe's feet, u, and how far it spreads as it dies. */
   const EMBER_R = 2.6;
   const EMBER_GROW = 1.6;
+  /**
+   * How far below the body's centre the ember sits, u, past the body's radius:
+   * clear of the body (BODY) and of the stance and enchantment rings (BODY + 5),
+   * so the hot core shows under the feet at its first size. The renderer's
+   * `at` is the body's centre and carries no radius, so the offset is a
+   * constant from `at`: ACTOR_RADIUS + EMBER_OFF, straight down the screen.
+   */
+  const EMBER_OFF = 8;
 
   /**
-   * The fire beat: an ember on the ground at a foe's feet `t`, set by a finale
-   * or a refrain, `k` 0..1 over 300 ms: a hot core in a glow, the glow
-   * spreading and going out. @param {Pt} t @param {number} k
+   * The fire beat: an ember on the ground just below a foe's feet, `t` the body's
+   * centre, set by a finale or a refrain, `k` 0..1 over 300 ms: a hot core in a
+   * glow, the glow spreading and going out. @param {Pt} t @param {number} k
    */
   const ember = (t, k) => {
-    const y = t[1] + u(BODY + 1);
+    const y = t[1] + u(BODY + EMBER_OFF);
     const r = u(EMBER_R + EMBER_GROW * k);
     const a = 1 - k * 0.85;
     return (

@@ -41,11 +41,13 @@ spearhead on the plate.
 3. **The pulse** (a renewal): D's bright run, along the arc instead of the
    edge, 300 ms, each time a chant or shout ending on the bearer renews the
    echo. The arc never flares for anything else.
-4. **The ember** (the fire beat): the one Fire bit allowed on a Steel
-   board. A small hot dot on the ground at a burned foe's feet, the lib's
-   §1 fire pair, 300 ms, growing from 2.6 u to 4.2 u as it goes out. Set by
-   Blazing Finale on every adjacent foe and by Burning Refrain on the one
-   hit. Never a Fire impact, never on the singer; the flames on the body
+4. **The ember** (the fire beat): the one Fire bit allowed on a Steel board.
+   A small hot dot on the ground just below a burned foe's feet: 22 u
+   straight down the screen from the body's centre, the body's 14 u radius
+   plus 8 u, clear of the body and of its rings so the hot core shows. The
+   lib's §1 fire pair, 300 ms, growing from 2.6 u to 4.2 u as it goes out.
+   Set by Blazing Finale on every adjacent foe and by Burning Refrain on the
+   one hit. Never a Fire impact, never on the singer; the flames on the body
    are the renderer's Burning cue.
 5. **The states**: Soldier's Fury's arc is dim at half while no chant or
    shout is on the bearer and lit along its spine while one is. Hasty
@@ -124,14 +126,18 @@ Enduring Harmony 30 s and 1.5 times; Hasty Refrain 17.6 s; Soldier's Fury
    place on the rim, and the body has none left that stays clear of the
    bar at every facing.
 3. **The finale: embers at the foes, nothing on the bearer.** The fire beat
-   is one ember on the ground at each burned foe's feet, 300 ms, under the
-   operator's bar for a real beat but inside Steel: a dot, not a lick. The
-   message carries the foes and the Paragon who cast the finale, not the
+   is one ember on the ground just below each burned foe's feet, 22 u under
+   the body's centre where it clears the body and the rings, 300 ms, under
+   the operator's bar for a real beat but inside Steel: a dot, not a lick.
+   The message carries the foes and the Paragon who cast the finale, not the
    bearer (gap 3), so the beat is drawn where the message says the fire is;
-   because the foes are adjacent, the embers ring the bearer anyway. The
-   arc does not flash: nothing on the wire names it, and a client guess
-   from the bearer's `worn` changing would be the timing heuristic the card
-   forbids. With no adjacent foe no message is sent and nothing is drawn.
+   because the foes are adjacent, the embers ring the bearer anyway. The arc
+   does not flash: nothing on the wire names it, and a client guess from the
+   bearer's `worn` changing would be the timing heuristic the card forbids.
+   With no adjacent foe no message is sent and nothing is drawn. The call on
+   a finale's or a refrain's landing is the cast's alone: the fire comes
+   back as a message under the same skill id, so both impact arts take 1C3's
+   cast test (§ For the renderer).
 4. **The spends: three, all with an event.** Anthem of Flame's rider and
    Defensive Anthem's end both ride the ally's own attack message, so D's
    break plays off `spentByAttack` as it is. Anthem of Fury's spend is a
@@ -290,15 +296,24 @@ D's slices were not yet merged; what E takes from them is named.
   `status-applied` Burning per adjacent foe, no damage event. Impact art is
   found by that `skillId` (`combat-feedback.ts:345-346`), and each Burning
   `status-applied` is a hit with `burned` set (`:428-430`). The ember is
-  painted at each hit's `at`, never at `casterFeet`, which is the Paragon's
-  and may be across the field. A message with no events is not sent
-  (`wire.ts:494`): no adjacent foe, nothing drawn.
-- **Burning Refrain's fire**: not in the attack's message. `#logFired`
-  gives it a message under `paragon.burning-refrain` with the ally as
-  `sourceId` (`weapon-attack.ts:1047`) and one Burning `status-applied` on
-  the foe, after the blow's own message. The impact art is the same ember
-  at the hit's `at`. `attackSkillsOnly` is false, so a plain swing fires
-  it too.
+  painted 22 units straight down the screen from each hit's `at`:
+  `ACTOR_RADIUS` 14 plus 8, clear of the body and its rings. `ImpactHit`
+  carries no body radius, only `tall`, so the offset is a constant from
+  `at`, never from `tall`; and never at `casterFeet`, which is the Paragon's
+  and may be across the field. The fire message runs the echo's impact art
+  again, so the call takes 1C3's cast test: `commandCall("blazing-finale")`
+  only when a hit is `targeted` or `casterApplied` holds `blazing-finale` (a
+  self-cast), which only the cast has. The ember only on hits with `burned`.
+  A fire message has neither tell and draws embers alone. A message with no
+  events is not sent (`wire.ts:494`): no adjacent foe, nothing drawn.
+- **Burning Refrain's fire**: not in the attack's message. `#logFired` gives
+  it a message under `paragon.burning-refrain` with the ally as `sourceId`
+  (`weapon-attack.ts:1047`) and one Burning `status-applied` on the foe,
+  after the blow's own message. The impact art is the same ember at the same
+  offset from the hit's `at`, under the same cast test:
+  `commandCall("burning-refrain")` on the cast's message only, the ember
+  only on a hit with `burned`. `attackSkillsOnly` is false, so a plain swing
+  fires it too.
 - **Enduring Harmony** has `chantShoutDurationMultiplier` and nothing
   else; its status icon's timer is the only tell of the longer word, and no
   tell is added.
@@ -329,11 +344,12 @@ Two slices, lane `area:render-5`, after 1D2, one after the other:
 - **1E1, the chants (3)**, rows 1 to 3. The crest on D's plate, the three
   ids in `RALLY`, Anthem of Fury's `firedAs` and cast test. Nothing else is
   new: the held word, the pair, the double spine and the break are D's.
-- **1E2, the echoes (6)**, rows 4 to 9. The echo arc and its owner test,
-  the pulse on `renewedAt`, the open cut, the embers on the arc, the two
-  impact arts (Blazing Finale, Burning Refrain) painting the ember at the
-  burned hits, Hasty Refrain's `moving` edge, Soldier's Fury's state from
-  `worn`.
+- **1E2, the echoes (6)**, rows 4 to 9. The echo arc and its owner test, the
+  pulse on `renewedAt`, the open cut, the embers on the arc, the two impact
+  arts (Blazing Finale, Burning Refrain): the call under 1C3's cast test (a
+  `targeted` hit, or the echo's status in `casterApplied`), the ember 22
+  units below each hit with `burned`, Hasty Refrain's `moving` edge,
+  Soldier's Fury's state from `worn`.
 
 ## Open points
 
