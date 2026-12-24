@@ -5,13 +5,13 @@
 // whole dagger kit) and adds only what a worn critical needs:
 //
 // - THE HONE: the worn mark, one shape for the board. A short bright stroke of
-//   A's edge laid along her rim, 5 u long, with the critical's charcoal under
+//   A's edge laid along her rim, 7.5 u long, with the critical's charcoal under
 //   it: the blade's edge kept keen, and the shadow a critical throws (D's
 //   run-through) waiting on her own rim. It sits down and to the RIGHT of her
-//   bottom, 0.65 rad off it, the mirror of Critical Eye's lower left, and it
-//   is screen-fixed, so an impact under the ward's id can find it from the
-//   caster's feet alone. Up to three hones sit side by side, each 0.42 rad
-//   further round; a fourth is not drawn.
+//   bottom, 0.45 rad off it, the near mirror of Critical Eye's lower left. It
+//   is screen-fixed and never slides: each ward draws its own hone at its
+//   place in `wardsOf`, the elite first, then the wards with a beat, then the
+//   silent ones, 0.5 rad apart up the right side; a fourth is not drawn.
 // - THE KINDS: what the ward does is told on the stroke, never by a second
 //   shape. `edge` is the plain hone (+crit); `haste` a grey motion stroke
 //   inside it (faster); `twin` two edges (the double strike); `drop` a bead of
@@ -20,7 +20,8 @@
 //   and no edge (the strip); `notch` a nick across the edge (the cleanse).
 //   An elite ward carries A's gold hairline along the stroke's outer side.
 // - THE FLARE: the hone lit, 300 ms, A's spark over the edge and a soft halo.
-//   It plays on every message a ward fires under its own id, and on a block.
+//   It plays on `firedAt` (the bearer's last message under the ward's own
+//   skill, a hook the slice adds beside `backfiredAt`), and on a block.
 // - THE PULSE: a bright run along the stroke, 300 ms, D-chant's renewal
 //   language: Critical Defenses' refresh, keyed on `renewedAt`.
 // - THE SEEP: the hex's mark on the foe. The hone's charcoal alone, no edge,
@@ -36,16 +37,21 @@ import { steelCritVocab } from "./steel-crit-vocab.mjs";
 /** @typedef {[number, number]} Pt */
 /** @typedef {"edge" | "haste" | "twin" | "drop" | "cross" | "dark" | "notch"} HoneKind */
 
-/** The eight self wards of board E, sorted as the owner test sorts them. */
+/**
+ * The eight self wards of board E in place order: the elites first (a bar
+ * holds one, so at most one is worn), then the wards with a beat to show,
+ * then the silent ones. The first place is the one never covered by a
+ * neighbour's bars, so the mark that matters most takes it.
+ */
 export const CRIT_WARDS = /** @type {const} */ ([
-  "assassins-remedy",
-  "critical-defenses",
-  "dark-apostasy",
-  "deadly-haste",
-  "locusts-fury",
-  "sharpen-daggers",
   "way-of-the-assassin",
+  "locusts-fury",
+  "dark-apostasy",
+  "critical-defenses",
+  "assassins-remedy",
+  "sharpen-daggers",
   "way-of-the-master",
+  "deadly-haste",
 ]);
 
 /** What each ward's hone carries, and whether it has the hairline. */
@@ -65,9 +71,10 @@ export const WARD_KIND =
 export const HONES_MOST = 3;
 
 /**
- * The wards a body shows, in place order: the ward ids in `worn`, sorted,
- * the first three. The art that owns `statusId` is the one whose id is first
- * among them (the owner test); it draws all of them.
+ * The wards a body shows, in place order: `CRIT_WARDS` filtered to those in
+ * `worn`, the first three. No art owns the row: each ward's art finds its
+ * own index here and draws its own hone there, since a frame carries only
+ * its own status's beats.
  * @param {readonly string[]} worn
  */
 export const wardsOf = (worn) => CRIT_WARDS.filter((id) => worn.includes(id)).slice(0, HONES_MOST);
@@ -94,31 +101,31 @@ export const steelCritWardVocab = (S) => {
   const HONE_LEN = 7.5;
   const EDGE_W = 1.3;
   const CHAR_W = 2.6;
-  /** A slide step clear of a neighbour's bar band, rad, and how many at most (the stances' π/16). */
-  const SLIDE = Math.PI / 16;
-  const SLIDE_MOST = 4;
 
   /**
    * Where hone `i` of a body at `c` sits: its middle, the tangent along it
    * (clockwise, the leading end up the right side) and the outward normal.
-   * With `bodies`, the place slides round in π/16 steps, up to four, until
-   * the stroke's ends are clear of every neighbour's bar band; past four it
-   * returns null and nothing is drawn.
-   * @param {Pt} c @param {number} i @param {Pt[]} [bodies]
-   * @returns {{ p: Pt, t: Pt, n: Pt, a: number, slid: number } | null}
+   * Fixed: the frame names no neighbour, so nothing slides. A neighbour's
+   * bars may cover a hone (`honeCovered`); it shows again when they part.
+   * @param {Pt} c @param {number} i
+   * @returns {{ p: Pt, t: Pt, n: Pt, a: number }}
    */
-  const honePlace = (c, i = 0, bodies = []) => {
-    for (let s = 0; s <= SLIDE_MOST; s++) {
-      const a = HONE_AT - i * HONE_STEP - s * SLIDE;
-      const p = on(c, u(BODY + HONE_OUT), a);
-      const n = /** @type {Pt} */ ([Math.cos(a), Math.sin(a)]);
-      const t = rot(n, -Math.PI / 2);
-      const ends = [add(p, t, u(HONE_LEN / 2)), add(p, t, -u(HONE_LEN / 2))];
-      const hw = u(CHAR_W);
-      if (!bodies.some((b) => b !== c && ends.some((e) => inBand(e, b, hw))))
-        return { p, t, n, a, slid: s };
-    }
-    return null;
+  const honePlace = (c, i = 0) => {
+    const a = HONE_AT - i * HONE_STEP;
+    const p = on(c, u(BODY + HONE_OUT), a);
+    const n = /** @type {Pt} */ ([Math.cos(a), Math.sin(a)]);
+    const t = rot(n, -Math.PI / 2);
+    return { p, t, n, a };
+  };
+
+  /**
+   * Whether either end of the hone at `P` lies in the bar band of any of
+   * `bodies` (the stances' band test): the measurement in the study script.
+   * @param {{ p: Pt, t: Pt }} P @param {Pt[]} bodies
+   */
+  const honeCovered = (P, bodies) => {
+    const ends = [add(P.p, P.t, u(HONE_LEN / 2)), add(P.p, P.t, -u(HONE_LEN / 2))];
+    return bodies.some((b) => ends.some((e) => inBand(e, b, u(CHAR_W))));
   };
 
   // ---- the hone --------------------------------------------------------------------------------
@@ -211,27 +218,24 @@ export const steelCritWardVocab = (S) => {
   };
 
   /**
-   * A ward's hone on the body at `c`: place `i`, slid clear of `bodies`'
-   * bands. Null place, nothing. @param {Pt} c
+   * A ward's hone on the body at `c`: place `i`, fixed. @param {Pt} c
    * @param {(typeof CRIT_WARDS)[number]} id
-   * @param {{ i?: number, bodies?: Pt[], lit?: number, pulse?: number, dim?: number }} [o]
+   * @param {{ i?: number, lit?: number, pulse?: number, dim?: number }} [o]
    */
   const ward = (c, id, o = {}) => {
-    const P = honePlace(c, o.i ?? 0, o.bodies ?? []);
-    if (!P) return "";
+    const P = honePlace(c, o.i ?? 0);
     return hone(P, { ...WARD_KIND[id], lit: o.lit, pulse: o.pulse, dim: o.dim });
   };
 
   /**
    * Every ward a body wears, in place order, the first three. @param {Pt} c
-   * @param {readonly string[]} worn @param {{ bodies?: Pt[], lit?: string, pulse?: string }} [o]
+   * @param {readonly string[]} worn @param {{ lit?: string, pulse?: string }} [o]
    */
   const wards = (c, worn, o = {}) =>
     wardsOf(worn)
       .map((id, i) =>
         ward(c, id, {
           i,
-          bodies: o.bodies,
           lit: o.lit === id ? 0.3 : undefined,
           pulse: o.pulse === id ? 0.5 : undefined,
         }),
@@ -247,11 +251,10 @@ export const steelCritWardVocab = (S) => {
    * Seeping Wound on the foe at `t`: the hone's charcoal alone on its lower
    * right rim, no edge; `conditioned` adds the bead of wound red at the
    * leading end; `k` 0..1 is the landing, the sliver drawn out from nothing.
-   * @param {Pt} t @param {{ conditioned?: boolean, k?: number, bodies?: Pt[], elite?: boolean }} [o]
+   * @param {Pt} t @param {{ conditioned?: boolean, k?: number, elite?: boolean }} [o]
    */
   const seep = (t, o = {}) => {
-    const P = honePlace(t, 0, o.bodies ?? []);
-    if (!P) return "";
+    const P = honePlace(t, 0);
     const k = o.k ?? 1;
     const { p, t: tg, n } = P;
     const len = (HONE_LEN + 0.6) * Math.max(0.12, k);
@@ -287,9 +290,8 @@ export const steelCritWardVocab = (S) => {
     HONE_STEP,
     HONE_OUT,
     HONE_LEN,
-    SLIDE,
-    SLIDE_MOST,
     honePlace,
+    honeCovered,
     hone,
     ward,
     wards,

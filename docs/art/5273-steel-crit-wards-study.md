@@ -32,8 +32,8 @@ on a foe.
    to the right of her bottom: the near mirror of Critical Eye's place 0.65
    rad to the left, pulled a little nearer the bottom so the off-hand dagger
    at rest, which hangs at her lower right when she faces right, crosses it
-   less often. It is screen-fixed and never turns with facing, so an impact
-   under a ward's id can find it from her feet alone. A worn Critical
+   less often. It is screen-fixed, never turns with facing and never slides;
+   each ward draws its own hone at its place in the order. A worn Critical
    Strikes language in two halves: the eye on the left says she watches for
    the opening, the edge on the right says the blade is kept keen.
 2. **The kinds.** What a ward does is told on the stroke, never by a second
@@ -49,9 +49,10 @@ on a foe.
    stroke alone (Deadly Haste). An elite ward carries A's gold hairline,
    0.35 u, along the stroke's outer side.
 3. **The flare**: the hone lit, 300 ms. The edge goes to A's spark, swells
-   0.4 u and back, over a soft glow of the same line. It plays on every
-   message a ward fires under its own id and, for Critical Defenses, on a
-   block. Nothing lands on the foe from E.
+   0.4 u and back, over a soft glow of the same line. It plays on
+   `firedAt`, the clock of the bearer's last message under the ward's own
+   skill (a hook the slice adds beside `backfiredAt`), and, for Critical
+   Defenses, on a block. Nothing lands on the foe from E.
 4. **The pulse**: the Paragon chants' renewal run
    (`5273-steel-chants-study.md`), a bright 2.6 u segment running the
    stroke's length in 300 ms. One use on this board: Critical Defenses'
@@ -64,8 +65,10 @@ on a foe.
 6. **The end**: the plain fade, 300 ms, as A and D. No throw and no spend:
    nothing on this board is paid by a swing.
 7. **Up to three hones** sit side by side, 0.5 rad apart up the right side,
-   in sorted id order; a fourth is not drawn. Marks slide as a group and
-   keep their shape.
+   in `CRIT_WARDS` order: the elite (a bar holds one), then the wards with
+   a beat (Critical Defenses, Assassin's Remedy, Sharpen Daggers), then the
+   silent ones (Way of the Master, Deadly Haste); a fourth is not drawn.
+   The places are fixed; nothing slides.
 
 ## Beside boards
 
@@ -82,11 +85,12 @@ on a foe.
   a bright run along a worn line.
 - **The shouts' plate owner** (`steel-shouts.ts:150`,
   `steel-commands.ts:191`): one art owns a row of marks on a body and draws
-  them all; E's hones take the same owner test.
+  them all. E does not take it: a frame carries only its own status's
+  beats, so each ward draws its own hone, at its index in `wardsOf(worn)`.
 - **Warrior stances** (`steel-stances.ts`): marks on the band at r+2, turned
   with `facing`, slid in π/16 steps clear of a bar box, with `TAKEN` 0.15 s,
-  `SPEND` 0.25 s and `FADE` 0.3 s. E takes the slide step and the fade; its
-  marks are off the band and never turn. Way of the Assassin is a stance and
+  `SPEND` 0.25 s and `FADE` 0.3 s. E takes the fade alone; its marks are
+  off the band, never turn and never slide. Way of the Assassin is a stance and
   gets the renderer's band and taken ring; its hone sits over the band as
   the others sit over the ring.
 - **Warrior blocks** (`steel-blocks.ts`): the guard's three marks at the
@@ -157,10 +161,13 @@ Rank 12, from `packages/game-core/src/skills/catalog/assassin.ts` and
    and her `energy-loss`, or her `status-expired` when she cannot pay, never
    both (`weapon-attack.ts:1090-1135`). Assassin's Remedy's carries her
    `status-removed` and, on the eighth use, her `status-expired`
-   (`simulation.ts:6670-6705`). Both are drawn: an impact under the id
-   flares the bearer's hone, found from `casterFeet` and the screen-fixed
-   place; the renderer's motes, floats and cues do the rest, and nothing new
-   lands on the foe. The mark does not pay visibly per use: the snapshot
+   (`simulation.ts:6670-6705`). Both are drawn on the worn art: the hone
+   flares on `firedAt`, a hook on `OnBodyFrame` named in § For the renderer,
+   the clock of the bearer's last message under this status's skill. No
+   impact art: an impact frame has no `worn`, so it cannot tell which place
+   is this ward's, and with two worn it would flare the wrong hone. The
+   renderer's motes, floats and cues do the rest, and nothing new lands on
+   the foe. The mark does not pay visibly per use: the snapshot
    carries no charge count (`match-connection.ts:165-180`), and counting
    messages on the client would be the heuristic the epic forbids. Eight
    nicks across a 7.5 u stroke would not read at game zoom in any case. A
@@ -215,9 +222,10 @@ Rank 12, from `packages/game-core/src/skills/catalog/assassin.ts` and
    which never dim on the server's "while attacking".
 8. **Reads apart and the stack.** Row 10 and row 11, § Reads apart and § The
    stack below. Five worn at once is three hones and the eye; the fourth
-   hone is not drawn.
-9. **Floors and load.** § Floors. Eight facings change nothing on the rim; a
-   neighbour due south is the one case that moves a hone, measured below.
+   hone, the last in `CRIT_WARDS` order, is not drawn.
+9. **Floors and load.** § Floors. Eight facings change nothing on the rim;
+   nothing moves a hone. A neighbour's bars cover one on some bearings,
+   measured below.
 
 ## Reads apart
 
@@ -253,16 +261,18 @@ Row 11.
 - **Five worn at once** (panel 1): Critical Eye and four wards. The eye
   keeps its left place; the wards sort by id (`CRIT_WARDS`: defenses,
   assassin, locust, sharpen) and the first three take the right places, 0.5
-  rad apart up the right side; the fourth is not drawn. The ward whose id
-  sorts first among those worn owns the row and draws all of it, the plate
-  owner's pattern.
+  rad apart up the right side in `CRIT_WARDS` order; the fourth, Way of the
+  Master here, is not drawn. No art owns the row: each ward finds its own
+  index among those worn and draws its own hone, since a frame carries only
+  its own status's beats.
 - **Eight facings** (panel 2): screen-fixed marks, so facing changes only
   the daggers. The hones are 1.1 rad or more from her own bar at every
   facing and never under it.
-- **An ally due south** (panel 3): the first hone would sit in the ally's
-  bar box. It slides round in π/16 steps up the right side until both its
-  ends are clear, four steps at most, then is left out; the hones slide as a
-  group and keep their shape. The dagger at rest crosses the hone on the
+- **An ally due south** (panel 3): its bars are drawn over her, as the
+  renderer draws them. The hones never slide: no frame names a neighbour.
+  The first place is clear of a touching neighbour in all eight directions;
+  the second and third are under one standing south, and show again when it
+  parts. The dagger at rest crosses the hone on the
   facings where the off hand hangs at the lower right; the hone is drawn
   over it, as every worn mark is drawn over the daggers.
 - **Two wards firing in one blow**: a critical with Dark Apostasy and
@@ -280,21 +290,24 @@ the blade's thinner line. The dark hone holds everywhere by its hairline and
 its iron line, and is the one dark stroke. The beads are red on everything.
 The grey motion stroke alone is the faintest piece and is let be.
 
-The band rules are A's. E's marks have one of their own: a hone whose ends
-would enter any neighbour's bar box slides round in π/16 steps up the right
-side, four at most, then is left out. Measured with one neighbour over 360
-bearings at 39 u (the script prints it):
+The band rules are A's, and E adds none: a hone never slides, because no
+frame names a neighbour, and the stances' assumed eight (one touching in
+each direction, `steel-stances.ts:174`) would push every hone to the bottom
+for good. The places are fixed and a neighbour's bars may cover one.
+Measured with one neighbour over 360 bearings at 39 u, and against the
+eight touching neighbours at 2 r (the script prints both):
 
-| Hone   | Slid | Steps at most | Left out | What happens                                                          |
-| ------ | ---- | ------------- | -------- | --------------------------------------------------------------------- |
-| First  | 7    | 4             | 40       | the neighbour south to south-south-east, its box over her lower right |
-| Second | 8    | 3             | 55       | the neighbour south-east, further up the right side                   |
-| Third  | 0    | 0             | 72       | already at the top of the right side; nowhere to slide                |
+| Hone   | Covered, of 360 | Touching neighbours that cover it | What the player sees                             |
+| ------ | --------------- | --------------------------------- | ------------------------------------------------ |
+| First  | C1              | none                              | the elite or the first beat, always in view      |
+| Second | C2              | south                             | under an ally standing right below her           |
+| Third  | C3              | south-east and south              | the last mark in the order, the one least missed |
 
-On those bearings the ward is told by its icon and, when it fires, by the
-flare's absence being the only loss; the renderer's floats, cues and motes
-still play. A neighbour due south at melee range covers the whole lower half
-of her rim with its bar box, D's eye included, and that is the rule's
+On those bearings the ward is told by its icon; its flare and pulse are
+under the bars with it, and the renderer's floats, cues and motes still
+play. The order puts the mark that matters most in the first place, the one
+never covered. A neighbour due south at melee range covers the whole lower
+half of her rim with its bar box, D's eye included, and that is the band's
 geometry, not E's choice.
 
 **Load.** Four Assassins each wearing three in an 8v8 are twelve still
@@ -317,42 +330,50 @@ is merged; D's slices (#5930, #5931) were not yet, and what E takes from
 them is named.
 
 - **One `onBody` art for the eight self wards**, registered on each id in
-  `CRIT_WARDS`. Owner test: the ward whose id sorts first among `frame.worn`
-  draws the whole row; the others return nothing. Keys: `worn` for the set
-  and the order; `at` and `radius` for the places (screen-fixed from
+  `CRIT_WARDS`. No owner: each art draws its own hone, and only that. Its
+  place is its index among the `CRIT_WARDS` ids present in `frame.worn`,
+  in `CRIT_WARDS` order; an index of three or more draws nothing. Keys:
+  `worn` for the index; `at` and `radius` for the place (screen-fixed from
   screen-down, 0.45 rad right of it, 0.5 rad apart, at `radius` + 4.6);
-  `renewedAt` for the pulse, on `critical-defenses` only; `guardBeat.kind
-=== "blocked"` for the flare, on `critical-defenses` only;
-  `reducedMotion`. `facing` and `moving` are not read. The slide uses the
-  stances' bar-box test (`steel-vocab.ts:62-64,247-258`) against every
-  neighbour within melee range, in `SLIDE_STEP` π/16, four steps, then
-  nothing. `hitBounds` reaches `radius` + 9 (the turned edge's far end).
+  `firedAt` for the flare, on the three that fire; `renewedAt` for the
+  pulse, on `critical-defenses` only; `guardBeat.kind === "blocked"` for
+  the flare, on `critical-defenses` only; `reducedMotion`. `facing` and
+  `moving` are not read, and nothing slides: the frame names no neighbour.
+  `hitBounds` reaches `radius` + 9 (the turned edge's far end).
   `OnBodyEnd`: the plain fade, 0.3 s; `spentBy` and `endedBySwing` are
   ignored, nothing on this board is spent. Way of the Assassin's stance band
   and taken ring, and every enchantment ring, are the renderer's.
+- **`firedAt`, the one hook E asks for** on `OnBodyFrame`: when the body's
+  own message under this status's skill last landed, match clock s; `null`
+  if it never did. Read from the messages every client gets, as
+  `backfiredAt` is (`guard-beats.ts`, `BackfireBeats`): a map keyed by the
+  caster and the message's `skillId`, set on every message whose
+  `casterSessionId` is the body, read for the frame's `statusId`, which for
+  these eight is the skill's id. Slice E2 brings it.
 - **No cast art** for any of the nine. The casts are 0 to 1 s and the cast
   bar is the renderer's; the hone appears when the status lands.
 - **Dark Apostasy's strip**: a message with `cause: "skill"`, `skillId:
 "assassin.dark-apostasy"`, `sourceId` the Assassin, after the attack's own
   message; its events are the foe's `status-removed` and her `energy-loss`,
   or her `status-expired` (`weapon-attack.ts:1090-1135`; the wire keeps
-  `energy-loss`, `wire.ts:375-380`). Impact art under that id: the flare on
-  her dark hone at `casterFeet`, only when `casterLost` does not hold
-  `dark-apostasy`; when it does, nothing, and the `onBody` end plays the
-  fade. `removedEnchantments` on the hit is the renderer's motes; `takes`
-  returns true for both shapes.
+  `energy-loss`, `wire.ts:375-380`). No impact art: the message moves her
+  `firedAt` and the worn art flares the dark hone. The unpaid end moves it
+  too, but the status leaves in the same tick, so the flare has no frame to
+  show in and the `OnBodyEnd` fade is all that plays. `removedEnchantments`
+  on the hit is the renderer's motes.
 - **Assassin's Remedy's cleanse**: a message under
   `assassin.assassins-remedy`, `sourceId` the bearer, after the skill's
   message and its riders (`simulation.ts:6670-6705`, `status.ts:4892-4927`),
   with her `status-removed` and, on the last charge, her `status-expired`.
-  Impact art under that id: the flare at `casterFeet` whenever
-  `casterRemoved` is non-empty; nothing else. A use that removed nothing
-  sends no message.
+  No impact art: the message moves her `firedAt` and the worn art flares
+  the nicked hone. A use that removed nothing sends no message, so nothing
+  moves and nothing flares.
 - **Sharpen Daggers' bleed**: a message under `assassin.sharpen-daggers`,
   `sourceId` the bearer, right after the blow's
   (`weapon-attack.ts:1029-1047`), with the foe's `status-applied` Bleeding.
-  Impact art under that id: the flare at `casterFeet`; the hit's `applied`
-  is the renderer's cue. Nothing new at the hit's `at`.
+  No impact art: the message moves her `firedAt` and the worn art flares
+  the beaded hone; the hit's `applied` is the renderer's cue. Nothing new at
+  the hit's `at`.
 - **Seeping Wound**: the cast's message under `assassin.seeping-wound`
   carries one hit with `applied` holding `seeping-wound`: the impact draws
   the seep out at the hit's `at` over 300 ms. The pulse's message under the
@@ -360,7 +381,7 @@ them is named.
   the renderer's float and burst stay. The worn seep is an `onBody` on
   `seeping-wound` on the foe: `at`, `radius`, the same screen-fixed place;
   `worn` for the bead (any condition id present); `hexed` is true and the
-  halo is the renderer's. The same slide rule. End: the plain fade.
+  halo is the renderer's. The same fixed place. End: the plain fade.
 - **Way of the Assassin, Way of the Master, Locust's Fury, Deadly Haste**:
   `onBody` only. `critical` and `doubleStrike` on an attack are the
   renderer's star and second star under the attack's id; E registers no
@@ -382,23 +403,25 @@ them is named.
 4. **Way of the Master's weapon class** is not on the frame: the hone never
    dims (decision 7).
 5. **`takes`** (#5921) is merged: `takes?(strike): boolean` on the art, absent
-   means always. Slice E2's decline of the pulse rests on it: the impact
+   means always. Slice E3's decline of the pulse rests on it: the impact
    art on `assassin.seeping-wound` returns false for the pulse's damage,
    so the renderer's burst stays and the seep is drawn on the cast alone.
 6. **Deadly Haste** has nothing to sign. Accepted as a worn mark only.
 
 ### Slice cut
 
-Lane `area:render-4`, after D2 (#5931), two slices:
+Lane `area:render-4`, after D2 (#5931), three slices:
 
-- **E1, the worn marks (8)**, rows 1 to 8's first panels, 10 and 11: the
-  `onBody` owner art for the eight ids with all seven kinds, the hairlines,
-  the slide and the fade; the pulse on `renewedAt` and the flare on
-  `guardBeat` for Critical Defenses. No impact art.
-- **E2, the three that fire and the hex (4)**, rows 5, 6, 7 and 9: the three
-  impact arts that flare the bearer's hone (Dark Apostasy, Assassin's
-  Remedy, Sharpen Daggers), the seep's landing, the worn seep with its bead,
-  and the pulse's decline through `takes`.
+- **E1, the five worn (5)**, rows 1 to 4, 8, 10 and 11: the `onBody` art
+  and its index rule for all eight ids, with the kinds, the hairlines and
+  the fade, registered on Way of the Assassin, Way of the Master, Locust's
+  Fury, Critical Defenses and Deadly Haste; the pulse on `renewedAt` and
+  the flare on `guardBeat` for Critical Defenses. No impact art.
+- **E2, the three that fire (3)**, rows 5, 6 and 7: the `firedAt` hook on
+  `OnBodyFrame` and the flare on it, the art registered on Dark Apostasy,
+  Assassin's Remedy and Sharpen Daggers. No impact art.
+- **E3, the hex (1)**, row 9: the seep's landing at the cast's hit, the worn
+  seep with its bead, and the pulse's decline through `takes`.
 
 ## Open points
 
@@ -407,11 +430,11 @@ Lane `area:render-4`, after D2 (#5931), two slices:
    the board; if it does not in play, the hone may move 0.2 rad nearer the
    bottom before anything else is tried. The eye has the same case on the
    left.
-2. **The south neighbour.** Forty bearings in 360 lose the first hone to the
-   neighbour's bar box. If that reads as a flicker in a scrum, the slice may
-   hold the last clear place for 300 ms before leaving the hone out, as the
-   stances do not; it is a small change and the measurement is in the
-   script.
+2. **The covered hones.** A neighbour standing right below her covers the
+   second and third hone with its bars while it stands there. If that is a
+   loss in play, the fix is a frame that names its neighbours, a renderer
+   card, not a different place: the probe in the script shows no set of
+   three places up the right side clear of a touching south neighbour.
 3. **The haste stroke alone** is the faintest mark on the board, by design.
    If Deadly Haste must read at 1 px/unit on wet sand, the stroke takes a
    thin edge line and becomes the plain hone's dim twin.

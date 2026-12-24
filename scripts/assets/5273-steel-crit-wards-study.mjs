@@ -110,10 +110,10 @@ const ringsOf = (ids) => ({
  * else in `worn`), the dagger at rest in each hand not thrusting, `mark`
  * over the body. @param {Pt} c @param {Pt} t @param {readonly string[]} ids
  * @param {"main" | "off" | "both" | "none"} thrusting @param {string} mark
- * @param {Partial<Actor> & { lit?: string, pulse?: string, bodies?: Pt[], eye?: boolean, sword?: boolean }} [more]
+ * @param {Partial<Actor> & { lit?: string, pulse?: string, eye?: boolean, sword?: boolean }} [more]
  */
 const her = (c, t, ids, thrusting = "none", mark = "", more = {}, V = E) => {
-  const { lit, pulse, bodies, eye, sword, ...rest } = more;
+  const { lit, pulse, eye, sword, ...rest } = more;
   return /** @type {Actor} */ ({
     x: c[0],
     y: c[1],
@@ -125,7 +125,7 @@ const her = (c, t, ids, thrusting = "none", mark = "", more = {}, V = E) => {
         ? V.weapon(c, t, thrusting === "main" ? "strike" : "rest")
         : (thrusting === "main" || thrusting === "both" ? "" : V.dagger(c, t, "main")) +
           (thrusting === "off" || thrusting === "both" ? "" : V.dagger(c, t, "off"))) +
-      V.wards(c, ids, { lit, pulse, bodies }) +
+      V.wards(c, ids, { lit, pulse }) +
       (eye || ids.includes("critical-eye") ? V.wornEye(c) : "") +
       mark +
       (rest.over ?? ""),
@@ -134,7 +134,7 @@ const her = (c, t, ids, thrusting = "none", mark = "", more = {}, V = E) => {
 /** A foe at `t`. @param {Pt} t @param {Partial<Actor>} [more] */
 const foe = (t, more = {}) =>
   /** @type {Actor} */ ({ x: t[0], y: t[1], team: C.foe, health: 0.8, ...more });
-/** A hexed foe at `t` wearing the seep. @param {Pt} t @param {{ conditioned?: boolean, k?: number, bodies?: Pt[] }} [o] @param {Partial<Actor>} [more] */
+/** A hexed foe at `t` wearing the seep. @param {Pt} t @param {{ conditioned?: boolean, k?: number }} [o] @param {Partial<Actor>} [more] */
 const hexed = (t, o = {}, more = {}, V = E) =>
   foe(t, {
     hexed: true,
@@ -307,29 +307,37 @@ const sideBySide = (them, y = 110, gap = 104) =>
   });
 
 // ---- the band measurements ------------------------------------------------------------
-// Over 360 facings at 39 u: with one neighbour at that bearing, on how many
-// the first, second and third hone slide clear of its bar band, how far at
-// most, and on how many one is left out.
-const MEASURE = (() => {
-  const out = [0, 1, 2].map(() => ({ slid: 0, most: 0, gone: 0 }));
-  for (let d = 0; d < 360; d++) {
-    const a = (d / 180) * Math.PI;
-    const n = /** @type {Pt} */ ([ME[0] + Math.cos(a) * 39 * S, ME[1] + Math.sin(a) * 39 * S]);
-    for (const i of [0, 1, 2]) {
-      const P = E.honePlace(ME, i, [n]);
-      if (!P) out[i].gone++;
-      else if (P.slid > 0) {
-        out[i].slid++;
-        out[i].most = Math.max(out[i].most, P.slid);
-      }
-    }
-  }
-  return out;
-})();
+// The hones never slide: no frame names a neighbour. Measured instead: over
+// 360 bearings with one neighbour at 39 u, on how many its bar band covers
+// the first, second and third hone; and which of the eight touching
+// neighbours the stances assume (2 r away) cover each.
+const WAYS = [
+  "east",
+  "south-east",
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+  "north",
+  "north-east",
+];
+/** A neighbour's feet, `d` u from her at bearing `a`. @param {number} a @param {number} d */
+const neighbour = (a, d) =>
+  /** @type {Pt} */ ([ME[0] + Math.cos(a) * d * S, ME[1] + Math.sin(a) * d * S]);
+const MEASURE = [0, 1, 2].map((i) => {
+  const P = E.honePlace(ME, i);
+  let covered = 0;
+  for (let d = 0; d < 360; d++)
+    if (E.honeCovered(P, [neighbour((d / 180) * Math.PI, 39)])) covered++;
+  const touching = WAYS.filter((_, k) =>
+    E.honeCovered(P, [neighbour((k * Math.PI) / 4, 2 * BODY)]),
+  );
+  return { covered, touching };
+});
 console.log(
   MEASURE.map(
     (m, i) =>
-      `hone ${String(i + 1)}: slid on ${String(m.slid)} bearings, ${String(m.most)} steps at most; left out on ${String(m.gone)}`,
+      `hone ${String(i + 1)}: covered on ${String(m.covered)} of 360 bearings at 39 u; touching neighbours that cover it: ${m.touching.join(", ") || "none"}`,
   ).join("\n"),
 );
 
@@ -348,8 +356,8 @@ const FIVE = [
   "critical-eye",
   "way-of-the-assassin",
   "critical-defenses",
-  "locusts-fury",
   "sharpen-daggers",
+  "way-of-the-master",
 ];
 
 /** Short names for the labels under small bodies. */
@@ -404,7 +412,7 @@ rows.push({
     }),
   ],
   captions: [
-    "The hone, 2.6x: A's edge laid 7.5 u along her rim, 0.65 rad right of the bottom at r+4.6, the critical's charcoal under it (D's run-through colour). The mirror of Critical Eye's place, which D reserved: one worn Critical Strikes language, the eye on the left, the edge on the right. Screen-fixed, never turned with facing, so an impact can find it from her feet.",
+    "The hone, 2.6x: A's edge laid 7.5 u along her rim, 0.45 rad right of the bottom at r+4.6, the critical's charcoal under it (D's run-through colour). The near mirror of Critical Eye's place, which D reserved: one worn Critical Strikes language, the eye on the left, the edge on the right. Screen-fixed, never turned with facing and never slid: each ward draws its own, at its place in the order.",
     "The seven kinds, 1.6x, one shape each: the edge (+crit, Way of the Master; with the grey motion stroke and the hairline, Way of the Assassin), twin edges (Locust's Fury), a bead of wound red (Sharpen Daggers), the edge turned out (Critical Defenses), the dark stroke (Dark Apostasy), the nick across (Assassin's Remedy), the motion stroke alone (Deadly Haste).",
     "The two beats, both on the hone and nowhere else. The flare: the edge gone to A's spark with a soft halo, 300 ms, on every message a ward fires under its own id and on a block. The pulse: D's renewal run along the stroke, 300 ms, for Critical Defenses' refresh. Nothing lands on the foe from E; the star, the second star, the cues and the motes there are the renderer's.",
     "The seep, Seeping Wound's mark on the foe, 2.6x: the hone's charcoal alone, no edge, on the foe's lower right rim under the renderer's hex halo, with the elite's hairline. While the foe holds any condition (the Bleeding cue here), a bead of wound red sits at the leading end: the picture says whether the hex bites. The pulse float is the renderer's.",
@@ -548,8 +556,8 @@ rows.push({
   ],
   captions: [
     "Worn: the dark stroke, charcoal on charcoal with a thin iron line and the gold hairline as its only light. The one hone with no edge: the ward does not sharpen her, it takes from the foe. The ring is the renderer's.",
-    "A critical strips: a second message under `assassin.dark-apostasy`, her as source, after the attack's own: the foe's `status-removed` and her `energy-loss`. The renderer's motes rise off the foe and its Energy float drops on her; E's impact under that id flares the dark hone for 300 ms, found from `casterFeet` and the screen-fixed place. Nothing new on the foe.",
-    "She cannot pay: the same message carries her `status-expired` instead of the loss, never both. The enchantment ends and the hone takes the plain fade, 300 ms, no flare. The motes still rise: the strip happened. The impact art draws the flare only when `casterLost` is empty of its own id.",
+    "A critical strips: a second message under `assassin.dark-apostasy`, her as source, after the attack's own: the foe's `status-removed` and her `energy-loss`. The renderer's motes rise off the foe and its Energy float drops on her; her worn art flares the dark hone for 300 ms on `firedAt`, the clock of that message. Nothing new on the foe, and no impact art: an impact frame has no `worn` and could not tell this hone from the others.",
+    "She cannot pay: the same message carries her `status-expired` instead of the loss, never both. The enchantment ends and the hone takes the plain fade, 300 ms. The message sets `firedAt` too, but the status leaves in the same tick, so the flare has no frame to show in and the end's fade is all that plays. The motes still rise: the strip happened.",
     "Game zoom. The dark hone reads by its hairline and its charcoal back, a dark stroke where the others are bright; the flare turns it bright for its 300 ms.",
   ],
 });
@@ -592,7 +600,7 @@ rows.push({
   ],
   captions: [
     "Worn: the edge with a nick across its middle, the cleanse's mark, on the ring. She is Bleeding (the renderer's cue); the ward waits for an attack skill.",
-    "An attack skill lands and a condition leaves her: a message under `assassin.assassins-remedy`, her as source, after the skill's own, with her `status-removed`. The cue fades as the renderer fades it; E's impact under that id flares the nicked hone. A use with nothing to remove sends no message and E draws nothing, though a charge still went.",
+    "An attack skill lands and a condition leaves her: a message under `assassin.assassins-remedy`, her as source, after the skill's own, with her `status-removed`. The cue fades as the renderer fades it; her worn art flares the nicked hone on `firedAt`. A use with nothing to remove sends no message, so `firedAt` does not move and E draws nothing, though a charge still went.",
     "The eighth use: the same message with her `status-expired` as well. The flare plays and the plain fade follows it. The mark never counts down: the snapshot carries no charge count, and counting messages on the client would be the heuristic the epic forbids. Eight nicks across a 7.5 u stroke would not read at game zoom in any case. The gap is named.",
     "Game zoom. The nick makes a small cross of the stroke, apart from the plain edge at 1 px/unit by its crossing; the flare is the same bright stroke as every ward's.",
   ],
@@ -633,7 +641,7 @@ rows.push({
   ],
   captions: [
     "Worn: the edge with a bead of wound red at its leading end, the renderer's Bleeding colour at 1 u, on the ring. The one hone with a colour on it; the bead is the size of the cue's drop and no larger, so it never reads as a condition on her.",
-    "A dagger skill hits (A's lead): the Bleeding comes in a message of its own under `assassin.sharpen-daggers`, her as source, right after the blow's: each `onAttackHit` rider is its own entry. The card thought it rode the attack's message; it does not, so E signs it: the impact under that id flares the beaded hone. The drop on the foe is the renderer's cue.",
+    "A dagger skill hits (A's lead): the Bleeding comes in a message of its own under `assassin.sharpen-daggers`, her as source, right after the blow's: each `onAttackHit` rider is its own entry. The card thought it rode the attack's message; it does not, so E signs it: the beaded hone flares on `firedAt`. The drop on the foe is the renderer's cue; no impact art.",
     "A plain swing bleeds too: `onAttackHit` is any dagger hit, not attack skills only. The same message, the same flare. With Twisting Fangs the foe gets two Bleedings and one cue, and the flare plays once, for the ward's message.",
     "Game zoom. The bead is a 2 px red dot at the stroke's end, apart from every other hone by colour; it is never mistaken for the Bleeding cue, which sits on the body, because it sits on the rim.",
   ],
@@ -771,10 +779,17 @@ rows.push({
 // 11. the stack
 const SOUTH_HER = /** @type {Pt} */ ([110, 72]);
 const SOUTH_ALLY = south(SOUTH_HER);
+/** Which of her three hones the ally's bars cover, by the vocab's band test. */
+const SOUTH_LABEL = (() => {
+  const names = ["first", "second", "third"].filter((_, i) =>
+    E.honeCovered(E.honePlace(SOUTH_HER, i), [SOUTH_ALLY]),
+  );
+  return names.length === 0 ? "all three clear" : `${names.join(" and ")} under the ally's bars`;
+})();
 rows.push({
-  name: "The stack: five worn on one body; eight facings; an ally due south and the slide; a corner of an 8v8",
+  name: "The stack: five worn on one body; eight facings; an ally due south and its bars; a corner of an 8v8",
   beats: [
-    pair(FIVE, { air: ctext(ME[0] + 30, 206, "defenses, assassin, locust; sharpen left out", 8) }),
+    pair(FIVE, { air: ctext(ME[0] + 30, 206, "assassin, defenses, sharpen; master left out", 8) }),
     scene({
       Z: 1,
       actors: Array.from({ length: 8 }, (_, i) => {
@@ -798,14 +813,14 @@ rows.push({
         her(
           SOUTH_HER,
           [SOUTH_HER[0] + 60, SOUTH_HER[1] - 14],
-          [...DEFENSES, ...WOTA, ...LOCUST],
+          [...WOTA, ...DEFENSES, ...SHARPEN],
           "none",
           "",
-          { bar: true, bodies: [SOUTH_ALLY] },
+          { bar: true },
         ),
         her(SOUTH_ALLY, [SOUTH_ALLY[0] + 60, SOUTH_ALLY[1] - 14], [], "none", "", { bar: true }),
       ],
-      air: ctext(SOUTH_HER[0] + 70, SOUTH_HER[1] + 22, "slid clear", 8),
+      air: ctext(SOUTH_HER[0] + 70, SOUTH_HER[1] + 22, SOUTH_LABEL, 8),
     }),
     scene({
       Z: 1,
@@ -820,7 +835,7 @@ rows.push({
           { bar: true },
           E1,
         ),
-        her([130, 60], [168, 50], [...LOCUST, ...REMEDY, ...WOTA], "none", "", { bar: true }, E1),
+        her([130, 60], [168, 50], [...LOCUST, ...REMEDY, ...HASTE], "none", "", { bar: true }, E1),
         her(
           [150, 160],
           [188, 150],
@@ -839,9 +854,9 @@ rows.push({
     }),
   ],
   captions: [
-    "Five worn at once: Critical Eye and four wards. The eye keeps its left place; the wards sort by id (defenses, assassin, locust, sharpen) and the first three take the right places, 0.5 rad apart up the right side; the fourth is not drawn. One art owns the row: the ward whose id sorts first among those worn draws them all, as the shouts' plate owner does.",
+    "Five worn at once: Critical Eye and four wards. The eye keeps its left place; the wards take the right places in `CRIT_WARDS` order (the elite, then the wards with a beat, then the silent ones), 0.5 rad apart up the right side; the fourth, Way of the Master here, is not drawn. No art owns the row: each ward finds its own index among those worn and draws its own hone, since a frame carries only its own status's beats.",
     "Eight facings at game zoom with two wards and the eye: screen-fixed marks, so facing changes only the daggers. Her own bar is up the screen and the hones are down the right, 1.1 rad or more from it: never under her own bar at any facing.",
-    "An ally 39 u due south: the first hone would sit in the ally's bar band (the red box). It slides round in π/16 steps up the right side until its ends are clear, four steps at most, then is left out. The script measures it over 360 bearings; the numbers are in the doc. Marks slide as a group and keep their shape, as L's plates do.",
+    "An ally 39 u due south, its bars drawn over her as the renderer draws them (the red box is its band): the hones never slide, since no frame names a neighbour. The first place is clear of a touching neighbour in all eight directions; the second and third are covered by one standing south, and show again when it parts. The script measures the cover over 360 bearings; the numbers are in the doc.",
     "A corner of an 8v8 at game zoom: four Assassins each wearing three, two hexed foes. Nothing here is per hit: a hone is one stroke for its 9 to 60 s, a flare one brighter stroke for 300 ms; the bars, stars, cues and halos are the renderer's as ever. Under A's `MAX_SHOUT_MARKS` nothing changes: E adds no per-hit mark.",
   ],
 });
@@ -907,7 +922,7 @@ const kitOn = () => {
   const d = /** @type {Pt} */ ([146, 154]);
   return scene({
     actors: [
-      her(a, b, [...DEFENSES, ...WOTA, ...LOCUST], "none", "", {
+      her(a, b, [...WOTA, ...DEFENSES, ...SHARPEN], "none", "", {
         bar: false,
         eye: true,
         pulse: "critical-defenses",
@@ -989,7 +1004,7 @@ const svg =
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, game zoom 1 px/unit. E1: rows 1-4, 7, 8; E2: rows 5, 6, 9. Star, slide, rings, halo, cues, motes, floats, bars: the renderer's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, game zoom 1 px/unit. E1: rows 1-4, 8; E2: rows 5-7; E3: row 9. Star, slide, rings, halo, cues, motes, floats, bars: the renderer's.`,
     11,
     C.inkDim,
   ) +
@@ -1012,7 +1027,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `hone 7.5 u at r+4.6, 0.65 rad right of the bottom, 0.5 rad apart, three at most, slid in π/16 steps · flare and pulse 300 ms · seep 7.5 u on the foe's lower right · fade 300 ms`,
+    `hone 7.5 u at r+4.6, 0.45 rad right of the bottom, 0.5 rad apart, three at most, fixed · flare and pulse 300 ms · seep 7.5 u on the foe's lower right · fade 300 ms`,
     10,
     C.inkDim,
   ) +
