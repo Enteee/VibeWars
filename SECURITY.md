@@ -230,8 +230,8 @@ channels, as often as they like.
   its free seats) indefinitely, so a real joiner gets no relay admit, only
   its direct join, and they keep the host in `relay1..3`. An outsider
   without the invite link can only send a seen ask again, as its stamp is
-  sealed inside, and past that minute it gets nothing (#5804). Residual,
-  accepted: a pair admitted, seated and gone within the minute can be
+  sealed inside, and outside that ±60 s it gets nothing, which is up to 2 min for a clock 60 s ahead (#5804). Residual,
+  accepted: a pair admitted, seated and gone within that window can be
   replayed once more. A joiner keeps
   only its 8 best-ranked offers, so a flood of valid seals cannot grow
   what it ranks. A holder's name and peer id in a seal are untrusted text, capped
