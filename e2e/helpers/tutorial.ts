@@ -87,8 +87,8 @@ export const BY_THE_LOW_ENTRY = { x: 4150, y: 2250 };
  * (#3363): below the target frame at the top, which a click calls.
  */
 export const CLEAR_ABOVE = 200;
-/** How far a long stride reaches, in world units: still inside the view. */
-export const LONG_STRIDE = 500;
+/** A long walk's stride: at the Near view (640 u high) 500 u clicks into the HUD's edge. */
+export const LONG_STRIDE = 400;
 /**
  * The holy hall (#4553, #4586), west of the statue door: the relic on the
  * floor by the door, the shrine 1160 u west at the far end.
@@ -604,9 +604,19 @@ export function learnTests(mapId: string): void {
     const onTo = async (point: { x: number; y: number }, leg: string, lift = 0): Promise<void> => {
       await expect(async () => {
         await walkTo(point, LONG_STRIDE);
-        const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "")
-          .split(",")
-          .map(Number);
+        // A click aimed while the camera still follows lands further west, off the ledge.
+        let last = "";
+        await expect
+          .poll(
+            async () => {
+              const seen = last;
+              last = (await stage.getAttribute("data-camera")) ?? "";
+              return last === seen;
+            },
+            { intervals: [250], timeout: 10_000 },
+          )
+          .toBe(true);
+        const [cx = 0, cy = 0] = last.split(",").map(Number);
         expect(
           Math.hypot(cx - point.x, cy - point.y - lift),
           `${leg}: at ${String(cx)},${String(cy)}`,
@@ -807,6 +817,8 @@ export function learnTests(mapId: string): void {
       "data-mark",
       `${String(HALL_LEVER.x)},${String(HALL_LEVER.y)}`,
     );
+    // Near enough the lever that the view, which follows you (#721), shows it.
+    await walkTo({ x: 1120, y: 1800 });
     const target = page.locator(".hud-target");
     await expect(async () => {
       const view = await projection(stage, page.locator("#viewport canvas:not(.compass)"));
