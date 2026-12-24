@@ -32,7 +32,6 @@ import { usedRecharge, type RechargeContext } from "./recharge.js";
 import { resolveMagnitude, resolveMagnitudeTimes, statAt, statFor } from "./scaling.js";
 import { mimickedElite, standIn } from "./stand-in.js";
 import {
-  aggregateModifiers,
   damageDealtAsOf,
   damageTypeDealt,
   damageTypeTaken,
@@ -733,7 +732,7 @@ export function stealLife(
 ): void {
   // Union (#1265): a flat cut off every steal, paid for by its spirit
   // whenever it took something.
-  const reduction = aggregateModifiers(target.statuses.active).lifeStealReduction;
+  const reduction = target.statuses.modifiers.lifeStealReduction;
   if (reduction > 0 && amount > 0) {
     target.statuses.chargeSources((definition) => definition.lifeStealReduction > 0);
   }
@@ -1277,7 +1276,7 @@ function interruptCast(
  */
 function castInterruptible(target: Combatant): boolean {
   return (
-    !aggregateModifiers(target.statuses.active).uninterruptible &&
+    !target.statuses.modifiers.uninterruptible &&
     target.cast.activeCast?.rule.uninterruptible !== true
   );
 }
@@ -1334,7 +1333,7 @@ function swingInterruptible(target: Combatant): boolean {
     !target.moving &&
     attack.swingElapsed > 0 &&
     target.knockdownRemaining <= 0 &&
-    !aggregateModifiers(target.statuses.active).uninterruptible
+    !target.statuses.modifiers.uninterruptible
   );
 }
 
@@ -1915,7 +1914,7 @@ function dealtDamage(amount: number, dealer: Combatant | undefined): number {
   if (dealer === undefined) {
     return amount;
   }
-  const multiplier = aggregateModifiers(dealer.statuses.active).damageDealtMultiplier;
+  const multiplier = dealer.statuses.modifiers.damageDealtMultiplier;
   return multiplier === 1 ? amount : Math.round(amount * multiplier);
 }
 
@@ -2119,10 +2118,7 @@ export function interruptLands(
  */
 export function sacrificedHealth(caster: Combatant, percentOfMax: number): number {
   return Math.round(
-    (caster.maxHealth *
-      percentOfMax *
-      aggregateModifiers(caster.statuses.active).sacrificeMultiplier) /
-      100,
+    (caster.maxHealth * percentOfMax * caster.statuses.modifiers.sacrificeMultiplier) / 100,
   );
 }
 
@@ -2562,11 +2558,14 @@ export function applyEffect(
       );
       const stacked = bearer.statuses.get(effect.statusId);
       if (stacked !== undefined && effect.stacksPerRemovedOfProfession !== undefined) {
-        stacked.stacks = stacks;
+        bearer.statuses.setStacks(effect.statusId, stacks);
       }
       // Mantra of Signets' (#2438): a stack for each of a count, none included.
       if (stacked !== undefined && effect.stacksPer !== undefined) {
-        stacked.stacks = countOf(effect.stacksPer, caster, bearer, context, earlier);
+        bearer.statuses.setStacks(
+          effect.statusId,
+          countOf(effect.stacksPer, caster, bearer, context, earlier),
+        );
       }
       // Elemental Flame's (#1951): the caster's hex landed on a foe.
       if (
@@ -2856,7 +2855,7 @@ export function applyEffect(
       }
       // Earthbind (#1265): never shorter than its minimum, and its spirit
       // pays for every knockdown, one long enough already included.
-      const minimum = aggregateModifiers(falls.statuses.active).knockdownMinSeconds;
+      const minimum = falls.statuses.modifiers.knockdownMinSeconds;
       const durationSeconds = Math.max(effect.durationSeconds, minimum ?? 0);
       if (minimum !== undefined) {
         falls.statuses.chargeSources((definition) => definition.knockdownMinSeconds !== undefined);
@@ -3481,7 +3480,7 @@ export function stateHolds(
     case "target-foe":
       return target.team !== caster.team;
     case "target-moving-faster":
-      return target.moving && statusMoveSpeed(aggregateModifiers(target.statuses.active)) > 1;
+      return target.moving && statusMoveSpeed(target.statuses.modifiers) > 1;
     case "target-has-status":
       return target.statuses.has(condition.statusId);
     case "target-lacks-status":

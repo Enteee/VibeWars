@@ -30,7 +30,7 @@ import {
 import { statAtTwelve } from "./scaling.js";
 
 const BLOOD = "necromancer.blood-magic";
-import { makeCombatant, skill, withAttackDuration } from "./testing.js";
+import { makeCombatant, skill, withAttackDuration, withStatusDefinitions } from "./testing.js";
 import { attackDamageDeltaOf, statusMoveSpeed } from "./tick.js";
 import type { FiredTrigger } from "./triggers.js";
 import { attackBlockedRiders } from "./weapon-attack.js";
@@ -2037,5 +2037,79 @@ describe("aggregateModifiers, folded once per status list (#5242)", () => {
     expect(Object.isFrozen(one)).toBe(true);
     expect(Object.isFrozen(one.castTimeMultiplier)).toBe(true);
     expect(aggregateModifiers([])).toBe(aggregateModifiers([]));
+  });
+});
+
+describe("StatusSet.active and modifiers, cached until the set changes (#5793)", () => {
+  const bled = (): StatusSet => {
+    const set = new StatusSet("fleshy");
+    set.apply("bleeding", 10, "foe", NO_RANKS);
+    return set;
+  };
+
+  it("keeps one frozen array and one fold while nothing changes", () => {
+    const set = bled();
+    const { active, modifiers } = set;
+    expect(Object.isFrozen(active)).toBe(true);
+    expect(set.advance(1, false)).toEqual([]);
+    set.setStacks("bleeding", 1);
+    set.setStacks("burning", 3);
+    expect(set.active).toBe(active);
+    expect(set.modifiers).toBe(modifiers);
+    // The clock still runs on the statuses the array holds.
+    expect(active[0]?.remainingSeconds).toBe(9);
+  });
+
+  const changes: readonly [string, (set: StatusSet) => unknown, readonly StatusId[]][] = [
+    ["apply", (set) => set.apply("burning", 3, "foe", NO_RANKS), ["bleeding", "burning"]],
+    ["remove", (set) => set.remove("bleeding"), []],
+    [
+      "link",
+      (set) => set.link("blood-is-power", "ally", new Map([[BLOOD, 12]]), 1, 5, 5),
+      ["bleeding", "blood-is-power"],
+    ],
+    [
+      "link with more stacks",
+      (set) => set.link("bleeding", "foe", NO_RANKS, 2, 5, 5),
+      ["bleeding"],
+    ],
+    ["setStacks", (set) => set.setStacks("bleeding", 3), ["bleeding"]],
+    ["clear", (set) => set.clear(), []],
+    ["advance past its end", (set) => set.advance(11, false), []],
+  ];
+  it.each(changes)("reads anew after %s", (_, change, ids) => {
+    const set = bled();
+    const { active, modifiers } = set;
+    change(set);
+    expect(set.active).not.toBe(active);
+    expect(set.active.map(({ id }) => id)).toEqual(ids);
+    expect(set.modifiers).not.toEqual(modifiers);
+    expect(set.modifiers).toEqual(foldModifiers(set.active));
+    // Whoever read the list before still holds it as it was.
+    expect(active.map(({ id }) => id)).toEqual(["bleeding"]);
+  });
+
+  it("puts a re-applied status last", () => {
+    const set = bled();
+    set.apply("burning", 3, "foe", NO_RANKS);
+    expect(set.active.map(({ id }) => id)).toEqual(["bleeding", "burning"]);
+    set.apply("bleeding", 5, "foe", NO_RANKS);
+    expect(set.active.map(({ id }) => id)).toEqual(["burning", "bleeding"]);
+  });
+
+  it("counts the stacks written from outside", () => {
+    const set = bled();
+    expect(set.modifiers.healthPips).toBe(-3);
+    set.setStacks("bleeding", 3);
+    expect(set.modifiers.healthPips).toBe(-9);
+  });
+
+  it("folds a set built before a definition was rewritten with the new one, and back", () => {
+    const set = bled();
+    expect(set.modifiers.healthPips).toBe(-3);
+    withStatusDefinitions({ bleeding: { healthPips: -5 } }, () => {
+      expect(set.modifiers.healthPips).toBe(-5);
+    });
+    expect(set.modifiers.healthPips).toBe(-3);
   });
 });

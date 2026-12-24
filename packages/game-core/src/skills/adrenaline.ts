@@ -9,7 +9,7 @@ import type { SkillBar } from "../build.js";
 import { ADRENALINE_PER_STRIKE } from "../ruleset.js";
 import { isCopyKey, skillIdOfKey } from "./cast-state.js";
 import { getSkill } from "./catalog.js";
-import { aggregateModifiers, getStatusDefinition, stackedAdrenalineGainFaster } from "./status.js";
+import { getStatusDefinition, stackedAdrenalineGainFaster } from "./status.js";
 import type { Combatant, Skill } from "./types.js";
 
 /** The units `skill` needs, and the most its pool holds: 0 for any other cost. */
@@ -44,9 +44,7 @@ export function gainUnits(
  * whose pools are all full or recharging.
  */
 export function fillPools(combatant: Combatant, units: number, fromAttacks = false): boolean {
-  const { adrenalineGainFaster, adrenalineGainFasterFromAttacks } = aggregateModifiers(
-    combatant.statuses.active,
-  );
+  const { adrenalineGainFaster, adrenalineGainFasterFromAttacks } = combatant.statuses.modifiers;
   const faster = stackedAdrenalineGainFaster([
     ...adrenalineGainFaster,
     ...(fromAttacks ? adrenalineGainFasterFromAttacks : []),

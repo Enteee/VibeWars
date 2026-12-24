@@ -299,7 +299,7 @@ export interface WeaponSnapshot {
 export function weaponSnapshotOf(attacker: Combatant): WeaponSnapshot {
   const { mainHand } = attacker.equipment;
   const rank = rankIn(attacker, mainHand.attributeId);
-  const modifiers = aggregateModifiers(attacker.statuses.active);
+  const modifiers = attacker.statuses.modifiers;
   const critical = attacker.statuses.active.filter(gatesCritical(attacker));
   return {
     mainHand,
@@ -410,7 +410,7 @@ export function sourceAttacksOn(
  * whose arrow lands after it fell, gains none.
  */
 export function landedCritical(attacker: Combatant, rank: number, events: CombatEvent[]): void {
-  const modifiers = aggregateModifiers(attacker.statuses.active);
+  const modifiers = attacker.statuses.modifiers;
   gainEnergy(attacker, criticalStrikesEnergy(rank) + modifiers.energyPerCritical, events);
   gainHealth(attacker, modifiers.healthPerCritical, events);
   if (!attacker.dead) {
@@ -754,7 +754,7 @@ export function landBlow(
     rng.nextFloat() < criticalChance(snapshot, rules, victim, versusSource.criticalChanceBonus);
   // Dulled Weapon's attacker (#2212) and Stone Sheath's victim (#2373)
   // turn a crit into a plain blow; the roll above is drawn either way.
-  const victimModifiers = aggregateModifiers(victim.statuses.active);
+  const victimModifiers = victim.statuses.modifiers;
   const critical =
     !snapshot.preventsCriticals &&
     !victimModifiers.preventsCriticalHits &&
@@ -1454,7 +1454,7 @@ function strike(
   const blow =
     owner === undefined
       ? PLAIN_BLOW
-      : { ...PLAIN_BLOW, bonus: aggregateModifiers(owner.statuses.active).minionDamageBonus };
+      : { ...PLAIN_BLOW, bonus: owner.statuses.modifiers.minionDamageBonus };
   const critical = landBlow(
     snapshot,
     attacker,

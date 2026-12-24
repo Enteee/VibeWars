@@ -10,7 +10,6 @@ import {
   type RouteWaypoint,
 } from "../pathing.js";
 import type { Ruleset } from "../ruleset.js";
-import { aggregateModifiers } from "../skills/status.js";
 import { clampMoveSpeed, statusMoveSpeed } from "../skills/tick.js";
 import { add, distance, dot, normalize, scale, sub, vec2, type Vec2 } from "../vec2.js";
 import { botRoll } from "./bot/rules/shared.js";
@@ -827,7 +826,7 @@ export class WalkPlanner {
    * statuses are (#4095).
    */
   public speedOf(record: ParticipantRecord): number {
-    const modifiers = aggregateModifiers(record.combatant.statuses.active);
+    const modifiers = record.combatant.statuses.modifiers;
     const burden = this.#host.carriesFlagOrRelic(record.id) ? BUNDLE_CARRIER_SPEED : 1;
     return clampMoveSpeed(
       statusMoveSpeed(modifiers) * burden * this.#paceAt(record) * this.#waterPaceAt(record),
