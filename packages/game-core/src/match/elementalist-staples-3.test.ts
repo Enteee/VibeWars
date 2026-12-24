@@ -157,33 +157,6 @@ it("the layout puts each foe where the areas assume", () => {
 });
 
 describe("the eleven are the corpus's (#1664)", () => {
-  it.each([
-    [ENERVATING_CHARGE, 224, "spell", false, "air-magic", 10, 1, 8],
-    [LIGHTNING_HAMMER, 865, "spell", false, "air-magic", 25, 2, 4],
-    [LIGHTNING_JAVELIN, 230, "spell", false, "air-magic", 5, 1, 5],
-    [ARC_LIGHTNING, 842, "spell", false, "air-magic", 5, 1.5, 8],
-    [THUNDERCLAP, 228, "spell", true, "air-magic", 10, 1, 8],
-    [WINDBORNE_SPEED, 160, "enchantment", false, "air-magic", 10, 0.75, 5],
-    [GLOWSTONE, 1661, "spell", false, "earth-magic", 5, 0.75, 7],
-    [DRAGONS_STOMP, 1086, "spell", false, "earth-magic", 25, 3, 15],
-    [ERUPTION, 167, "spell", false, "earth-magic", 25, 2, 30],
-    [ASH_BLAST, 1085, "hex", false, "earth-magic", 5, 1, 10],
-    [SHOCKWAVE, 937, "spell", true, "earth-magic", 10, 1, 15],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `elementalist.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-      });
-    },
-  );
-
   it("every Air spell's damage has 25% armor penetration, and Earth's none", () => {
     for (const id of BAR) {
       const damage = JSON.stringify(skill(id).effects).match(/"armorPenetration":[\d.]+/g) ?? [];

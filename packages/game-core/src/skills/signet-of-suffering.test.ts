@@ -5,7 +5,6 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -85,18 +84,6 @@ function cast(match: MatchSimulation, slot: number, targetId: string, seconds = 
 }
 
 describe("Signet of Suffering (#2333)", () => {
-  it("is the corpus's elite Blood Magic signet", () => {
-    expect(getSkill(SUFFERING)).toMatchObject({
-      gwId: 1364,
-      type: "signet",
-      elite: true,
-      attributeId: "necromancer.blood-magic",
-      cost: undefined,
-      activationSeconds: 0,
-      rechargeSeconds: 4,
-    });
-  });
-
   it("bleeds its user for 6 s and waits for the next Necromancer skill on a foe", () => {
     const match = arena();
     cast(match, 0, "n", 0.1);

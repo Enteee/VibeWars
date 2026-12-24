@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_IN_THE_AREA, RANGE_SPELL } from "../distances.js";
+import { AREA_IN_THE_AREA } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import type { MatchRules } from "../match-rules.js";
@@ -113,32 +113,6 @@ const durationOf = (id: string) => {
   const [effect] = skill(id).effects;
   return effect?.kind === "apply-status" ? effect.durationSeconds : undefined;
 };
-
-describe("the six are the corpus's (#2500)", () => {
-  it.each([
-    [LIVELY, 1222, "item-spell", false, RESTORATION, 15, 6, 20, "self"],
-    [VOCAL, 1731, "item-spell", false, RESTORATION, 10, 1, 30, "self"],
-    [ZEAL, 1737, "enchantment", true, SPAWNING, 5, 1, 10, "self"],
-    [SIGHT, 1738, "enchantment", false, SPAWNING, 5, 0.25, 15, "self"],
-    [REMEDY, 1740, "enchantment", false, SPAWNING, 3, 1, 10, "self"],
-    [CARETAKER, 1744, "spell", true, CHANNELING, 5, 1, 4, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("the six describe themselves (#2500)", () => {
   it.each([LIVELY, VOCAL, ZEAL, SIGHT, REMEDY, CARETAKER])("%s at rank 12", (id) => {

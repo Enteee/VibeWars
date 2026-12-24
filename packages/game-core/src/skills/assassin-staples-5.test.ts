@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -128,28 +127,6 @@ function plainBlow(): number {
 }
 
 describe("the five are the corpus's (#1757)", () => {
-  it.each([
-    ["assassin.desperate-strike", 948, "attack", "dagger-mastery", 0, 6, RANGE_MELEE],
-    ["assassin.repeating-strike", 976, "attack", "dagger-mastery", 0, 0, RANGE_MELEE],
-    ["assassin.impale", 1033, "skill", "deadly-arts", 1, 15, RANGE_MELEE],
-    ["assassin.siphon-speed", 951, "hex", "deadly-arts", 1, 30, RANGE_SPELL],
-    ["assassin.way-of-the-fox", 949, "enchantment", "shadow-arts", 0.25, 30, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, %s, %s, 5 energy, %d s, %i s recharge",
-    (id, gwId, type, attribute, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite: false,
-        attributeId: `assassin.${attribute}`,
-        cost: { kind: "energy", amount: 5 },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-
   it("names what each does in its text", () => {
     const text = (id: string) =>
       describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES)

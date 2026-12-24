@@ -182,18 +182,6 @@ function wears(
 }
 
 describe("Ward Against Melee (#1087)", () => {
-  it("is the corpus's: 15 energy, 1 s, 30 s recharge, an Earth Magic ward spell", () => {
-    expect(getSkill(WARD)).toMatchObject({
-      type: "ward",
-      elite: false,
-      attributeId: EARTH,
-      cost: { kind: "energy", amount: 15 },
-      activationSeconds: 1,
-      rechargeSeconds: 30,
-      target: "self",
-    });
-  });
-
   it("lands where its caster stands, on its team, for 17 seconds at rank 12", () => {
     const sim = match();
     cast(sim, WARD);

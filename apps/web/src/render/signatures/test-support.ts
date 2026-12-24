@@ -289,6 +289,23 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
   };
 }
 
+/** Where a mark's ink ends: a fill's points, or a stroke's flat-ended corners, half its width aside. */
+export const inkOf = ({ name, width, points }: Mark): Point[] =>
+  name.startsWith("fill")
+    ? [...points]
+    : points.slice(1).flatMap((to, i) => {
+        const from = points[i] ?? to;
+        const long = Math.hypot(to.x - from.x, to.y - from.y);
+        const aside = {
+          x: ((from.y - to.y) / long) * (width / 2),
+          y: ((to.x - from.x) / long) * (width / 2),
+        };
+        return [from, to].flatMap((p) => [
+          { x: p.x + aside.x, y: p.y + aside.y },
+          { x: p.x - aside.x, y: p.y - aside.y },
+        ]);
+      });
+
 export function bodyShapes(art: OnBodyArt, at: OnBodyFrame): Shapes {
   return seen((painter) => {
     art.paintUnder(painter, at);

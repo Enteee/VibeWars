@@ -9,7 +9,7 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
+import { hit, inkOf, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 import { STACK_STEP, creatureSlices, stackLifts } from "./sprite-stack.js";
 import { OVER_HEAD } from "./steel-arrows.js";
 import { CALL_OF, FEED_SECONDS, bandOf, collarPainter, fangOf } from "./steel-bonds.js";
@@ -600,23 +600,6 @@ describe("the stances (#5669)", () => {
       Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
     return sideOf(a, b, c) !== sideOf(a, b, d) && sideOf(c, d, a) !== sideOf(c, d, b);
   };
-
-  /** Where a mark's ink ends: a fill's points, or a stroke's flat-ended corners, half its width aside. */
-  const inkOf = ({ name, width, points }: Mark): Point[] =>
-    name.startsWith("fill")
-      ? [...points]
-      : points.slice(1).flatMap((to, i) => {
-          const from = points[i] ?? to;
-          const long = Math.hypot(to.x - from.x, to.y - from.y);
-          const aside = {
-            x: ((from.y - to.y) / long) * (width / 2),
-            y: ((to.x - from.x) / long) * (width / 2),
-          };
-          return [from, to].flatMap((p) => [
-            { x: p.x + aside.x, y: p.y + aside.y },
-            { x: p.x - aside.x, y: p.y - aside.y },
-          ]);
-        });
 
   it("gives each of the four an onBody and nothing else, on its own status", () => {
     for (const id of STANCES) {

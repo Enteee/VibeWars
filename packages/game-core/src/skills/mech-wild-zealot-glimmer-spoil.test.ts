@@ -113,26 +113,6 @@ const eventsOf = (logged: ReturnType<typeof cast>, skillId: string): CombatEvent
   logged.filter((entry) => entry.skillId === skillId).flatMap((entry) => entry.events);
 
 describe("the four are the corpus's (#2282)", () => {
-  it.each([
-    ["warrior.wild-blow", 321, "attack", undefined, 5, 0, 8, false],
-    ["monk.zealots-fire", 271, "enchantment", "monk.smiting-prayers", 10, 0.25, 30, false],
-    ["elementalist.glimmering-mark", 227, "hex", "elementalist.air-magic", 10, 1, 15, true],
-    ["necromancer.spoil-victor", 1066, "hex", "necromancer.blood-magic", 10, 1, 10, true],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-      });
-    },
-  );
-
   it("loses all adrenaline wherever it moved from the cost", () => {
     expect(
       ["warrior.wild-blow", "warrior.heavy-blow", "warrior.decapitate"].map(

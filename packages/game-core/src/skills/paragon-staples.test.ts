@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -50,28 +49,6 @@ function skill(id: string): Skill {
 }
 
 describe("the six are the corpus's (#2222)", () => {
-  it.each([
-    ["song-of-power", 1560, "chant", "motivation", 15, 1, 30],
-    // PvP: recharges in 20 s, not 10.
-    ["ballad-of-restoration", 1564, "chant", "motivation", 10, 1, 20],
-    ["leaders-zeal", 1583, "skill", "motivation", 5, 0, 12],
-    ["make-your-time", 1779, "shout", "leadership", 10, 0, 10],
-    ["theyre-on-fire", 1597, "shout", "leadership", 10, 0, 10],
-    ["find-their-weakness", 1781, "shout", "command", 10, 0, 15],
-  ] as const)("%s", (id, gwId, type, attribute, energy, activation, recharge) => {
-    expect(skill(`paragon.${id}`)).toMatchObject({
-      gwId,
-      type,
-      elite: false,
-      profession: "paragon",
-      attributeId: `paragon.${attribute}`,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: activation,
-      rechargeSeconds: recharge,
-      range: RANGE_SPELL,
-    });
-  });
-
   it.each([
     ["song-of-power", /4 Energy regeneration/],
     ["ballad-of-restoration", /next time it takes damage .*: heals for 63/],

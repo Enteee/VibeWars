@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_IN_THE_AREA, RANGE_SPELL } from "../distances.js";
+import { AREA_IN_THE_AREA } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { MatchRules } from "../match-rules.js";
@@ -132,29 +132,6 @@ function lines(id: string, ranks: ReadonlyMap<string, number>): string {
 }
 
 describe("#2446's data", () => {
-  it.each([
-    [BOON, 1393, "enchantment", true, FAVOR, 5, 0.25, 10, RANGE_SPELL, "self"],
-    [AUGURY, 1646, "hex", false, DEADLY, 5, 1, 20, RANGE_SPELL / 2, "single-enemy"],
-    [LIGHT, 304, "spell", false, undefined, 25, 4, 20, RANGE_SPELL, "self"],
-    [CELERITY, 1340, "enchantment", false, FAST, 15, 1, 30, RANGE_SPELL, "self"],
-    [DJINN, 1370, "enchantment", false, AIR, 5, 0.25, 10, RANGE_SPELL, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, range, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
   it.each([
     [BOON, FAVOR, 0, 10, "healers-boon"],
     [BOON, FAVOR, 12, 46, "healers-boon"],

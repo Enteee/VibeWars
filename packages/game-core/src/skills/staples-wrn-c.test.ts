@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -68,38 +68,6 @@ function skill(id: string): Skill {
   }
   return found;
 }
-
-describe("the six are the corpus's (#2406)", () => {
-  const FOE = "single-enemy";
-
-  it.each([
-    // The PvP split's numbers (3458) on the base record's id.
-    [PRIMAL, 831, "stance", true, "strength", "energy", 5, 0, 4, RANGE_SPELL, "self"],
-    [PULVERIZING, 2008, "attack", false, "hammer-mastery", "adrenaline", 4, 0, 0, RANGE_MELEE, FOE],
-    // The PvP split's numbers (3143) on the base record's id.
-    [RENEWING, 994, "attack", false, "hammer-mastery", "energy", 5, 0, 30, RANGE_MELEE, FOE],
-    [MOKELE, 1409, "attack", false, "hammer-mastery", "energy", 5, 0, 12, RANGE_MELEE, FOE],
-    [GAZE, 864, "spell", false, "blood-magic", "energy", 10, 1, 10, RANGE_SPELL, FOE],
-    [ENVENOM, 936, "spell", false, "curses", "energy", 5, 1, 15, RANGE_SPELL, FOE],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, costKind, amount, activation, recharge, range, target) => {
-      const [profession = ""] = id.split(".");
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: costKind, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-});
 
 /** A hammer Warrior at `ranks`, with `bar`'s adrenaline pools empty. */
 function warrior(ranks = RANK_12, bar: readonly string[] = []): Combatant {

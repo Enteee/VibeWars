@@ -64,36 +64,36 @@ jobs:
           prek run --all-files --show-diff-on-failure
           -c .pre-commit-config.yaml
 
-  # The job name is the required status check (scripts/bots/company-init.mjs
-  # EXPECTED_CHECKS), so it stays as it is.
-  # No `needs:` on purpose: a required check whose dependency failed is
-  # reported as skipped, and a skipped required check counts as passing.
-  ci:
-    name: format + lint + typecheck + test + build
+  # The required check `format + lint + typecheck + test + build` (`ci` below)
+  # is the aggregate of `check`, `lint` and three `test-shard`s, so a pull
+  # request waits for the slowest of them, not their sum (#5796). Together they
+  # mirror `enterTest` in devenv.nix, less e2e, which is the `e2e` job; keep
+  # the lists in step. Discrete steps, not one `devenv test`, so a failure's
+  # exact stage is visible in the Actions UI. None of the parts has a `name:`:
+  # hub-guards.test.mjs ties every named job to EXPECTED_CHECKS.
+  check:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: ./.github/actions/devenv
 
-      # Mirrors `enterTest` in devenv.nix, less e2e, which is the `e2e` job
-      # below; keep the lists in step. They run as discrete steps, not one
-      # `devenv test`, so a failure's exact stage is visible directly in the
-      # Actions UI. The order is enterTest's: `pnpm run lint` builds the
-      # declarations type-aware linting needs itself.
-      - name: Format check
-        run: devenv shell -- pnpm run format:check
+      # Keyed on the commit so every run saves; prettier skips only a file
+      # whose content and options are unchanged.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/prettier-cache
+          key: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.prettierrc.json', '.prettierignore') }}-${{ github.sha }}
+          restore-keys: prettier-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.prettierrc.json', '.prettierignore') }}-
 
-      - name: Lint
-        run: devenv shell -- pnpm run lint
+      - name: Format check
+        run: >-
+          devenv shell -- pnpm run format:check
+          --cache --cache-location "$RUNNER_TEMP/prettier-cache"
 
       - name: Typecheck
         run: devenv shell -- pnpm run typecheck
 
-      - name: Render sound effects
-        run: devenv shell -- pnpm run sfx:render
-
-      - name: Test
-        run: devenv shell -- pnpm run test
+      - uses: ./.github/actions/sfx
 
       - name: Build
         run: devenv shell -- pnpm run build
@@ -115,6 +115,57 @@ jobs:
           git fetch --depth=1 origin "$BASE_REF"
           git show "origin/$BASE_REF:pnpm-lock.yaml" > "$RUNNER_TEMP/base-lock.yaml"
           devenv shell -- node scripts/ci/lockfile-age.mjs "$RUNNER_TEMP/base-lock.yaml" pnpm-lock.yaml
+
+  # `pnpm run lint` builds the declarations type-aware linting needs itself.
+  lint:
+    runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/devenv
+
+      - name: Lint
+        run: devenv shell -- pnpm run lint
+
+  test-shard:
+    runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: ./.github/actions/devenv
+
+      # Tests resolve the workspace packages through `exports`, into dist/.
+      - name: Build the workspace packages
+        run: devenv shell -- tsc --build tsconfig.build.json
+
+      # sfx-files.test.ts reads the rendered effects.
+      - uses: ./.github/actions/sfx
+
+      - name: Test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: devenv shell -- pnpm run test --shard="$SHARD/3"
+
+  # The job name is the required status check (scripts/bots/company-init.mjs
+  # EXPECTED_CHECKS), so it stays as it is. `if: always()`: a required check
+  # whose dependency failed is otherwise reported as skipped, and a skipped
+  # required check counts as passing.
+  ci:
+    name: format + lint + typecheck + test + build
+    needs: [check, lint, test-shard]
+    if: always()
+    runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    steps:
+      - name: Every part succeeded
+        env:
+          CHECK: ${{ needs.check.result }}
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test-shard.result }}
+        run: |
+          echo "check: $CHECK lint: $LINT test-shard: $TEST"
+          [ "$CHECK" = success ] && [ "$LINT" = success ] && [ "$TEST" = success ]
 
   # The render bench (#3157), a job of its own so a renderer pull request
   # waits for the longer of it and `ci`, not their sum. It is split into
@@ -172,9 +223,8 @@ jobs:
       # What the bench's own `vite build` needs and `ci`'s earlier steps
       # used to leave behind: the rendered sound effects, and the workspace
       # packages' declarations and output (their `main` is ./dist).
-      - name: Render sound effects
+      - uses: ./.github/actions/sfx
         if: steps.applies.outputs.applies == 'true'
-        run: devenv shell -- pnpm run sfx:render
 
       - name: Build the workspace packages
         if: steps.applies.outputs.applies == 'true'
@@ -278,6 +328,11 @@ jobs:
       - uses: ./.github/actions/devenv
         if: steps.needed.outputs.needed != 'false'
         timeout-minutes: 15
+
+      # Before the build, whose own sfx render then finds all up to date.
+      - uses: ./.github/actions/sfx
+        if: steps.needed.outputs.needed != 'false'
+        timeout-minutes: 10
 
       # e2e serves the built client.
       - name: Build

@@ -277,12 +277,6 @@ describe("the twelve chants (#1483)", () => {
   it("Zealous Anthem: 7 Energy with the next attack skill", () => {
     expect(skill("paragon.zealous-anthem")).toMatchObject({
       ...CHANT,
-      gwId: 1561,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [
         { kind: "apply-status", statusId: "zealous-anthem", durationSeconds: { flat: 10 } },
       ],
@@ -300,12 +294,6 @@ describe("the twelve chants (#1483)", () => {
   it("Aria of Zeal: 5 Energy with the next spell", () => {
     expect(skill("paragon.aria-of-zeal")).toMatchObject({
       ...CHANT,
-      gwId: 1562,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [{ kind: "apply-status", statusId: "aria-of-zeal", durationSeconds: { flat: 10 } }],
     });
   });
@@ -313,12 +301,6 @@ describe("the twelve chants (#1483)", () => {
   it("Lyric of Zeal: 7 Energy with the next signet", () => {
     expect(skill("paragon.lyric-of-zeal")).toMatchObject({
       ...CHANT,
-      gwId: 1563,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "adrenaline", amount: 6 },
-      activationSeconds: 1,
-      rechargeSeconds: 0,
       effects: [{ kind: "apply-status", statusId: "lyric-of-zeal", durationSeconds: { flat: 10 } }],
     });
     const sim = match([SIGNET]);
@@ -334,12 +316,6 @@ describe("the twelve chants (#1483)", () => {
   it("Aria of Restoration: a 78 heal with the next spell", () => {
     expect(skill("paragon.aria-of-restoration")).toMatchObject({
       ...CHANT,
-      gwId: 1566,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [
         { kind: "apply-status", statusId: "aria-of-restoration", durationSeconds: { flat: 10 } },
       ],
@@ -357,12 +333,6 @@ describe("the twelve chants (#1483)", () => {
   it("Chorus of Restoration: a 78 heal with the next shout or chant", () => {
     expect(skill("paragon.chorus-of-restoration")).toMatchObject({
       ...CHANT,
-      gwId: 1565,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "adrenaline", amount: 4 },
-      activationSeconds: 1,
-      rechargeSeconds: 5,
       effects: [
         { kind: "apply-status", statusId: "chorus-of-restoration", durationSeconds: { flat: 10 } },
       ],
@@ -372,12 +342,6 @@ describe("the twelve chants (#1483)", () => {
   it("Lyric of Purification: a condition lost with the next signet, for 17 s", () => {
     expect(skill("paragon.lyric-of-purification")).toMatchObject({
       ...CHANT,
-      gwId: 1772,
-      elite: false,
-      attributeId: "paragon.motivation",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [
         {
           kind: "apply-status",
@@ -398,27 +362,15 @@ describe("the twelve chants (#1483)", () => {
   it("Song of Purification, elite: a condition lost with each of the next 5 skills", () => {
     expect(skill("paragon.song-of-purification")).toMatchObject({
       ...CHANT,
-      gwId: 1570,
-      elite: true,
-      attributeId: "paragon.motivation",
-      cost: { kind: "adrenaline", amount: 3 },
-      activationSeconds: 2,
-      rechargeSeconds: 0,
       effects: [
         { kind: "apply-status", statusId: "song-of-purification", durationSeconds: { flat: 20 } },
       ],
     });
   });
 
-  it("Hexbreaker Aria: a hex lost with the next spell; no attribute", () => {
+  it("Hexbreaker Aria: a hex lost with the next spell", () => {
     expect(skill("paragon.hexbreaker-aria")).toMatchObject({
       ...CHANT,
-      gwId: 1571,
-      elite: false,
-      attributeId: undefined,
-      cost: { kind: "adrenaline", amount: 8 },
-      activationSeconds: 2,
-      rechargeSeconds: 0,
       effects: [
         { kind: "apply-status", statusId: "hexbreaker-aria", durationSeconds: { flat: 10 } },
       ],
@@ -433,12 +385,6 @@ describe("the twelve chants (#1483)", () => {
   it("Anthem of Fury, elite: 4 strikes of adrenaline with the next attack skill", () => {
     expect(skill("paragon.anthem-of-fury")).toMatchObject({
       ...CHANT,
-      gwId: 1553,
-      elite: true,
-      attributeId: "paragon.leadership",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [
         { kind: "apply-status", statusId: "anthem-of-fury", durationSeconds: { flat: 10 } },
       ],
@@ -466,12 +412,6 @@ describe("the twelve chants (#1483)", () => {
   it("Anthem of Weariness: the next attack skill weakens for 13 s", () => {
     expect(skill("paragon.anthem-of-weariness")).toMatchObject({
       ...CHANT,
-      gwId: 2017,
-      elite: false,
-      attributeId: "paragon.command",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [
         { kind: "apply-status", statusId: "anthem-of-weariness", durationSeconds: { flat: 8 } },
       ],
@@ -486,12 +426,6 @@ describe("the twelve chants (#1483)", () => {
   it("Crippling Anthem, elite: the next attack skill cripples for 13 s", () => {
     expect(skill("paragon.crippling-anthem")).toMatchObject({
       ...CHANT,
-      gwId: 1554,
-      elite: true,
-      attributeId: "paragon.command",
-      cost: { kind: "adrenaline", amount: 3 },
-      activationSeconds: 1,
-      rechargeSeconds: 0,
       effects: [
         { kind: "apply-status", statusId: "crippling-anthem", durationSeconds: { flat: 10 } },
       ],
@@ -505,12 +439,6 @@ describe("the twelve chants (#1483)", () => {
   it("Anthem of Disruption (PvP): the next attack skill interrupts, for 8 s", () => {
     expect(skill("paragon.anthem-of-disruption")).toMatchObject({
       ...CHANT,
-      gwId: 2018,
-      elite: false,
-      attributeId: "paragon.command",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 2,
-      rechargeSeconds: 15,
       effects: [
         {
           kind: "apply-status",

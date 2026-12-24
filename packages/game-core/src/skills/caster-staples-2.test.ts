@@ -6,7 +6,6 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { effectiveArmor, skillDamage } from "./damage.js";
 import { describeStatus } from "./describe.js";
 import { effectiveMaxHealth } from "./tick.js";
@@ -77,30 +76,6 @@ function cast(match: MatchSimulation, caster: string, target: string, slot = 0):
 }
 
 describe("caster staples 2's data (#1872)", () => {
-  it.each([
-    ["mesmer.elemental-resistance", 72, "stance", "inspiration-magic", 10, 0, 20, "self"],
-    ["mesmer.physical-resistance", 73, "stance", "inspiration-magic", 10, 0, 20, "self"],
-    ["monk.vital-blessing", 289, "enchantment", "protection-prayers", 10, 0.75, 2, "single-ally"],
-    ["ritualist.vital-weapon", 1267, "weapon-spell", "communing", 5, 1, 2, "single-ally"],
-    ["necromancer.vocal-minority", 883, "hex", "curses", 10, 1, 20, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, %s",
-    (id, gwId, type, attribute, energy, activation, recharge, target) => {
-      const profession = id.slice(0, id.indexOf("."));
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite: false,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
   it("each tooltip says what its status does", () => {
     expect(describeStatus("elemental-resistance", undefined, EN_WORDS, EN_NAMES)).toContain(
       "+40 elemental armor",

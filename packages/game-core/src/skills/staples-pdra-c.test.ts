@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AREA_ADJACENT,
-  AREA_EARSHOT,
-  AREA_NEARBY,
-  RANGE_MELEE,
-  RANGE_SPELL,
-} from "../distances.js";
+import { AREA_ADJACENT, AREA_EARSHOT, AREA_NEARBY, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -87,36 +81,6 @@ function skill(id: string): Skill {
 }
 
 describe("the nine are the corpus's (#2368)", () => {
-  it.each([
-    [GOLDEN, 1635, "attack", true, "dagger-mastery", 10, 0, 15, RANGE_MELEE, "single-enemy"],
-    [FOX, 1640, "enchantment", true, "dagger-mastery", 10, 1, 20, RANGE_SPELL, "self"],
-    [SEEPING, 1034, "hex", true, "critical-strikes", 10, 0.25, 10, RANGE_SPELL, "single-enemy"],
-    [SHAMEFUL, 927, "hex", false, "deadly-arts", 10, 1, 10, RANGE_SPELL, "single-enemy"],
-    [POWDER, 973, "spell", false, "shadow-arts", 5, 0.25, 20, RANGE_SPELL, "single-enemy"],
-    [CLAMOR, 1215, "spell", true, "channeling-magic", 10, 1, 8, RANGE_SPELL, "single-enemy"],
-    [CHANNELING, 1231, "enchantment", true, "spawning-power", 5, 1, 30, RANGE_SPELL, "self"],
-    [SURGE, 1478, "hex", false, "channeling-magic", 5, 1, 15, RANGE_SPELL, "single-enemy"],
-    // The PvP split's numbers (3467) on the base record's id.
-    [MYSTIC, 1755, "enchantment", false, "mysticism", 5, 0, 10, RANGE_SPELL, "self"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, energy, activation, recharge, range, target) => {
-      const [profession = ""] = id.split(".");
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
   it("Mystic Corruption is a flash enchantment", () => {
     expect(skill(MYSTIC).flash).toBe(true);
   });

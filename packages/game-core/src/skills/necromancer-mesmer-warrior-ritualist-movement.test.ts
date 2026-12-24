@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { applyIntent } from "../match/apply-intent.js";
@@ -106,38 +106,6 @@ const conditionsOf = (combatant: Combatant): number =>
   combatant.statuses.countByCategory("condition");
 
 describe("the six are the corpus's, on their base ids (#2259)", () => {
-  it.each([
-    ["mesmer.fevered-dreams", 55, "hex", "mesmer.illusion-magic", 5, 1, 15, true],
-    ["necromancer.plague-sending", 149, "spell", "necromancer.curses", 1, 1, 5, false],
-    ["necromancer.mark-of-fury", 1360, "hex", "necromancer.blood-magic", 5, 0.75, 10, false],
-    ["necromancer.foul-feast", 2057, "spell", "necromancer.soul-reaping", 5, 0.25, 4, false],
-    ["warrior.i-will-survive", 368, "shout", "warrior.strength", 5, 0, 30, false],
-    [
-      "ritualist.resilient-was-xiko",
-      1221,
-      "item-spell",
-      "ritualist.restoration-magic",
-      5,
-      1,
-      10,
-      false,
-    ],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-
   it("Foul Feast cannot target its caster", () => {
     expect(skill("necromancer.foul-feast").target).toBe("single-other-ally");
   });

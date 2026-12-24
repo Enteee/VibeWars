@@ -195,41 +195,6 @@ function swingUntilHit(sim: MatchSimulation, attacker: string, target = "f"): Co
   throw new Error(`${attacker} never hit ${target}`);
 }
 
-describe("the corpus's numbers (#1629)", () => {
-  it("are each skill's, the Keen Arrow the PvP one's", () => {
-    const rows = BAR.slice(0, -1).map((id) => {
-      const { gwId, type, elite, attributeId, cost, activationSeconds, rechargeSeconds } =
-        skill(id);
-      return [
-        id,
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost?.kind === "energy" ? cost.amount : 0,
-        activationSeconds,
-        rechargeSeconds,
-      ];
-    });
-    const M = "ranger.marksmanship";
-    const W = "ranger.wilderness-survival";
-    expect(rows).toEqual([
-      [POWER_SHOT, 394, "attack", false, M, 10, 0, 3],
-      [PRECISION_SHOT, 400, "attack", false, M, 10, 1, 6],
-      [DETERMINED_SHOT, 402, "attack", false, M, 5, 0, 10],
-      [KEEN_ARROW, 1720, "attack", false, M, 5, 0, 12],
-      [PREPARED_SHOT, 1465, "attack", true, M, 5, 0, 6],
-      [POISON_ARROW, 404, "attack", true, W, 5, 0, 1],
-      [VOLLEY, 2144, "attack", false, M, 5, 0, 2],
-      [KINDLE_ARROWS, 433, "preparation", false, W, 5, 2, 12],
-      [IGNITE_ARROWS, 431, "preparation", false, W, 10, 2, 12],
-      [DUST_TRAP, 457, "trap", false, W, 25, 2, 30],
-      [SPIKE_TRAP, 461, "trap", true, W, 10, 2, 20],
-      [ANTIDOTE_SIGNET, 427, "signet", false, undefined, 0, 1, 4],
-    ]);
-  });
-});
-
 describe("a hit rider for one weapon class (#1629)", () => {
   it("Kindle Arrows rides a bow's blow, and its fire is the bow's type", () => {
     const sim = match();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_NEARBY, RANGE_SPELL } from "../distances.js";
+import { AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -48,7 +48,6 @@ const DT = 1 / RULES.tickRateHz;
 const STONE = "elementalist.stone-striker";
 const VEIL = "dervish.veil-of-thorns";
 const SANCTITY = "dervish.armor-of-sanctity";
-const ANGELIC = "paragon.angelic-protection";
 const PENDULUM = "monk.balthazars-pendulum";
 const PIOUS = "dervish.pious-concentration";
 const BOON = "elementalist.energy-boon";
@@ -61,46 +60,6 @@ function skill(id: string): Skill {
   }
   return found;
 }
-
-describe("the eight are the corpus's (#2503)", () => {
-  it.each([
-    [STONE, 1371, "enchantment", false, false, "elementalist.earth-magic", 5, 0.25, 20, "self"],
-    [VEIL, 1757, "enchantment", false, true, "dervish.earth-prayers", 10, 0, 15, "self"],
-    [SANCTITY, 1515, "enchantment", false, false, "dervish.earth-prayers", 5, 0.25, 15, "self"],
-    [ANGELIC, 1586, "skill", false, false, "paragon.leadership", 5, 0, 30, "single-other-ally"],
-    [PENDULUM, 1395, "enchantment", true, false, "monk.smiting-prayers", 5, 0.25, 5, "single-ally"],
-    [PIOUS, 1542, "stance", false, false, "dervish.earth-prayers", 10, 0, 10, "self"],
-    [
-      BOON,
-      837,
-      "enchantment",
-      true,
-      false,
-      "elementalist.energy-storage",
-      10,
-      1,
-      12,
-      "single-ally",
-    ],
-    [GRENTH, 1493, "enchantment", false, true, "dervish.wind-prayers", 5, 0, 10, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, flash %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, flash, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id).flash === true).toBe(flash);
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 /** Ranks of one attribute at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {

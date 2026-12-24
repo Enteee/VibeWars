@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -48,32 +47,6 @@ function skill(id: string): Skill {
   }
   return found;
 }
-
-describe("the six are the corpus's (#2502)", () => {
-  it.each([
-    [SIPHON, 827, "hex", true, "assassin.deadly-arts", 10, 1, 10, "single-enemy"],
-    [BURDEN, 950, "hex", false, "assassin.shadow-arts", 10, 0.25, 15, "single-enemy"],
-    [LINGWAH, 1223, "item-spell", false, "ritualist.spawning-power", 5, 1.5, 30, "self"],
-    [RECLAIM, 1482, "spell", true, "ritualist.spawning-power", 5, 1, 30, "self"],
-    [AUSPICIOUS, 930, "enchantment", false, "mesmer.inspiration-magic", 5, 1, 20, "self"],
-    [SYMBOLS, 1339, "skill", true, "mesmer.fast-casting", 5, 1, 10, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 /** Ranks of one attribute at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {

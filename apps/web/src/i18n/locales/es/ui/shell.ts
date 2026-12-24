@@ -248,6 +248,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Profesión principal desconocida.",
   "storage.unknownSecondaryProfession": "Profesión secundaria desconocida: {profession}.",
   "storage.unnamedMember": "sin nombre",
+  "storage.unreadable":
+    "No se pudieron leer tus personajes. Recarga la página para volver a intentarlo.",
 
   "topbar.closed": "Cerrada",
   "topbar.closedName": "Sala cerrada",
