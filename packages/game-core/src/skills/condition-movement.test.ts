@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { applyEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant, strikesOf } from "./testing.js";
+import { DT, makeCombatant, specWith, strikesOf } from "./testing.js";
 import type { Combatant, SkillEffect, Surroundings } from "./types.js";
 
 /**
@@ -18,21 +17,9 @@ import type { Combatant, SkillEffect, Surroundings } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CURSES = "necromancer.curses";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({ maxHealth: 500 });
 
 describe("spread-gained-condition to the bearer's allies (#2259)", () => {
   /**

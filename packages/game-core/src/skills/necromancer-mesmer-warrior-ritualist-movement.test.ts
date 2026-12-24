@@ -9,12 +9,11 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent, type SkillOutcome } from "./effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "./status.js";
-import { makeCombatant, strikesOf } from "./testing.js";
+import { DT, makeCombatant, skill, strikesOf } from "./testing.js";
 import { fireChangeTriggers, type SpreadGainedCondition } from "./triggers.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 
 /**
  * Fevered Dreams, Plague Sending, Mark of Fury, Foul Feast, "I Will
@@ -23,7 +22,6 @@ import type { Combatant, Skill, Surroundings } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "mesmer.illusion-magic",
   "necromancer.curses",
@@ -36,14 +34,6 @@ const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
 /** An adrenaline skill, for a pool a gain can fill. */
 const ADRENAL = "warrior.sever-artery";
 const noSpread: SpreadGainedCondition = () => [];
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function bearing(
   id: string,

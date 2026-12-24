@@ -5,6 +5,7 @@ import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import { MatchSimulation } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
+import { DT, stepFor } from "./testing.js";
 import type { CombatEvent } from "./effects.js";
 import { fillPools, gainUnits } from "./adrenaline.js";
 import { getSkill } from "./catalog.js";
@@ -21,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MAX_HEALTH = 500;
 
 const SCYTHE: ResolvedEquipment = {
@@ -66,12 +66,6 @@ function sim(skillBar: string[], equipment: ResolvedEquipment = SCYTHE): MatchSi
     seed: "dervish-avatars",
     participants: [spec("d", 0, 0, skillBar, MAX_HEALTH), spec("f", 1, 40, [], 1e5)],
   });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 /** Every event of the steps over `seconds`. */

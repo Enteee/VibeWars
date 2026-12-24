@@ -8,12 +8,11 @@ import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { beginRecharge } from "./cast-state.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import { DT, makeCombatant, skill } from "./testing.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { criticalChance, weaponSnapshotOf } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -26,7 +25,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["warrior.strength", rank],
@@ -58,14 +56,6 @@ const BOW: ResolvedEquipment = {
 
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function warrior(ranks = RANK_12, equipment = SWORD): Combatant {
   return makeCombatant({

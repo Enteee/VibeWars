@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT, AREA_EARSHOT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { MatchSimulation, type Participant } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { applyEffects, type CombatEvent } from "./effects.js";
 import { STATUS_DEFINITIONS, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "./testing.js";
 import { attackDamageDeltaOf, statusRanks } from "./tick.js";
 import { fireChangeTriggers } from "./triggers.js";
 import type { Combatant, SkillEffect, Surroundings } from "./types.js";
@@ -23,7 +29,6 @@ import { attackDurationSeconds, criticalChance, weaponSnapshotOf } from "./weapo
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "necromancer.soul-reaping",
   "assassin.critical-strikes",
@@ -32,19 +37,6 @@ const ATTRIBUTES = [
   "dervish.wind-prayers",
 ];
 const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** `bearer` wears `statusId` from itself, at its own ranks. */
 function wearing(bearer: Combatant, statusId: StatusId): Combatant {
@@ -89,42 +81,7 @@ function drain(bearer: Combatant): CombatEvent[] {
   );
 }
 
-function skill(id: string) {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
-}
+const spec = specWith({ maxHealth: 500, maxEnergy: 100 });
 
 /** `id` uses its skill in `slot` at `targetId`, stepped until it and its aftercast are done. */
 function cast(sim: MatchSimulation, id: string, slot: number, targetId: string): void {

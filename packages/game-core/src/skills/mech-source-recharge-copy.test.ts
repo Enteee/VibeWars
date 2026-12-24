@@ -2,19 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { energyCostOf } from "./activation.js";
 import { copyKey, slotSkill } from "./cast-state.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { resolveMagnitudeAtRanks, statAt } from "./scaling.js";
 import { aggregateModifiers, getStatusDefinition, ownSkillBoost, StatusSet } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, participantOf as get, skill, stepFor } from "./testing.js";
 import { attackDamageDeltaOf, statusMoveSpeed } from "./tick.js";
-import type { Combatant, Magnitude, Skill } from "./types.js";
+import type { Combatant, Magnitude } from "./types.js";
 import { sourceAttacksOn } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -27,7 +26,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SIPHON = "assassin.siphon-strength";
 const BURDEN = "assassin.shadowy-burden";
 const LINGWAH = "ritualist.anguished-was-lingwah";
@@ -39,14 +37,6 @@ const DULLED = "ritualist.dulled-weapon";
 const BLOODSONG = "ritualist.bloodsong";
 const FIREBALL = "elementalist.fireball";
 const SURGE = "elementalist.lightning-surge";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** Ranks of one attribute at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {
@@ -202,22 +192,6 @@ function spirit(id: string, ownerId: string, team: number, spawn: Vec2): Partici
       mode: "guard",
     },
   };
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` uses `skillId` at `targetId`, through its cast and aftercast: everything logged. */

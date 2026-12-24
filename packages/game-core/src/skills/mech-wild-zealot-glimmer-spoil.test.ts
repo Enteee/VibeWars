@@ -3,18 +3,17 @@ import { describe, expect, it } from "vitest";
 import { AREA_ADJACENT, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
 import { gainStrikes } from "./adrenaline.js";
-import { getSkill } from "./catalog.js";
 import { applyEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, participantOf as get, skill, specWith } from "./testing.js";
 import { fireTriggers, type AimedAt } from "./triggers.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 
 /**
@@ -25,7 +24,6 @@ import { resolveAttackSkill } from "./weapon-attack.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "monk.smiting-prayers",
   "elementalist.air-magic",
@@ -36,14 +34,6 @@ const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
 
 const steady = (roll = 0.9): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => roll });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 const SWORD: ResolvedEquipment = {
   ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
@@ -65,28 +55,7 @@ function placed(...entries: readonly (readonly [Combatant, Vec2])[]): Surroundin
   );
 }
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
+const spec = specWith({ maxHealth: 1000, maxEnergy: 100 });
 
 /** `casterId` uses its `slot` on `targetId`: every event logged for the next `seconds`, entry by entry. */
 function cast(

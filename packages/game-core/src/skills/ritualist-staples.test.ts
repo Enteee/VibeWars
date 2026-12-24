@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { damageTo, DT, makeCombatant, participantOf as get, specWith, stepFor } from "./testing.js";
 import type { Skill } from "./types.js";
 import { landBlow, PLAIN_BLOW, weaponSnapshotOf, type BlowRule } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -23,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const GAZE = "ritualist.gaze-from-beyond";
 const RAGE = "ritualist.ancestors-rage";
 const STRIKE = "ritualist.channeled-strike";
@@ -40,24 +38,17 @@ function skillOf(id: string): Skill {
   return skill;
 }
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [GAZE, RAGE, STRIKE, SOOTHING, GHOSTMIRROR, DULLED, SHELTER],
-    attributeRanks: new Map([
-      ["ritualist.channeling-magic", 12],
-      ["ritualist.restoration-magic", 12],
-      ["ritualist.communing", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    startHealthFraction: 0.5,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [GAZE, RAGE, STRIKE, SOOTHING, GHOSTMIRROR, DULLED, SHELTER],
+  attributeRanks: new Map([
+    ["ritualist.channeling-magic", 12],
+    ["ritualist.restoration-magic", 12],
+    ["ritualist.communing", 12],
+  ]),
+  maxHealth: 1000,
+  startHealthFraction: 0.5,
+  maxEnergy: 100,
+});
 
 /** `r` on team 0 at the origin, and `more`. */
 function match(more: readonly ParticipantSpec[]): MatchSimulation {
@@ -65,22 +56,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "ritualist-staples",
     participants: [spec("r", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `caster` casts `skillId` at `targetId`, and steps until it has landed. */
@@ -110,12 +85,6 @@ function of(log: readonly CombatLogEntry[], skillId: string, sourceId = "r"): Co
   return log
     .filter((entry) => entry.sourceId === sourceId && entry.skillId === skillId)
     .flatMap((entry) => entry.events);
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 function healTo(events: readonly CombatEvent[], targetId: string): number[] {

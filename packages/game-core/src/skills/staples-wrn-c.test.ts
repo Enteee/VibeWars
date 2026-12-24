@@ -4,15 +4,22 @@ import { AREA_ADJACENT, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { vec2 } from "../vec2.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant, withStatusDefinitions } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import {
+  damageTo,
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  withStatusDefinitions,
+} from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkillOutcome } from "./weapon-attack.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -24,7 +31,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["warrior.strength", rank],
@@ -60,14 +66,6 @@ const steady = (): SimulationRng =>
 /** A float stream of 0.3: no crit, a 75% block holds, a Blind miss lands. */
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.3 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A hammer Warrior at `ranks`, with `bar`'s adrenaline pools empty. */
 function warrior(ranks = RANK_12, bar: readonly string[] = []): Combatant {
@@ -129,11 +127,6 @@ function cast(skillId: string, caster: Combatant) {
     surroundings: new Map(),
   });
 }
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 const energyTo = (events: readonly CombatEvent[], targetId: string): number[] =>
   events.flatMap((event) =>
@@ -252,24 +245,7 @@ describe("Mokele Smash (#2406)", () => {
 });
 
 /** A participant at `spawn`; `r` is team 0 at the origin. */
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxEnergy: 100 });
 
 function match(
   bar: readonly string[],
@@ -290,14 +266,6 @@ function match(
     participant.combatant.energy = 50;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `r` uses `skillId` on `targetId`, and steps until it has landed. */

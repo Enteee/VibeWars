@@ -6,11 +6,10 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import { damageTo, makeCombatant, skill } from "./testing.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 import { NO_RANKS } from "./status.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -32,14 +31,6 @@ const RANKS = new Map([
 /** A float stream of 0.9: no crit, no block, no blind miss. */
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function assassin(): Combatant {
   return makeCombatant({
@@ -101,11 +92,6 @@ const standing = (...placed: [Combatant, Vec2][]): Surroundings =>
       combatant.id,
       { combatant, position, floors: 1, layer: 0, creature: undefined, corpseExploited: false },
     ]),
-  );
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
   );
 
 const missed = (events: readonly CombatEvent[], targetId: string): boolean =>

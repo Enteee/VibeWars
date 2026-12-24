@@ -5,12 +5,11 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { resolveMagnitudeAtRanks } from "./scaling.js";
 import { getStatusDefinition, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import type { Combatant, Magnitude, Skill } from "./types.js";
 import { criticalChance, doubleStrikeChance, weaponSnapshotOf } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -38,14 +37,6 @@ const ranksAt = (rank: number): ReadonlyMap<string, number> =>
 /** A float stream of 0.9: nothing left to chance happens. */
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function holding(weapon: "daggers" | "sword"): ResolvedEquipment {
   return {

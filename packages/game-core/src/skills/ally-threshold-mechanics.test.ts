@@ -6,13 +6,12 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "../matc
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applyDamage, applyEffects, applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, STATUS_DEFINITIONS, getStatusDefinition, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, skill } from "./testing.js";
 import { fireChangeTriggers, type SpreadGainedCondition } from "./triggers.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -23,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const JUDGES = "monk.judges-intervention";
 const WATCHFUL = "dervish.watchful-intervention";
 const FAITHFUL = "dervish.faithful-intervention";
@@ -34,14 +32,6 @@ const RANKS = new Map([
   ["mesmer.illusion-magic", 12],
 ]);
 const noSpread: SpreadGainedCondition = () => [];
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** `m`, a team-0 caster; `a`, its ally at full 500; `w`, a team-1 foe at 400 of 500. */
 function party(): Map<string, Combatant> {

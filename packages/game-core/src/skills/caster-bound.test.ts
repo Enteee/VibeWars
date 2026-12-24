@@ -1,20 +1,60 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
-import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { getStatusDefinition, NO_RANKS, wholeSeconds, type StatusId } from "./status.js";
-import type { Combatant } from "./types.js";
+import { MatchSimulation } from "../match/simulation.js";
+import { vec2 } from "../vec2.js";
+import { EN_NAMES, EN_WORDS } from "./describe-words.js";
+import { describeStatus } from "./describe.js";
+import { isSelfOnlyStatus } from "./self-only.js";
+import { getStatusDefinition, NO_RANKS, type StatusId, wholeSeconds } from "./status.js";
+import { combatantOf as get, DT, specWith } from "./testing.js";
+
+describe("a status only its caster bears (#2341)", () => {
+  it.each([
+    ["mist-form", true],
+    ["dodge", true],
+    ["vigorous-spirit", false],
+    ["angelic-bond", false],
+    ["backfire", false],
+  ])("%s: %s", (id, selfOnly) => {
+    expect(isSelfOnlyStatus(id)).toBe(selfOnly);
+  });
+
+  it.each([
+    [
+      "divine-boon",
+      "whenever you cast a Protection Prayers or Divine Favor spell on an ally, that ally is healed for 15 and you lose 1 energy",
+    ],
+    [
+      "mist-form",
+      "33% less damage from foes with a Water Magic hex. Whenever you cast an elemental spell: you and non-spirit allies in earshot: heals for 210% of the spell's energy cost, under 80% Health",
+    ],
+    ["echo", "the next time you use a skill: that skill takes this skill's slot for 30 seconds"],
+    [
+      "feigned-neutrality",
+      "+7 Health regeneration, +80 armor, ends if you hit with an attack, ends if you use a skill",
+    ],
+  ])("%s says you", (id, text) => {
+    expect(describeStatus(id, undefined, EN_WORDS, EN_NAMES)).toBe(text);
+  });
+
+  it("leaves one an ally can bear to the bearer, and a hex to it", () => {
+    expect(describeStatus("restful-breeze", undefined, EN_WORDS, EN_NAMES)).toBe(
+      "+10 Health regeneration, ends if the bearer attacks, ends if the bearer uses a skill",
+    );
+    expect(describeStatus("vigorous-spirit", undefined, EN_WORDS, EN_NAMES)).toBe(
+      "whenever it attacks or casts a spell: heals for 5",
+    );
+    expect(describeStatus("backfire", undefined, EN_WORDS, EN_NAMES)).toContain(
+      "whenever it casts a spell",
+    );
+  });
+});
 
 /**
  * GW1 audit (#4165): the hexes the `Death` page lists end on every bearer
  * when their caster dies, and a modified duration rounds to a whole second.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SLOW: MatchRules = {
   victory: "kill-count",
   scoreToWin: 99,
@@ -38,27 +78,7 @@ const CASTER_BOUND: readonly StatusId[] = [
   "siphon-strength",
 ];
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
+const spec = specWith({ maxHealth: 500, maxEnergy: 100 });
 
 /**
  * `id` burns, bleeds and sickens to death this tick: its siphons on two

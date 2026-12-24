@@ -5,12 +5,12 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import { combatantOf as get, DT, stepFor } from "./testing.js";
 import { getSkill } from "./catalog.js";
 import { effectiveArmor, skillDamage } from "./damage.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
 import { rankOf } from "./tick.js";
-import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -20,7 +20,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const R12 = new Map([
   ["elementalist.fire-magic", 12],
   ["elementalist.water-magic", 12],
@@ -80,14 +79,6 @@ function arena(bar: readonly string[], ranks: ReadonlyMap<string, number> = R12)
   });
 }
 
-function get(match: MatchSimulation, id: string): Combatant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
 /** `id` dies within a step, to a burn of `c`'s; the log a few steps on. */
 function kill(match: MatchSimulation, id: string): CombatLogEntry[] {
   const victim = get(match, id);
@@ -95,14 +86,6 @@ function kill(match: MatchSimulation, id: string): CombatLogEntry[] {
   victim.health = 0.2;
   const log = stepFor(match, 4 * DT);
   expect(victim.dead).toBe(true);
-  return log;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
   return log;
 }
 

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, RANGE_SPIRIT } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith, stepFor } from "./testing.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
@@ -16,33 +15,9 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  * Health per ally healed, and one that runs conditions out faster by its
  * Ritualist's rank. At Restoration Magic 12 and 0.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RESTORATION = "ritualist.restoration-magic";
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
+const spec = specWith({ maxHealth: 500, maxEnergy: 100 });
 
 function spirit(sim: MatchSimulation): Participant | undefined {
   return [...sim.participants()].find((p) => p.creature?.kind === "spirit");
@@ -65,12 +40,6 @@ function heals(
     }
   }
   return out;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /**

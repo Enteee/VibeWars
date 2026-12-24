@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY, RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { type ResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
+import { DT, NO_CRIT, participantOf as get, skill, specWith, wielding } from "./testing.js";
 import { fillPools, gainStrikes } from "./adrenaline.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { effectiveArmor, skillDamage, type DamagePacket } from "./damage.js";
 import type { CombatEvent } from "./effects.js";
-import type { Skill } from "./types.js";
 import { NO_RANKS } from "./status.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -21,9 +21,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const DISARM = "warrior.disarm";
 const DESPERATION_BLOW = "warrior.desperation-blow";
@@ -48,45 +45,11 @@ const BAR = [
 ];
 const CONDITIONS = ["deep-wound", "weakness", "bleeding", "crippled"] as const;
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
 const AXE = wielding(WEAPONS.axe, "warrior.axe-mastery");
 const SWORD = wielding(WEAPONS.sword, "warrior.swordsmanship");
 const BOW = wielding(WEAPONS.longbow, "ranger.marksmanship");
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `w`, a rank-12 Warrior with `BAR` and `equipment`, at the origin. */
 function warrior(equipment: ResolvedEquipment): ParticipantSpec {
@@ -115,14 +78,6 @@ function match(
   const sim = new MatchSimulation({ seed, ruleset: NO_CRIT, participants });
   gainStrikes(get(sim, "w").combatant, 8, 0);
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `w` uses `skillId` on `f`, `meanwhile` run before each step: what its skill logged until it landed. */

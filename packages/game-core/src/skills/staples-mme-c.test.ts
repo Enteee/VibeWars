@@ -7,12 +7,11 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { aggregateModifiers, getStatusDefinition, NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { combatantOf as get, DT, makeCombatant, skill, stepFor } from "./testing.js";
 import { attackDamageDeltaOf, statusMoveSpeed } from "./tick.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Mesmer, Monk and Elementalist staples (#2367): Shared Burden, Signet of
@@ -21,7 +20,6 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "mesmer.illusion-magic",
   "monk.healing-prayers",
@@ -62,14 +60,6 @@ const BOW: ResolvedEquipment = {
     creatureDamageScale: undefined,
   },
 };
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 const caster = (ranks: ReadonlyMap<string, number>): Combatant =>
   makeCombatant({ id: "c", team: 0, energy: 30, attributeRanks: ranks });
@@ -141,20 +131,6 @@ function arena(bar: readonly string[], ranks: ReadonlyMap<string, number>) {
       spec("far", 1, vec2(100 + AREA_NEARBY + 100, 0), [], R0),
     ],
   });
-}
-
-function get(match: MatchSimulation, id: string): Combatant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 describe("the seven are the corpus's (#2367)", () => {

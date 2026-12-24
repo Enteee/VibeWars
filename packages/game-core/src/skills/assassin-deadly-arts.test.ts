@@ -7,6 +7,7 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import { combatantOf as get, DT, stepFor } from "./testing.js";
 import { getSkill } from "./catalog.js";
 import { resolveMagnitudeAtRanks } from "./scaling.js";
 import {
@@ -26,7 +27,6 @@ import {
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const DEADLY = "assassin.deadly-arts";
 const BAR = [
   "assassin.shroud-of-silence",
@@ -117,22 +117,6 @@ function match(rank = 12, at: Vec2 = vec2(30, 0)): MatchSimulation {
       { ...fighter("x", vec2(at.x, at.y - 30)), team: 1 },
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `s` uses `skillId` on `targetId`, and the steps until it has landed. */

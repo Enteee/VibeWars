@@ -5,13 +5,12 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import type { StatusId } from "./status.js";
 import { resolveTargets, type TargetCandidate } from "./targeting.js";
-import { makeCombatant } from "./testing.js";
-import { KNOCKDOWN_SECONDS, type Combatant, type RadiusArea, type Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import { KNOCKDOWN_SECONDS, type Combatant, type RadiusArea } from "./types.js";
 import { NO_RANKS } from "./status.js";
 
 /**
@@ -31,14 +30,6 @@ const WATER_TRIDENT = "elementalist.water-trident";
 const SEARING_FLAMES = "elementalist.searing-flames";
 const EBON_HAWK = "elementalist.ebon-hawk";
 const STONING = "elementalist.stoning";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A skill's area, which these all centre in a radius, never the party (#1013). */
 function radiusArea(id: string): RadiusArea {

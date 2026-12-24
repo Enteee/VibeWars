@@ -8,9 +8,9 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { resolveMagnitudeAtRanks, statAt } from "./scaling.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { combatantOf as get, DT, skill, stepFor } from "./testing.js";
 import { getStatusDefinition, NO_RANKS, type StatusId, type StatusTrigger } from "./status.js";
-import type { Combatant, Magnitude, Skill, SkillEffect } from "./types.js";
+import type { Magnitude, SkillEffect } from "./types.js";
 
 /**
  * Fourteen corpus caster skills on mechanics that already exist (#2499):
@@ -19,7 +19,6 @@ import type { Combatant, Magnitude, Skill, SkillEffect } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const DP: MatchRules = {
   victory: "kill-count",
   scoreToWin: 99,
@@ -47,14 +46,6 @@ const GAZE = "necromancer.angorodons-gaze";
 const ORISON = "monk.orison-of-healing";
 const FLARE = "elementalist.flare";
 const SIGNET = "mesmer.signet-of-humility";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 describe("the fourteen are the corpus's (#2499)", () => {
   it("Teinai's Heat is disabled for 20 seconds", () => {
@@ -198,22 +189,6 @@ function match(...participants: ParticipantSpec[]): MatchSimulation {
     participant.combatant.energy = participant.combatant.maxEnergy;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `casterId` uses the skill in `slot` on `targetId`, then steps `seconds`. */

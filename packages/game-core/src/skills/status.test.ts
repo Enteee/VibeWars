@@ -30,19 +30,10 @@ import {
 import { statAtTwelve } from "./scaling.js";
 
 const BLOOD = "necromancer.blood-magic";
-import { makeCombatant, withAttackDuration } from "./testing.js";
+import { makeCombatant, skill, withAttackDuration } from "./testing.js";
 import { attackDamageDeltaOf, statusMoveSpeed } from "./tick.js";
 import type { FiredTrigger } from "./triggers.js";
-import type { Skill } from "./types.js";
 import { attackBlockedRiders } from "./weapon-attack.js";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 const ALL_STATUS_IDS = Object.keys(STATUS_DEFINITIONS) as StatusId[];
 

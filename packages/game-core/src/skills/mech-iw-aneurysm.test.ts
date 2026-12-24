@@ -5,7 +5,8 @@ import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
+import { combatantOf as get, DT, specWith } from "./testing.js";
 import type { Combatant } from "./types.js";
 
 /**
@@ -16,7 +17,6 @@ import type { Combatant } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
@@ -43,25 +43,7 @@ const SWORD: ResolvedEquipment = {
   },
 };
 
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e5,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxHealth: 1e5, maxEnergy: 100 });
 
 /** `c` of team 0 at the origin with `bar` at `ranks`; `others` as given. */
 function arena(
@@ -82,14 +64,6 @@ function arena(
     participant.combatant.energy = 50;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
 }
 
 /** `c` uses `skillId` on `targetId`, and steps until it has landed. */
