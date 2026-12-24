@@ -500,6 +500,9 @@ test("a lobby match shows the clock and both fighters", async ({ browser }) => {
     // walks must not vanish from anyone else's arena.
     const camera = (page: Page): Promise<string | null> =>
       page.locator("#viewport").getAttribute("data-camera");
+    // Written on a peer's first camera frame: before it, no position to leave.
+    await expect.poll(() => camera(host)).not.toBeNull();
+    await expect.poll(() => camera(guest)).not.toBeNull();
     const stood = [await camera(host), await camera(guest)];
     await host.keyboard.down(key("move-right"));
     await guest.keyboard.down(key("move-left"));

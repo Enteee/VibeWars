@@ -286,19 +286,18 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
-    // The W never let go walks with no second press (#4623): once the view has
-    // glided home, which is southward, it sits north of the frozen spot,
-    // walking still or not. On a slow runner W has already reached the pad,
-    // which closes the view.
+    // The W never let go walks with no second press (#4623): the view glides
+    // home southward, so only a walk moves it north, past the frozen spot. On
+    // a slow runner W has already reached the pad, which closes the view.
     const together = "Together. Hold your breath.";
     let lastY = -Infinity;
     await expect
       .poll(
         async () => {
           const [, y = 0] = await camera();
-          const home = y <= lastY;
+          const north = y < lastY;
           lastY = y;
-          return (home && y < (settled[1] ?? 0) - 100) || (await hasSaid(together));
+          return (north && y < (settled[1] ?? 0) - 100) || (await hasSaid(together));
         },
         { message: "W held through the freeze should walk", intervals: [250], timeout: 10_000 },
       )
