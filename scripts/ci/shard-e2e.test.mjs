@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listTests, shardFilters, tableFromListOutput } from "./shard-e2e.mjs";
+import { assertSelects, listTests, shardFilters, tableFromListOutput } from "./shard-e2e.mjs";
 
 const report = JSON.stringify({
   suites: [
@@ -55,6 +55,51 @@ describe("shardFilters", () => {
   it("refuses a shard outside 1..total", () => {
     expect(() => shardFilters(tests, durations, 0, 2)).toThrow("not a shard");
     expect(() => shardFilters(tests, durations, 3, 2)).toThrow("not a shard");
+  });
+});
+
+const helperReport = JSON.stringify({
+  suites: [
+    {
+      file: "c.spec.ts",
+      specs: [
+        { title: "own", file: "c.spec.ts", line: 4 },
+        { title: "shared", file: "helpers/h.ts", line: 7 },
+      ],
+    },
+  ],
+});
+
+describe("a test defined in a helper", () => {
+  const tests = listTests(helperReport);
+
+  it("lands in exactly one shard, filtered by its spec file", () => {
+    expect(tests.map((t) => t.key)).toEqual(["e2e/c.spec.ts › own", "e2e/c.spec.ts › shared"]);
+    const all = [...tests, ...listTests(report)];
+    const shards = [1, 2].flatMap((s) => shardFilters(all, {}, s, 2));
+    expect(shards.filter((f) => f.startsWith("e2e/c."))).toEqual(["e2e/c.spec.ts"]);
+  });
+
+  it("is timed under its spec", () => {
+    const out = "  ✓   1 [chromium] › e2e/helpers/h.ts:7:3 › shared (2s)";
+    expect(tableFromListOutput(out, tests)).toEqual({ "e2e/c.spec.ts › shared": 2 });
+    expect(() => tableFromListOutput(out)).toThrow("no spec lists");
+  });
+});
+
+describe("assertSelects", () => {
+  const tests = listTests(helperReport);
+
+  it("passes when Playwright selects what the shard holds", () => {
+    expect(() => {
+      assertSelects(tests, ["e2e/c.spec.ts"], tests);
+    }).not.toThrow();
+  });
+
+  it("fails when a filter selects too little", () => {
+    expect(() => {
+      assertSelects(tests, ["e2e/c.spec.ts"], tests.slice(0, 1));
+    }).toThrow("missing: e2e/c.spec.ts › shared");
   });
 });
 
