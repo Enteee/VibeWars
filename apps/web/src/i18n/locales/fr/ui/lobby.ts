@@ -194,10 +194,13 @@ export default {
   "session.notHost": "Seul l'hôte peut faire ça.",
   "session.notPickable": "Seule une Partie hébergée permet à l'hôte de choisir la carte.",
   "session.partyFull": "Groupe complet.",
+  "session.partyTooBig": "Ton groupe compte {players} joueurs : choisis {sizes}",
   "session.peerUnreachable":
     "Salon trouvé, mais connexion à son hôte impossible. L'un de vos réseaux bloque les connexions directes.",
   "session.proposalRefused":
     "Ce build d'équipe ne peut pas être proposé : il lui faut la taille de ton camp et des builds légaux.",
+  "session.proposalWithdrawn":
+    "La taille d'équipe est maintenant de {size} : ta proposition a été retirée",
   "session.protocolMismatch":
     "Cet onglet utilise une version obsolète de VibeWars. Recharge la page.",
   "session.refused": "L'hôte a refusé.",
@@ -205,8 +208,17 @@ export default {
   "session.removed": "L'hôte t'a retiré du salon.",
   "session.seatRefused": "Cette place ne fait pas partie du build d'équipe choisi.",
   "session.seatTaken": "Quelqu'un a pris cette place avant toi.",
+  "session.startMatchNotCreated": "Le match n'a pas pu être créé",
+  "session.startNoTeam": "Personne n'a rejoint d'équipe",
+  "session.startNotReady": "Tout le monde n'est pas prêt dans les équipes",
+  "session.startSideTooBig": "Un camp joue à {size}",
+  "session.startTeamModeQueues": "Un mode en équipe cherche plutôt un match",
+  "session.startTeamTooBig": "Une équipe joue à {size} au maximum",
+  "session.teamFull": "L'équipe {team} est complète",
   "session.teamPlanRejected":
     "Le plan d'équipe de ton groupe a été refusé ; une équipe préréglée joue à ta place.",
+  "session.teamSizeTooSmall":
+    "L'équipe {team} compte {players} joueurs : la taille d'équipe ne peut pas descendre sous {players}",
   "session.teamSplit": "L'équipe s'est séparée",
   "session.ticketUsed": "Ce ticket est déjà dans le match, dans un autre onglet.",
   "session.turnRelayHint":

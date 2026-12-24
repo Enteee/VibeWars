@@ -186,18 +186,29 @@ export default {
   "session.notHost": "Kun værten kan gøre det.",
   "session.notPickable": "Kun i et Værtsspil kan værten vælge banen.",
   "session.partyFull": "Gruppen er fuld.",
+  "session.partyTooBig": "Din gruppe har {players} spillere: vælg {sizes}",
   "session.peerUnreachable":
     "Fandt lobbyen, men kunne ikke forbinde til værten. Et af jeres netværk blokerer direkte forbindelser.",
   "session.proposalRefused":
     "Det holdbuild kan ikke foreslås: det skal have din sides størrelse og gyldige builds.",
+  "session.proposalWithdrawn": "Holdstørrelsen er nu {size}: dit forslag blev trukket tilbage",
   "session.protocolMismatch": "Denne fane kører en forældet version af VibeWars. Genindlæs siden.",
   "session.refused": "Værten afviste det.",
   "session.removeInMatch": "Medlemmer kan ikke fjernes under en kamp.",
   "session.removed": "Værten fjernede dig fra lobbyen.",
   "session.seatRefused": "Den plads hører ikke til det valgte holdbuild.",
   "session.seatTaken": "En anden tog den plads først.",
+  "session.startMatchNotCreated": "Kampen kunne ikke oprettes",
+  "session.startNoTeam": "Ingen har valgt et hold",
+  "session.startNotReady": "Ikke alle på et hold er klar",
+  "session.startSideTooBig": "En side spiller med {size}",
+  "session.startTeamModeQueues": "En holdtilstand finder en kamp i stedet",
+  "session.startTeamTooBig": "Et hold spiller med højst {size}",
+  "session.teamFull": "Hold {team} er fuldt",
   "session.teamPlanRejected":
     "Din gruppes holdplan blev ikke accepteret; et forvalgt hold spiller for dig.",
+  "session.teamSizeTooSmall":
+    "Hold {team} har {players} spillere: holdstørrelsen kan ikke være under {players}",
   "session.teamSplit": "Holdet gik i opløsning",
   "session.ticketUsed": "Denne billet er allerede i kampen, i en anden fane.",
   "session.turnRelayHint":

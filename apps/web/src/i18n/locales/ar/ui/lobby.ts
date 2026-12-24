@@ -203,10 +203,12 @@ export default {
   "session.notHost": "وحده المضيف يستطيع ذلك.",
   "session.notPickable": "وحدها المباراة المستضافة تتيح للمضيف اختيار الخريطة.",
   "session.partyFull": "الفرقة ممتلئة.",
+  "session.partyTooBig": "عدد لاعبي فرقتك {players}: اختر {sizes}",
   "session.peerUnreachable":
     "عُثر على الردهة، لكن تعذّر الاتصال بمضيفها. إحدى شبكاتكما تحجب الاتصالات المباشرة.",
   "session.proposalRefused":
     "لا يمكن اقتراح بنية الفريق هذه: يجب أن تطابق حجم جانبك وأن تكون بناها صالحة.",
+  "session.proposalWithdrawn": "حجم الفريق الآن {size}: سُحب اقتراحك",
   "session.protocolMismatch":
     "تشغّل علامة التبويب هذه إصدارًا قديمًا من VibeWars. أعد تحميل الصفحة.",
   "session.refused": "رفض المضيف ذلك.",
@@ -214,7 +216,16 @@ export default {
   "session.removed": "أزالك المضيف من الردهة.",
   "session.seatRefused": "هذا المقعد ليس ضمن بنية الفريق المختارة.",
   "session.seatTaken": "سبقك أحدهم إلى هذا المقعد.",
+  "session.startMatchNotCreated": "تعذّر إنشاء المباراة",
+  "session.startNoTeam": "لم ينضم أحد إلى فريق",
+  "session.startNotReady": "ليس كل من في الفرق جاهزًا",
+  "session.startSideTooBig": "عدد اللاعبين في كل جانب: {size}",
+  "session.startTeamModeQueues": "في أوضاع الفرق يُبحث عن مباراة بدلًا من بدئها",
+  "session.startTeamTooBig": "الحد الأقصى للاعبين في الفريق: {size}",
+  "session.teamFull": "الفريق {team} ممتلئ",
   "session.teamPlanRejected": "لم تُقبل خطة فريق فرقتك؛ سيلعب عنك فريق جاهز.",
+  "session.teamSizeTooSmall":
+    "عدد لاعبي الفريق {team} هو {players}: لا يمكن أن يقل حجم الفريق عن {players}",
   "session.teamSplit": "تفرّق الفريق",
   "session.ticketUsed": "هذه التذكرة موجودة في المباراة بالفعل، في علامة تبويب أخرى.",
   "session.turnRelayHint":

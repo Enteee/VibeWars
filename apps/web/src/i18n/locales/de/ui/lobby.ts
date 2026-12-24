@@ -188,10 +188,12 @@ export default {
   "session.notHost": "Das kann nur der Host.",
   "session.notPickable": "Nur in einem gehosteten Spiel kann der Host die Karte wählen.",
   "session.partyFull": "Die Gruppe ist voll.",
+  "session.partyTooBig": "Deine Gruppe hat {players} Spieler: Wähle {sizes}",
   "session.peerUnreachable":
     "Lobby gefunden, aber keine Verbindung zum Host. Eines eurer Netzwerke blockiert direkte Verbindungen.",
   "session.proposalRefused":
     "Dieser Team-Build kann nicht vorgeschlagen werden: Er braucht die Größe deiner Seite und gültige Builds.",
+  "session.proposalWithdrawn": "Die Teamgröße ist jetzt {size}: Dein Vorschlag wurde zurückgezogen",
   "session.protocolMismatch":
     "Dieser Tab läuft mit einer veralteten Version von VibeWars. Lade die Seite neu.",
   "session.refused": "Der Host hat das abgelehnt.",
@@ -199,8 +201,17 @@ export default {
   "session.removed": "Der Host hat dich aus der Lobby entfernt.",
   "session.seatRefused": "Dieser Platz gehört nicht zum gewählten Team-Build.",
   "session.seatTaken": "Jemand war schneller auf diesem Platz.",
+  "session.startMatchNotCreated": "Das Match konnte nicht erstellt werden",
+  "session.startNoTeam": "Niemand ist einem Team beigetreten",
+  "session.startNotReady": "Nicht alle in den Teams sind bereit",
+  "session.startSideTooBig": "Eine Seite spielt mit {size}",
+  "session.startTeamModeQueues": "Ein Teammodus sucht stattdessen ein Match",
+  "session.startTeamTooBig": "Ein Team spielt mit höchstens {size}",
+  "session.teamFull": "Team {team} ist voll",
   "session.teamPlanRejected":
     "Der Teamplan deiner Gruppe wurde nicht angenommen; ein vorgefertigtes Team spielt für dich.",
+  "session.teamSizeTooSmall":
+    "Team {team} hat {players} Spieler: Die Teamgröße kann nicht unter {players} liegen",
   "session.teamSplit": "Das Team hat sich getrennt",
   "session.ticketUsed": "Dieses Ticket ist schon im Match, in einem anderen Tab.",
   "session.turnRelayHint":

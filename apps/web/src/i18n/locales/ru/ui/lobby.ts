@@ -197,17 +197,28 @@ export default {
   "session.notHost": "Это может только хост.",
   "session.notPickable": "Выбрать карту хост может только в Своей игре.",
   "session.partyFull": "Группа заполнена.",
+  "session.partyTooBig": "Игроков в твоей группе: {players}. Выбери {sizes}",
   "session.peerUnreachable":
     "Лобби найдено, но подключиться к его хосту не удалось. Одна из ваших сетей блокирует прямые соединения.",
   "session.proposalRefused":
     "Этот командный билд нельзя предложить: нужен размер твоей стороны и допустимые билды.",
+  "session.proposalWithdrawn": "Размер команды теперь {size}: твоё предложение снято",
   "session.protocolMismatch": "В этой вкладке устаревшая версия VibeWars. Перезагрузи страницу.",
   "session.refused": "Хост отклонил это.",
   "session.removeInMatch": "Во время матча нельзя убирать участников.",
   "session.removed": "Хост убрал тебя из лобби.",
   "session.seatRefused": "Этого места нет в выбранном командном билде.",
   "session.seatTaken": "Это место уже заняли.",
+  "session.startMatchNotCreated": "Не удалось создать матч",
+  "session.startNoTeam": "Никто не вошёл в команду",
+  "session.startNotReady": "Не все в командах готовы",
+  "session.startSideTooBig": "Игроков на стороне: {size}",
+  "session.startTeamModeQueues": "Командный режим вместо этого ищет матч",
+  "session.startTeamTooBig": "Игроков в команде — не больше {size}",
+  "session.teamFull": "Команда {team} заполнена",
   "session.teamPlanRejected": "План команды не принят; за вас играет готовая команда.",
+  "session.teamSizeTooSmall":
+    "Игроков в команде {team}: {players}. Размер команды не может быть меньше {players}",
   "session.teamSplit": "Команда распалась",
   "session.ticketUsed": "Этот билет уже в матче, в другой вкладке.",
   "session.turnRelayHint":

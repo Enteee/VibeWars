@@ -189,17 +189,28 @@ export default {
   "session.notHost": "רק המארח יכול לעשות את זה.",
   "session.notPickable": "רק במשחק מאורח המארח בוחר את המפה.",
   "session.partyFull": "החבורה מלאה.",
+  "session.partyTooBig": "בחבורה שלך {players} שחקנים: בחר {sizes}",
   "session.peerUnreachable":
     "הלובי נמצא, אבל לא ניתן להתחבר למארח שלו. אחת הרשתות שלכם חוסמת חיבורים ישירים.",
   "session.proposalRefused":
     "אי אפשר להציע את מבנה הקבוצה הזה: הוא חייב להתאים לגודל הצד שלך ולהכיל מבנים חוקיים.",
+  "session.proposalWithdrawn": "גודל הקבוצה הוא עכשיו {size}: ההצעה שלך בוטלה",
   "session.protocolMismatch": "הכרטיסייה הזו מריצה גרסה מיושנת של VibeWars. טען מחדש את הדף.",
   "session.refused": "המארח דחה את זה.",
   "session.removeInMatch": "אי אפשר להסיר חברים במהלך משחק.",
   "session.removed": "המארח הסיר אותך מהלובי.",
   "session.seatRefused": "המקום הזה לא שייך למבנה הקבוצה שנבחר.",
   "session.seatTaken": "מישהו תפס את המקום הזה קודם.",
+  "session.startMatchNotCreated": "לא ניתן היה ליצור את המשחק",
+  "session.startNoTeam": "אף אחד לא הצטרף לקבוצה",
+  "session.startNotReady": "לא כל מי שבקבוצות מוכן",
+  "session.startSideTooBig": "מספר השחקנים בכל צד: {size}",
+  "session.startTeamModeQueues": "במצב קבוצתי מחפשים משחק במקום להתחיל אותו",
+  "session.startTeamTooBig": "מספר השחקנים המרבי בקבוצה: {size}",
+  "session.teamFull": "קבוצה {team} מלאה",
   "session.teamPlanRejected": "תוכנית הקבוצה של החבורה שלך לא התקבלה; קבוצה מוכנה משחקת במקומך.",
+  "session.teamSizeTooSmall":
+    "בקבוצה {team} יש {players} שחקנים: גודל הקבוצה לא יכול לרדת מתחת ל-{players}",
   "session.teamSplit": "הקבוצה התפצלה",
   "session.ticketUsed": "הכרטיס הזה כבר במשחק, בכרטיסייה אחרת.",
   "session.turnRelayHint":

@@ -439,8 +439,8 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   let left = false;
   const changeHandlers: (() => void)[] = [];
   const startingHandlers: ((start: MatchStarting) => void)[] = [];
-  const rejectedHandlers: ((reason: string) => void)[] = [];
-  const noticeHandlers: ((text: string) => void)[] = [];
+  const rejectedHandlers: Parameters<LobbyConnection["onStartRejected"]>[0][] = [];
+  const noticeHandlers: Parameters<LobbyConnection["onNotice"]>[0][] = [];
   const refusedHandlers: ((reason: LobbyRefusal) => void)[] = [];
   const closedHandlers: ((reason: LobbyClosedReason) => void)[] = [];
   const moveHandlers: ((code: string, successor: string | null) => void)[] = [];
@@ -1264,11 +1264,11 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         }
         if (note.kind === "start-rejected") {
           for (const handler of [...rejectedHandlers]) {
-            handler(note.reason);
+            handler(note.reason, note.detail);
           }
         } else if (note.kind === "notice") {
           for (const handler of [...noticeHandlers]) {
-            handler(note.reason);
+            handler(note.reason, note.detail, note.team);
           }
         } else if (note.kind === "chat-throttled") {
           for (const handler of [...throttledHandlers]) {

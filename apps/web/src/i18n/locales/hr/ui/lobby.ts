@@ -191,10 +191,12 @@ export default {
   "session.notHost": "To može samo domaćin.",
   "session.notPickable": "Samo u igri s domaćinom domaćin bira kartu.",
   "session.partyFull": "Grupa je puna.",
+  "session.partyTooBig": "Igrača u tvojoj grupi: {players}. Odaberi {sizes}",
   "session.peerUnreachable":
     "Soba je pronađena, ali spajanje s domaćinom nije uspjelo. Jedna od vaših mreža blokira izravne veze.",
   "session.proposalRefused":
     "Taj se timski sastav ne može predložiti: mora odgovarati veličini tvoje strane i imati valjane sastave.",
+  "session.proposalWithdrawn": "Veličina tima sada je {size}: tvoj je prijedlog povučen",
   "session.protocolMismatch":
     "U ovoj kartici radi zastarjela verzija igre VibeWars. Ponovno učitaj stranicu.",
   "session.refused": "Domaćin je to odbio.",
@@ -202,7 +204,16 @@ export default {
   "session.removed": "Domaćin te uklonio iz sobe.",
   "session.seatRefused": "To mjesto nije dio odabranog timskog sastava.",
   "session.seatTaken": "Netko je prvi zauzeo to mjesto.",
+  "session.startMatchNotCreated": "Meč se nije mogao stvoriti",
+  "session.startNoTeam": "Nitko nije ušao u tim",
+  "session.startNotReady": "Nisu svi u timovima spremni",
+  "session.startSideTooBig": "Broj igrača po strani: {size}",
+  "session.startTeamModeQueues": "Timski način umjesto toga traži meč",
+  "session.startTeamTooBig": "Najveći broj igrača u timu: {size}",
+  "session.teamFull": "Tim {team} je pun",
   "session.teamPlanRejected": "Plan tima tvoje grupe nije prihvaćen; igra unaprijed složeni tim.",
+  "session.teamSizeTooSmall":
+    "Igrača u timu {team}: {players}. Veličina tima ne može biti ispod {players}",
   "session.teamSplit": "Tim se raspao",
   "session.ticketUsed": "Ova je ulaznica već u meču, u drugoj kartici.",
   "session.turnRelayHint":

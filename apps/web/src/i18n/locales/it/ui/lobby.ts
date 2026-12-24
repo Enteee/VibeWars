@@ -194,10 +194,13 @@ export default {
   "session.notHost": "Solo l'host può farlo.",
   "session.notPickable": "Solo in una Partita ospitata l'host può scegliere la mappa.",
   "session.partyFull": "Il gruppo è al completo.",
+  "session.partyTooBig": "Il tuo gruppo ha {players} giocatori: scegli {sizes}",
   "session.peerUnreachable":
     "Lobby trovata, ma impossibile connettersi all'host. Una delle vostre reti blocca le connessioni dirette.",
   "session.proposalRefused":
     "Questa build di squadra non può essere proposta: servono la dimensione della tua squadra e build valide.",
+  "session.proposalWithdrawn":
+    "La dimensione della squadra ora è {size}: la tua proposta è stata ritirata",
   "session.protocolMismatch":
     "Questa scheda usa una versione obsoleta di VibeWars. Ricarica la pagina.",
   "session.refused": "L'host ha rifiutato.",
@@ -205,8 +208,17 @@ export default {
   "session.removed": "L'host ti ha rimosso dalla lobby.",
   "session.seatRefused": "Questo posto non fa parte della build di squadra scelta.",
   "session.seatTaken": "Qualcuno ha già preso quel posto.",
+  "session.startMatchNotCreated": "Impossibile creare la partita",
+  "session.startNoTeam": "Nessuno è entrato in una squadra",
+  "session.startNotReady": "Non tutti nelle squadre sono pronti",
+  "session.startSideTooBig": "Ogni parte gioca in {size}",
+  "session.startTeamModeQueues": "Una modalità a squadre cerca invece una partita",
+  "session.startTeamTooBig": "Una squadra gioca al massimo in {size}",
+  "session.teamFull": "La squadra {team} è al completo",
   "session.teamPlanRejected":
     "Il piano del tuo gruppo non è stato accettato; gioca per te una squadra predefinita.",
+  "session.teamSizeTooSmall":
+    "La squadra {team} ha {players} giocatori: la dimensione della squadra non può scendere sotto {players}",
   "session.teamSplit": "La squadra si è divisa",
   "session.ticketUsed": "Questo ticket è già nella partita, in un'altra scheda.",
   "session.turnRelayHint":
