@@ -159,6 +159,14 @@ function isProfessionId(value: unknown): value is ProfessionId {
   return typeof value === "string" && Object.hasOwn(PROFESSIONS, value);
 }
 
+/**
+ * A pasted value as a problem names it: a string quoted, anything else by
+ * its type, as `JSON.stringify` overflows the stack on deep nesting (#5800).
+ */
+function quoted(value: unknown): string {
+  return typeof value === "string" ? JSON.stringify(value) : typeof value;
+}
+
 function readAttributes(value: unknown, problems: Problems): StoredAttribute[] {
   if (!Array.isArray(value)) {
     problems.push(t("storage.notAList", { field: "attributes" }));
@@ -277,20 +285,12 @@ export function readBuild(
 
   if (!isProfessionId(record.primaryProfession)) {
     problems.push(
-      t("storage.unknownPrimaryProfession", {
-        // JSON.stringify returns `undefined` for a missing field, which its type hides.
-        profession:
-          record.primaryProfession === undefined
-            ? "undefined"
-            : JSON.stringify(record.primaryProfession),
-      }),
+      t("storage.unknownPrimaryProfession", { profession: quoted(record.primaryProfession) }),
     );
   }
   const secondaryRaw = record.secondaryProfession ?? null;
   if (secondaryRaw !== null && !isProfessionId(secondaryRaw)) {
-    problems.push(
-      t("storage.unknownSecondaryProfession", { profession: JSON.stringify(secondaryRaw) }),
-    );
+    problems.push(t("storage.unknownSecondaryProfession", { profession: quoted(secondaryRaw) }));
   }
 
   const attributes = readAttributes(record.attributes, problems);

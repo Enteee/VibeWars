@@ -346,6 +346,22 @@ describe("build import rejects bad input", () => {
     }
   });
 
+  it.each([
+    "name",
+    "primaryProfession",
+    "secondaryProfession",
+    "attributes",
+    "skillBar",
+    "equipment",
+  ])("refuses a deeply nested %s without throwing (#5800)", (field) => {
+    const nested = "[".repeat(30_000) + "]".repeat(30_000);
+    const text = JSON.stringify({ ...base, [field]: "NESTED" }).replace('"NESTED"', nested);
+
+    expect(text.length).toBeLessThanOrEqual(MAX_PASTE_CHARS);
+    const result = importBuild(text, "id", 0);
+    expect(!result.ok && result.problems).toHaveLength(1);
+  });
+
   it("cuts a long name as the lobby does (#5800)", () => {
     const name = "Flame ".repeat(10).trim();
     const result = importBuild(JSON.stringify({ ...base, name }), "id", 0);
