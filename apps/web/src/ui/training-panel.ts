@@ -610,11 +610,18 @@ export function createTrainingPanel(): TrainingPanel {
     setStyle(health.fill.style, "width", fraction(self.health, self.maxHealth));
     setText(health.label, `${String(self.health)} / ${String(self.maxHealth)}`);
     paintHealthTint(health.root, self);
-    setStyle(energy.fill.style, "width", fraction(self.energy, self.maxEnergy));
-    setText(energy.label, energyLabel(self.energy, self.maxEnergy, self.overcast));
-    renderOvercastBand(energyOvercast, self.overcast, self.maxEnergy);
+    if (
+      self.energy !== undefined &&
+      self.maxEnergy !== undefined &&
+      self.overcast !== undefined &&
+      self.energyPips !== undefined
+    ) {
+      setStyle(energy.fill.style, "width", fraction(self.energy, self.maxEnergy));
+      setText(energy.label, energyLabel(self.energy, self.maxEnergy, self.overcast));
+      renderOvercastBand(energyOvercast, self.overcast, self.maxEnergy);
+      renderPips(energy.pips, self.energyPips);
+    }
     renderPips(health.pips, self.healthPips);
-    renderPips(energy.pips, self.energyPips);
     setStyle(
       attacking.style,
       "visibility",

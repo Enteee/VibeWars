@@ -178,6 +178,22 @@ describe("a match's observers (#480)", () => {
     expect(late.viewer.getSnapshot()).toEqual(early.viewer.getSnapshot());
   });
 
+  it("are shown every player's energy, as GW1's observer mode shows it (#5806)", async () => {
+    const { match } = await twoPlayers();
+    const { viewer } = await observe(match, "viewer");
+    await match.step(OBSERVER_DELAY_SECONDS + 5 * TICK_SECONDS);
+    const players = viewer.getSnapshot()?.players ?? [];
+    expect(new Set(players.map(({ team }) => team))).toEqual(new Set([0, 1]));
+    for (const player of players) {
+      expect(player).toMatchObject({
+        energy: expect.any(Number) as number,
+        maxEnergy: expect.any(Number) as number,
+        overcast: expect.any(Number) as number,
+        energyPips: expect.any(Number) as number,
+      });
+    }
+  });
+
   it("move nothing in the match, and are sent nothing of a seat's own", async () => {
     const { match, a, b } = await twoPlayers();
     const viewing = match.network.join("viewer");

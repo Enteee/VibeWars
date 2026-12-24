@@ -266,7 +266,9 @@ channels, as often as they like.
   fog of war. Hidden information must be left out of each peer's snapshot
   by the host, never hidden in the renderer. Traps are the first (#1105):
   they are never in a snapshot, and the host sends each team its own on
-  the `"traps"` channel, so a peer never receives a foe's trap.
+  the `"traps"` channel, so a peer never receives a foe's trap. A foe's
+  energy (#5806) is left out of each team's snapshot, which the host
+  serialises once per team; only the delayed observers get everyone's.
 - **Players' browser storage.** IndexedDB is the player's own data on the
   player's own machine. A record in the wrong shape is discarded (ADR-0016).
   We do not try to protect it from the player.
@@ -313,8 +315,8 @@ channels, as often as they like.
   `PlayerKey` with a known secret and fails if any of them carries it,
   and fails on any new reader of its storage or walk over storage.
 - **Everything in a snapshot or the roster.** A peer receives every
-  field of either (#5797) that the host sends, for every player. Anything that must stay hidden from a
-  player must not be in them at all.
+  field of either (#5797) that the host sends its team, for every player.
+  Anything that must stay hidden from a player must not be in them at all.
 - **Everything anyone did, after the match.** The replay (#3572)
   the host sends every player once the match has ended holds
   the seed and every seat's inputs, so a rerun shows each player's every
