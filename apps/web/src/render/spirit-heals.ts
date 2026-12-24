@@ -13,8 +13,8 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { type Rnd, seeded } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01 } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -65,8 +65,6 @@ export type HandHeal =
 export const HEAL_SECONDS = 1.2;
 /** The share of a hand heal at its end over which it fades. */
 const FADE = 0.15;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** How far round the caster's feet the spout, the price and the lid light reach, px. */
 const CASTER_REACH = ACTOR_RADIUS * SPOUT_OUT + 5 + DRIFT_REACH + 9;
 

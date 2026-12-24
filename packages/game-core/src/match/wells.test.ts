@@ -8,8 +8,9 @@ import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { NO_RANKS, HEALTH_PER_PIP } from "../skills/status.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Wells (#1104): a ground effect anchored on the corpse its skill
@@ -20,7 +21,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WELL = "necromancer.well-of-suffering";
 const SOUL_FEAST = "necromancer.soul-feast";
 const DEATH = "necromancer.death-magic";
@@ -59,20 +59,6 @@ function match(death = 12, rules?: MatchRules): MatchSimulation {
       spec("far", 1, vec2(0, 1000)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Kill `id` as burning would. */

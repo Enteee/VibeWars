@@ -15,8 +15,6 @@
  * swirl, no trickle, no renewal pulse.
  */
 
-import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
 import {
   CRACK,
@@ -35,6 +33,19 @@ import {
   stoneOutline,
   type Stone,
 } from "./earth-strikes.js";
+import {
+  ageOf,
+  bodyBounds,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactFrame,
   OnBodyFrame,
@@ -43,8 +54,6 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How long a material takes to form on the body after it lands, s: the study's cast beat. */
 const FORM_SECONDS = 0.4;
 /** How long each end beat plays, s (#5313): the study's last 600 ms. */
@@ -73,11 +82,6 @@ function formedOf(frame: OnBodyFrame): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
 }
 
-/** A point `share` of the body's height up from its feet, `side` radii across. */
-function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
-  return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
-}
-
 /** A look's size scale: 1 on a body of radius 14, the study's. */
 function scaleOf(frame: OnBodyFrame): number {
   return frame.radius / 14;
@@ -92,11 +96,6 @@ function ring(centre: Point, across: number, deep: number, count: number, tilt =
     const y = Math.sin((TURN * k) / count) * deep;
     return { x: centre.x + x * cos - y * sin, y: centre.y + x * sin + y * cos };
   });
-}
-
-/** A look that paints nothing on this layer. */
-function none(): void {
-  // Its look is all on the other layer.
 }
 
 /** The end beat's frame: the look's own time held, its status still worn. */

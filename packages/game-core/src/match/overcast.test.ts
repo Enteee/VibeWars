@@ -2,20 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { payCost } from "../skills/activation.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { gainEnergy } from "../skills/effects.js";
 import { addOvercast, effectiveMaxEnergy } from "../skills/overcast.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Skill } from "../skills/types.js";
+import { DT, makeCombatant, skill, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CHAIN_LIGHTNING = "elementalist.chain-lightning";
 const MATCH: MatchRules = {
   victory: "kill-count",
@@ -26,14 +20,6 @@ const MATCH: MatchRules = {
   respawnOnWave: false,
   deathPenalty: false,
 };
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
-}
 
 function elementalist(spawn: Vec2, baseEnergyPips = 0): ParticipantSpec {
   return {
@@ -78,12 +64,6 @@ function caster(match: MatchSimulation) {
     throw new Error("no caster");
   }
   return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 describe("overcast (#461)", () => {

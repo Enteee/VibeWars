@@ -8,14 +8,10 @@ import {
   navGraphFor,
   nearestStandable,
 } from "../pathing.js";
+import { participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { BOUNDS, DT, ELEMENTALIST, fighter, RANGER, RULESET } from "./bot/rules/test-support.js";
-import {
-  MatchSimulation,
-  type MatchLayers,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, type MatchLayers, type ParticipantSpec } from "./simulation.js";
 
 const RADIUS = RULESET.collision.playerRadius;
 const HEART_OF_SHADOW = "assassin.heart-of-shadow";
@@ -70,14 +66,6 @@ function arena(participants: readonly ParticipantSpec[], blocksSight = false): M
     layers: layers(blocksSight),
     participants,
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Steps `sim` for `seconds`, checking `id` is on the ground after every tick. */

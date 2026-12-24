@@ -5,16 +5,15 @@ import { WEAPONS, weaponDamageType, type Weapon } from "../equipment/weapons.js"
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { energyCostOf } from "../skills/activation.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, skill } from "../skills/testing.js";
 import { effectiveActivationSeconds } from "../skills/tick.js";
 import type { FiredTrigger } from "../skills/triggers.js";
-import type { Combatant, Skill, Surroundings } from "../skills/types.js";
+import type { Combatant, Surroundings } from "../skills/types.js";
 import { attackHitRiders, resolveSwing } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * Enchantment party moves (#1975): Air of Enchantment's cheaper
@@ -24,7 +23,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** 10 Energy, 2 s, on the caster. */
 /** Jaundiced Gaze cast at Blood Magic 12 (#2158): 8 Energy and 0.8 s off. */
 const BLOOD_MAGIC_12: ReadonlyMap<string, number> = new Map([["necromancer.blood-magic", 12]]);
@@ -35,14 +33,6 @@ const FIFTEEN = "monk.spell-breaker";
 const ONE = "necromancer.blood-renewal";
 /** Another 10 Energy, 2 s, on the caster. */
 const TEN_TOO = "monk.blessed-aura";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function spec(id: string, x: number): ParticipantSpec {
   return {
@@ -56,14 +46,6 @@ function spec(id: string, x: number): ParticipantSpec {
     spawn: vec2(x, 0),
     facing: 0,
   };
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** A caster `c` and an ally `a` beside it. */

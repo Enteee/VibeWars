@@ -5,11 +5,10 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import type { SimulationRng } from "../rng.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
+import { combatantOf as get, DT, skill, stepFor } from "../skills/testing.js";
 import { netPips } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
 import { blocks } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -29,7 +28,6 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 
 const MAGNETIC_AURA = "elementalist.magnetic-aura";
 const SWIRLING_AURA = "elementalist.swirling-aura";
@@ -45,14 +43,6 @@ const RANKS = new Map([
   ["elementalist.fire-magic", 12],
   ["warrior.swordsmanship", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -107,22 +97,6 @@ function match(fAt = vec2(RANGE_MELEE / 2, 0)): MatchSimulation {
       body("n", 1, vec2(-350, 0)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `casterId` uses `skillId` on `targetId`, stepped until it landed: the log. */

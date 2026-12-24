@@ -26,7 +26,6 @@
 
 import { isSpell, type SkillType } from "@vibewars/game-core";
 
-import { none } from "./air-strikes.js";
 import {
   END_SECONDS,
   FAN,
@@ -64,9 +63,16 @@ import {
   spark,
   sparkle,
 } from "./arcane-vocab.js";
-import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  STILL_FLASH,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

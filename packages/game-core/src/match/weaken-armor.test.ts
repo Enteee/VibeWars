@@ -9,9 +9,9 @@ import { describeSkill, describeStatus } from "../skills/describe.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { stepFor } from "../skills/testing.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WEAKEN_ARMOR = "necromancer.weaken-armor";
 const MEND = "monk.mend-condition";
 
@@ -29,12 +29,6 @@ function spec(id: string, team: number, spawn: Vec2, skillBar: readonly string[]
     facing: 0,
     baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.necromancer,
   } satisfies ParticipantSpec;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 function cracked(sim: MatchSimulation, id: string): boolean {

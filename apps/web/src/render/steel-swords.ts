@@ -63,7 +63,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
-import { capped, clamp01 } from "./fire-signatures.js";
+import { capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

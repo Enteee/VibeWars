@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { FLESH_GOLEM, SHAMBLING_HORROR } from "../skills/catalog/shared.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { magnitudeAtRank, resolveMagnitudeAtRanks } from "../skills/scaling.js";
-import { distance, vec2, type Vec2 } from "../vec2.js";
+import { distance, vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MASTERLESS_TEAM } from "./minions.js";
-import {
-  MatchSimulation,
-  creatureSpec,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, creatureSpec, type Participant } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Minions 2 (#1836): Vampiric Horror feeds its owner, Flesh Golem is one
@@ -23,7 +18,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const VAMPIRIC = "necromancer.animate-vampiric-horror";
 const GOLEM = "necromancer.animate-flesh-golem";
 const SHAMBLING = "necromancer.animate-shambling-horror";
@@ -33,20 +27,11 @@ const HORROR = "necromancer.animate-bone-horror";
 const DEATH_MAGIC = "necromancer.death-magic";
 const BAR = [VAMPIRIC, GOLEM, SHAMBLING, PUTRID, FEAST, HORROR];
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: BAR,
-    attributeRanks: new Map([[DEATH_MAGIC, 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: BAR,
+  attributeRanks: new Map([[DEATH_MAGIC, 12]]),
+  maxEnergy: 100,
+});
 
 /** `n` the necromancer, `x` and `z` foes to kill for corpses, `y` a foe beside them. */
 function match(rank = 12): MatchSimulation {
@@ -59,22 +44,6 @@ function match(rank = 12): MatchSimulation {
       spec("y", 1, vec2(230, 0), { skillBar: [] }),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Kill `id` as burning would. */

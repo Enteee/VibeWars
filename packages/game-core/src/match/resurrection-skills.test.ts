@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
-import { distance, vec2, type Vec2 } from "../vec2.js";
+import { distance, vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepEvents as stepFor } from "../skills/testing.js";
 
 /**
  * The resurrection skills (#474): Resurrection Signet, spent until a
@@ -18,7 +18,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** The dead stay down long enough for every test here. */
 const MATCH: MatchRules = {
   victory: "kill-count",
@@ -36,24 +35,16 @@ const FLESH = "ritualist.flesh-of-my-flesh";
 /** A cast of `seconds`, and a tick to spare. */
 const cast = (seconds: number): number => seconds + DT;
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [RES_SIGNET, REBIRTH, SIGNET_OF_RETURN, FLESH],
-    attributeRanks: new Map([
-      ["monk.protection-prayers", 12],
-      ["paragon.leadership", 12],
-      ["ritualist.restoration-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: 480,
-    maxEnergy: 30,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({
+  skillBar: [RES_SIGNET, REBIRTH, SIGNET_OF_RETURN, FLESH],
+  attributeRanks: new Map([
+    ["monk.protection-prayers", 12],
+    ["paragon.leadership", 12],
+    ["ritualist.restoration-magic", 12],
+  ]),
+  maxHealth: 480,
+  maxEnergy: 30,
+});
 
 /** Caster `m`, the corpses-to-be `w` and `v` 200 off, and a foe far away. */
 function match(...more: ParticipantSpec[]): MatchSimulation {
@@ -68,24 +59,6 @@ function match(...more: ParticipantSpec[]): MatchSimulation {
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatEvent[] {
-  const events: CombatEvent[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    for (const entry of sim.step(DT).log) {
-      events.push(...entry.events);
-    }
-  }
-  return events;
 }
 
 /** Kill `id` as burning would, so its respawn timer starts. */

@@ -25,7 +25,6 @@
  */
 
 import { AREA_NEARBY } from "@vibewars/game-core";
-import { headOf, none } from "./air-strikes.js";
 import type { Body } from "./arcane-statuses.js";
 import { handOf, snapOn } from "./arcane-strikes.js";
 import {
@@ -43,11 +42,21 @@ import {
   spark,
   sparkle,
 } from "./arcane-vocab.js";
-import { areaBox, clockOf, live } from "./fire-areas.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import {
+  areaBox,
+  bodyBounds,
+  capped,
+  clamp01,
+  clockOf,
+  easeOut,
+  elapsed,
+  headOf,
+  holds,
+  live,
+  none,
+} from "./signature-kit.js";
 import type {
   CastArt,
   GroundPulseArt,

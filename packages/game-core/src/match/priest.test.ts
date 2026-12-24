@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import {
   MORALE_FLOOR,
   PRIEST_ANNIHILATION_MATCH_RULES,
@@ -10,11 +9,12 @@ import {
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { effectiveMaxEnergy } from "../skills/overcast.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
-import { distance, vec2, type Vec2 } from "../vec2.js";
+import { distance, vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { PRIEST_HEALTH, priestId } from "./priest.js";
 import { countsForTeam, MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * Priest Annihilation's priest (#1186): it stands on its team's shrine,
@@ -22,23 +22,10 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SHRINE_0 = vec2(100, 300);
 const SHRINE_1 = vec2(900, 300);
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: 480,
-    maxEnergy: 30,
-  };
-}
+const spec = specWith({ maxHealth: 480, maxEnergy: 30 });
 
 /** `a` and `b` on team 0, `x` on team 1, far from both shrines and each other. */
 function match(): MatchSimulation {
@@ -56,14 +43,6 @@ function match(): MatchSimulation {
       spec("x", 1, vec2(600, 300)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Step until the match clock reaches `seconds`, every log entry on the way. */

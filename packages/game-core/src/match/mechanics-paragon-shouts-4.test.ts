@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, AREA_NEARBY } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyDamage, applyEffects, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, skill, specWith } from "../skills/testing.js";
 import { effectiveActivationSeconds, statusMoveSpeed } from "../skills/tick.js";
 import type { Skill } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 /**
@@ -24,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BOND = "paragon.angelic-bond";
 const GODSPEED = "paragon.godspeed";
 const LEAD = "paragon.lead-the-way";
@@ -35,19 +32,12 @@ const RANKS = new Map([
   ["paragon.command", 12],
 ]);
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [BOND, GODSPEED, LEAD, HELP, BRACE],
-    attributeRanks: RANKS,
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [BOND, GODSPEED, LEAD, HELP, BRACE],
+  attributeRanks: RANKS,
+  maxHealth: 500,
+  maxEnergy: 100,
+});
 
 /** `p`, the Paragon, at the origin, and `more`. */
 function match(more: readonly ParticipantSpec[]): MatchSimulation {
@@ -62,22 +52,6 @@ function allies(count: number): ParticipantSpec[] {
   return Array.from({ length: count }, (_, i) =>
     spec(`a${String(i + 1)}`, 0, vec2(0, 40 + i * 40)),
   );
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
 }
 
 /** `p` uses `skillId` at `targetId`, and steps until it has landed. */

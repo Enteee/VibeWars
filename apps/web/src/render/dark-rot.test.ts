@@ -2,9 +2,9 @@ import { getSkill, getTrainingScenario } from "@vibewars/game-core";
 import { NO_GUILD } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { cueColourOf } from "./body-conditions.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { ACTOR_RADIUS, FORM_SCALE } from "./arena-snapshot.js";
 import { signatureStrikeOf, type SignatureStrike } from "./combat-feedback.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import { onBodyOf, signatureOf, type ImpactArt, type ImpactFrame } from "./skill-signatures.js";
 import {
   createLocalConnection,

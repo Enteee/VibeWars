@@ -1,7 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01, easeOut, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -516,10 +516,6 @@ export function strikeBounds(x: number, y: number, radius: number): Box {
   const shaft = radius * SHAFT_IN + SHAFT_SHOWING + VANE_LONG + VANE_SPLAY;
   const reach = Math.max(radius + PIERCE_PAST + 4, shaft) + 2;
   return { left: x - reach, top: y - 60, right: x + reach, bottom: y + reach };
-}
-
-function none(): void {
-  // Its look is all on the other layer.
 }
 
 /** `hit`'s push on the floor, as `arrow` has it: none at 0, Melandru's only with crippled. */

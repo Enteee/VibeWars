@@ -10,9 +10,9 @@ import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { combatantOf as get, DT, stepFor } from "../skills/testing.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const PANIC = "mesmer.panic";
 const WASTRELS_DEMISE = "mesmer.wastrels-demise";
 const EPIDEMIC = "mesmer.epidemic";
@@ -51,22 +51,6 @@ function sim(): MatchSimulation {
       caster("f", 1, [], vec2(20, 0)),
     ],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` starts the skill in `slot` on `targetId`. */

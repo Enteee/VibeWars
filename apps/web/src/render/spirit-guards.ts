@@ -1,7 +1,7 @@
 import { getStatusDefinition, isStatusId, isUnderAnother } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
+import { clamp01, easeOut } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

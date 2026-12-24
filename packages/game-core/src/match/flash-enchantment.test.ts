@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import { FLASH_LOCKOUT_SECONDS, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT, stepFor } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation } from "./simulation.js";
@@ -13,7 +14,6 @@ import { MatchSimulation } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ENCHANTED_HASTE = "dervish.enchanted-haste";
 const HARRIERS_HASTE = "dervish.harriers-haste";
 const AURA_OF_THORNS = "dervish.aura-of-thorns";
@@ -54,14 +54,6 @@ function sim(skillBar: string[]): MatchSimulation {
     seed: "flash-enchantment",
     participants: [spec("d", 0, 0, skillBar), spec("f", 1, 40, [])],
   });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** The ticks the Dervish's weapon blows landed on, in `entries`. */

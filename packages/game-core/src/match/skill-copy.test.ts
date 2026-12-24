@@ -2,19 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { copyKey, slotSkill } from "../skills/cast-state.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { combatantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Skills that take one from the target and stand in for it (#1928):
  * Inspired Enchantment and Hex take what they removed, Arcane Thievery
  * the spell it disabled, into their own slot, as Echo's copy (#469).
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const INSPIRED_ENCHANTMENT = "mesmer.inspired-enchantment";
 const INSPIRED_HEX = "mesmer.inspired-hex";
 const ARCANE_THIEVERY = "mesmer.arcane-thievery";
@@ -51,20 +48,6 @@ function sim(): MatchSimulation {
       body("s", 1, [HEALING_SIGNET], 60),
     ],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 /** `id` uses `slot` on `targetId`, which is allowed, and its cast and aftercast run out. */

@@ -18,7 +18,6 @@
  * Under reduced motion every mark holds a still and a snap its mid frame.
  */
 
-import { none } from "./air-strikes.js";
 import {
   chestOf,
   perchOf,
@@ -29,16 +28,7 @@ import {
   strikeSide,
 } from "./dark-curses.js";
 import { paleBead } from "./dark-gifts.js";
-import {
-  arc,
-  bitten,
-  DARK_CAST,
-  hex,
-  type MarkEnd,
-  smokeLine,
-  upBody,
-  wearerOf,
-} from "./dark-statuses.js";
+import { arc, bitten, DARK_CAST, hex, type MarkEnd, smokeLine, wearerOf } from "./dark-statuses.js";
 import {
   across,
   between,
@@ -52,10 +42,17 @@ import {
   MAROON_LIT,
   moved,
   towards,
-  TURN,
 } from "./dark-strikes.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { elapsed } from "./fire-statuses.js";
+import {
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  none,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

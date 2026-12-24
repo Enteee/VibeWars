@@ -1,7 +1,6 @@
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { DARK_PULSE, MAROON } from "./dark-strikes.js";
-import { STILL_FLASH } from "./fire-signatures.js";
 import {
   MINION_BLOW_SECONDS,
   minionBlowBounds,
@@ -11,6 +10,7 @@ import {
   type BlowCreature,
   type MinionBlow,
 } from "./minion-blows.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import { marks } from "./signatures/test-support.js";
 
 /** The creatures in view: three of the necromancer's minions, a turned one, and a player. */

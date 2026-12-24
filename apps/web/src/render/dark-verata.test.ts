@@ -18,8 +18,8 @@ import {
 import { BONE } from "./dark-risen.js";
 import { colourOf } from "./dark-rot.js";
 import { DARK_GREEN } from "./dark-strikes.js";
-import { STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import {
   ownStatusesOf,
   onBodyOf,

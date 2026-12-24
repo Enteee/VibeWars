@@ -4,13 +4,14 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { GUILD_BATTLE_MATCH_RULES, PRIEST_WAVE_SECONDS } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { Behaviour } from "./behaviour.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { GUILD_LORD_HEALTH, guildLordId } from "./guild-lord.js";
 import { priestId } from "./priest.js";
 import { countsForTeam, MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * The Guild Battle (#1222): each team's Guild Lord stands rooted at its
@@ -19,26 +20,13 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const LORD_0 = vec2(100, 300);
 const LORD_1 = vec2(1900, 300);
 const SHRINE_0 = vec2(300, 300);
 const SHRINE_1 = vec2(1700, 300);
 const LONGBOW_RANGE = WEAPONS.longbow.range;
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: 480,
-    maxEnergy: 30,
-  };
-}
+const spec = specWith({ maxHealth: 480, maxEnergy: 30 });
 
 /** `a` on team 0, `x` on team 1, both in the middle, out of either lord's reach. */
 function match(participants: readonly ParticipantSpec[] = []): MatchSimulation {
@@ -56,14 +44,6 @@ function match(participants: readonly ParticipantSpec[] = []): MatchSimulation {
     ],
     participants: [spec("a", 0, vec2(950, 300)), spec("x", 1, vec2(1050, 300)), ...participants],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Step until the match clock reaches `seconds`, every log entry on the way. */

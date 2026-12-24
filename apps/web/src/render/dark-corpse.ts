@@ -5,7 +5,6 @@
  * The exploited ink is the renderer's; these say which skill took it.
  */
 
-import { none } from "./air-strikes.js";
 import { CURSE_HEART } from "./dark-wells.js";
 import { heartDeep, heartWell, priced, type HeartTell } from "./dark-gifts.js";
 import { BONE } from "./dark-risen.js";
@@ -24,11 +23,19 @@ import {
   MAROON,
   seeded,
   threadBeat,
-  TURN,
 } from "./dark-strikes.js";
 import { groundSmoke } from "./dark-threads.js";
-import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import {
+  AIR_CAP,
+  boundsAround,
+  capped,
+  CASTER_HAND,
+  clamp01,
+  easeOut,
+  none,
+  TURN,
+} from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -106,8 +113,6 @@ export const SOUL_FEAST: SkillSignature = capped({
 
 /** How long a step's afterimage and landing play, s. */
 const STEP_SECONDS = 0.3;
-/** The share of a body's height its hand is at: how tall the caster is, read off hand and feet. */
-const CASTER_HAND = 0.75;
 /** How many tufts let go at the landing, and the smoke puffs off the afterimage. */
 const TUFTS = 6;
 const LETTING = 4;

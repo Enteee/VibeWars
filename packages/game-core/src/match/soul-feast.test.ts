@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Corpses and Soul Feast (#466): every dead player or dummy is a corpse,
@@ -13,31 +13,21 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SOUL_FEAST = "necromancer.soul-feast";
 const RESTORE_LIFE = "monk.restore-life";
 /** Soul Feast's activation and aftercast, and a tick to spare. */
 const CAST_SECONDS = 1 + RULES.combat.aftercastSeconds + 2 * DT;
 const MAX_HEALTH = 480;
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [SOUL_FEAST, RESTORE_LIFE],
-    attributeRanks: new Map([
-      ["necromancer.death-magic", 12],
-      ["monk.healing-prayers", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: MAX_HEALTH,
-    maxEnergy: 60,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [SOUL_FEAST, RESTORE_LIFE],
+  attributeRanks: new Map([
+    ["necromancer.death-magic", 12],
+    ["monk.healing-prayers", 12],
+  ]),
+  maxHealth: MAX_HEALTH,
+  maxEnergy: 60,
+});
 
 /**
  * Necromancers `n` and `o`, their ally `a` 100 away, foes `x` at 300 and
@@ -55,20 +45,6 @@ function match(rules?: MatchRules): MatchSimulation {
       spec("y", 1, vec2(500, 0)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Kill `id` as burning would. */

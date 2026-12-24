@@ -21,7 +21,6 @@
  * motion each beat holds one frame.
  */
 
-import { none } from "./air-strikes.js";
 import { stroke } from "./arcane-illusion.js";
 import { casterOf, columnAt, drain, fadeOf, gainOf, riseOf, threadOf } from "./arcane-drains.js";
 import { BAND_END, BROKEN_EARLY, castOf } from "./arcane-interrupts.js";
@@ -58,9 +57,17 @@ import {
   shatterFlash,
 } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds, spent } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  spent,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

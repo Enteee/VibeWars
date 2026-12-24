@@ -16,8 +16,6 @@
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import {
   BROAD_SASH_WIDTH,
   bead,
@@ -40,10 +38,10 @@ import {
   ribbon,
   SASH_WIDTH,
   sashLine,
-  TURN,
   type EtherBody,
 } from "./ether-vocab.js";
 import type { Box } from "./graphics-cull.js";
+import { bodyBounds, clamp01, easeOut, elapsed, holds, TURN } from "./signature-kit.js";
 import type {
   OnBodyArt,
   OnBodyEnd,

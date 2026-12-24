@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, AREA_NEARBY, RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import {
-  MatchSimulation,
-  type CreatureKind,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * Ritualist spirit sacrifice (#1309): Rupture Soul and Spirit to Flesh
@@ -23,24 +18,16 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RUPTURE = "ritualist.rupture-soul";
 const FLESH = "ritualist.spirit-to-flesh";
 const FEAST = "ritualist.feast-of-souls";
 const CONSUME = "ritualist.consume-soul";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [RUPTURE, FLESH, FEAST, CONSUME],
-    attributeRanks: new Map([["ritualist.spawning-power", 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [RUPTURE, FLESH, FEAST, CONSUME],
+  attributeRanks: new Map([["ritualist.spawning-power", 12]]),
+  maxEnergy: 100,
+});
 
 /** A creature of `ownerId`'s already standing, as `#summon` would make it. */
 function creature(
@@ -85,14 +72,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "spawning-sacrifice",
     participants: [spec("r", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `r` casts `skillId` at `targetId`, and steps until it has landed. */

@@ -1,4 +1,3 @@
-import { none } from "./air-strikes.js";
 import { cueColourOf } from "./body-conditions.js";
 import { chestOf, curseSnap, strikeHandOf, strikeSide } from "./dark-curses.js";
 import { priced } from "./dark-gifts.js";
@@ -22,7 +21,6 @@ import {
   tendril,
   threadBeat,
   towards,
-  TURN,
 } from "./dark-strikes.js";
 import {
   beadThread,
@@ -33,11 +31,19 @@ import {
   LIT,
   tear,
   TEAR_SECONDS,
-  upBody,
   wearerOf,
 } from "./dark-statuses.js";
-import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import {
+  AIR_CAP,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  none,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

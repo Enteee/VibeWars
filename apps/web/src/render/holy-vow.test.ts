@@ -1,7 +1,6 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { browOf } from "./favor-drops.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SEAL } from "./holy-favor.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
@@ -20,6 +19,7 @@ import {
   filletPoints,
   handOn,
 } from "./holy-vow.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
   signatureOf,

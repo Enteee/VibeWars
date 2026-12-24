@@ -4,6 +4,7 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { segment, type Segment } from "../geometry.js";
 import type * as Pathing from "../pathing.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT } from "../skills/testing.js";
 import { add, distance, vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type Participant } from "./simulation.js";
 import { REPLAN_GOAL_UNITS } from "./walk-planner.js";
@@ -39,7 +40,6 @@ vi.mock("../pathing.js", async (importOriginal) => {
 });
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BOUNDS = { width: 960, height: 640 };
 
 /** A rectangle's four sides, as a map's rect wall becomes. */

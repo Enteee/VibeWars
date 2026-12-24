@@ -4,11 +4,11 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, HEALTH_PER_PIP } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 const ORISON = "monk.orison-of-healing";
 const VITAL_TRANSFER = "necromancer.blood-renewal-lite";
@@ -48,20 +48,6 @@ function pair(weapon?: Weapon): MatchSimulation {
     seed: "natural-regeneration",
     participants: [wounded("a", 0, vec2(0, 0), weapon), wounded("b", 1, vec2(200, 0))],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** The health pips each of `ids` regenerates over the next tick, from how far its health moves. */

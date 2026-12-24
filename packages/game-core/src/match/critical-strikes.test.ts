@@ -8,7 +8,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, NO_CRIT, participantOf as get, stepFor } from "../skills/testing.js";
 import { blockChanceOf } from "../skills/tick.js";
 import { landedCritical } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
@@ -25,16 +25,12 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const JAGGED_STRIKE = 0;
 const FOX_FANGS = 1;
 const CRITICAL_STRIKE = 2;
 const MALICIOUS_STRIKE = 3;
 const UNSUSPECTING_STRIKE = 4;
 const CRITICAL_DEFENSES = 5;
-
-/** No roll ever crits: whatever ranks add, the chance stays below 0. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 /** Every roll crits. */
 const ALL_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: 1 } };
 
@@ -91,22 +87,6 @@ function fight(ruleset: Ruleset = NO_CRIT): MatchSimulation {
       },
     ],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `slot` used at `targetId`, stepped until it resolves, then 1 s more so the next is not queued. */

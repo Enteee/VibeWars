@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import { FLAG_STAND_ID } from "./carried.js";
@@ -17,7 +18,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 /** The Storm Beacon (#2694): a flag on its stand makes it strike the owner's foes in earshot. */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const STAND = vec2(1000, 300);
 
 const FIELD: FlagField = {
@@ -51,14 +51,6 @@ function match(participants: readonly ParticipantSpec[], seed = "beacon"): Match
     flagField: FIELD,
     participants,
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** The beacon's strikes over `seconds`, by who took them. */

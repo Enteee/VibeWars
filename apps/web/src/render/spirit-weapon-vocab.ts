@@ -24,7 +24,8 @@
  */
 
 import { FOCUS_ANGLE } from "./arena-snapshot.js";
-import { type Rnd, TURN } from "./dark-strikes.js";
+import { type Rnd } from "./dark-strikes.js";
+import { TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import {
   along,

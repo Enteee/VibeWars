@@ -9,6 +9,7 @@ import { BUNDLE_CARRIER_SPEED, BUNDLE_REACH_UNITS, FLAG_STAND_ID } from "./carri
 import { STAND_HOLD_SECONDS, flagId, type FlagField } from "./flags.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Flags in the simulation (#1225): Space on a flag walks to it and takes
@@ -18,7 +19,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SPEED = RULES.movement.maxSpeedUnitsPerSecond;
 const FIREBALL = "elementalist.fireball";
 const SWIFT_CHOP = "warrior.swift-chop";
@@ -75,20 +75,6 @@ function match(): MatchSimulation {
     flagField: FIELD,
     participants: [fighter("a", 0, vec2(200, 300)), fighter("x", 1, vec2(1800, 300))],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Space on `id`'s own flag, and the walk until it is in hand. */

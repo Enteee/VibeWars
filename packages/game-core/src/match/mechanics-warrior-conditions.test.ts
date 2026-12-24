@@ -4,7 +4,7 @@ import { RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { strikesOf } from "../skills/testing.js";
+import { combatantOf as get, DT, strikesOf } from "../skills/testing.js";
 import { moveSpeedMultiplier } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -26,7 +26,6 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 const HEALTH = 1e6;
 /** Holds the strikes an adrenaline gain fills. */
 const ADRENAL = "warrior.backbreaker";
@@ -72,14 +71,6 @@ function body(
 
 function match(...participants: ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "warrior-conditions", ruleset: RULES, participants });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function run(sim: MatchSimulation, seconds: number): CombatLogEntry[] {

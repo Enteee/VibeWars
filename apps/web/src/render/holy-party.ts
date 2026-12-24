@@ -31,8 +31,6 @@
  */
 
 import { AREA_ADJACENT, AREA_EARSHOT, AREA_NEARBY } from "@vibewars/game-core";
-import { chestOf, none } from "./air-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import {
   bankedHand,
@@ -55,6 +53,7 @@ import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GLOW, HOLY_GOLD, HOLY_LIGHT, holyMotes, mote } from "./holy-strikes.js";
 import { answerBloom } from "./holy-worn.js";
 import { noise } from "./meteor-shower.js";
+import { chestOf, clamp01, easeOut, none, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -67,8 +66,6 @@ import type {
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How deep a ring on the floor is drawn, of its width. */
 const FLAT = 0.5;
 

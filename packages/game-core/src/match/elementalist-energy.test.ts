@@ -8,6 +8,7 @@ import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, stepFor } from "../skills/testing.js";
 
 /**
  * The Elementalist energy engine in a match (#1614): the four Attunements'
@@ -17,7 +18,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BAR = [
   "elementalist.fire-attunement",
   "elementalist.earth-attunement",
@@ -65,14 +65,6 @@ function steam() {
     throw new Error("no Steam");
   }
   return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses `skillId` on `a`, and steps until it is done; what was logged. */

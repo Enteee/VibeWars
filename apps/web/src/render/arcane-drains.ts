@@ -22,7 +22,6 @@
  * thread, the streams half-way in.
  */
 
-import { none } from "./air-strikes.js";
 import { stroke } from "./arcane-illusion.js";
 import { castOf } from "./arcane-interrupts.js";
 import {
@@ -54,10 +53,18 @@ import {
   sparkle,
 } from "./arcane-vocab.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { AIR_CAP, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import {
+  AIR_CAP,
+  bodyBounds,
+  capped,
+  CASTER_HAND,
+  clamp01,
+  easeOut,
+  holds,
+  none,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -68,8 +75,6 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 
-/** How the caster's hand stands on its body, a share of its height (arena-scene's `CASTER_HAND`). */
-const CASTER_HAND = 0.75;
 /** How long a drain plays, s: the air cap. */
 export const DRAIN_LIFE = AIR_CAP;
 /** How long the thread takes to draw on, and when it starts to fade, s. */

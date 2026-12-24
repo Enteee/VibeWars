@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { combatantOf as get, DT, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -14,7 +15,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIRE = "elementalist.fire-magic";
 const IMMOLATE = 0;
 const FLARE = 1;
@@ -68,22 +68,6 @@ function sim(at: Vec2, ...more: ParticipantSpec[]): MatchSimulation {
     seed: "elementalist-fire",
     participants: [foe("a", vec2(0, 0)), elementalist(at), ...more],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses the skill in `slot` on `target`; what it did. */

@@ -40,7 +40,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
-import { clamp01 } from "./fire-signatures.js";
+import { clamp01 } from "./signature-kit.js";
 import type { ImpactFrame, ImpactHit, Point, SignaturePainter } from "./skill-signatures.js";
 import { BLOW_SECONDS, floorAlpha, paintGash, paintGlint, STAMP_SECONDS } from "./steel-blows.js";
 import {

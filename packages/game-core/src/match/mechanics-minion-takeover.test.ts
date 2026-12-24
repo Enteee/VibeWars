@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { BONE_HORROR } from "../skills/catalog/shared.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { SKILLS_BY_ID } from "../skills/catalog.js";
 import { getStatusDefinition, NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import type { SkillEffect, TakeControlEffect } from "../skills/types.js";
 import { healingMultiplierOf } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -26,26 +26,17 @@ import {
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const GAZE = "necromancer.veratas-gaze";
 const AURA = "necromancer.veratas-aura";
 const MALIGN = "necromancer.malign-intervention";
 const HORROR = "necromancer.animate-bone-horror";
 const BAR = [GAZE, AURA, MALIGN, HORROR];
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  return {
-    id,
-    team,
-    skillBar: BAR,
-    attributeRanks: new Map([["necromancer.death-magic", 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({
+  skillBar: BAR,
+  attributeRanks: new Map([["necromancer.death-magic", 12]]),
+  maxEnergy: 100,
+});
 
 /**
  * A Bone Horror of `ownerId`'s standing at `spawn`, 500 max Health, at
@@ -98,22 +89,6 @@ function match(...extra: ParticipantSpec[]): MatchSimulation {
       ...extra,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses `skillId` on `targetId` through to its log entry; its events. */

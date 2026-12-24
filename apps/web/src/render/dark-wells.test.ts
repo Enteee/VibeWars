@@ -1,8 +1,8 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { cueColourOf } from "./body-conditions.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { arcsOf, countRingOut, TEAR_MOST } from "./dark-wells.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
   signatureOf,

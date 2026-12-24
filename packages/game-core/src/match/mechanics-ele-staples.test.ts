@@ -4,9 +4,10 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { armorMultiplier } from "../skills/damage.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { statusMoveSpeed } from "../skills/tick.js";
 
 /**
@@ -15,7 +16,6 @@ import { statusMoveSpeed } from "../skills/tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const BLINDING_SURGE = "elementalist.blinding-surge";
 const SHELL_SHOCK = "elementalist.shell-shock";
@@ -67,14 +67,6 @@ function match(
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `c` uses slot `slot` at `targetId`; the log until its cast and aftercast are done. */

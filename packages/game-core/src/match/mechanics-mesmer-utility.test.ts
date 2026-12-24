@@ -7,9 +7,10 @@ import { canActivate } from "../skills/activation.js";
 import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { aggregateModifiers, type StatusId } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * Mesmer energy and utility (#2132): Ether Signet, Lyssa's Aura,
@@ -18,7 +19,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ETHER = "mesmer.ether-signet";
 const LYSSA = "mesmer.lyssas-aura";
 const PERSISTENCE = "mesmer.persistence-of-memory";
@@ -69,14 +69,6 @@ function match(more: readonly ParticipantSpec[], bar: readonly string[] = BAR): 
 /** `c` and a foe `f` within spell range. */
 function duel(): MatchSimulation {
   return match([spec("f", 1, vec2(300, 0), FOE_BAR)]);
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function remaining(sim: MatchSimulation, id: string, status: StatusId): number {

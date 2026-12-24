@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { FEED_MOTES, frontImageOf, standOf } from "./arcane-illusion.js";
 import { ARCANE_MOTE } from "./arcane-vocab.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

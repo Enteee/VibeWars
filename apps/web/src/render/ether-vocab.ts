@@ -8,8 +8,8 @@
  * nothing is jagged and nothing is warm. Every painter here is pure.
  */
 
-import { clamp01 } from "./fire-signatures.js";
 import { noise } from "./meteor-shower.js";
+import { clamp01, TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 /** The palette (Q339): silver-white with a faint gold edge. */
@@ -24,9 +24,6 @@ export const ETHER_HARM = 0xff7b72;
 /** Ether Prodigy's puddle, and the brass ring it breaks. */
 export const ETHER_PUDDLE = 0x98a4b2;
 export const ETHER_BRASS = 0xe8c27a;
-
-/** A full turn, rad. */
-export const TURN = 2 * Math.PI;
 
 /** How high the body's centre stands, of its height: the sash is measured from it. */
 const CENTRE_UP = 0.4;

@@ -11,6 +11,7 @@ import { ghostId } from "./ghost.js";
 import { relicId, type RelicField } from "./relics.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 
 /**
  * A Relic Run in the simulation (#1374), on Broken Tower (#2551): runners
@@ -19,7 +20,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SPEED = RULES.movement.maxSpeedUnitsPerSecond;
 
 /** A rectangle's four sides, as a map's rect wall becomes. */
@@ -132,14 +132,6 @@ function relicRun(): MatchSimulation {
       runner("y", 1, vec2(2960, 780)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function points(sim: MatchSimulation): [number, number] {

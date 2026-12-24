@@ -23,9 +23,6 @@
  * the hook lit whole with its bloom standing 0.6 s.
  */
 
-import { none } from "./air-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
-import { holds, shoulder } from "./fire-statuses.js";
 import {
   arcOf,
   BAND_IN,
@@ -47,6 +44,7 @@ import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
 import { mixColour } from "./body-reactions.js";
 import { noise } from "./meteor-shower.js";
+import { clamp01, holds, none, shoulder, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -61,7 +59,6 @@ import type {
 
 /** A degree, rad, and a full turn. */
 const DEGREE = Math.PI / 180;
-const TURN = 2 * Math.PI;
 
 /** The hook's curl: its circle, radii, and how far round it turns, rad; the long one less, then down. */
 const CURL = 0.22;

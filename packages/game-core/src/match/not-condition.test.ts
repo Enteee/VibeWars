@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { isAttacking } from "../skills/attacking.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { stateHolds, type CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Skill, StateCondition } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import {
+  DT,
+  makeCombatant,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  wielding,
+} from "../skills/testing.js";
+import type { StateCondition } from "../skills/types.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -21,9 +27,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const TEST_OF_FAITH = "dervish.test-of-faith";
 const WASTE_NOT = "mesmer.waste-not-want-not";
@@ -34,41 +37,7 @@ const METEOR_SHOWER = "elementalist.meteor-shower";
 /** A monk enchantment to stand on whoever needs one. */
 const ENCHANTMENT = "guardian";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `c`, the caster with `skillId` alone and `attributeId` at 12, at the origin, beside `more`. */
 function match(
@@ -83,14 +52,6 @@ function match(
     ...extra,
   });
   return new MatchSimulation({ seed: skillId, ruleset: NO_CRIT, participants: [caster, ...more] });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `c` uses its one skill on `targetId`: what it logged until it landed. */

@@ -36,6 +36,7 @@
  * No amount drives a look.
  */
 
+import { TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -137,8 +138,6 @@ interface KeepOut {
   readonly centre: number;
   readonly keep: number;
 }
-
-const TURN = Math.PI * 2;
 
 /** `a` taken round into [0, 2π). */
 function turned(a: number): number {

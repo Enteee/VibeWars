@@ -2,8 +2,8 @@ import type { CombatMessage } from "@vibewars/game-session";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01 } from "./signature-kit.js";
 import type { ImpactArt, ImpactFrame, Point, SignaturePainter } from "./skill-signatures.js";
 import {
   chestOf,
@@ -71,8 +71,6 @@ export const SHARDS_SECONDS = 0.8;
 const FLIGHT_SHARE = 0.35;
 /** The share of a look at its end over which it fades. */
 const FADE = 0.2;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 
 function fadeOf(t: number, reducedMotion: boolean): number {
   return reducedMotion ? 1 : 1 - clamp01((t - (1 - FADE)) / FADE);

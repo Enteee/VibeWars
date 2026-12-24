@@ -32,7 +32,6 @@ import {
   ribbon,
   sashLine,
   silverBloom,
-  TURN,
   type EtherBody,
 } from "./ether-vocab.js";
 import {
@@ -45,9 +44,9 @@ import {
   PRODIGY_SASH,
   RENEWAL_SASH,
 } from "./ether-statuses.js";
-import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import { CASTER_HAND, clamp01, easeOut, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -57,9 +56,6 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-
-/** How the caster's hand stands on its body, a share of its height (arena-scene's `CASTER_HAND`). */
-const CASTER_HAND = 0.75;
 
 /** The beat: the highlight's run, s, and the bloom's settle after it. */
 const RUN_SECONDS = 0.3;

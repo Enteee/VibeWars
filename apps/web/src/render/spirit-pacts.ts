@@ -1,6 +1,6 @@
-import { type Rnd, seeded, TURN } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { type Rnd, seeded } from "./dark-strikes.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -78,8 +78,6 @@ export const STEAL_SECONDS = 0.6;
 export const PEG_OUT = 14;
 /** The share of a look at its end over which it fades. */
 const FADE = 0.15;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** The link's ring, px: the tag's ash disc round it. */
 const LINK_RX = 2.4;
 const LINK_RY = 1.6;

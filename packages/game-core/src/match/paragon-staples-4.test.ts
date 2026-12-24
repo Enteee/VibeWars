@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { fillPools } from "../skills/adrenaline.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import { makeCombatant, strikesOf, withStatusDefinitions } from "../skills/testing.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  strikesOf,
+  wielding,
+  withStatusDefinitions,
+} from "../skills/testing.js";
+import type { Combatant } from "../skills/types.js";
 import { resolveSwing } from "../skills/weapon-attack.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { statusMoveSpeed } from "../skills/tick.js";
 
 /**
@@ -24,7 +31,6 @@ import { statusMoveSpeed } from "../skills/tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /**
  * A blow with no mastery crits 34% of the time, and under "Go for the
  * Eyes!"'s 66% 1 − 0.66 × 0.34 ≈ 78% of the time (#3984).
@@ -41,41 +47,7 @@ const GLOWING_SIGNET = "paragon.glowing-signet";
 const SIGNET_OF_AGGRESSION = "paragon.signet-of-aggression";
 const REMEDY_SIGNET = "paragon.remedy-signet";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1000, maxEnergy: 1000 });
 
 /** `c`, a rank-12 Paragon with `skillBar`, at the origin, beside `more`. */
 function match(skillBar: readonly string[], more: readonly ParticipantSpec[], ruleset = RULES) {
@@ -88,14 +60,6 @@ function match(skillBar: readonly string[], more: readonly ParticipantSpec[], ru
     ]),
   });
   return new MatchSimulation({ seed: skillBar.join(), ruleset, participants: [caster, ...more] });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `c` uses the skill in `slot` on `targetId`: what it logged as it landed. */

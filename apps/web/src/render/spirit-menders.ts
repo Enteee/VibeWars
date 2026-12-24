@@ -4,8 +4,8 @@ import type { CombatMessage } from "@vibewars/game-session";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01 } from "./signature-kit.js";
 import type { ImpactArt, ImpactFrame, Point, SignaturePainter } from "./skill-signatures.js";
 import { BINDING_LOOK, flakesFor, PILE_CAP, pileAfter } from "./spirit-bindings.js";
 import {
@@ -59,8 +59,6 @@ const STILL_FRAME_SECONDS = 0.05;
 const FADE = 0.15;
 /** How tall the tallest body stands, px: the Guild Lord's figure (#4173). */
 export const TALLEST_BODY = CREATURE_DRAWN_RADIUS["guild-lord"] * STACK_HEIGHT;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** How far either end of a thread is held in its end's box, px. */
 const THREAD_NEAR = 48;
 

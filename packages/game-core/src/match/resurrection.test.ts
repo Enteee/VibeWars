@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepEvents as stepFor } from "../skills/testing.js";
 
 /**
  * Restore Life in a match (#812): a Monk brings a dead ally back where
  * they fell, before the respawn timer would have.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MATCH: MatchRules = {
   victory: "kill-count",
   scoreToWin: 15,
@@ -28,19 +24,12 @@ const RESTORE_LIFE = "monk.restore-life";
 /** Restore Life's activation, and a tick to spare. */
 const CAST_SECONDS = 4 + DT;
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [RESTORE_LIFE],
-    attributeRanks: new Map([["monk.healing-prayers", 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: 480,
-    maxEnergy: 30,
-  };
-}
+const spec = specWith({
+  skillBar: [RESTORE_LIFE],
+  attributeRanks: new Map([["monk.healing-prayers", 12]]),
+  maxHealth: 480,
+  maxEnergy: 30,
+});
 
 /** Monks `m` and `n`, their ally `w` between them, and a foe far off. */
 function match(): MatchSimulation {
@@ -54,24 +43,6 @@ function match(): MatchSimulation {
       spec("foe", 1, vec2(600, 0)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatEvent[] {
-  const events: CombatEvent[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    for (const entry of sim.step(DT).log) {
-      events.push(...entry.events);
-    }
-  }
-  return events;
 }
 
 /** Kill `id` as burning would, so its respawn timer starts. */

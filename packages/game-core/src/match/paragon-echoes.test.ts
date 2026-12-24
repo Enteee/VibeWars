@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { targetRuleAllows } from "../skills/activation.js";
 import { getSkill } from "../skills/catalog.js";
 import { effectiveArmor, skillDamage } from "../skills/damage.js";
@@ -12,10 +10,11 @@ import {
   getStatusDefinition,
   type StatusId,
 } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor, wielding } from "../skills/testing.js";
 import { isSpell } from "../skills/types.js";
 import { attackDurationSeconds } from "../skills/weapon-attack.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation } from "./simulation.js";
 import { statusMoveSpeed } from "../skills/tick.js";
 
 /**
@@ -24,9 +23,6 @@ import { statusMoveSpeed } from "../skills/tick.js";
  * a removal; never on a refresh, never on a dead bearer, and nothing
  * strips an echo.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** A chant with no effect on these tests: its end is all they need. */
 const CHANT: StatusId = "defensive-anthem";
 /** A shout that ends when its bearer hits. */
@@ -35,32 +31,7 @@ const FALL_BACK: StatusId = "fall-back";
 const FINALE: StatusId = "finale-of-restoration";
 const HEAL = 63;
 
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 500 });
 
 /**
  * A rank-12 Leadership and Motivation paragon "p" with `bar`; its ally
@@ -85,20 +56,6 @@ function match(bar: readonly string[] = []): MatchSimulation {
       spec("f", 1, vec2(130, 0), { maxHealth: 1e6 }),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `id` on "a", from "p", for `seconds`. */

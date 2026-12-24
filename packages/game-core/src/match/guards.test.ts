@@ -5,7 +5,7 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { GUILD_BATTLE_MATCH_RULES } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { applyDamage, applyStatus, type CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, specWith } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { GUARD_ROLES, guardId, type BaseGuard } from "./guards.js";
@@ -20,24 +20,11 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const LORD_0 = vec2(100, 300);
 const LORD_1 = vec2(2900, 300);
 const LONGBOW_RANGE = WEAPONS.longbow.range;
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxHealth: 480,
-    maxEnergy: 30,
-  };
-}
+const spec = specWith({ maxHealth: 480, maxEnergy: 30 });
 
 /** A sword that always hits for `damage` before armor. */
 function hitter(id: string, team: number, spawn: Vec2, damage: number): ParticipantSpec {
@@ -72,14 +59,6 @@ function match(
     guards,
     participants: [spec("a", 0, vec2(1450, 1000)), spec("x", 1, vec2(1550, 1000)), ...participants],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function stepTo(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
