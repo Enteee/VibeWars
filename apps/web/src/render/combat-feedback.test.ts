@@ -15,7 +15,7 @@ import {
   type AreaFlash,
   type FloatingText,
 } from "./arena-snapshot.js";
-import type { Impact } from "./body-impacts.js";
+import { type Impact, impactsFor } from "./body-impacts.js";
 import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
 import type { RestorationBurst, SpiritSeen, SpiritShot } from "./spirit-bindings.js";
@@ -43,7 +43,7 @@ import {
   turnBeatsOf,
   type SignatureStrike,
 } from "./combat-feedback.js";
-import { SKILL_SIGNATURES, signatureOf } from "./skill-signatures.js";
+import { type ImpactArt, SKILL_SIGNATURES, signatureOf } from "./skill-signatures.js";
 import { hit as hitOf, seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
@@ -3165,76 +3165,76 @@ describe("guard beats (#5392, #5461)", () => {
   });
 });
 
-describe("the gold star under an attack's signature (#5451)", () => {
-  /** The impacts and signature strikes a scene is asked for, for one skill's damage. */
-  function shown(
-    skillId: string,
-    events: CombatMessage["events"] = [
-      { kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false },
-    ],
-  ): { impacts: Impact[]; strikes: number } {
-    const impacts: Impact[] = [];
-    let strikes = 0;
-    showCombatFeedback(
-      {
-        addFloatingText: () => undefined,
-        addAreaFlash: () => undefined,
-        addSwingFlash: () => undefined,
-        addBeaconBolt: () => undefined,
-        addImpacts: (added) => impacts.push(...added),
-        addParticleBursts: () => undefined,
-        addShoutMarks: () => undefined,
-        addEliteCasts: () => undefined,
-        addBodyFlash: () => undefined,
-        addSignatureStrike: () => {
-          strikes += 1;
-        },
-        addSkillLocks: () => undefined,
-        addGuardBeats: () => undefined,
-        addSpentEnds: () => undefined,
-        addTurnBeats: () => undefined,
-        addBackfires: () => undefined,
-        addFavorDrops: () => undefined,
-        addMinionBlow: () => undefined,
-        addSpiritPayments: () => undefined,
-        addSpiritDeaths: () => undefined,
-        addSignetConsumed: () => undefined,
-        seenSpirit: () => undefined,
-        addSpiritShot: () => undefined,
-        addRestorationBurst: () => undefined,
-        addLifeBurst: () => undefined,
-        addDestructionBurst: () => undefined,
-        addSpiritTurns: () => undefined,
-        lightSpirits: () => undefined,
-        addDiseaseRuns: () => undefined,
-        struckTwice: () => undefined,
+/** The impacts and signature strikes a scene is asked for, for one skill's damage. */
+function marksShown(
+  skillId: string,
+  events: CombatMessage["events"] = [
+    { kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false },
+  ],
+): { impacts: Impact[]; strikes: number } {
+  const impacts: Impact[] = [];
+  let strikes = 0;
+  showCombatFeedback(
+    {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: (added) => impacts.push(...added),
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => {
+        strikes += 1;
       },
-      {
-        casterSessionId: "me",
-        cause: "skill",
-        skillId,
-        weaponId: "",
-        attributeId: "",
-        doubleStrike: false,
-        events,
-      },
-      SNAPSHOT,
-      0,
-      { floatingText: true },
-    );
-    return { impacts, strikes };
-  }
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      addSignetConsumed: () => undefined,
+      seenSpirit: () => undefined,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
+      addLifeBurst: () => undefined,
+      addDestructionBurst: () => undefined,
+      addSpiritTurns: () => undefined,
+      lightSpirits: () => undefined,
+      addDiseaseRuns: () => undefined,
+      struckTwice: () => undefined,
+    },
+    {
+      casterSessionId: "me",
+      cause: "skill",
+      skillId,
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events,
+    },
+    SNAPSHOT,
+    0,
+    { floatingText: true },
+  );
+  return { impacts, strikes };
+}
 
+describe("the gold star under an attack's signature (#5451)", () => {
   it("keeps the star for an attack skill with a signature strike", () => {
     expect(signatureOf("warrior.power-attack")?.impact).toBeDefined();
-    const { impacts, strikes } = shown("warrior.power-attack");
+    const { impacts, strikes } = marksShown("warrior.power-attack");
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
   });
 
   it("still drops the generic mark for a spell with a signature strike", () => {
     expect(signatureOf("elementalist.fireball")?.impact).toBeDefined();
-    const { impacts, strikes } = shown("elementalist.fireball");
+    const { impacts, strikes } = marksShown("elementalist.fireball");
     expect(strikes).toBe(1);
     expect(impacts).toEqual([]);
   });
@@ -3262,7 +3262,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
     const rider = signatureStrikeOf(under("ranger.disrupting-accuracy", [cut]));
     expect(rider?.hits).toHaveLength(1);
     expect(rider?.hits[0]).toMatchObject({ interrupted: true, damage: 0 });
-    const { impacts, strikes } = shown("ranger.disrupting-accuracy", [cut]);
+    const { impacts, strikes } = marksShown("ranger.disrupting-accuracy", [cut]);
     expect(strikes).toBe(1);
     expect(impacts).toEqual([]);
   });
@@ -3271,7 +3271,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
     expect(
       signatureStrikeOf(under("ranger.savage-shot", [damage, cut]))?.hits[0]?.interrupted,
     ).toBe(true);
-    const { impacts, strikes } = shown("ranger.savage-shot", [damage, cut]);
+    const { impacts, strikes } = marksShown("ranger.savage-shot", [damage, cut]);
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
   });
@@ -5040,5 +5040,82 @@ describe("Energetic Was Lee Sa: the drop and the cast, two messages (#5679)", ()
     expect(struck?.energy).toBe(false);
     expect(struck?.hits).toMatchObject([{ id: "me", marked: true }]);
     expect(struck?.hits).toHaveLength(1);
+  });
+});
+
+describe("an impact that declines a message (#5921)", () => {
+  const FIREBALL = "elementalist.fireball";
+  const message: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: FIREBALL,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false }],
+  };
+  const impact = signatureOf(FIREBALL)?.impact;
+  if (impact === undefined) {
+    throw new Error("Fireball has no impact");
+  }
+  /** Runs `check` with Fireball's impact taking what `takes` says. */
+  const taking = (takes: NonNullable<ImpactArt["takes"]>, check: () => void): void => {
+    Object.assign(impact, { takes });
+    try {
+      check();
+    } finally {
+      Reflect.deleteProperty(impact, "takes");
+    }
+  };
+
+  it("leaves it to the generic marks", () => {
+    taking(
+      () => false,
+      () => {
+        expect(signatureStrikeOf(message)).toBeUndefined();
+        const { impacts, strikes } = marksShown(FIREBALL);
+        expect(strikes).toBe(0);
+        expect(impacts).toEqual(impactsFor(message));
+        expect(impacts.map((mark) => mark.anchorId)).toEqual(["foe"]);
+      },
+    );
+  });
+
+  it("strikes as ever when it takes it, or has no say", () => {
+    expect("takes" in impact).toBe(false);
+    const plain = signatureStrikeOf(message);
+    expect(plain?.hits.map((hit) => hit.id)).toEqual(["foe"]);
+    expect(marksShown(FIREBALL)).toEqual({ impacts: [], strikes: 1 });
+    const asked: unknown[] = [];
+    taking(
+      (strike) => {
+        asked.push(strike);
+        return true;
+      },
+      () => {
+        expect(signatureStrikeOf(message)).toEqual(plain);
+        expect(asked).toEqual([plain]);
+        expect(marksShown(FIREBALL)).toEqual({ impacts: [], strikes: 1 });
+      },
+    );
+  });
+
+  it("declines what Brace Yourself! and Find Their Weakness! fire, so the foe keeps its burst", () => {
+    for (const [skillId, event] of [
+      ["paragon.brace-yourself", message.events[0]],
+      [
+        "paragon.find-their-weakness",
+        { kind: "status-applied", targetId: "foe", statusId: "deep-wound", durationSeconds: 10 },
+      ],
+    ] as const) {
+      const fired = { ...message, skillId, events: event === undefined ? [] : [event] };
+      expect(signatureStrikeOf(fired), skillId).toBeUndefined();
+      const { impacts, strikes } = marksShown(skillId, fired.events);
+      expect(strikes, skillId).toBe(0);
+      expect(impacts, skillId).toEqual(impactsFor(fired));
+    }
+    expect(marksShown("paragon.brace-yourself").impacts.map((mark) => mark.anchorId)).toEqual([
+      "foe",
+    ]);
   });
 });

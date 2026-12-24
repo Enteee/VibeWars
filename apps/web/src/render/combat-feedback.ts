@@ -341,7 +341,7 @@ export function spiritDeathsOf(
     event.kind === "death" && isSpiritLook(lookOf(event.targetId)) ? [event.targetId] : [],
   );
 }
-/** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
+/** `message` as a signature strike, or `undefined` when its skill has no signature impact, or one that declines it (#5921). */
 export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
   const impact = message.cause === "skill" ? signatureOf(message.skillId)?.impact : undefined;
   if (message.cause !== "skill" || impact === undefined) {
@@ -526,7 +526,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       known.applied = given;
     }
   }
-  return {
+  const strike: SignatureStrike = {
     skillId: message.skillId,
     casterId: message.casterSessionId,
     area: message.area,
@@ -547,6 +547,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     fallen: [],
     bearerId: undefined,
   };
+  return impact.takes?.(strike) === false ? undefined : strike;
 }
 
 /**

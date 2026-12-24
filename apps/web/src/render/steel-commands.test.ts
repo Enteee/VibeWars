@@ -1,6 +1,8 @@
 import { AREA_EARSHOT, findStatusDefinition, getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { signatureStrikeOf } from "./combat-feedback.js";
 import {
   signatureOf,
   type ImpactArt,
@@ -465,6 +467,52 @@ describe("the call (#5892)", () => {
     }
     for (const skill of [HASTE, HELP]) {
       expect(drawn(skill, strike(0.15, { hits: [] })), skill).toEqual(order({ x: 1, y: 0 }, 0.15));
+    }
+  });
+
+  it("declines the message the two fire in, and takes their cast (#5921)", () => {
+    const events = (skillId: string, sent: CombatMessage["events"]) =>
+      signatureStrikeOf({
+        casterSessionId: "me",
+        cause: "skill",
+        skillId,
+        weaponId: "",
+        attributeId: "",
+        doubleStrike: false,
+        events: sent,
+      });
+    const given = (targetId: string, statusId: string) =>
+      ({ kind: "status-applied", targetId, statusId, durationSeconds: 10 }) as const;
+    const blow = {
+      kind: "damage",
+      targetId: "foe",
+      amount: 75,
+      unreduced: 75,
+      critical: false,
+    } as const;
+    expect(events(BRACE, [blow])).toBeUndefined();
+    expect(events(WEAKNESS, [given("foe", "deep-wound")])).toBeUndefined();
+    for (const [skill, status] of [
+      [BRACE, "brace-yourself"],
+      [WEAKNESS, "find-their-weakness"],
+    ] as const) {
+      const used = {
+        kind: "skill-used",
+        casterId: "me",
+        skillId: skill,
+        targetId: "ally",
+      } as const;
+      expect(events(skill, [used, given("ally", status)])?.hits, skill).toMatchObject([
+        { id: "ally", targeted: true },
+      ]);
+    }
+    const own = events(WEAKNESS, [
+      { kind: "skill-used", casterId: "me", skillId: WEAKNESS, targetId: "me" },
+      given("me", "find-their-weakness"),
+    ]);
+    expect(own?.casterApplied).toEqual(["find-their-weakness"]);
+    for (const skill of [HASTE, HELP]) {
+      expect("takes" in impactOf(skill), skill).toBe(false);
     }
   });
 
