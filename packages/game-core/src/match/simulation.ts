@@ -166,7 +166,6 @@ import {
   type TakenCreature,
 } from "../skills/effects.js";
 import {
-  aggregateModifiers,
   attacksAgainstMiss,
   clampPips,
   ENERGY_PER_PIP,
@@ -4279,7 +4278,7 @@ export class MatchSimulation {
     const { rule } = this.#payForUse(record, skill, key, undefined);
     // Serpent's Quickness (#1539) is any skill's, a pet attack's too.
     const faster = stackedRechargeFaster([
-      ...aggregateModifiers(record.combatant.statuses.active).skillRechargeFaster,
+      ...record.combatant.statuses.modifiers.skillRechargeFaster,
       rule.own.rechargeFaster,
     ]);
     beginRecharge(
@@ -5712,7 +5711,7 @@ export class MatchSimulation {
     // health lost, so natural regeneration stops before it would.
     // A minion's rot (#467) counts as one, and it never regenerates.
     // So does the held set's: a Vampiric weapon's -1 (#4119).
-    const modifiers = aggregateModifiers(record.combatant.statuses.active);
+    const modifiers = record.combatant.statuses.modifiers;
     const rot = creaturePips(record);
     record.outOfCombatSeconds += dt;
     if (clampPips(modifiers.healthPips + rot + record.combatant.equipment.healthPips) < 0) {
@@ -9055,8 +9054,7 @@ export class MatchSimulation {
     const events: CombatEvent[] = [];
     const speed =
       skillHit?.kind !== "spell" && wieldsFor(record.combatant.equipment.mainHand.weapon.id, "bow")
-        ? weaponSpeed *
-          aggregateModifiers(record.combatant.statuses.active).projectileSpeedMultiplier
+        ? weaponSpeed * record.combatant.statuses.modifiers.projectileSpeedMultiplier
         : weaponSpeed;
     let attacked: ReturnType<typeof bearerAttacked> = {
       unblockable: false,
@@ -9369,7 +9367,7 @@ export class MatchSimulation {
     // is no longer anyone's, so it adds nothing.
     const fromSpirit =
       attacker?.creature?.kind === "spirit"
-        ? aggregateModifiers(target.combatant.statuses.active).damageFromSpiritAttacks
+        ? target.combatant.statuses.modifiers.damageFromSpiritAttacks
         : 0;
     const before = target.combatant.health;
     const critical = landBlow(
@@ -9619,7 +9617,7 @@ export class MatchSimulation {
       return victim !== undefined && victim.combatant.team !== record.combatant.team;
     });
     if (damagedFoe) {
-      const { extraStrikesPerHit } = aggregateModifiers(record.combatant.statuses.active);
+      const { extraStrikesPerHit } = record.combatant.statuses.modifiers;
       // Furious (#2009): each blow rolls to count twice. Drawn only for a
       // weapon that has it, so no other fight's stream moves.
       const { doubleAdrenalineChance } = record.combatant.equipment.hitMods;

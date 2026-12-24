@@ -1,7 +1,7 @@
 import { effectiveRank } from "../attributes.js";
 import type { ResolvedEquipment } from "../equipment/resolve.js";
 import { getAttribute } from "../professions.js";
-import { aggregateModifiers, StatusSet, type AttributeScope } from "./status.js";
+import { StatusSet, type AttributeScope } from "./status.js";
 import type { Combatant } from "./types.js";
 
 /*
@@ -45,7 +45,7 @@ export function rankOf(holder: RankHolder, asked: string): number {
   const attributeId = borrowed !== null && borrowed.from === asked ? borrowed.to : asked;
   const rank = holder.attributeRanks.get(attributeId) ?? 0;
   const bonus = holder.equipment.attributeBonuses.get(attributeId) ?? 0;
-  const { attributeDeltas, attributeSets } = aggregateModifiers(holder.statuses.active);
+  const { attributeDeltas, attributeSets } = holder.statuses.modifiers;
   const set = attributeSets.findLast(({ scope }) => inScope(scope, attributeId));
   if (set !== undefined) {
     return effectiveRank(set.rank, [{ delta: set.plusEquipment ? bonus : 0 }]);

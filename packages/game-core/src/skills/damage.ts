@@ -14,12 +14,7 @@ import { isAttacking, skillsOnBar } from "./attacking.js";
 import { getSkill } from "./catalog.js";
 import { modWhileHolds } from "./mod-conditions.js";
 import { statAt, statAtTwelve } from "./scaling.js";
-import {
-  aggregateModifiers,
-  getStatusDefinition,
-  isSuppressed,
-  statusArmorModifier,
-} from "./status.js";
+import { getStatusDefinition, isSuppressed, statusArmorModifier } from "./status.js";
 import { rankOf } from "./rank.js";
 import { armorReductionOf, effectiveMaxHealth, raisedMaxHealth } from "./tick.js";
 import type { Combatant, CreatureLevel, Surroundings } from "./types.js";
@@ -92,8 +87,8 @@ export function withSkillArmorPenetration(
   if (profession === undefined) {
     return own;
   }
-  return aggregateModifiers(caster.statuses.active)
-    .skillArmorPenetration.filter((rule) => rule.profession === profession)
+  return caster.statuses.modifiers.skillArmorPenetration
+    .filter((rule) => rule.profession === profession)
     .reduce((highest, rule) => Math.max(highest, rule.share), own);
 }
 
@@ -420,7 +415,7 @@ export function mitigateHit(
 
   // Winnowing's +4 (#1064): on the bearer of every physical hit, before
   // armor, so a fixed "deals only N" hit takes it too.
-  const modifiers = aggregateModifiers(target.statuses.active);
+  const modifiers = target.statuses.modifiers;
   const armored =
     packet.armored + (isPhysicalDamage(packet.type) ? modifiers.physicalDamageTakenBonus : 0);
   const armor = effectiveArmor(target, packet, location);

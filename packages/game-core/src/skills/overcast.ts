@@ -5,7 +5,6 @@
  */
 
 import { modWhileHolds } from "./mod-conditions.js";
-import { aggregateModifiers } from "./status.js";
 import type { Combatant } from "./types.js";
 
 /**
@@ -14,7 +13,7 @@ import type { Combatant } from "./types.js";
  * Hearty), before overcast: what the energy bar is drawn against.
  */
 export function raisedMaxEnergy(combatant: Combatant): number {
-  let bonus = aggregateModifiers(combatant.statuses.active).maxEnergyBonus;
+  let bonus = combatant.statuses.modifiers.maxEnergyBonus;
   for (const mod of combatant.equipment.conditionalMaxEnergy) {
     if (modWhileHolds(mod.while, combatant, undefined)) {
       bonus += mod.amount;
