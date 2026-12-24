@@ -28,8 +28,22 @@
  * - **The energy glint** (Never Give Up!): A's glint at every hand that got
  *   Energy, the shouter's included, and nothing worn after it.
  *
+ * The directed four and the self shout (slice 1C3, #5892), the board's last:
+ *
+ * - **The call** (Make Haste!, Help!, Brace Yourself!, Find Their
+ *   Weakness!): the bark turned to the ally it names, as L's take is to its
+ *   foe; the shouter naming itself keeps the facing.
+ * - **The cast test**: Brace Yourself! and Find Their Weakness! fire again
+ *   later under their own skill id. The bark is the cast's alone.
+ * - **The breath** (Help!): C2's, at the ally its heal gave Health.
+ * - **The taunt** (Can't Touch This!): no bark, as it reaches no ally; the
+ *   plate alone.
+ * - **The break**: Make Haste!'s on the bearer's attack, Find Their
+ *   Weakness!'s on the critical that fires it.
+ *
  * Nothing here says "while still", "while enchanted", the Health while
- * moving, the better raise, the regeneration or the critical chance: no field carries them.
+ * moving, the better raise, the regeneration, the critical chance, the
+ * faster casts or the touches left: no field carries them.
  */
 
 import { getSkill } from "@vibewars/game-core";
@@ -46,7 +60,7 @@ import type {
 import { BLOW_SECONDS, GLINT_AT, glintAlpha, handBounds, paintGlintAt } from "./steel-blows.js";
 import { hold } from "./steel-hammers.js";
 import { rally, type RallyKind, rallyOwner } from "./steel-shouts.js";
-import { bark, type Spine } from "./steel-signets.js";
+import { bark, BREATH, type Spine } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { type BarBody, CASTER_TALL, chestAt, lineY, OVER_LINE } from "./steel-vocab.js";
 
@@ -69,6 +83,38 @@ const GOLD_SPINE: Spine = { colour: PARAGON_GOLD, width: SPINE };
 function commandBark(elite: boolean): ImpactArt {
   return bark("order", elite, GOLD_SPINE);
 }
+
+const CALL = bark("take", false, GOLD_SPINE);
+
+/**
+ * The call (#5892): the bark with the spine at the ally the shout names.
+ * One that fires again under its own id barks on the cast alone: at a body
+ * it was used on, or with `castStatus`, its status, just put on the shouter.
+ */
+function commandCall(castStatus?: string): ImpactArt {
+  if (castStatus === undefined) {
+    return CALL;
+  }
+  return {
+    ...CALL,
+    paintGround(painter, frame) {
+      if (frame.hits.some((hit) => hit.targeted) || frame.casterApplied.includes(castStatus)) {
+        CALL.paintGround(painter, frame);
+      }
+    },
+  };
+}
+
+/** Help! (#5892): the call, and C2's breath at who its heal gave Health, as the take has it. */
+const HELP_CALL: ImpactArt = {
+  ...CALL,
+  life: (frame) => Math.max(CALL.life(frame), BREATH.life(frame)),
+  paintAir(painter, frame) {
+    if (frame.age <= BREATH.life(frame)) {
+      BREATH.paintAir(painter, frame);
+    }
+  },
+};
 
 /** How far round a hand the glint reaches, u: A's star. */
 const GLINT_REACH = 5;
@@ -145,21 +191,28 @@ function ownedPlate(frame: OnBodyFrame): boolean {
   return rallyOwner([...frame.worn, frame.statusId].sort()) === frame.statusId;
 }
 
-/** What a command's plate adds: an elite's hairline, and the break where the bearer's attack ends the shout. */
+/**
+ * What a command's plate adds: an elite's hairline, the break where the
+ * bearer's attack ends the shout, and the skill whose fire ends it so too.
+ */
 interface CommandLook {
   readonly elite?: boolean;
   readonly breaks?: boolean;
+  readonly firedAs?: string;
 }
 
 /** A command's worn look: L's plate with the spine and `kind`'s shape, and its end. */
 function command(
   kind: CommandKind,
-  { elite = false, breaks = false }: CommandLook = {},
+  { elite = false, breaks = false, firedAs }: CommandLook = {},
 ): OnBodyArt {
   return rally(COMMAND_GLYPH[kind], {
     hairline: elite,
     movingEdge: kind === "move",
-    breaks: (frame) => breaks && spentByAttack(frame) && ownedPlate(frame),
+    breaks: (frame) =>
+      breaks &&
+      (spentByAttack(frame) || (firedAs !== undefined && frame.spentBy === firedAs)) &&
+      ownedPlate(frame),
     spine: GOLD_SPINE,
   });
 }
@@ -185,4 +238,18 @@ export const STEEL_COMMANDS_SIGNATURES: SignatureTable = {
     onBody: command("strike", { breaks: true }),
   }),
   "paragon.never-give-up": capped({ impact: COMMAND_GLINT }),
+  "paragon.make-haste": capped({
+    impact: commandCall(),
+    onBody: command("move", { breaks: true }),
+  }),
+  "paragon.help": capped({ impact: HELP_CALL, onBody: command("life") }),
+  "paragon.brace-yourself": capped({
+    impact: commandCall("brace-yourself"),
+    onBody: command("guard"),
+  }),
+  "paragon.find-their-weakness": capped({
+    impact: commandCall("find-their-weakness"),
+    onBody: command("strike", { breaks: true, firedAs: "paragon.find-their-weakness" }),
+  }),
+  "paragon.cant-touch-this": capped({ onBody: command("guard") }),
 };
