@@ -1631,6 +1631,34 @@ describe("the riders (C1)", () => {
     expect(mean((p) => p.y)).toBeCloseTo(hand.y, 6);
   });
 
+  it("on a lying foe the return slides aside of its bar, and goes only behind it", () => {
+    const starAt = (degrees: number): Point | undefined => {
+      const frame = lead(0.1, { tall: LYING }, { ...standing(degrees), energy: true });
+      const points = coloured(painted(FALLING_LOTUS, frame), ENERGY).find(
+        (mark) => mark.name === "fillPoints",
+      )?.points;
+      return (
+        points && {
+          x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+          y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+        }
+      );
+    };
+    for (const degrees of [0, 45, 90, 135, 180, 315]) {
+      expect(starAt(degrees), String(degrees)).toBeDefined();
+    }
+    expect(starAt(270)).toBeUndefined();
+    const frame = lead(0.1, { tall: LYING }, WEST);
+    const land = stoopLandingOf(frame, frame.hits[0] ?? hit());
+    if (land === undefined || frame.caster === undefined || frame.casterFeet === undefined) {
+      throw new Error("no thrust");
+    }
+    const hand = handOf(frame.caster, along(frame.casterFeet, land.at), OFF_HAND);
+    const star = starAt(180) ?? hand;
+    expect(star.x).toBeLessThan(hand.x);
+    expect(hand.x - star.x).toBeLessThanOrEqual(8);
+  });
+
   it.each(FOUR)("%s: the crit flash on a critical; nothing for the longer recharge", (id) => {
     const at = { ...WEST, seed: 92 };
     const plain = painted(id, lead(0.1, {}, at));

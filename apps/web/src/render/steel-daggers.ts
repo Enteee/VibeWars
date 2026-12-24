@@ -90,7 +90,7 @@ import {
 import { clampedParry } from "./steel-brawl.js";
 import { paintClampedFall } from "./steel-footing.js";
 import { bandsOf } from "./steel-hammers.js";
-import { returned } from "./steel-payoffs.js";
+import { RETURN_STAR, returned } from "./steel-payoffs.js";
 import { fadeOver, progressOf } from "./steel-preparations.js";
 import { STAR_STEP } from "./steel-scythes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
@@ -190,6 +190,9 @@ const STOOP_DOWN = 5;
 const STOOP_IN = 9;
 const STOOP_SLIDE_STEP = 0.2;
 const STOOP_SLIDE_MAX = 4;
+/** How far aside of the hand the return may stand to clear the bands, and its step, u. */
+const RETURN_ASIDE_MAX = 8;
+const RETURN_ASIDE_STEP = 0.5;
 /** How far the venoms' smear reaches either side of its run, u: its drip and the drip's dark rim. */
 const SMEAR_REACH = 2.3;
 /** A spoke: its half width at the foe and at the neighbour, how far round it the bands are kept off, its least length, u. */
@@ -945,10 +948,35 @@ function clearOf(painter: SignaturePainter, bodies: readonly BarBody[]): Signatu
   };
 }
 
-/** The payoffs' return at the hand the thrust came from, its motes along the blade's line, when it took Energy. */
-const energyReturn: ChainPayoff = (painter, frame, _hit, _land, thrust) => {
-  if (thrust !== undefined && frame.energy) {
-    returned(clearOf(painter, bandsOf(frame)), frame, thrust.hand, thrust.way);
+/**
+ * Where the return stands: at `hand`, or slid aside from the foe at `from`
+ * until its star clears the bands. A lying foe's line is low enough to cover
+ * a hand due west of it. None past 8 u: the hand is behind the foe's bar.
+ */
+export function returnHandOf(
+  hand: Point,
+  from: Point,
+  bodies: readonly BarBody[],
+): Point | undefined {
+  const aside = { x: hand.x < from.x ? -1 : 1, y: 0 };
+  for (let slid = 0; slid <= RETURN_ASIDE_MAX; slid += RETURN_ASIDE_STEP) {
+    const at = step(hand, aside, slid);
+    if (!discInBands(at, RETURN_STAR, bodies)) {
+      return at;
+    }
+  }
+  return undefined;
+}
+
+/** The payoffs' return by the hand the thrust came from, its motes along the blade's line, when it took Energy. */
+const energyReturn: ChainPayoff = (painter, frame, hit, _land, thrust) => {
+  if (thrust === undefined || !frame.energy) {
+    return;
+  }
+  const bodies = bandsOf(frame);
+  const hand = returnHandOf(thrust.hand, hit.at, bodies);
+  if (hand !== undefined) {
+    returned(clearOf(painter, bodies), frame, hand, thrust.way);
   }
 };
 
