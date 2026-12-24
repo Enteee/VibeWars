@@ -12,7 +12,7 @@ declare function clearTimeout(handle: unknown): void;
 /** A hello is said again until the host answers it (#1805). */
 declare function setInterval(callback: () => void, ms: number): unknown;
 declare function clearInterval(handle: unknown): void;
-/** A message's size on the wire is its UTF-8 length (#403). */
+/** Keys, tokens and what is signed are hashed as UTF-8 bytes (#593). */
 declare class TextEncoder {
   encode(input: string): Uint8Array;
 }

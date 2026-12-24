@@ -19,7 +19,8 @@ import { messageBytes } from "./transport.js";
  * Greedy, measuring each entry once: an array's JSON is its brackets,
  * its entries and a comma between each two, so the running size is
  * exact without serialising a batch again. An entry over `maxBytes` on
- * its own goes alone, never dropped or split; `sizeChecked` says so.
+ * its own goes alone, never dropped or split; the transport adapter
+ * says so (#403).
  */
 export function packCombat(
   entries: readonly WireCombat[],

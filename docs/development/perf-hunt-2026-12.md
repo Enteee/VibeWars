@@ -200,9 +200,10 @@ thread to 0.01 %, with no texture to bake, rebuild or leak.
 - **Snapshot send stringifies each part three times:** `packSnapshot`
   (`packages/game-session/src/snapshot-parts.ts:40`) for each entry,
   `messageBytes` in `sizeChecked` (`transport.ts:77`, `:87`), then the
-  transport. The map bench does not send snapshots, and the render bench's
-  host beat (below) is one number for all of it. A card would time the send
-  path alone first.
+  transport. **Done in #5792:** a tick that fits is measured once, and the
+  transport sends the text it measured. The map bench does not send
+  snapshots, and the render bench's host beat (below) is one number for
+  all of it.
 - **The host beat on the page:** with the host in the tab, its beat is
   17–20 % of the main thread, against 10–13 % for Phaser's step. That
   combines ranks 1–4 with the snapshot send. It hits only the player who

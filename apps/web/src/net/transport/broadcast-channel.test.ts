@@ -66,9 +66,9 @@ describe("the BroadcastChannel transport (#392)", () => {
     peer.on("intent", (data) => got.push(data));
     const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage("junk");
-    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "no-such", data: 1 });
-    raw.postMessage({ kind: "msg", from: 7, to: null, channel: "intent", data: 2 });
-    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: 3 });
+    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "no-such", text: "1" });
+    raw.postMessage({ kind: "msg", from: 7, to: null, channel: "intent", text: "2" });
+    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", text: "3" });
     await settleQuiet(channelOf(code));
     expect(got).toEqual([3]);
     await peer.leave();
@@ -83,8 +83,14 @@ describe("the BroadcastChannel transport (#392)", () => {
     peer.on("intent", (data) => got.push(data));
     const raw = new BroadcastChannel(channelOf(code));
     const big = "x".repeat(MAX_MESSAGE_BYTES);
-    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: big });
-    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: "small" });
+    raw.postMessage({
+      kind: "msg",
+      from: "x",
+      to: null,
+      channel: "intent",
+      text: JSON.stringify(big),
+    });
+    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", text: '"small"' });
     await settleQuiet(channelOf(code));
     expect(got).toEqual(["small"]);
     await peer.leave();
@@ -98,7 +104,7 @@ describe("the BroadcastChannel transport (#392)", () => {
     peer.onPeerJoin((id) => seen.push(`+${id}`));
     peer.on("intent", (data) => seen.push(data));
     const raw = new BroadcastChannel(channelOf(code));
-    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: "hi" });
+    raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", text: '"hi"' });
     await settleQuiet(channelOf(code));
     expect(seen).toEqual(["+x", "hi"]);
     await peer.leave();
@@ -112,7 +118,7 @@ describe("the BroadcastChannel transport (#392)", () => {
     peer.on("intent", (data) => got.push(data));
     peer.onPeerJoin((id) => got.push(`+${id}`));
     const raw = new BroadcastChannel(channelOf(code));
-    raw.postMessage({ kind: "msg", from: "x", to: "someone-else", channel: "intent", data: 1 });
+    raw.postMessage({ kind: "msg", from: "x", to: "someone-else", channel: "intent", text: "1" });
     await settleQuiet(channelOf(code));
     expect(got).toEqual([]);
     await peer.leave();
@@ -193,7 +199,10 @@ describe("the BroadcastChannel transport (#392)", () => {
     });
     expect(parseFrame({ kind: "hello-back", from: "a" })).toBeUndefined();
     expect(parseFrame({ kind: "bye", from: "a" })).toEqual({ kind: "bye", from: "a" });
-    expect(parseFrame({ kind: "msg", from: "a", channel: "intent", data: 1 })).toBeUndefined();
+    expect(parseFrame({ kind: "msg", from: "a", channel: "intent", text: "1" })).toBeUndefined();
+    expect(
+      parseFrame({ kind: "msg", from: "a", to: null, channel: "intent", data: 1 }),
+    ).toBeUndefined();
     expect(parseFrame({ kind: "wave", from: "a" })).toBeUndefined();
     expect(parseFrame(null)).toBeUndefined();
   });

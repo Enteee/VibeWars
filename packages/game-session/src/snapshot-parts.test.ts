@@ -191,6 +191,13 @@ describe("packSnapshot (#662)", () => {
     expect(packSnapshot(whole, exact - 1)).toHaveLength(2);
   });
 
+  it("measures projectiles and ground effects into the budget too (#5792)", () => {
+    const whole = snapshot(9, 2, 3, 2);
+    const exact = messageBytes({ ...whole, part: 7, parts: 7 });
+    expect(packSnapshot(whole, exact)).toEqual([{ ...whole, part: 0, parts: 1 }]);
+    expect(packSnapshot(whole, exact - 1)).toHaveLength(2);
+  });
+
   it("sends an entry over the budget alone, never dropped", () => {
     const whole = snapshot(9, 3, 0);
     const parts = packSnapshot(whole, 200);
