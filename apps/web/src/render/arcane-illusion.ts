@@ -81,6 +81,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -962,3 +963,17 @@ export const RECURRING_INSECURITY = illusion("recurring-insecurity");
 
 /** Accumulated Pain (#5421): a spell, the strike pane with the notch shattering round the head. */
 export const ACCUMULATED_PAIN: SkillSignature = { cast: HAND_CAST, impact: ACCUMULATED };
+
+export const ARCANE_ILLUSION_SIGNATURES: SignatureTable = {
+  // Illusion Magic: the images that feed (#5421).
+  "mesmer.conjure-phantasm": CONJURE_PHANTASM,
+  "mesmer.conjure-nightmare": CONJURE_NIGHTMARE,
+  "mesmer.phantom-pain": PHANTOM_PAIN,
+  "mesmer.shrinking-armor": SHRINKING_ARMOR,
+  "mesmer.crippling-anguish": CRIPPLING_ANGUISH,
+  "mesmer.migraine": MIGRAINE,
+  "mesmer.images-of-remorse": IMAGES_OF_REMORSE,
+  "mesmer.accumulated-pain": ACCUMULATED_PAIN,
+  "mesmer.illusion-of-pain": ILLUSION_OF_PAIN,
+  "mesmer.recurring-insecurity": RECURRING_INSECURITY,
+};

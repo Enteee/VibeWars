@@ -75,6 +75,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -657,3 +658,15 @@ export const SIGNET_OF_MIDNIGHT: SkillSignature = capped({
   cast: NIGHT_SEAL,
   impact: MIDNIGHT_HIT,
 });
+
+export const ARCANE_MISCHIEF_SIGNATURES: SignatureTable = {
+  // The no-attribute skills, mischief with what is already on bodies (#5486).
+  "mesmer.epidemic": EPIDEMIC,
+  "mesmer.hypochondria": HYPOCHONDRIA,
+  "mesmer.mirror-of-disenchantment": MIRROR_OF_DISENCHANTMENT,
+  "mesmer.lyssas-balance": LYSSAS_BALANCE,
+  "mesmer.signet-of-disenchantment": SIGNET_OF_DISENCHANTMENT,
+  "mesmer.expel-hexes": EXPEL_HEXES,
+  "mesmer.web-of-disruption": WEB_OF_DISRUPTION,
+  "mesmer.signet-of-midnight": SIGNET_OF_MIDNIGHT,
+};

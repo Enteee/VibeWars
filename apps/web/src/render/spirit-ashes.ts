@@ -13,6 +13,7 @@ import type {
   OnBodyEnd,
   OnBodyFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -383,3 +384,24 @@ export function ashItem(kind: AshKind): SkillSignature {
     impact: kind === "khanhei" ? KHANHEI_BITE : payoutOf(kind),
   };
 }
+
+export const SPIRIT_ASHES_SIGNATURES: SignatureTable = {
+  // Restoration board D, the paying ashes (#5603): the urn in the off hand, told by lid and tag; the
+  // drop tips it unlit and its message pays at the bodies it hit.
+  "ritualist.protective-was-kaolai": ashItem("kaolai"),
+  "ritualist.generous-was-tsungrai": ashItem("tsungrai"),
+  "ritualist.defiant-was-xinrae": ashItem("xinrae"),
+  "ritualist.blind-was-mingson": ashItem("mingson"),
+  "ritualist.pure-was-li-ming": ashItem("liming"),
+  "ritualist.resilient-was-xiko": ashItem("xiko"),
+  "ritualist.lively-was-naomei": ashItem("naomei"),
+  // Restoration board D, the held ashes and the odd two (#5604): three urns whose drop pays nothing,
+  // Khanhei's bite at each attacker; the pact's chain and link on the ally, the leech's hook on a spirit.
+  "ritualist.tranquil-was-tanasen": ashItem("tanasen"),
+  "ritualist.vengeful-was-khanhei": ashItem("khanhei"),
+  "ritualist.vocal-was-sogolon": ashItem("sogolon"),
+  // Spawning Power board J, the last ashes (#5679): 7D1's urn with the pip, the tuning fork and the
+  // crossed stakes; Lee Sa's drop gathers at the holder's hand on its own message's Energy.
+  "ritualist.attuned-was-songkai": ashItem("songkai"),
+  "ritualist.anguished-was-lingwah": ashItem("lingwah"),
+};

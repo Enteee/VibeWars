@@ -40,6 +40,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { SHOUT_RING_SECONDS } from "./shout-marks.js";
@@ -765,3 +766,18 @@ export const HEKETS_RAMPAGE = capped({
 });
 export const TIGERS_FURY = capped({ onBody: wornMark("tigers-fury", paintRakes) });
 export const BESTIAL_FURY = capped({ onBody: wornMark("bestial-fury", paintRakes) });
+
+export const STEEL_BONDS_SIGNATURES: SignatureTable = {
+  // Beast Mastery, the shouts: the call, the collar and its pendants, the feed and the gold fang (#5668).
+  "ranger.call-of-haste": CALL_OF_HASTE,
+  "ranger.call-of-protection": CALL_OF_PROTECTION,
+  "ranger.symbiotic-bond": SYMBIOTIC_BOND,
+  "ranger.otyughs-cry": OTYUGHS_CRY,
+  "ranger.predatory-bond": PREDATORY_BOND,
+  "ranger.strike-as-one": STRIKE_AS_ONE,
+  // Beast Mastery, the stances: the paw prints and the claw rakes (#5669).
+  "ranger.run-as-one": RUN_AS_ONE,
+  "ranger.hekets-rampage": HEKETS_RAMPAGE,
+  "ranger.tigers-fury": TIGERS_FURY,
+  "ranger.bestial-fury": BESTIAL_FURY,
+};

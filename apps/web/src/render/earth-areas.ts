@@ -62,6 +62,7 @@ import type {
   Point,
   Shake,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { fading } from "./water-statuses.js";
@@ -1271,3 +1272,17 @@ export const GRASPING_EARTH: SkillSignature = capped({
     },
   },
 });
+
+export const EARTH_AREAS_SIGNATURES: SignatureTable = {
+  // Earth Magic areas (#5318).
+  "elementalist.earthquake": EARTHQUAKE,
+  "elementalist.dragons-stomp": DRAGONS_STOMP,
+  "elementalist.aftershock": AFTERSHOCK,
+  "elementalist.shockwave": SHOCKWAVE,
+  "elementalist.crystal-wave": CRYSTAL_WAVE,
+  "elementalist.grasping-earth": GRASPING_EARTH,
+  "elementalist.unsteady-ground": { groundPulse: UNSTEADY_GROUND },
+  "elementalist.eruption": { groundPulse: ERUPTION },
+  "elementalist.churning-earth": { groundPulse: CHURNING_EARTH },
+  "elementalist.sandstorm": { groundPulse: SANDSTORM },
+};

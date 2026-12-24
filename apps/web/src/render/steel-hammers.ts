@@ -39,6 +39,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { DULL } from "./steel-axe.js";
@@ -829,3 +830,22 @@ function roundImpact(): ImpactArt {
 
 /** Crude Swing and Yeti Smash: the round smash; Yeti Smash's falls are each hit's own `knocked`. */
 export const ROUND_SMASH: SkillSignature = capped({ impact: roundImpact() });
+
+export const STEEL_HAMMERS_SIGNATURES: SignatureTable = {
+  // Hammer Mastery: the smash, the print and the single knockdowns (#5553).
+  "warrior.hammer-bash": PLAIN_SMASH,
+  "warrior.backbreaker": BACKBREAKER,
+  "warrior.devastating-hammer": DEVASTATING_HAMMER,
+  "warrior.counter-blow": PLAIN_SMASH,
+  "warrior.heavy-blow": PLAIN_SMASH,
+  "warrior.enraged-smash": ENRAGED_SMASH,
+  // Hammer Mastery: the block-beaters, the quake and the round smashes (#5554).
+  "warrior.irresistible-blow": IRRESISTIBLE_BLOW,
+  "warrior.magehunters-smash": MAGEHUNTERS_SMASH,
+  "warrior.earth-shaker": EARTH_SHAKER,
+  "warrior.crude-swing": ROUND_SMASH,
+  "warrior.yeti-smash": ROUND_SMASH,
+  // Hammer Mastery: the standing blows (#5573).
+  "warrior.mighty-blow": PLAIN_SMASH,
+  "warrior.mokele-smash": PLAIN_SMASH,
+};

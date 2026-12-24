@@ -41,7 +41,13 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { clamp01 } from "./signature-kit.js";
-import type { ImpactFrame, ImpactHit, Point, SignaturePainter } from "./skill-signatures.js";
+import type {
+  ImpactFrame,
+  ImpactHit,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
 import { BLOW_SECONDS, floorAlpha, paintGash, paintGlint, STAMP_SECONDS } from "./steel-blows.js";
 import {
   bandsOf,
@@ -349,3 +355,17 @@ export const PULVERIZING_SMASH = smashSignature(
 
 /** Renewing Smash: the smash on the fallen, and the glint when it took Energy back. */
 export const RENEWING_SMASH = smashSignature({ print: 1, stamp: 1 }, { frame: [smashGlint] });
+
+export const STEEL_SMASHES_SIGNATURES: SignatureTable = {
+  // Hammer Mastery: the standing blows (#5573).
+  "warrior.staggering-blow": STAGGERING_BLOW,
+  "warrior.fierce-blow": FIERCE_BLOW,
+  "warrior.forceful-blow": FORCEFUL_BLOW,
+  "warrior.auspicious-blow": AUSPICIOUS_BLOW,
+  // Hammer Mastery: the smashes on the fallen (#5574).
+  "warrior.crushing-blow": CRUSHING_BLOW,
+  "warrior.overbearing-smash": OVERBEARING_SMASH,
+  "warrior.belly-smash": BELLY_SMASH,
+  "warrior.pulverizing-smash": PULVERIZING_SMASH,
+  "warrior.renewing-smash": RENEWING_SMASH,
+};

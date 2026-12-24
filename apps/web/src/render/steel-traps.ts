@@ -54,6 +54,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { underLine } from "./spirit-weapon-vocab.js";
@@ -1302,3 +1303,18 @@ export const HEALING_SPRING = capped({
   groundPulse: WELL,
   impact: RISE_LAND,
 });
+
+export const STEEL_TRAPS_SIGNATURES: SignatureTable = {
+  // The single-spring traps: the coil, the nest, the wire, the noose and the bodkin (#5582).
+  "ranger.barbed-trap": BARBED_TRAP,
+  "ranger.vipers-nest": VIPERS_NEST,
+  "ranger.tripwire": TRIPWIRE,
+  "ranger.snare": SNARE,
+  "ranger.piercing-trap": PIERCING_TRAP,
+  // The multi-pulse and odd traps: the pot, the bag, the board, the bomb and the well (#5583).
+  "ranger.flame-trap": FLAME_TRAP,
+  "ranger.dust-trap": DUST_TRAP,
+  "ranger.spike-trap": SPIKE_TRAP,
+  "ranger.smoke-trap": SMOKE_TRAP,
+  "ranger.healing-spring": HEALING_SPRING,
+};

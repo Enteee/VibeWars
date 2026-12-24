@@ -60,6 +60,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -932,4 +933,19 @@ export const ATROPHY: SkillSignature = {
     },
     { end: LOOSENS },
   ),
+};
+
+export const DARK_CASTING_SIGNATURES: SignatureTable = {
+  // Curses: the casting curses (#5376).
+  "necromancer.malaise": MALAISE,
+  "necromancer.wither": WITHER,
+  "necromancer.depravity": DEPRAVITY,
+  "necromancer.cacophony": CACOPHONY,
+  "necromancer.vocal-minority": VOCAL_MINORITY,
+  "necromancer.ulcerous-lungs": ULCEROUS_LUNGS,
+  "necromancer.soul-bind": SOUL_BIND,
+  "necromancer.soul-barbs": SOUL_BARBS,
+  "necromancer.spinal-shivers": SPINAL_SHIVERS,
+  "necromancer.shivers-of-dread": SHIVERS_OF_DREAD,
+  "necromancer.atrophy": ATROPHY,
 };

@@ -8,6 +8,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -322,3 +323,15 @@ export const DISRUPTING_ACCURACY = capped({
   cast: READIED_SPARK,
   impact: land({ ...PLAIN_SHOT, arrow: { ...PLAIN, id: "ranger.disrupting-accuracy" } }),
 });
+
+export const STEEL_INTERRUPTS_SIGNATURES: SignatureTable = {
+  // Marksmanship, the interrupts (#5488).
+  "ranger.broad-head-arrow": BROAD_HEAD_ARROW,
+  "ranger.punishing-shot": PUNISHING_SHOT,
+  "ranger.savage-shot": SAVAGE_SHOT,
+  "ranger.concussion-shot": CONCUSSION_SHOT,
+  "ranger.disrupting-shot": DISRUPTING_SHOT,
+  "ranger.disrupting-accuracy": DISRUPTING_ACCURACY,
+  "ranger.distracting-shot": DISTRACTING_SHOT,
+  "ranger.magebane-shot": MAGEBANE_SHOT,
+};

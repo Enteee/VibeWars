@@ -15,6 +15,7 @@ import type {
   GroundPulseFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 
 /** How long before a strike its shadow and rock show, s. */
@@ -465,4 +466,8 @@ export const METEOR_SHOWER: GroundPulseArt = {
       bottom: y + reach,
     };
   },
+};
+
+export const METEOR_SHOWER_SIGNATURES: SignatureTable = {
+  "elementalist.meteor-shower": { groundPulse: METEOR_SHOWER },
 };

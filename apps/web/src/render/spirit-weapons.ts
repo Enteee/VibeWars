@@ -13,6 +13,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { BIND_LINKS, BIND_REACH } from "./spirit-bindings.js";
@@ -375,3 +376,15 @@ function workOf(kind: BandKind): ImpactArt {
 export function weaponSpell(kind: BandKind): SkillSignature {
   return { cast: WEAPON_LAY, onBody: bearerArt(kind), impact: workOf(kind) };
 }
+
+export const SPIRIT_WEAPONS_SIGNATURES: SignatureTable = {
+  // Communing board B, the weapon spells (#5555): the lay, the cuff and band on the bearer, the shed.
+  "ritualist.brutal-weapon": weaponSpell("brutal"),
+  "ritualist.ghostly-weapon": weaponSpell("ghostly"),
+  "ritualist.guided-weapon": weaponSpell("guided"),
+  "ritualist.sundering-weapon": weaponSpell("sundering"),
+  "ritualist.vital-weapon": weaponSpell("vital"),
+  "ritualist.weapon-of-quickening": weaponSpell("quickening"),
+  // Channeling board F, the spirits (#5635).
+  "ritualist.gaze-of-fury": { cast: WEAPON_LAY },
+};

@@ -24,6 +24,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { stackBadge } from "./sprite-stack.js";
@@ -675,3 +676,14 @@ const CROWN: OnBodyArt = {
 export const ANIMATE: SkillSignature = { cast: CALL };
 /** Aura of the Lich: one call per fresh corpse in earshot, and the crown worn. */
 export const AURA_OF_THE_LICH: SkillSignature = { cast: CALL, onBody: CROWN };
+
+export const DARK_RISEN_SIGNATURES: SignatureTable = {
+  // Death Magic: the rise and the vanish (#5407).
+  "necromancer.animate-bone-horror": ANIMATE,
+  "necromancer.animate-bone-minions": ANIMATE,
+  "necromancer.animate-bone-fiend": ANIMATE,
+  "necromancer.animate-vampiric-horror": ANIMATE,
+  "necromancer.animate-shambling-horror": ANIMATE,
+  "necromancer.animate-flesh-golem": ANIMATE,
+  "necromancer.aura-of-the-lich": AURA_OF_THE_LICH,
+};

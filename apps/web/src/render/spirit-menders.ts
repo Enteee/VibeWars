@@ -6,8 +6,14 @@ import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { seeded } from "./dark-strikes.js";
 import type { Box } from "./graphics-cull.js";
 import { CASTER_HAND, clamp01 } from "./signature-kit.js";
-import type { ImpactArt, ImpactFrame, Point, SignaturePainter } from "./skill-signatures.js";
-import { BINDING_LOOK, flakesFor, PILE_CAP, pileAfter } from "./spirit-bindings.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
+import { BINDING_LOOK, PILE_CAP, SPIRIT_BIND, flakesFor, pileAfter } from "./spirit-bindings.js";
 import {
   columnHigh,
   HEADROOM,
@@ -331,3 +337,9 @@ export function lifeRainBounds(source: RainUrn | undefined, body: RainBody, low:
     bottom: Math.max(mended.bottom, Math.max(source.at.y, at.y) + 4),
   };
 }
+
+export const SPIRIT_MENDERS_SIGNATURES: SignatureTable = {
+  // Restoration board C, the menders (#5570).
+  "ritualist.preservation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
+  "ritualist.rejuvenation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
+};

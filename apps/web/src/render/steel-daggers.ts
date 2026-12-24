@@ -49,6 +49,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
@@ -952,3 +953,28 @@ export const NINE_TAIL_STRIKE = dual("assassin.nine-tail-strike");
 
 /** Blades of Steel (#5852): the dual; the bonus and the recharging count have no tell. */
 export const BLADES_OF_STEEL = dual("assassin.blades-of-steel");
+
+export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
+  // Dagger Mastery, the leads (#5691): the thrust, its shadow and the opening.
+  "assassin.jagged-strike": JAGGED_STRIKE,
+  "assassin.leaping-mantis-sting": LEAPING_MANTIS_STING,
+  "assassin.golden-lotus-strike": GOLDEN_LOTUS_STRIKE,
+  "assassin.black-mantis-thrust": BLACK_MANTIS_THRUST,
+  "assassin.golden-fox-strike": GOLDEN_FOX_STRIKE,
+  "assassin.disrupting-stab": DISRUPTING_STAB,
+  "assassin.desperate-strike": DESPERATE_STRIKE,
+  // Dagger Mastery, the answers (#5851): the off-hand thrust and the latch.
+  "assassin.fox-fangs": FOX_FANGS,
+  "assassin.wild-strike": WILD_STRIKE,
+  "assassin.jungle-strike": JUNGLE_STRIKE,
+  "assassin.golden-fang-strike": GOLDEN_FANG_STRIKE,
+  "assassin.lotus-strike": LOTUS_STRIKE,
+  "assassin.temple-strike": TEMPLE_STRIKE,
+  // Dagger Mastery, the duals (#5852): both thrusts at one landing.
+  "assassin.death-blossom": DEATH_BLOSSOM,
+  "assassin.horns-of-the-ox": HORNS_OF_THE_OX,
+  "assassin.trampling-ox": TRAMPLING_OX,
+  "assassin.exhausting-assault": EXHAUSTING_ASSAULT,
+  "assassin.nine-tail-strike": NINE_TAIL_STRIKE,
+  "assassin.blades-of-steel": BLADES_OF_STEEL,
+};

@@ -36,7 +36,7 @@
  * No amount drives a look.
  */
 
-import { TURN } from "./signature-kit.js";
+import { TURN, capped } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -45,6 +45,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import { BLOW_SECONDS, FALL_SECONDS, GLINT_AT, paintGlint, swingOf } from "./steel-blows.js";
 import { paintClampedFall } from "./steel-footing.js";
@@ -536,3 +537,16 @@ export function sweep(shout: ImpactArt): ImpactArt {
 
 /** "None Shall Pass!"'s sweep (#5630): the order bark's. */
 export const SWEEP = sweep(ORDER_BARK);
+
+export const STEEL_SHOUTS_SIGNATURES: SignatureTable = {
+  // Tactics: the party shouts (#5629).
+  "warrior.watch-yourself": capped({ impact: bark("order"), onBody: rally("watch") }),
+  "warrior.charge": capped({ impact: bark("order", true), onBody: rally("charge") }),
+  "warrior.retreat": capped({ impact: bark("order"), onBody: rally("retreat") }),
+  "warrior.shields-up": capped({ impact: bark("order"), onBody: rally("shields") }),
+  // Tactics: the self shouts and the payoffs (#5630).
+  "warrior.to-the-limit": capped({ impact: bark("order"), onBody: rally("limit") }),
+  "warrior.fear-me": capped({ impact: bark("order"), onBody: rally("fear") }),
+  "warrior.victory-is-mine": capped({ impact: TAKE }),
+  "warrior.none-shall-pass": capped({ impact: SWEEP }),
+};

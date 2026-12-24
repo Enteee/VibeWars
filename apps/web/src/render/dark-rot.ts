@@ -51,6 +51,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -883,4 +884,22 @@ function paintCrust(
 export const DEFILE_FLESH: SkillSignature = {
   cast: priced(2, DARK_CAST),
   onBody: hex(paintCrust),
+};
+
+export const DARK_ROT_SIGNATURES: SignatureTable = {
+  // Curses: the rot and the conditions (#5378).
+  "necromancer.enfeeble": ENFEEBLE,
+  "necromancer.enfeebling-blood": ENFEEBLING_BLOOD,
+  "necromancer.enfeebling-touch": ENFEEBLING_TOUCH,
+  "necromancer.weaken-armor": WEAKEN_ARMOR,
+  "necromancer.poisoned-heart": POISONED_HEART,
+  "necromancer.envenom-enchantments": ENVENOM_ENCHANTMENTS,
+  "necromancer.suffering": SUFFERING,
+  "necromancer.parasitic-bond": PARASITIC_BOND,
+  "necromancer.weaken-knees": WEAKEN_KNEES,
+  "necromancer.defile-flesh": DEFILE_FLESH,
+  "necromancer.plague-touch": PLAGUE_TOUCH,
+  "necromancer.plague-sending": PLAGUE_SENDING,
+  "necromancer.plague-signet": PLAGUE_SIGNET,
+  "necromancer.feast-of-corruption": FEAST_OF_CORRUPTION,
 };

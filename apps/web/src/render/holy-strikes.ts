@@ -36,6 +36,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -651,3 +652,16 @@ export const HOLY_STRIKE: SkillSignature = capped({
 export const STONESOUL_STRIKE: SkillSignature = capped({
   impact: palmStrike({ body: JADE, edge: JADE_DEEP }),
 });
+
+export const HOLY_STRIKES_SIGNATURES: SignatureTable = {
+  // Smiting Prayers: strikes, shot and areas (#5331).
+  "monk.smite": SMITE,
+  "monk.banish": BANISH,
+  "monk.spear-of-light": SPEAR_OF_LIGHT,
+  "monk.word-of-censure": WORD_OF_CENSURE,
+  "monk.bane-signet": BANE_SIGNET,
+  "monk.castigation-signet": CASTIGATION_SIGNET,
+  "monk.signet-of-judgment": SIGNET_OF_JUDGMENT,
+  "monk.holy-strike": HOLY_STRIKE,
+  "monk.stonesoul-strike": STONESOUL_STRIKE,
+};

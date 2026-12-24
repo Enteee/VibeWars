@@ -73,6 +73,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -1086,3 +1087,23 @@ export const VISIONS_OF_REGRET: SkillSignature = capped({
   onBody: hexWorn({ kind: "whole", glyph: "eye" }),
   impact: trigger("whole", "eye", { extra: regretted }),
 });
+
+export const ARCANE_STATUSES_SIGNATURES: SignatureTable = {
+  // Domination Magic: hexes (#5361).
+  "mesmer.backfire": BACKFIRE,
+  "mesmer.empathy": EMPATHY,
+  "mesmer.wastrels-worry": WASTRELS_WORRY,
+  "mesmer.wastrels-demise": WASTRELS_DEMISE,
+  "mesmer.mind-wrack": MIND_WRACK,
+  "mesmer.overload": OVERLOAD,
+  "mesmer.diversion": DIVERSION,
+  "mesmer.shame": SHAME,
+  "mesmer.guilt": GUILT,
+  "mesmer.mistrust": MISTRUST,
+  "mesmer.ignorance": IGNORANCE,
+  "mesmer.panic": PANIC,
+  "mesmer.enchanters-conundrum": ENCHANTERS_CONUNDRUM,
+  "mesmer.price-of-pride": PRICE_OF_PRIDE,
+  "mesmer.power-flux": POWER_FLUX,
+  "mesmer.visions-of-regret": VISIONS_OF_REGRET,
+};

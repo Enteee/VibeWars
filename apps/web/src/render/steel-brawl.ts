@@ -17,7 +17,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { capped, none } from "./signature-kit.js";
-import type { ImpactArt, ImpactFrame, Point } from "./skill-signatures.js";
+import type { ImpactArt, ImpactFrame, Point, SignatureTable } from "./skill-signatures.js";
 import {
   BLOW_SECONDS,
   blowAlpha,
@@ -263,3 +263,20 @@ export const YOURE_ALL_ALONE = capped({ impact: bark("take", true) });
 
 /** "On Your Knees!" (#5650): the order bark along the facing, nothing more. */
 export const ON_YOUR_KNEES = capped({ impact: bark("order") });
+
+export const STEEL_BRAWL_SIGNATURES: SignatureTable = {
+  // No attribute: the steel (#5649).
+  "warrior.distracting-blow": DISTRACTING_BLOW,
+  "warrior.distracting-strike": DISTRACTING_BLOW,
+  "warrior.skull-crack": SKULL_CRACK,
+  "warrior.wild-blow": WILD_BLOW,
+  "warrior.symbolic-strike": SYMBOLIC_STRIKE,
+  "warrior.grapple": GRAPPLE,
+  // No attribute: the stance and the voice (#5650).
+  "warrior.frenzied-defense": FRENZIED_DEFENSE,
+  "warrior.flurry": FLURRY,
+  "warrior.for-great-justice": FOR_GREAT_JUSTICE,
+  "warrior.coward": COWARD,
+  "warrior.youre-all-alone": YOURE_ALL_ALONE,
+  "warrior.on-your-knees": ON_YOUR_KNEES,
+};

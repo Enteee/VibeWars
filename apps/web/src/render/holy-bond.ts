@@ -54,6 +54,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -622,3 +623,19 @@ export const AIR_OF_ENCHANTMENT = bond(
 );
 /** Zealous Benediction (elite): wears nothing; the answer, and below half health the return of seven. */
 export const ZEALOUS_BENEDICTION: SkillSignature = { cast: HOLY_CAST, impact: ZEAL };
+
+export const HOLY_BOND_SIGNATURES: SignatureTable = {
+  // Protection Prayers: reversals, bonds and maintained (#5394).
+  "monk.reversal-of-fortune": REVERSAL_OF_FORTUNE,
+  "monk.life-sheath": LIFE_SHEATH,
+  "monk.mark-of-protection": MARK_OF_PROTECTION,
+  "monk.reverse-hex": REVERSE_HEX,
+  "monk.spirit-bond": SPIRIT_BOND,
+  "monk.life-bond": LIFE_BOND,
+  "monk.life-barrier": LIFE_BARRIER,
+  "monk.life-attunement": LIFE_ATTUNEMENT,
+  "monk.vital-blessing": VITAL_BLESSING,
+  "monk.purifying-veil": PURIFYING_VEIL,
+  "monk.air-of-enchantment": AIR_OF_ENCHANTMENT,
+  "monk.zealous-benediction": ZEALOUS_BENEDICTION,
+};

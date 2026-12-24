@@ -53,6 +53,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -659,4 +660,16 @@ export const DOUBLE_DRAGON: SkillSignature = {
     },
     bounds: bodyBounds(0.35, DRAGON_CIRCUIT + 8),
   },
+};
+
+export const FIRE_STATUSES_SIGNATURES: SignatureTable = {
+  // Fire Magic hexes, enchantments and the glyph (#5283).
+  "elementalist.mark-of-rodgort": MARK_OF_RODGORT,
+  "elementalist.incendiary-bonds": INCENDIARY_BONDS,
+  "elementalist.smoldering-embers": SMOLDERING_EMBERS,
+  "elementalist.elemental-flame": ELEMENTAL_FLAME,
+  "elementalist.burning-speed": BURNING_SPEED,
+  "elementalist.flame-djinns-haste": FLAME_DJINNS_HASTE,
+  "elementalist.glyph-of-immolation": GLYPH_OF_IMMOLATION,
+  "elementalist.double-dragon": DOUBLE_DRAGON,
 };

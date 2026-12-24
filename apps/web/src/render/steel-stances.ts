@@ -28,14 +28,17 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
+import { capped } from "./signature-kit.js";
 import type {
   OnBodyArt,
   OnBodyEnd,
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
+import { RIDER_FALL, RIDER_PARRY, TRIGGER_GLINT } from "./steel-blows.js";
 import {
   type BarBody,
   ELITE_GOLD,
@@ -766,3 +769,36 @@ export function steelStance(stance: SteelStance): OnBodyArt {
     }),
   };
 }
+
+export const STEEL_STANCES_SIGNATURES: SignatureTable = {
+  // Strength: the speed stances (#5485).
+  "warrior.sprint": { onBody: steelStance({ stride: true, elite: false }) },
+  "warrior.rush": { onBody: steelStance({ stride: true, elite: false }) },
+  "warrior.enraging-charge": {
+    onBody: steelStance({ stride: true, charge: ENRAGING, elite: false }),
+  },
+  "warrior.bulls-charge": {
+    onBody: steelStance({ stride: true, charge: BULL, elite: true }),
+    impact: RIDER_FALL,
+  },
+  "warrior.charging-strike": { onBody: steelStance({ stride: true, charge: STRIKE, elite: true }) },
+  "warrior.battle-rage": { onBody: steelStance({ stride: true, elite: true }) },
+  // Strength: the teeth and the plate (#5490).
+  "warrior.frenzy": { onBody: steelStance({ teeth: "tooth", nicks: true, elite: false }) },
+  "warrior.flail": { onBody: steelStance({ teeth: "tooth", drag: true, elite: false }) },
+  "warrior.tiger-stance": { onBody: steelStance({ teeth: "claw", elite: false }) },
+  "warrior.berserker-stance": { onBody: steelStance({ teeth: "heavy", elite: false }) },
+  "warrior.dwarven-battle-stance": capped({
+    onBody: steelStance({ teeth: "block", elite: true }),
+    impact: RIDER_PARRY,
+  }),
+  "warrior.burst-of-aggression": { onBody: steelStance({ teeth: "short", elite: false }) },
+  "warrior.primal-rage": {
+    onBody: steelStance({ stride: true, teeth: "tooth", nicks: true, elite: true }),
+  },
+  "warrior.defy-pain": { onBody: steelStance({ plate: true, elite: true }) },
+  "warrior.warriors-endurance": capped({
+    onBody: steelStance({ bead: true, elite: true }),
+    impact: TRIGGER_GLINT,
+  }),
+};

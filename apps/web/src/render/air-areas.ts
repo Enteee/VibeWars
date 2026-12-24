@@ -49,6 +49,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -673,3 +674,16 @@ export const WHIRLWIND: SkillSignature = capped({
     bounds: nearbyBounds,
   },
 });
+
+export const AIR_AREAS_SIGNATURES: SignatureTable = {
+  // Air Magic chains and areas (#5291).
+  "elementalist.chain-lightning": CHAIN_LIGHTNING,
+  "elementalist.invoke-lightning": INVOKE_LIGHTNING,
+  "elementalist.arc-lightning": ARC_LIGHTNING,
+  "elementalist.ride-the-lightning": RIDE_THE_LIGHTNING,
+  "elementalist.lightning-touch": LIGHTNING_TOUCH,
+  "elementalist.thunderclap": THUNDERCLAP,
+  "elementalist.blinding-surge": BLINDING_SURGE,
+  "elementalist.teinais-wind": TEINAIS_WIND,
+  "elementalist.whirlwind": WHIRLWIND,
+};

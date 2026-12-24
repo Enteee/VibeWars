@@ -44,6 +44,7 @@ import type {
   Point,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1111,3 +1112,19 @@ export const SLIPPERY_GROUND: SkillSignature = capped({
     bounds: waterBounds,
   },
 });
+
+export const WATER_STRIKES_SIGNATURES: SignatureTable = {
+  // Water Magic strikes and projectiles (#5296).
+  "elementalist.shard-storm": SHARD_STORM,
+  "elementalist.water-trident": WATER_TRIDENT,
+  "elementalist.ice-spear": ICE_SPEAR,
+  "elementalist.ice-spikes": ICE_SPIKES,
+  "elementalist.shatterstone": SHATTERSTONE,
+  "elementalist.mind-freeze": MIND_FREEZE,
+  "elementalist.steam": STEAM,
+  "elementalist.icy-prism": ICY_PRISM,
+  "elementalist.glowing-ice": GLOWING_ICE,
+  "elementalist.vapor-blade": VAPOR_BLADE,
+  "elementalist.freezing-gust": FREEZING_GUST,
+  "elementalist.slippery-ground": SLIPPERY_GROUND,
+};

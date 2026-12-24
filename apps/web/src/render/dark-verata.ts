@@ -59,6 +59,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
@@ -691,3 +692,13 @@ function sheathTo(frame: ImpactFrame, k: number): number {
   const from = Math.min(frame.radius, ACTOR_RADIUS + SHEATH_OUT);
   return from + (frame.radius - from) * k;
 }
+
+export const DARK_VERATA_SIGNATURES: SignatureTable = {
+  // Death Magic: Verata and the death marks (#5412).
+  "necromancer.veratas-gaze": VERATAS_GAZE,
+  "necromancer.veratas-aura": VERATAS_AURA,
+  "necromancer.malign-intervention": MALIGN_INTERVENTION,
+  "necromancer.death-nova": DEATH_NOVA,
+  "necromancer.putrid-bile": PUTRID_BILE,
+  "necromancer.dark-aura": DARK_AURA,
+};

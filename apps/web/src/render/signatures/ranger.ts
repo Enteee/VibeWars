@@ -1,340 +1,38 @@
 /** The Ranger's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
-import {
-  BURNING_ARROW,
-  CRIPPLING_SHOT,
-  DEBILITATING_SHOT,
-  FOCUSED_SHOT,
-  HUNTERS_SHOT,
-  MELANDRUS_SHOT,
-  NEEDLING_SHOT,
-  PENETRATING_ATTACK,
-  PIN_DOWN,
-  POWER_SHOT,
-  SCREAMING_SHOT,
-  SUNDERING_ATTACK,
-} from "../steel-arrows.js";
-import {
-  BROAD_HEAD_ARROW,
-  CONCUSSION_SHOT,
-  DISRUPTING_ACCURACY,
-  DISRUPTING_SHOT,
-  DISTRACTING_SHOT,
-  MAGEBANE_SHOT,
-  PUNISHING_SHOT,
-  SAVAGE_SHOT,
-} from "../steel-interrupts.js";
-import {
-  BODY_SHOT,
-  DETERMINED_SHOT,
-  KEEN_ARROW,
-  MARAUDERS_SHOT,
-  OATH_SHOT,
-  PREPARED_SHOT,
-  SLOTH_HUNTERS_SHOT,
-  ZOJUNS_SHOT,
-} from "../steel-payoffs.js";
-import {
-  BARBED_ARROWS,
-  EXPERT_FOCUS,
-  GLASS_ARROWS,
-  MARKSMANS_WAGER,
-  MELANDRUS_ARROWS,
-  RAPID_FIRE,
-  READ_THE_WIND,
-  SEEKING_ARROWS,
-  TRAPPERS_FOCUS,
-} from "../steel-preparations.js";
-import {
-  DODGE,
-  ESCAPE,
-  EXPERTS_DEXTERITY,
-  LIGHTNING_REFLEXES,
-  PRACTICED_STANCE,
-  THROW_DIRT,
-  TRAPPERS_SPEED,
-  WHIRLING_DEFENSE,
-  ZOJUNS_HASTE,
-} from "../steel-footwork.js";
-import {
-  ARCHERS_SIGNET,
-  DRYDERS_DEFENSES,
-  MELANDRUS_RESILIENCE,
-  NATURAL_STRIDE,
-  SCAVENGERS_FOCUS,
-  SERPENTS_QUICKNESS,
-  STORM_CHASER,
-  STORMS_EMBRACE,
-  TROLL_UNGUENT,
-} from "../steel-wild.js";
-import {
-  ANTIDOTE_SIGNET,
-  APPLY_POISON,
-  CHOKING_GAS,
-  IGNITE_ARROWS,
-  INCENDIARY_ARROWS,
-  KINDLE_ARROWS,
-  POISON_ARROW,
-  POISON_TIP_SIGNET,
-} from "../steel-venoms.js";
-import {
-  BARBED_TRAP,
-  DUST_TRAP,
-  FLAME_TRAP,
-  HEALING_SPRING,
-  PIERCING_TRAP,
-  SMOKE_TRAP,
-  SNARE,
-  SPIKE_TRAP,
-  TRIPWIRE,
-  VIPERS_NEST,
-} from "../steel-traps.js";
-import {
-  BRAMBLES,
-  CONFLAGRATION,
-  EQUINOX,
-  FROZEN_SOIL,
-  GREATER_CONFLAGRATION,
-  MUDDY_TERRAIN,
-  NATURES_RENEWAL,
-  QUICKSAND,
-  TRANQUILITY,
-  WINTER,
-} from "../steel-rituals.js";
-import {
-  BESTIAL_POUNCE,
-  DISRUPTING_LUNGE,
-  ENRAGED_LUNGE,
-  FERAL_LUNGE,
-  POUNCE,
-  PREDATORS_POUNCE,
-  SAVAGE_POUNCE,
-} from "../steel-pounces.js";
-import {
-  BESTIAL_MAULING,
-  BRUTAL_STRIKE,
-  FEROCIOUS_STRIKE,
-  MAIMING_STRIKE,
-  MELANDRUS_ASSAULT,
-  POISONOUS_BITE,
-  SCAVENGER_STRIKE,
-} from "../steel-strikes.js";
-import {
-  BESTIAL_FURY,
-  CALL_OF_HASTE,
-  CALL_OF_PROTECTION,
-  HEKETS_RAMPAGE,
-  OTYUGHS_CRY,
-  PREDATORY_BOND,
-  RUN_AS_ONE,
-  STRIKE_AS_ONE,
-  SYMBIOTIC_BOND,
-  TIGERS_FURY,
-} from "../steel-bonds.js";
-import {
-  EDGE_OF_EXTINCTION,
-  ENERGIZING_WIND,
-  FERTILE_SEASON,
-  LACERATE,
-  PREDATORY_SEASON,
-  PRIMAL_ECHOES,
-  SYMBIOSIS,
-  TOXICITY,
-} from "../steel-seasons.js";
-import {
-  FAMINE,
-  FAVORABLE_WINDS,
-  INFURIATING_HEAT,
-  PESTILENCE,
-  QUICKENING_ZEPHYR,
-  ROARING_WINDS,
-  WINNOWING,
-} from "../steel-winds.js";
-import {
-  ARCING_SHOT,
-  BARRAGE,
-  CALLED_SHOT,
-  CROSSFIRE,
-  DUAL_SHOT,
-  FORKED_ARROW,
-  PRECISION_SHOT,
-  QUICK_SHOT,
-  SPLINTER_SHOT,
-  VOLLEY,
-} from "../steel-volleys.js";
-import {
-  COMFORT_ANIMAL,
-  COMPANIONSHIP,
-  FERAL_AGGRESSION,
-  HEAL_AS_ONE,
-  RAMPAGE_AS_ONE,
-  REVIVE_ANIMAL,
-} from "../steel-companions.js";
 import type { SignatureTable } from "../skill-signatures.js";
+import { STEEL_ARROWS_SIGNATURES } from "../steel-arrows.js";
+import { STEEL_BONDS_SIGNATURES } from "../steel-bonds.js";
+import { STEEL_COMPANIONS_SIGNATURES } from "../steel-companions.js";
+import { STEEL_FOOTWORK_SIGNATURES } from "../steel-footwork.js";
+import { STEEL_INTERRUPTS_SIGNATURES } from "../steel-interrupts.js";
+import { STEEL_PAYOFFS_SIGNATURES } from "../steel-payoffs.js";
+import { STEEL_POUNCES_SIGNATURES } from "../steel-pounces.js";
+import { STEEL_PREPARATIONS_SIGNATURES } from "../steel-preparations.js";
+import { STEEL_RITUALS_SIGNATURES } from "../steel-rituals.js";
+import { STEEL_SEASONS_SIGNATURES } from "../steel-seasons.js";
+import { STEEL_STRIKES_SIGNATURES } from "../steel-strikes.js";
+import { STEEL_TRAPS_SIGNATURES } from "../steel-traps.js";
+import { STEEL_VENOMS_SIGNATURES } from "../steel-venoms.js";
+import { STEEL_VOLLEYS_SIGNATURES } from "../steel-volleys.js";
+import { STEEL_WILD_SIGNATURES } from "../steel-wild.js";
+import { STEEL_WINDS_SIGNATURES } from "../steel-winds.js";
 
 export const RANGER_SIGNATURES: SignatureTable = {
-  // Marksmanship, the arrows (#5472).
-  "ranger.power-shot": POWER_SHOT,
-  "ranger.pin-down": PIN_DOWN,
-  "ranger.crippling-shot": CRIPPLING_SHOT,
-  "ranger.hunters-shot": HUNTERS_SHOT,
-  "ranger.screaming-shot": SCREAMING_SHOT,
-  "ranger.melandrus-shot": MELANDRUS_SHOT,
-  "ranger.burning-arrow": BURNING_ARROW,
-  "ranger.debilitating-shot": DEBILITATING_SHOT,
-  "ranger.penetrating-attack": PENETRATING_ATTACK,
-  "ranger.sundering-attack": SUNDERING_ATTACK,
-  "ranger.focused-shot": FOCUSED_SHOT,
-  "ranger.needling-shot": NEEDLING_SHOT,
-  // Marksmanship, the interrupts (#5488).
-  "ranger.broad-head-arrow": BROAD_HEAD_ARROW,
-  "ranger.punishing-shot": PUNISHING_SHOT,
-  "ranger.savage-shot": SAVAGE_SHOT,
-  "ranger.concussion-shot": CONCUSSION_SHOT,
-  "ranger.disrupting-shot": DISRUPTING_SHOT,
-  "ranger.disrupting-accuracy": DISRUPTING_ACCURACY,
-  "ranger.distracting-shot": DISTRACTING_SHOT,
-  "ranger.magebane-shot": MAGEBANE_SHOT,
-  // Marksmanship, the volleys (#5499).
-  "ranger.barrage": BARRAGE,
-  "ranger.volley": VOLLEY,
-  "ranger.splinter-shot": SPLINTER_SHOT,
-  "ranger.arcing-shot": ARCING_SHOT,
-  "ranger.crossfire": CROSSFIRE,
-  "ranger.precision-shot": PRECISION_SHOT,
-  "ranger.dual-shot": DUAL_SHOT,
-  "ranger.forked-arrow": FORKED_ARROW,
-  "ranger.called-shot": CALLED_SHOT,
-  "ranger.quick-shot": QUICK_SHOT,
-  // Marksmanship and Expertise, the payoffs (#5506).
-  "ranger.determined-shot": DETERMINED_SHOT,
-  "ranger.keen-arrow": KEEN_ARROW,
-  "ranger.prepared-shot": PREPARED_SHOT,
-  "ranger.sloth-hunters-shot": SLOTH_HUNTERS_SHOT,
-  "ranger.marauders-shot": MARAUDERS_SHOT,
-  "ranger.body-shot": BODY_SHOT,
-  "ranger.oath-shot": OATH_SHOT,
-  "ranger.zojuns-shot": ZOJUNS_SHOT,
-  "ranger.point-blank-shot": ZOJUNS_SHOT,
-  // The preparations, the take and the worn (#5516).
-  "ranger.seeking-arrows": SEEKING_ARROWS,
-  "ranger.read-the-wind": READ_THE_WIND,
-  "ranger.rapid-fire": RAPID_FIRE,
-  "ranger.trappers-focus": TRAPPERS_FOCUS,
-  // The preparations, the riders (#5517).
-  "ranger.glass-arrows": GLASS_ARROWS,
-  "ranger.marksmans-wager": MARKSMANS_WAGER,
-  "ranger.expert-focus": EXPERT_FOCUS,
-  "ranger.barbed-arrows": BARBED_ARROWS,
-  "ranger.melandrus-arrows": MELANDRUS_ARROWS,
-  // Expertise, the stances: the vane kit and the shed (#5532).
-  "ranger.lightning-reflexes": LIGHTNING_REFLEXES,
-  "ranger.escape": ESCAPE,
-  "ranger.dodge": DODGE,
-  "ranger.zojuns-haste": ZOJUNS_HASTE,
-  "ranger.trappers-speed": TRAPPERS_SPEED,
-  // Expertise, the whirl, the worn and the dirt (#5533).
-  "ranger.whirling-defense": WHIRLING_DEFENSE,
-  "ranger.practiced-stance": PRACTICED_STANCE,
-  "ranger.experts-dexterity": EXPERTS_DEXTERITY,
-  "ranger.throw-dirt": THROW_DIRT,
-  // Wilderness Survival, the stances: the bark kit, the wither and the snap (#5557).
-  "ranger.natural-stride": NATURAL_STRIDE,
-  "ranger.dryders-defenses": DRYDERS_DEFENSES,
-  "ranger.melandrus-resilience": MELANDRUS_RESILIENCE,
-  "ranger.serpents-quickness": SERPENTS_QUICKNESS,
-  "ranger.storms-embrace": STORMS_EMBRACE,
-  // Wilderness Survival, the fork, the salve, the beak and the seal (#5558).
-  "ranger.storm-chaser": STORM_CHASER,
-  "ranger.troll-unguent": TROLL_UNGUENT,
-  "ranger.scavengers-focus": SCAVENGERS_FOCUS,
-  "ranger.archers-signet": ARCHERS_SIGNET,
-  // Wilderness Survival, the attacks and the signets: the burst, the embers, the bead and the cleanse (#5567).
-  "ranger.poison-arrow": POISON_ARROW,
-  "ranger.incendiary-arrows": INCENDIARY_ARROWS,
-  "ranger.poison-tip-signet": POISON_TIP_SIGNET,
-  "ranger.antidote-signet": ANTIDOTE_SIGNET,
-  // The single-spring traps: the coil, the nest, the wire, the noose and the bodkin (#5582).
-  "ranger.barbed-trap": BARBED_TRAP,
-  "ranger.vipers-nest": VIPERS_NEST,
-  "ranger.tripwire": TRIPWIRE,
-  "ranger.snare": SNARE,
-  "ranger.piercing-trap": PIERCING_TRAP,
-  // The multi-pulse and odd traps: the pot, the bag, the board, the bomb and the well (#5583).
-  "ranger.flame-trap": FLAME_TRAP,
-  "ranger.dust-trap": DUST_TRAP,
-  "ranger.spike-trap": SPIKE_TRAP,
-  "ranger.smoke-trap": SMOKE_TRAP,
-  "ranger.healing-spring": HEALING_SPRING,
-  // Wilderness Survival, the ground that grips: the rime, the mud, the sand, the thorns and the still water (#5607).
-  "ranger.frozen-soil": FROZEN_SOIL,
-  "ranger.muddy-terrain": MUDDY_TERRAIN,
-  "ranger.quicksand": QUICKSAND,
-  "ranger.brambles": BRAMBLES,
-  "ranger.tranquility": TRANQUILITY,
-  // Wilderness Survival, the elements and seasons: the embers, the greater embers, the frost, the sprouts and the balance (#5609).
-  "ranger.conflagration": CONFLAGRATION,
-  "ranger.greater-conflagration": GREATER_CONFLAGRATION,
-  "ranger.winter": WINTER,
-  "ranger.natures-renewal": NATURES_RENEWAL,
-  "ranger.equinox": EQUINOX,
-  // Wilderness Survival and Marksmanship, the winds: the chaff, the curl, the laid grass and the driven dust (#5622).
-  "ranger.winnowing": WINNOWING,
-  "ranger.quickening-zephyr": QUICKENING_ZEPHYR,
-  "ranger.roaring-winds": ROARING_WINDS,
-  "ranger.favorable-winds": FAVORABLE_WINDS,
-  // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
-  "ranger.apply-poison": APPLY_POISON,
-  "ranger.kindle-arrows": KINDLE_ARROWS,
-  "ranger.ignite-arrows": IGNITE_ARROWS,
-  "ranger.choking-gas": CHOKING_GAS,
-  // Wilderness Survival and Expertise, the body rituals: the baked clay, the bitten earth and the blight (#5623).
-  "ranger.infuriating-heat": INFURIATING_HEAT,
-  "ranger.famine": FAMINE,
-  "ranger.pestilence": PESTILENCE,
-  // Beast Mastery, the seasons and the costs: the fertile turf, the knot, the horseshoe and the seal-stone (#5631).
-  "ranger.fertile-season": FERTILE_SEASON,
-  "ranger.symbiosis": SYMBIOSIS,
-  "ranger.energizing-wind": ENERGIZING_WIND,
-  "ranger.primal-echoes": PRIMAL_ECHOES,
-  // Beast Mastery, the predators: the toadstools, the paw, the long bone and the claw rakes (#5632).
-  "ranger.toxicity": TOXICITY,
-  "ranger.predatory-season": PREDATORY_SEASON,
-  "ranger.edge-of-extinction": EDGE_OF_EXTINCTION,
-  "ranger.lacerate": LACERATE,
-  // Beast Mastery, the pounces: the arch, the drive, the knock ring, the lick, the bleed, the shaftless pin and the gold rim (#5642).
-  "ranger.pounce": POUNCE,
-  "ranger.bestial-pounce": BESTIAL_POUNCE,
-  "ranger.savage-pounce": SAVAGE_POUNCE,
-  "ranger.predators-pounce": PREDATORS_POUNCE,
-  "ranger.feral-lunge": FERAL_LUNGE,
-  "ranger.disrupting-lunge": DISRUPTING_LUNGE,
-  "ranger.enraged-lunge": ENRAGED_LUNGE,
-  // Beast Mastery, the strikes: the tear, the hobble, the venom, the daze, the spread and the gold rim (#5656).
-  "ranger.brutal-strike": BRUTAL_STRIKE,
-  "ranger.maiming-strike": MAIMING_STRIKE,
-  "ranger.poisonous-bite": POISONOUS_BITE,
-  "ranger.bestial-mauling": BESTIAL_MAULING,
-  "ranger.scavenger-strike": SCAVENGER_STRIKE,
-  "ranger.ferocious-strike": FEROCIOUS_STRIKE,
-  "ranger.melandrus-assault": MELANDRUS_ASSAULT,
-  // Beast Mastery, the shouts: the call, the collar and its pendants, the feed and the gold fang (#5668).
-  "ranger.call-of-haste": CALL_OF_HASTE,
-  "ranger.call-of-protection": CALL_OF_PROTECTION,
-  "ranger.symbiotic-bond": SYMBIOTIC_BOND,
-  "ranger.otyughs-cry": OTYUGHS_CRY,
-  "ranger.predatory-bond": PREDATORY_BOND,
-  "ranger.strike-as-one": STRIKE_AS_ONE,
-  // Beast Mastery, the stances: the paw prints and the claw rakes (#5669).
-  "ranger.run-as-one": RUN_AS_ONE,
-  "ranger.hekets-rampage": HEKETS_RAMPAGE,
-  "ranger.tigers-fury": TIGERS_FURY,
-  "ranger.bestial-fury": BESTIAL_FURY,
-  // Beast Mastery, the heals and the raises: the hand across and the beast shaking itself up (#5682).
-  "ranger.comfort-animal": COMFORT_ANIMAL,
-  "ranger.revive-animal": REVIVE_ANIMAL,
-  "ranger.companionship": COMPANIONSHIP,
-  "ranger.heal-as-one": HEAL_AS_ONE,
-  "ranger.rampage-as-one": RAMPAGE_AS_ONE,
-  "ranger.feral-aggression": FERAL_AGGRESSION,
+  ...STEEL_ARROWS_SIGNATURES,
+  ...STEEL_INTERRUPTS_SIGNATURES,
+  ...STEEL_VOLLEYS_SIGNATURES,
+  ...STEEL_PAYOFFS_SIGNATURES,
+  ...STEEL_PREPARATIONS_SIGNATURES,
+  ...STEEL_FOOTWORK_SIGNATURES,
+  ...STEEL_WILD_SIGNATURES,
+  ...STEEL_VENOMS_SIGNATURES,
+  ...STEEL_TRAPS_SIGNATURES,
+  ...STEEL_RITUALS_SIGNATURES,
+  ...STEEL_WINDS_SIGNATURES,
+  ...STEEL_SEASONS_SIGNATURES,
+  ...STEEL_POUNCES_SIGNATURES,
+  ...STEEL_STRIKES_SIGNATURES,
+  ...STEEL_BONDS_SIGNATURES,
+  ...STEEL_COMPANIONS_SIGNATURES,
 };

@@ -58,6 +58,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -921,3 +922,16 @@ export const KINDLE_ARROWS: SkillSignature = prepared(kindledHead, KINDLE_LAND);
 export const IGNITE_ARROWS: SkillSignature = prepared(emberHead, IGNITE_LAND);
 /** Choking Gas: the gassed head, and the gas at the hand of each foe whose spell it cut. */
 export const CHOKING_GAS: SkillSignature = prepared(gassedHead, GAS_LAND);
+
+export const STEEL_VENOMS_SIGNATURES: SignatureTable = {
+  // Wilderness Survival, the attacks and the signets: the burst, the embers, the bead and the cleanse (#5567).
+  "ranger.poison-arrow": POISON_ARROW,
+  "ranger.incendiary-arrows": INCENDIARY_ARROWS,
+  "ranger.poison-tip-signet": POISON_TIP_SIGNET,
+  "ranger.antidote-signet": ANTIDOTE_SIGNET,
+  // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
+  "ranger.apply-poison": APPLY_POISON,
+  "ranger.kindle-arrows": KINDLE_ARROWS,
+  "ranger.ignite-arrows": IGNITE_ARROWS,
+  "ranger.choking-gas": CHOKING_GAS,
+};
