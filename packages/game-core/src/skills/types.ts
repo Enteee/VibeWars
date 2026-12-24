@@ -10,7 +10,7 @@ import type { ProfessionId, SkillProfession } from "../professions.js";
 import type { CastState, SlotSkill } from "./cast-state.js";
 import type { StatusStat } from "./status.js";
 import type { TargetCandidate } from "./targeting.js";
-import type { RankHolder } from "./tick.js";
+import type { RankHolder } from "./rank.js";
 import type { AttackState } from "./weapon-attack.js";
 import type {
   AttributeDelta,

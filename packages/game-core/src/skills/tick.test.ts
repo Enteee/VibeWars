@@ -13,6 +13,7 @@ import {
   HEALTH_PER_PIP,
   type StatusId,
 } from "./status.js";
+import { rankOf } from "./rank.js";
 import {
   advanceStatuses,
   attackMissChanceOf,
@@ -22,7 +23,6 @@ import {
   healingMultiplierOf,
   moveSpeedMultiplier,
   raisedMaxHealth,
-  rankOf,
   statusMoveSpeed,
 } from "./tick.js";
 import { effectiveMaxEnergy, raisedMaxEnergy } from "./overcast.js";

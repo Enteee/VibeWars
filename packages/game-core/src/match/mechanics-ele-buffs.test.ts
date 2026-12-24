@@ -6,7 +6,7 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
 import { DT, makeCombatant, participantOf as get } from "../skills/testing.js";
-import { rankOf } from "../skills/tick.js";
+import { rankOf } from "../skills/rank.js";
 import type { FiredTrigger } from "../skills/triggers.js";
 import { attackHitRiders } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";

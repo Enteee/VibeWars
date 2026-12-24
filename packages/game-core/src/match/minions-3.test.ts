@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { rankOf } from "../skills/tick.js";
+import { rankOf } from "../skills/rank.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";

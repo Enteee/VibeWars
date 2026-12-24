@@ -14,7 +14,7 @@ describe("game-core sources", () => {
   it("read attributeRanks at match time only through rankOf (#762, ADR-0019)", () => {
     // rankOf itself, the resolver that builds the sheet, and the tooltips
     // of a build, which no status touches.
-    const allowed = new Set(["skills/tick.ts", "equipment/resolve.ts", "skills/describe.ts"]);
+    const allowed = new Set(["skills/rank.ts", "equipment/resolve.ts", "skills/describe.ts"]);
     const readers = fs
       .readdirSync(CORE_SRC, { recursive: true, encoding: "utf8" })
       .map((file) => file.split(path.sep).join("/"))

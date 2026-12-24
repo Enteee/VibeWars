@@ -10,7 +10,7 @@ import { getSkill } from "./catalog.js";
 import { effectiveArmor, skillDamage } from "./damage.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
-import { rankOf } from "./tick.js";
+import { rankOf } from "./rank.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**

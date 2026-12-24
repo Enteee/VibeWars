@@ -21,7 +21,7 @@ import {
   type StatusTriggerEvent,
 } from "./status.js";
 import { standIn } from "./stand-in.js";
-import { inScope } from "./tick.js";
+import { inScope } from "./rank.js";
 import {
   isSpell,
   type Combatant,

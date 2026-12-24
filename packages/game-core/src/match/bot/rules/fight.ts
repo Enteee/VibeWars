@@ -1,7 +1,7 @@
 import { RANGE_MELEE } from "../../../distances.js";
 import { isAttacking } from "../../../skills/attacking.js";
 import { getSkill } from "../../../skills/catalog.js";
-import { rankOf } from "../../../skills/tick.js";
+import { rankOf } from "../../../skills/rank.js";
 import type { Skill, Surroundings } from "../../../skills/types.js";
 import { distance } from "../../../vec2.js";
 import { isGhostId } from "../../ghost.js";
