@@ -11,7 +11,7 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_SPEARS_SIGNATURES,
   // Command, the earshot orders (1C1, #5889), the conditional and the adrenal (1C2, #5890), the directed four and the self shout (1C3, #5892): the bark with the spine, the call, the command plate, the glint.
   ...STEEL_COMMANDS_SIGNATURES,
-  // Command, the anthems (1D1, #5923): the held word, the pair, the anthem plate.
+  // Command, the anthems (1D1, #5923): the held word, the pair, the anthem plate; the refrain (1D2, #5924): the held arc, the call, the edge and its pulse.
   ...STEEL_CHANTS_SIGNATURES,
   // Leadership, the chants (1E1, #5937): Command's held word and pair, the crest on the anthem plate.
   ...STEEL_ECHOES_SIGNATURES,

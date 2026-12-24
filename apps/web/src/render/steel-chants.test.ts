@@ -16,6 +16,7 @@ import {
 import {
   bodyArt,
   hit,
+  inkOf,
   marks,
   nearCaster,
   onBody,
@@ -26,18 +27,23 @@ import {
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import {
   ANTHEM_IDS,
+  EDGE_ASTERN,
+  EDGE_OUT,
+  EDGE_TOP_FREE,
+  edgeAngle,
   HELD_FAR,
   HELD_NEAR,
   PAIR_BEHIND,
   PAIR_FADE,
+  PULSE_SECONDS,
   SECOND_AT,
 } from "./steel-chants.js";
 import { SPINE } from "./steel-commands.js";
 import { BREAK_SECONDS, RALLY, rallyPlaces, SUNG_OFF, SUNG_SPINE } from "./steel-shouts.js";
-import { RIM_IN, RIM_OUT } from "./steel-signets.js";
+import { RIM_IN, RIM_OUT, UP, wrap } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON_DARK, OVER_LINE, overBand, STEEL } from "./steel-vocab.js";
+import { ELITE_GOLD, IRON_DARK, OVER_LINE, overBand, SPARK, STEEL } from "./steel-vocab.js";
 
 const WEARINESS = "paragon.anthem-of-weariness";
 const DISRUPTION = "paragon.anthem-of-disruption";
@@ -46,6 +52,7 @@ const CRIPPLING = "paragon.crippling-anthem";
 const GUIDANCE = "paragon.anthem-of-guidance";
 const ANTHEMS = [WEARINESS, DISRUPTION, ENVY, CRIPPLING, GUIDANCE] as const;
 const ELITES: readonly string[] = [CRIPPLING, GUIDANCE];
+const REFRAIN = "paragon.bladeturn-refrain";
 /** The command whose plate, bark and break the anthems double. */
 const EYES = "paragon.go-for-the-eyes";
 /** Incoming!: the order bark with the spine and the hairline. */
@@ -485,6 +492,128 @@ describe("the anthem plate's ends (#5923)", () => {
         expect(ending(skill, beside, 0.5 * FADE_SECONDS), skill).toEqual([]);
         expect(ending(skill, { ...last, reducedMotion: true }, 0.1), skill).toEqual([]);
       }
+    }
+  });
+});
+
+/** A facing every degree and a half: the edge slides off the top for some between the eight. */
+const ROUND: readonly Point[] = Array.from({ length: 240 }, (_, index) => ({
+  x: Math.cos((index * Math.PI) / 120),
+  y: Math.sin((index * Math.PI) / 120),
+}));
+
+describe("the refrain (#5924)", () => {
+  it("is a cast, an impact and an onBody from its own status, off the plate's owner list", () => {
+    expect(Object.keys(signatureOf(REFRAIN) ?? {}).sort()).toEqual(["cast", "impact", "onBody"]);
+    expect(statusOf(REFRAIN)).toBe("bladeturn-refrain");
+    expect(findStatusDefinition("bladeturn-refrain")?.renewsOn).toContain("chant-or-shout-ends");
+    expect(RALLY.has("bladeturn-refrain")).toBe(false);
+  });
+
+  it("holds an anthem's near arc alone for the whole cast", () => {
+    for (const progress of [0, 0.5, 0.9, 1]) {
+      const one = held(REFRAIN, progress);
+      expect(coloured(one, PARAGON_GOLD), String(progress)).toHaveLength(1);
+      expect(one).toEqual(held(WEARINESS, progress).slice(-one.length));
+    }
+    expect(held(REFRAIN, 0, { reducedMotion: true })).toEqual(held(REFRAIN, 1));
+  });
+
+  it("calls the ally it names with one bark, and along the facing when it names the singer", () => {
+    const facing = { x: 0, y: -1 };
+    const shoutedFrom = { at: FROM, facing, radius: ACTOR_RADIUS };
+    const middleOf = (painted: readonly Mark[]): Point => {
+      const spine = coloured(painted, PARAGON_GOLD);
+      expect(spine).toHaveLength(1);
+      const line = spine[0]?.points ?? [];
+      return line[(line.length - 1) / 2] ?? FROM;
+    };
+    for (const way of EIGHT) {
+      const at = { x: FROM.x + 90 * way.x, y: FROM.y + 90 * way.y };
+      const hits = [hit({ at, targeted: true })];
+      const called = middleOf(drawn(REFRAIN, strike(0.15, { hits, shoutedFrom })));
+      const far = away(FROM, called);
+      expect((called.x - FROM.x) / far).toBeCloseTo(way.x, 6);
+      expect((called.y - FROM.y) / far).toBeCloseTo(way.y, 6);
+    }
+    const self = middleOf(drawn(REFRAIN, strike(0.15, { hits: [], shoutedFrom })));
+    expect(self.x).toBeCloseTo(FROM.x, 6);
+    expect(self.y).toBeLessThan(FROM.y);
+  });
+});
+
+describe("the refrain's edge (#5924)", () => {
+  it("lies off the rim behind the shield's arc, clear of the top, whichever way the body faces", () => {
+    const box = bodyArt(REFRAIN).bounds(FEET.x, FEET.y, FIGURE, R);
+    expect(box.right).toBeGreaterThan(FEET.x + R + EDGE_OUT);
+    for (const facing of ROUND) {
+      const front = Math.atan2(facing.y, facing.x);
+      expect(Math.abs(wrap(edgeAngle(facing) - UP))).toBeGreaterThanOrEqual(EDGE_TOP_FREE - 1e-9);
+      const painted = worn(REFRAIN, frameOf(REFRAIN, { facing, tall: FIGURE }));
+      for (const p of painted.flatMap(inkOf)) {
+        expect(away(FEET, p)).toBeGreaterThan(R);
+        expect(p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom).toBe(true);
+        expect(overBand(p, { at: FEET, tall: FIGURE })).toBe(false);
+        // Round by the shield side, past the shield's 105 degrees.
+        const off = wrap(front - Math.atan2(p.y - FEET.y, p.x - FEET.x));
+        expect(off < 0 ? off + 2 * Math.PI : off).toBeGreaterThan((105 * Math.PI) / 180);
+      }
+    }
+    expect(edgeAngle({ x: 1, y: 0 })).toBeCloseTo(-EDGE_ASTERN, 9);
+  });
+
+  it("is worn beside a plate, changes nothing on it and never meets it", () => {
+    for (const facing of EIGHT) {
+      const both = { facing, worn: ["anthem-of-envy", "bladeturn-refrain"] };
+      const edge = worn(REFRAIN, frameOf(REFRAIN, both));
+      const plate = worn(ENVY, frameOf(ENVY, both));
+      expect(edge).toEqual(worn(REFRAIN, frameOf(REFRAIN, { facing })));
+      expect(plate).toEqual(worn(ENVY, frameOf(ENVY, { facing })));
+      const outermost = Math.max(...points(plate).map((p) => away(FEET, p)));
+      const innermost = Math.min(...points(edge).map((p) => away(FEET, p)));
+      expect(outermost).toBeLessThan(innermost);
+    }
+  });
+
+  it("runs a bright pulse down its line for 300 ms from a renewal, and none without", () => {
+    const plain = worn(REFRAIN, frameOf(REFRAIN));
+    expect(coloured(plain, SPARK)).toEqual([]);
+    const line = coloured(plain, PARAGON_GOLD)[0]?.points ?? [];
+    const root = line[0] ?? FEET;
+    const heads = [0, 0.1, 0.2, 0.29].map((since) => {
+      const painted = worn(REFRAIN, frameOf(REFRAIN, { renewedAt: WORN - since }));
+      expect(without(painted, SPARK)).toEqual(plain);
+      const runs = coloured(painted, SPARK);
+      expect(runs).toHaveLength(1);
+      return away(root, runs[0]?.points.at(-1) ?? root);
+    });
+    expect(heads).toEqual([...heads].sort((a, b) => a - b));
+    expect(heads[0] ?? 0).toBeLessThan(0.5 * (heads[3] ?? 0));
+    expect(heads[3]).toBeCloseTo(away(root, line.at(-1) ?? root), 6);
+    for (const renewedAt of [WORN - PULSE_SECONDS - 0.01, WORN + 0.1]) {
+      expect(worn(REFRAIN, frameOf(REFRAIN, { renewedAt }))).toEqual(plain);
+    }
+  });
+
+  it("lights the whole line, still, under reduced motion", () => {
+    const still = (since: number) =>
+      worn(REFRAIN, frameOf(REFRAIN, { reducedMotion: true, renewedAt: WORN - since }));
+    expect(still(0.25)).toEqual(still(0));
+    expect(coloured(still(0), SPARK)[0]?.points).toEqual(
+      coloured(still(0), PARAGON_GOLD)[0]?.points,
+    );
+    expect(coloured(still(PULSE_SECONDS + 0.01), SPARK)).toEqual([]);
+  });
+
+  it("only fades, plate or no plate beside it, and is gone at once under reduced motion", () => {
+    for (const at of [{}, { worn: ["anthem-of-envy"] }]) {
+      const last = frameOf(REFRAIN, at);
+      const faded = ending(REFRAIN, last, 0.5 * FADE_SECONDS);
+      expect(points(faded)).toEqual(points(worn(REFRAIN, last)));
+      for (const mark of faded) {
+        expect(mark.alpha).toBeCloseTo(0.5, 9);
+      }
+      expect(ending(REFRAIN, { ...last, reducedMotion: true }, 0.1)).toEqual([]);
     }
   });
 });

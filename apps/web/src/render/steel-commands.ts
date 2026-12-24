@@ -98,7 +98,7 @@ interface Heard {
  * it was used on, or with `castStatus`, its status, just put on the shouter.
  * It declines the message it fires in, whose foe keeps the generic burst (#5921).
  */
-function commandCall(castStatus?: string): ImpactArt {
+export function commandCall(castStatus?: string): ImpactArt {
   if (castStatus === undefined) {
     return CALL;
   }
