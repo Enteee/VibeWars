@@ -127,7 +127,7 @@ export function heldWord(arcs: 1 | 2, elite: boolean): CastArt {
 
 /** How far behind the near bark the far one rides, u, and its share of the near one's alpha. */
 export const PAIR_BEHIND = 10;
-export const PAIR_FADE = 0.6;
+export const PAIR_FADE = 0.75;
 
 /**
  * The pair: the order bark, and the same bark `PAIR_BEHIND` nearer the
