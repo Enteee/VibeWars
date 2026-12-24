@@ -95,13 +95,18 @@ export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "
  * wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
+  ["brace-yourself", "shields"],
+  ["cant-touch-this", "shields"],
   ["charge", "charge"],
   ["fall-back", "charge"],
   ["fear-me", "fear"],
+  ["find-their-weakness", "fear"],
   ["for-great-justice", "justice"],
   ["go-for-the-eyes", "fear"],
   ["godspeed", "charge"],
+  ["help", "limit"],
   ["incoming", "charge"],
+  ["make-haste", "charge"],
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],

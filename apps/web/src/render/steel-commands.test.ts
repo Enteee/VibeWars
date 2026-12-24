@@ -30,7 +30,7 @@ import {
   rallyPlaces,
 } from "./steel-shouts.js";
 import { BLOW_SECONDS, GLINT_AT } from "./steel-blows.js";
-import { RIM_IN, RIM_OUT } from "./steel-signets.js";
+import { BREATH, RIM_IN, RIM_OUT } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { ELITE_GOLD, ENERGY, IRON_DARK, overBand, SPARK, STEEL } from "./steel-vocab.js";
@@ -43,8 +43,17 @@ const RETURN = "paragon.we-shall-return";
 const SURRENDER = "paragon.never-surrender";
 const EYES = "paragon.go-for-the-eyes";
 const GIVE_UP = "paragon.never-give-up";
-/** The shouts with a plate: the earshot orders (#5889), the conditional and the adrenal (#5890). */
-const PLATED = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN, SURRENDER, EYES] as const;
+const HASTE = "paragon.make-haste";
+const HELP = "paragon.help";
+const BRACE = "paragon.brace-yourself";
+const WEAKNESS = "paragon.find-their-weakness";
+const TOUCH = "paragon.cant-touch-this";
+/** The orders with a plate: the earshot ones (#5889), the conditional and the adrenal (#5890). */
+const ORDERS = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN, SURRENDER, EYES] as const;
+/** The calls, at the one ally they name (#5892). */
+const CALLS = [HASTE, HELP, BRACE, WEAKNESS] as const;
+/** Every shout with a plate; Can't Touch This! has it alone. */
+const PLATED = [...ORDERS, ...CALLS, TOUCH] as const;
 type Command = (typeof PLATED)[number];
 const KIND: Readonly<Record<Command, CommandKind>> = {
   [FALL_BACK]: "move",
@@ -54,13 +63,18 @@ const KIND: Readonly<Record<Command, CommandKind>> = {
   [RETURN]: "life",
   [SURRENDER]: "life",
   [EYES]: "strike",
+  [HASTE]: "move",
+  [HELP]: "life",
+  [BRACE]: "guard",
+  [WEAKNESS]: "strike",
+  [TOUCH]: "guard",
 };
-/** The three the bearer's own attack ends. */
-const BREAKING: readonly Command[] = [FALL_BACK, STAND, EYES];
+/** Those the bearer's own attack ends, Find Their Weakness! by its critical. */
+const BREAKING: readonly Command[] = [FALL_BACK, STAND, EYES, HASTE, WEAKNESS];
 const WATCH = "warrior.watch-yourself";
 /** An attack skill of the bearer's own. */
 const ATTACK = "paragon.barbed-spear";
-/** A rally status that sorts before them all. */
+/** A rally status that sorts before every breaking one. */
 const EARLIER = "charge";
 
 /** test-support's body: feet at 200, 300, radius 14. */
@@ -128,11 +142,11 @@ const skins = (painted: readonly Mark[]): Mark[] =>
 const inset = (p: Point): number => R - Math.hypot(p.x - FEET.x, p.y - FEET.y);
 const fromShout = (p: Point): number => Math.hypot(p.x - FROM.x, p.y - FROM.y);
 
-describe("the Command orders with a plate (#5889, #5890)", () => {
-  it("are each an impact and an onBody from their own status, and nothing else; Incoming! alone is elite", () => {
+describe("the Command shouts with a plate (#5889, #5890, #5892)", () => {
+  it("are each an onBody from their own status and, but for the taunt, an impact, and nothing else; Incoming! alone is elite", () => {
     for (const skill of PLATED) {
       const signature = signatureOf(skill);
-      expect(signature?.impact, skill).toBeDefined();
+      expect(signature?.impact !== undefined, skill).toBe(skill !== TOUCH);
       expect(signature?.onBody?.end?.seconds, skill).toBe(FADE_SECONDS);
       expect(signature?.cast, skill).toBeUndefined();
       expect(signature?.projectile, skill).toBeUndefined();
@@ -153,6 +167,8 @@ describe("the Command orders with a plate (#5889, #5890)", () => {
     expect(rallyOwner(["to-the-limit", "we-shall-return"])).toBe("to-the-limit");
     expect(rallyOwner(["fall-back", "go-for-the-eyes"])).toBe("fall-back");
     expect(rallyOwner(["go-for-the-eyes", "watch-yourself"])).toBe("go-for-the-eyes");
+    expect(rallyOwner(["cant-touch-this", "watch-yourself"])).toBe("cant-touch-this");
+    expect(rallyOwner(["fall-back", "find-their-weakness"])).toBe("fall-back");
   });
 });
 
@@ -166,7 +182,7 @@ describe("the order bark with the spine (#5889)", () => {
         });
         const order = drawn("warrior.shields-up", frame);
         expect(coloured(order, PARAGON_GOLD)).toEqual([]);
-        for (const skill of PLATED) {
+        for (const skill of ORDERS) {
           const painted = drawn(skill, frame);
           const [spine, ...more] = coloured(painted, PARAGON_GOLD);
           expect(more, skill).toEqual([]);
@@ -185,7 +201,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("paints once however many hear it, and nothing when the shouter was never seen", () => {
-    for (const skill of PLATED) {
+    for (const skill of ORDERS) {
       const one = drawn(skill, strike(0.1, { hits: [hit()] }));
       expect(drawn(skill, strike(0.1, { hits: [hit(), hit(), hit()] })), skill).toEqual(one);
       expect(drawn(skill, strike(0.1, { shoutedFrom: undefined })), skill).toEqual([]);
@@ -193,7 +209,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("holds at half earshot under reduced motion", () => {
-    for (const skill of PLATED) {
+    for (const skill of ORDERS) {
       const still = (age: number) => drawn(skill, strike(age, { hits: [], reducedMotion: true }));
       expect(still(0.1), skill).toEqual(still(0.4));
       for (const p of points(coloured(still(0.1), PARAGON_GOLD))) {
@@ -204,7 +220,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("stays inside its caster bounds and wholly on the ground, under every body and bar", () => {
-    for (const skill of PLATED) {
+    for (const skill of ORDERS) {
       for (const age of [0.05, 0.1, 0.2, 0.29]) {
         for (const facing of FACINGS) {
           const frame = strike(age, {
@@ -302,7 +318,7 @@ describe("the command plate's ends (#5889)", () => {
     for (const skill of BREAKING) {
       for (const spent of spentWays) {
         for (const reducedMotion of [false, true]) {
-          // `we-shall-return` sorts after all three: the ended shout still owned the plate.
+          // `we-shall-return` sorts after them all: the ended shout still owned the plate.
           for (const beside of [[], ["we-shall-return"]]) {
             const last = frameOf(skill, { ...spent, reducedMotion, worn: beside });
             const watch = frameOf(WATCH, { ...spent, reducedMotion });
@@ -343,7 +359,7 @@ describe("the command plate's ends (#5889)", () => {
   });
 
   it("fades on every other end, and only with no other rally shout left", () => {
-    // A removal skill is no attack, and Incoming!, Godspeed, We Shall Return! and Never Surrender! never break.
+    // A removal skill is no attack, and the rest never break.
     const ends = (skill: Command): Partial<OnBodyFrame>[] => [
       {},
       { spentBy: "paragon.we-shall-return" },
@@ -359,6 +375,150 @@ describe("the command plate's ends (#5889)", () => {
         const beside = frameOf(skill, { ...end, worn: ["watch-yourself"] });
         expect(ending(skill, beside, 0.5 * FADE_SECONDS), skill).toEqual([]);
         expect(ending(skill, { ...last, reducedMotion: true }, 0.1), skill).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("Find Their Weakness!'s end (#5892)", () => {
+  it("breaks when the critical fires it, under the shout's own id", () => {
+    const fired = frameOf(WEAKNESS, { spentBy: WEAKNESS });
+    const swung = frameOf(WEAKNESS, { endedBySwing: true });
+    const broken = ending(WEAKNESS, fired, 0.1);
+    expect(skins(broken)).toHaveLength(2);
+    expect(broken).toEqual(ending(WEAKNESS, swung, 0.1));
+    expect(ending(WEAKNESS, fired, 0.9 * FADE_SECONDS)).toEqual([]);
+    // Under Fall Back!, the plate was never its own.
+    expect(ending(WEAKNESS, { ...fired, worn: ["fall-back", ...fired.worn] }, 0.1)).toEqual([]);
+  });
+
+  it("is its alone: no other shout breaks on its own id", () => {
+    for (const skill of PLATED.filter((id) => id !== WEAKNESS)) {
+      const last = frameOf(skill, { spentBy: skill });
+      expect(ending(skill, last, 0.1), skill).toEqual(ending(skill, frameOf(skill), 0.1));
+    }
+  });
+});
+
+describe("the call (#5892)", () => {
+  const AWAY = 120;
+  const allyAt = (way: Point) =>
+    hit({ at: { x: FROM.x + way.x * AWAY, y: FROM.y + way.y * AWAY }, targeted: true, damage: 0 });
+  const NORTH = { x: 0, y: -1 };
+  const facingEast = { at: FROM, facing: { x: 1, y: 0 }, radius: ACTOR_RADIUS };
+  /** The order bark along `facing`, the call's whole look on the ground. */
+  const order = (facing: Point, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    drawn(GODSPEED, strike(age, { ...at, shoutedFrom: { ...facingEast, facing } }));
+
+  it("always has the ally it names as a hit", () => {
+    for (const skill of CALLS) {
+      expect(impactOf(skill).emptyTarget, skill).toBe(true);
+    }
+    expect(signatureOf(TOUCH)?.impact).toBeUndefined();
+  });
+
+  it("is the order bark turned to the ally it names, the gold in the middle and no elite hairline", () => {
+    for (const skill of CALLS) {
+      for (const age of [0.05, 0.15, 0.25]) {
+        for (const way of EIGHT) {
+          const painted = drawn(skill, strike(age, { hits: [hit(), allyAt(way)] }));
+          const [spine, ...more] = coloured(painted, PARAGON_GOLD);
+          expect(more, skill).toEqual([]);
+          expect(spine?.width, skill).toBe(SPINE);
+          expect(coloured(painted, ELITE_GOLD), skill).toEqual([]);
+          const line = spine?.points ?? [];
+          const mid = {
+            x: line.reduce((sum, p) => sum + p.x - FROM.x, 0),
+            y: line.reduce((sum, p) => sum + p.y - FROM.y, 0),
+          };
+          const cos = (mid.x * way.x + mid.y * way.y) / Math.hypot(mid.x, mid.y);
+          expect(cos, skill).toBeGreaterThan(Math.cos(Math.PI / 18));
+          expect(painted).toHaveLength(order(way, age).length);
+        }
+      }
+      // Up the screen while the shouter faces east: the same marks as an order given facing north.
+      expect(drawn(skill, strike(0.15, { hits: [allyAt(NORTH)] })), skill).toEqual(
+        order(NORTH, 0.15),
+      );
+    }
+  });
+
+  it("keeps the facing when the shouter names itself", () => {
+    for (const [skill, status] of [
+      [HELP, "help"],
+      [WEAKNESS, "find-their-weakness"],
+    ] as const) {
+      const own = strike(0.15, { hits: [], casterApplied: [status] });
+      expect(drawn(skill, own), skill).toEqual(order({ x: 1, y: 0 }, 0.15));
+    }
+  });
+
+  it("paints on the cast only, for the two that fire again under their own id", () => {
+    for (const skill of [BRACE, WEAKNESS]) {
+      // The fired message: the foe is a hit, nobody was aimed at, the shouter got nothing.
+      for (const hits of [[], [hit()]]) {
+        expect(drawn(skill, strike(0.15, { hits })), skill).toEqual([]);
+        expect(drawn(skill, strike(0.15, { hits, casterApplied: ["bleeding"] })), skill).toEqual(
+          [],
+        );
+      }
+    }
+    for (const skill of [HASTE, HELP]) {
+      expect(drawn(skill, strike(0.15, { hits: [] })), skill).toEqual(order({ x: 1, y: 0 }, 0.15));
+    }
+  });
+
+  it("brings Help!'s breath at the ally it healed, and none where it gave nothing", () => {
+    const art = impactOf(HELP);
+    const bare = strike(0.15, { hits: [allyAt(NORTH)] });
+    const healed = strike(0.15, { hits: [{ ...allyAt(NORTH), healed: 1, healedFor: 41 }] });
+    const breath = marks((painter) => {
+      BREATH.paintAir(painter, healed);
+    });
+    expect(breath.length).toBeGreaterThan(0);
+    expect(coloured(breath, PARAGON_GOLD)).toEqual([]);
+    expect(drawn(HELP, healed)).toEqual([...drawn(HELP, bare), ...breath]);
+    expect(drawn(HELP, bare)).toEqual(order(NORTH, 0.15));
+    for (const reducedMotion of [false, true]) {
+      const frame = { ...healed, reducedMotion };
+      expect(art.life(frame)).toBe(Math.max(impactOf(HASTE).life(frame), BREATH.life(frame)));
+    }
+    for (const skill of [HASTE, BRACE, WEAKNESS]) {
+      expect(drawn(skill, healed), skill).toEqual(drawn(skill, bare));
+    }
+  });
+
+  it("holds the bark and the breath still under reduced motion", () => {
+    const still = (skill: string, age: number) =>
+      drawn(skill, strike(age, { hits: [{ ...allyAt(NORTH), healed: 1 }], reducedMotion: true }));
+    for (const skill of [HASTE, BRACE, WEAKNESS]) {
+      expect(still(skill, 0.1).length, skill).toBeGreaterThan(0);
+      expect(still(skill, 0.4), skill).toEqual(still(skill, 0.1));
+    }
+    expect(still(HELP, 0.05).length).toBeGreaterThan(still(HASTE, 0.05).length);
+    expect(still(HELP, STILL_FLASH - 0.01)).toEqual(still(HELP, 0.05));
+    // The breath leaves with the still flash, the bark stands on.
+    expect(still(HELP, STILL_FLASH)).toEqual(still(HASTE, STILL_FLASH));
+  });
+
+  it("stays inside its bounds, the bark under every body and the breath off the ally's bar", () => {
+    for (const skill of CALLS) {
+      const art = impactOf(skill);
+      for (const way of EIGHT) {
+        for (const facing of FACINGS) {
+          for (const age of [0.05, 0.1, 0.2, 0.3]) {
+            const ally = { ...allyAt(way), tall: FIGURE, facing, healed: 1 };
+            const frame = strike(age, { hits: [ally] });
+            expect(nearCaster(art, frame, AREA_EARSHOT * 2).outside, skill).toEqual([]);
+            const air = marks((painter) => {
+              art.paintAir(painter, frame);
+            });
+            // Only the breath is over the bodies: the bark lies on the ground.
+            expect(air.length > 0, skill).toBe(skill === HELP);
+            const over = points(air).filter((p) => overBand(p, ally));
+            expect(over, `${skill} ${JSON.stringify(facing)}`).toEqual([]);
+          }
+        }
       }
     }
   });
@@ -429,7 +589,7 @@ describe("Never Give Up!'s glint (#5890)", () => {
       expect(rest[hook], hook).toBeUndefined();
     }
     expect(getSkill(GIVE_UP)?.elite === true).toBe(false);
-    for (const skill of PLATED) {
+    for (const skill of [...ORDERS, ...CALLS]) {
       expect(impactOf(skill).energyGainHits, skill).toBeUndefined();
     }
   });

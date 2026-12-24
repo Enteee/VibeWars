@@ -117,10 +117,15 @@ const RALLY_IDS = [
 ] as const;
 /** The Paragon's Command shouts on the same plate, `steel-commands.test.ts`. */
 const COMMAND_IDS = [
+  "brace-yourself",
+  "cant-touch-this",
   "fall-back",
+  "find-their-weakness",
   "go-for-the-eyes",
   "godspeed",
+  "help",
   "incoming",
+  "make-haste",
   "never-surrender",
   "stand-your-ground",
   "we-shall-return",
