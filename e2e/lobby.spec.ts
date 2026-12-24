@@ -617,6 +617,32 @@ test("a guest whose page reloads mid-match is put back in its seat (#4110)", asy
   }
 });
 
+test("a guest whose page reloads twice mid-match is still put back in its seat (#5874)", async ({
+  browser,
+}) => {
+  test.slow();
+  const { context, pages } = await openPeers(browser, 2);
+  const [host, guest] = pages as [Page, Page];
+
+  try {
+    await startTwoPlayerMatch(host, guest);
+    const name = await rejoinKey(guest);
+    guest.on("dialog", (dialog) => void dialog.accept());
+    await guest.reload();
+    // Again while the first reload is still taking the seat back.
+    await expect(guest.locator(".reconnect-overlay")).toBeVisible();
+    await guest.reload();
+
+    await expect(guest.locator(".reconnect-overlay")).toBeVisible();
+    await expect(guest.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/, { timeout: 25_000 });
+    await expect(guest.locator(".reconnect-overlay:visible")).toHaveCount(0);
+    await expect(host.locator(".hud-scoreboard")).toHaveText(/^\d+:\d\d$/);
+    expect((await rejoinRecordIn(guest, name)).expiresAt).toBeNull();
+  } finally {
+    await context.close();
+  }
+});
+
 test("a guest reloading after its host went lands on the menu, told once (#4329)", async ({
   browser,
 }) => {
