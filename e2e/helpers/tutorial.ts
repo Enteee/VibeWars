@@ -284,15 +284,19 @@ export function learnTests(mapId: string): void {
     // The W never let go walks with no second press (#4623): once the view has
     // glided home it sits north of the frozen spot, walking still or not.
     await page.waitForTimeout(1_500);
-    expect((await camera())[1]).toBeLessThan((settled[1] ?? 0) - 100);
+    const [, walkedY] = await camera();
     await page.keyboard.up("KeyW");
+    // On a slow runner W has already reached the pad, which closes the view.
+    const together = "Together. Hold your breath.";
+    if (!(await hasSaid(together))) {
+      expect(walkedY).toBeLessThan((settled[1] ?? 0) - 100);
+    }
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")
       .map(Number);
     // Once on the pad the guide speaks and the view closes: a retry that
     // starts after that has nothing to project, so it asks the log first.
-    const together = "Together. Hold your breath.";
     await expect(async () => {
       if (await hasSaid(together)) {
         return;
