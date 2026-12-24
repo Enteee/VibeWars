@@ -459,8 +459,8 @@ export async function hostLobby(
   // Asks heard while the host is in its room; who they admit is the host's call.
   const asks =
     queued === undefined
-      ? watchLobbyRelayAsks(lobbyRoom, (peerId, pub) => {
-          host.relayAsk(peerId, pub);
+      ? watchLobbyRelayAsks(lobbyRoom, (peerId, pub, askedAtMs) => {
+          host.relayAsk(peerId, pub, askedAtMs);
         })
       : undefined;
   const stopRelayMembers = relayRooms.follow(host);

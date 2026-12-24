@@ -107,6 +107,7 @@ export const CHANNELS = [
   "lobby-welcome",
   "lobby-leave",
   "lobby-seat",
+  "lobby-seat-ack",
   "relay-admit",
   "relay-holding",
   "relay-offers",
@@ -1547,6 +1548,12 @@ export interface PeerLobbySeat {
   readonly rejoinToken: string;
 }
 
+/**
+ * A guest to its lobby host alone (#5804): it has the `PeerLobbySeat`
+ * with this token, so the one it returned with is dead.
+ */
+export type PeerLobbySeatAck = PeerLobbySeat;
+
 /** The most characters a sealed relay login has on `relay-cred` (#2529). */
 export const MAX_RELAY_SEAL_CHARS = 2048;
 
@@ -1586,6 +1593,23 @@ export interface PeerRelayCredIn {
 
 /** The most characters a peer id on `relay-admit` has: Trystero's are 20. */
 export const MAX_RELAY_PEER_ID = 64;
+
+/**
+ * A joiner over Nostr to its lobby's host (#2527, ADR-0049), sealed under
+ * the lobby's relay key: it needs a relay to be reached.
+ */
+export interface RelayAsk {
+  readonly kind: "ask";
+  /** The joiner's peer id. */
+  readonly peerId: string;
+  /** The joiner's raw P-256 public key, 65 bytes, base64url without padding. */
+  readonly pub: string;
+  /**
+   * When it asked, ms since the epoch on the joiner's clock (#5804): the
+   * host answers no copy past `RELAY_ASK_SKEW_MS`.
+   */
+  readonly at: number;
+}
 
 /**
  * Lobby host to every member (#2527, ADR-0049): a joiner it would seat
@@ -3900,7 +3924,7 @@ export function parsePeerLobbyLeave(value: unknown): PeerLobbyLeave | undefined 
   return raw !== undefined && Object.keys(raw).length === 0 ? {} : undefined;
 }
 
-/** The `"lobby-seat"` channel. */
+/** The `"lobby-seat"` and `"lobby-seat-ack"` channels. */
 export function parsePeerLobbySeat(value: unknown): PeerLobbySeat | undefined {
   const raw = fields(value);
   return raw !== undefined && isRejoinToken(raw.rejoinToken)
@@ -3956,6 +3980,19 @@ export function parsePeerRelayCredIn(value: unknown): PeerRelayCredIn | undefine
 /** A raw P-256 public key (65 bytes) as base64url without padding: 87 characters. */
 export function isRelayPub(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{87}$/.test(value);
+}
+
+/** An opened relay ask (#2527, #5804). */
+export function parseRelayAsk(value: unknown): RelayAsk | undefined {
+  const raw = fields(value);
+  return raw?.kind === "ask" &&
+    isRelayPeerId(raw.peerId) &&
+    isRelayPub(raw.pub) &&
+    typeof raw.at === "number" &&
+    Number.isSafeInteger(raw.at) &&
+    raw.at >= 0
+    ? { kind: "ask", peerId: raw.peerId, pub: raw.pub, at: raw.at }
+    : undefined;
 }
 
 /** The `"relay-admit"` channel (#2527). */

@@ -182,7 +182,7 @@ export function holdLobbyRelay(
  */
 export function watchLobbyRelayAsks(
   room: LobbyRoom,
-  ask: (peerId: string, pub: string) => void,
+  ask: (peerId: string, pub: string, askedAtMs: number) => void,
 ): RelayAsks | undefined {
   if (import.meta.env.VITE_VIBEWARS_TRANSPORT === "broadcast" || room.relay === null) {
     return undefined;
