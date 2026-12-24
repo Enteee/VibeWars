@@ -1,6 +1,6 @@
 import { MAX_ATTRIBUTE_RANK } from "../attributes.js";
 
-import { rankOf, type RankHolder } from "./tick.js";
+import { rankOf, type RankHolder } from "./rank.js";
 import type { StatusStat } from "./status.js";
 import type { AttributeScaling, Combatant, Magnitude } from "./types.js";
 

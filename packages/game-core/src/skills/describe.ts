@@ -31,7 +31,8 @@ import {
   type StatusTriggerEvent,
   type TriggerEffect,
 } from "./status.js";
-import { effectiveActivationSeconds, outsideMatch, rankOf } from "./tick.js";
+import { outsideMatch, rankOf } from "./rank.js";
+import { effectiveActivationSeconds } from "./tick.js";
 import { blowRuleOf, isEasilyInterrupted } from "./types.js";
 import type { DescribeNames, DescribeWords } from "./describe-words.js";
 import type {

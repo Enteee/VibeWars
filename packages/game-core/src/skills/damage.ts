@@ -20,7 +20,8 @@ import {
   isSuppressed,
   statusArmorModifier,
 } from "./status.js";
-import { armorReductionOf, effectiveMaxHealth, raisedMaxHealth, rankOf } from "./tick.js";
+import { rankOf } from "./rank.js";
+import { armorReductionOf, effectiveMaxHealth, raisedMaxHealth } from "./tick.js";
 import type { Combatant, CreatureLevel, Surroundings } from "./types.js";
 
 /**

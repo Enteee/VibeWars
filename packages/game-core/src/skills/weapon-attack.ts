@@ -52,6 +52,7 @@ import {
 } from "./status.js";
 import { floorOf, sharesFloor } from "../match/layer-rules.js";
 import { nearestFirst, type TargetCandidate } from "./targeting.js";
+import { outsideMatch, rankOf } from "./rank.js";
 import {
   attackDamageDeltaOf,
   attackDamageTypeOf,
@@ -59,8 +60,6 @@ import {
   blockingStatusesOf,
   combinedBlockChance,
   effectiveMaxHealth,
-  outsideMatch,
-  rankOf,
   weaponDamageMultiplierOf,
 } from "./tick.js";
 import type { FiredTrigger } from "./triggers.js";

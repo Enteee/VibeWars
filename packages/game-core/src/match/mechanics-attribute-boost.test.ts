@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { rankOf } from "../skills/tick.js";
+import { rankOf } from "../skills/rank.js";
 import { swingIntervalSeconds } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";

@@ -100,6 +100,7 @@ export {
   scaledStatusDuration,
 } from "./status.js";
 
+export { outsideMatch, rankOf } from "./rank.js";
 export {
   advanceStatuses,
   armorReductionOf,
@@ -117,11 +118,10 @@ export {
   preCapEnergyPips,
   raisedMaxHealth,
   upkeepPips,
-  outsideMatch,
-  rankOf,
   weaponDamageMultiplierOf,
 } from "./tick.js";
-export type { NetPips, RankHolder } from "./tick.js";
+export type { RankHolder } from "./rank.js";
+export type { NetPips } from "./tick.js";
 export { raisedMaxEnergy } from "./overcast.js";
 
 export type {
