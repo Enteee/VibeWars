@@ -444,9 +444,11 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // `?firetarget=i` strikes actor i every time, rather than each in turn.
   const fireTarget = query.has("firetarget") ? Number(query.get("firetarget")) : undefined;
   const fireRemoved = Number(query.get("fireremoved") ?? 0);
-  // `?firestance` takes a stance off each struck body every other strike; `?firedamage=n` lands n blows on the target.
+  // `?firestance` takes a stance off each struck body every other strike; `?firedamage=n` lands n blows on the target,
+  // `?firesplash=n` n on each body beside it.
   const fireStance = query.has("firestance");
   const fireDamage = query.has("firedamage") ? Number(query.get("firedamage")) : undefined;
+  const fireSplash = query.has("firesplash") ? Number(query.get("firesplash")) : undefined;
   // `?firebeside=n[,m]` splashes the actors n (then m) after the target, in place of the next in the row.
   const fireBeside = (query.get("firebeside") ?? "")
     .split(",")
@@ -643,9 +645,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             damage:
               index === target
                 ? (fireDamage ?? 1)
-                : index === target + 1 && fireDamage === undefined
-                  ? 2
-                  : 1,
+                : (fireSplash ?? (index === target + 1 && fireDamage === undefined ? 2 : 1)),
             burned: true,
             healed: fireHealed,
             healedFor: fireHealed,
