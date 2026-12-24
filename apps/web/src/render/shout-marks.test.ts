@@ -80,6 +80,24 @@ describe("shoutMarksFor", () => {
     expect(shown(shoutMarksFor(message(skillOf("shout"), ["foe"]), bodyOf))).toEqual(["ring me"]);
   });
 
+  it("gives a chant or shout cancelled mid-cast nothing (#5944)", () => {
+    for (const skillId of [skillOf("chant"), skillOf("shout")]) {
+      const cancelled: CombatMessage = {
+        ...message(skillId, []),
+        events: [{ kind: "cancelled", targetId: "me", skillId }],
+      };
+      expect(shoutMarksFor(cancelled, bodyOf)).toEqual([]);
+    }
+  });
+
+  it("gives a shout that interrupts a foe its ring", () => {
+    const interrupting: CombatMessage = {
+      ...message(skillOf("shout"), []),
+      events: [{ kind: "interrupted", targetId: "foe", skillId: skillOf("spell") }],
+    };
+    expect(shown(shoutMarksFor(interrupting, bodyOf))).toEqual(["ring me"]);
+  });
+
   it("gives a foe's shout chevrons over the foes it helped", () => {
     const foeShout = { ...message(skillOf("shout"), ["foe", "ally"]), casterSessionId: "foe" };
     expect(shown(shoutMarksFor(foeShout, bodyOf))).toEqual(["ring foe", "chevron foe"]);

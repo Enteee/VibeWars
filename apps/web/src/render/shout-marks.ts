@@ -52,14 +52,15 @@ export interface ShoutBody {
 
 /**
  * The ring and chevrons `message` shows: none unless it is a shout or
- * chant the client knows, used by a body in the state. A chevron for each
- * body of the caster's side an event targets, the caster included.
+ * chant the client knows, used by a body in the state, and not one the
+ * caster gave up mid-cast (#5944). A chevron for each body of the
+ * caster's side an event targets, the caster included.
  */
 export function shoutMarksFor(
   message: CombatMessage,
   bodyOf: (id: string) => ShoutBody | undefined,
 ): readonly ShoutMark[] {
-  if (message.cause !== "skill") {
+  if (message.cause !== "skill" || message.events.some(({ kind }) => kind === "cancelled")) {
     return [];
   }
   const type = getSkill(message.skillId)?.type;
