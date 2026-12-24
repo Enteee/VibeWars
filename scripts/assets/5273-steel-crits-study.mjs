@@ -90,6 +90,7 @@ const ME2 = /** @type {Pt} */ ([181, 60]);
 /** The foe due north of the Assassin, and the Assassin due north of the foe. */
 const ME_S = /** @type {Pt} */ ([125, 190]);
 const FOE_N = /** @type {Pt} */ ([125, 112]);
+const FOE_NE = /** @type {Pt} */ ([164, 122]);
 /**
  * The Assassin at `c` facing `t`: the dagger at rest in each hand that is
  * not thrusting (`thrusting`: "main", "off", "both" or "none"), `mark`
@@ -313,14 +314,15 @@ const closeUp = (
 // ---- the band measurements ------------------------------------------------------------
 // Over 360 facings at 39 u: on how many the landing is blocked (A's figure, so no mark at
 // all); of the rest, on how many the run-through is cut short at a band and on how many
-// it is gone; and on how many Palm Strike's hand gives way to the bolt alone, and the held
-// palm to nothing.
+// it is gone; and on how many Palm Strike's hand slides out of a band or finds no clear
+// place, and the held palm none.
 const MEASURE = (() => {
   let blocked = 0;
   let cut = 0;
   let gone = 0;
   let forkLess = 0;
   let palmGone = 0;
+  let palmSlid = 0;
   let heldGone = 0;
   const c = /** @type {Pt} */ ([200, 200]);
   for (let i = 0; i < 360; i++) {
@@ -338,12 +340,15 @@ const MEASURE = (() => {
     if (D.linesOf(c, t, "fork", [], L).some((d) => D.sliverOf(t, L.p, d, [c, t]) === null))
       forkLess++;
     const out = /** @type {Pt} */ ([Math.cos(L.a), Math.sin(L.a)]);
-    if (!D.palmClear(add(L.p, out, S), [c, t])) palmGone++;
+    const at = add(L.p, out, S);
+    const palm = D.palmPlace(at, [c, t]);
+    if (palm === null) palmGone++;
+    else if (D.dist(palm, at) > 0) palmSlid++;
   }
-  return { blocked, cut, gone, forkLess, palmGone, heldGone };
+  return { blocked, cut, gone, forkLess, palmGone, palmSlid, heldGone };
 })();
 console.log(
-  `band measurements, 360 facings at 39 u: landing blocked on ${String(MEASURE.blocked)}; run-through cut on ${String(MEASURE.cut)}, gone on ${String(MEASURE.gone)}; the fork short of a tine on ${String(MEASURE.forkLess)}; palm gives way to the bolt on ${String(MEASURE.palmGone)}; held palm left out on ${String(MEASURE.heldGone)}`,
+  `band measurements, 360 facings at 39 u: landing blocked on ${String(MEASURE.blocked)}; run-through cut on ${String(MEASURE.cut)}, gone on ${String(MEASURE.gone)}; the fork short of a tine on ${String(MEASURE.forkLess)}; palm slid on ${String(MEASURE.palmSlid)}, gone on ${String(MEASURE.palmGone)}; held palm left out on ${String(MEASURE.heldGone)}`,
 );
 
 /** @type {{ name: string, beats: string[], captions: string[] }[]} */
@@ -560,7 +565,7 @@ rows.push({
     'Worn: `onBody` on the `critical-eye` status. One eye at a fixed place, 0.65 rad left of the bottom of the rim, C\'s "mine" end: down-screen. It has no category ring, being a `skill-effect`, so this mark is all that says it is up.',
     "She crits: the eye does not change. No event names Critical Eye, `OnBodyFrame` has no field for a critical its bearer lands, and the run-through and the float already say it. A wink would need a client guess.",
     "With an enchantment ring at r+3.25 and a stance band at r+5 the eye sits over both, dark-backed, so neither line runs through it.",
-    "Up close: iron, charcoal, a lit ring and a lit slit. It is clear of the hands at every facing that matters, of the block kit's three places, and of the cast bar under the body.",
+    "Up close: iron, charcoal, a lit ring and a lit slit. Drawn over the hands, so a dagger at rest in that quarter passes under it. Clear of the block kit's three places and of the cast bar under the body.",
   ],
 });
 
@@ -592,7 +597,7 @@ rows.push({
 
 // 10 Reads apart ---------------------------------------------------------------------------
 rows.push({
-  name: "Reads apart: a chain with and without the cut; the Warrior's run; an old shadow; the two eyes",
+  name: "Reads apart: a dual with and without the cut; A's own shadow; the Warrior's hammer; the two eyes",
   beats: [
     blowZoom([
       ["dual", {}, "two stars"],
@@ -620,7 +625,7 @@ rows.push({
   captions: [
     "On a dual that already has two stars the cut is not in the stars: it is on the other side of the foe, in the other colour. Three states, told apart by the floor behind the body.",
     "Against A's own shadow: the blade's shadow lies between the bodies, wide at her and narrow at the foe; the run-through lies past the foe, wide at the foe and narrow away. They never touch: the body is between them.",
-    "Against the Warrior's heavy blows: the hammer's print is on the near side and lit, and it is round. D's is dark, thin and behind. Neither uses the other's place.",
+    "Against the Warrior's heavy blows: the hammer and its print are on the near side, broad and lit. D's mark is dark, thin and behind. Neither uses the other's place.",
     "The two eyes: C's, 2.8 u on a bolt's end, one still at a landing; Critical Eye's, 4.8 u with a slit, worn on her rim for 30 s. Different body, different size.",
   ],
 });
@@ -629,7 +634,7 @@ rows.push({
 const W1 = /** @type {Pt} */ ([48, 146]);
 const T0 = /** @type {Pt} */ ([124, 128]);
 rows.push({
-  name: "The stack: a whole chain in 1.5 s; two Assassins; the foe due north and due south",
+  name: "The stack: a whole chain in 1.5 s; two Assassins; a foe up the screen and one due south",
   beats: [
     scene({
       ground:
@@ -649,9 +654,8 @@ rows.push({
         blowAir("stab", { crit: true, others: [W1] }, ME2, T0),
     }),
     scene({
-      ground: D.runThrough(ME_S, FOE_N),
-      actors: [assassin(ME_S, FOE_N, "main", ""), foe(FOE_N)],
-      air: blowAir("lead", { crit: true }, ME_S, FOE_N) + bands(ME_S) + bands(FOE_N),
+      actors: [assassin(ME_S, FOE_NE, "none", ""), foe(FOE_NE)],
+      air: D.palmStrike(ME_S, FOE_NE) + bands(ME_S) + bands(FOE_NE),
     }),
     scene({
       ground: D.runThrough(FOE_N, ME_S),
@@ -662,8 +666,8 @@ rows.push({
   captions: [
     "The whole chain on one foe: a lead that crit (faded, its sliver going), an answer, Critical Strike at full. One landing, so the near side stacks as A's and B's boards showed; behind the foe the newest slivers are on top and the old one is on its way out.",
     "Two Assassins, both crit: each sliver lies on its own Assassin's far side of the foe, so it also says who. Neither enters the other's bar band: the bands count as A's `others`.",
-    "The foe due north: past him is his own bar band's column, so the landing turned to a flank sends the sliver out along the blade; what would enter the band is cut at it. Under 2.5 u left, nothing.",
-    "The foe due south: the far side is open floor below him. The sliver is whole, under the renderer's drops and dust.",
+    "The foe up the screen, partly behind her bar band: Palm Strike's hand slides out of the band, down or aside, 4 u at most, and stays on the bolt. A foe within 18° of due north has no clear landing at all, and nothing of ours is drawn (A's rule).",
+    "The foe due south: the blade lies level under his bar band. It comes in from the right, and the sliver leaves on the left, whole, on the blade's line.",
   ],
 });
 

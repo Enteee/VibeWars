@@ -152,16 +152,40 @@ export const steelCritVocab = (S) => {
   const palmClear = (p, bodies) =>
     [p, add(p, [0, -1], u(PALM_REACH - 1))].every((q) => !bodies.some((b) => inBand(q, b, u(3))));
 
+  /** The ways a hand slides out of a band, down the screen first: never up, the band is there. */
+  const SLIDES = /** @type {Pt[]} */ ([
+    [0, 1],
+    [-Math.SQRT1_2, Math.SQRT1_2],
+    [Math.SQRT1_2, Math.SQRT1_2],
+    [-1, 0],
+    [1, 0],
+  ]);
+  const SLIDE_MOST = 4;
+
+  /**
+   * The nearest place to `p` where the open hand lies in no bar band, slid in
+   * 0.2 u steps, 4 u at most; `null` past that. @param {Pt} p @param {Pt[]} bodies
+   * @returns {Pt | null}
+   */
+  const palmPlace = (p, bodies) => {
+    for (let i = 0; i <= SLIDE_MOST * 5; i++)
+      for (const d of SLIDES) {
+        const q = add(p, d, u(i / 5));
+        if (palmClear(q, bodies)) return q;
+      }
+    return null;
+  };
+
   /** The palm drawn back at the off hand through the 0.75 s cast; `k` 0..1 opens it. @param {Pt} c @param {Pt} t @param {number} k */
   const palmHeld = (c, t, k) => {
-    const h = O.offHand(c, t);
-    return palmClear(h, [c]) ? palm(h, { open: k, thumb: h[0] < c[0] ? 1 : -1 }) : "";
+    const h = palmPlace(O.offHand(c, t), [c]);
+    return h === null ? "" : palm(h, { open: k, thumb: h[0] < c[0] ? 1 : -1 });
   };
 
   /**
    * Palm Strike's land: the off hand's blur and shadow with no blade in them,
    * C's bolt at A's landing with the elite's hairline, the open hand over it.
-   * Where the hand would reach into a band the bolt stands alone.
+   * A hand that would reach into a band slides out of it (`palmPlace`).
    * @param {Pt} c @param {Pt} t @param {{ k?: number, others?: Pt[], elite?: boolean }} [o]
    */
   const palmStrike = (c, t, o = {}) => {
@@ -172,7 +196,8 @@ export const steelCritVocab = (S) => {
     const out = /** @type {Pt} */ ([Math.cos(L.a), Math.sin(L.a)]);
     const P = O.plan(c, t, "off", others, L);
     const side = rot(P.d, Math.PI / 2);
-    const from = add(add(L.p, out, u(3)), P.d, -u(PALM + 1.5));
+    const at = palmPlace(add(L.p, out, u(1)), bodies);
+    const from = add(add(at ?? L.p, out, u(2)), P.d, -u(PALM + 1.5));
     let s = "";
     for (const [off, len] of [
       [0, 10],
@@ -185,8 +210,7 @@ export const steelCritVocab = (S) => {
         s += line([a, b], STEEL.motion, u(0.9), 0.85 * (1 - 0.6 * (o.k ?? 1)));
     }
     s += O.bolt(t, c, { land: L, elite: o.elite ?? true, others });
-    const at = add(L.p, out, u(1));
-    if (palmClear(at, bodies)) s += palm(at, { thumb: out[0] < 0 ? -1 : 1 });
+    if (at !== null) s += palm(at, { thumb: out[0] < 0 ? -1 : 1 });
     return s;
   };
 
@@ -249,7 +273,7 @@ export const steelCritVocab = (S) => {
     linesOf,
     runThrough,
     palm,
-    palmClear,
+    palmPlace,
     palmHeld,
     palmStrike,
     wornEye,
