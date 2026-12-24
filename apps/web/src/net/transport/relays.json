@@ -1,10 +1,10 @@
 [
   "wss://relay.nostr.blockhenge.com",
   "wss://relay.degmods.com",
-  "wss://nostr.stakey.net",
   "wss://nostr.rblb.it",
   "wss://relay.agentry.com",
   "wss://relay.grigic.org",
   "wss://relay.hackshed.dev",
-  "wss://relay.nostrmap.net"
+  "wss://relay.nostrmap.net",
+  "wss://relay.routstr.com"
 ]

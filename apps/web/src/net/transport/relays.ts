@@ -23,7 +23,10 @@ export const APP_ID = `vibewars-p${PROTOCOL_VERSION}`;
  * relay.nostr.blockhenge.com and relay.nostrmap.net came in (delivered,
  * answered `OK true` and gave a kind 30078 event back in 2 runs).
  * offchain.pub did too, but refuses an address its fifth socket, so two
- * players behind one router would lose it.
+ * players behind one router would lose it. The same day nostr.stakey.net went
+ * (#5897): it answers `rate-limited: too many requests` once two sockets from
+ * one address send about eight events. relay.routstr.com came in (all of the
+ * above, and `--pair` clean, in 2 runs).
  *
  * The list is `relays.json`, so the leaderboard job (#3574) reads the
  * same one.
