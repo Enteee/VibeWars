@@ -64,6 +64,20 @@ export interface Jam {
   holdUntil: number;
 }
 
+/**
+ * What the ground at `x`, `y` on `layer` makes of a body's speed (#5795):
+ * the map's ramps and pools never change, so where it stands decides it.
+ */
+export interface PaceMemo {
+  readonly x: number;
+  readonly y: number;
+  readonly layer: number;
+  /** The ramp's, stairs' or ladder's. */
+  readonly pace: number;
+  /** The shallow water's; apart from `pace`, as the speed multiplies them in turn. */
+  readonly waterPace: number;
+}
+
 /** How long a follower makes no headway against a body before it is jammed (#3702). */
 export const JAM_SECONDS = 0.6;
 
@@ -828,10 +842,29 @@ export class WalkPlanner {
   public speedOf(record: ParticipantRecord): number {
     const modifiers = record.combatant.statuses.modifiers;
     const burden = this.#host.carriesFlagOrRelic(record.id) ? BUNDLE_CARRIER_SPEED : 1;
+    const ground = this.#groundPace(record);
     return clampMoveSpeed(
-      statusMoveSpeed(modifiers) * burden * this.#paceAt(record) * this.#waterPaceAt(record),
+      statusMoveSpeed(modifiers) * burden * ground.pace * ground.waterPace,
       modifiers.speedCapBreaker,
     );
+  }
+
+  /** What the ground under `record` makes of its speed, looked up again only once it has moved (#5795). */
+  #groundPace(record: ParticipantRecord): PaceMemo {
+    const { position, layer } = record;
+    const memo = record.pace;
+    if (memo?.x === position.x && memo.y === position.y && memo.layer === layer) {
+      return memo;
+    }
+    const found: PaceMemo = {
+      x: position.x,
+      y: position.y,
+      layer,
+      pace: this.#paceAt(record),
+      waterPace: this.#waterPaceAt(record),
+    };
+    record.pace = found;
+    return found;
   }
 
   /** `SHALLOW_WATER_PACE` if `record` stands in shallow water on its layer (#3463), or 1. */

@@ -90,6 +90,7 @@ the JIT warm-up. `BENCH_CROWD` picks who is on the field:
 | `fighters`  | 16 bodies, each ordered to attack its mirror across the field                                                                                                  | pathing round pillars, swings |
 | `followers` | 16 still bodies, and 32 minions walking back to them from across the field (#1157)                                                                             | creature pathing              |
 | `casters`   | 16 bodies in two facing lines between two pillar columns, each a starter build that uses its next ready slot whenever it is not casting, the whole run (#1588) | the skill path                |
+| `bots`      | 8v8 bots, each playing a starter build on its own health and energy (#5795)                                                                                    | a host's whole tick           |
 
 The casters never run out of energy (1,000,000) or health, and whatever
 the simulation refuses (recharging, no adrenaline, no target) passes
