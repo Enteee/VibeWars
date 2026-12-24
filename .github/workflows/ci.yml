@@ -167,24 +167,16 @@ jobs:
           echo "check: $CHECK lint: $LINT test-shard: $TEST"
           [ "$CHECK" = success ] && [ "$LINT" = success ] && [ "$TEST" = success ]
 
-  # The render bench (#3157), a job of its own so a renderer pull request
-  # waits for the longer of it and `ci`, not their sum. It is split into
-  # thirteen shards by map (#3509), each with its own warm-up, calibration and
-  # flat baseline; the `render bench` aggregate below is the required check
-  # (company-init.mjs EXPECTED_CHECKS). No `needs:`, no job-level `if:` and no
-  # `paths:`, for the reason given on `ci`: a skipped required check counts as
-  # passing. The pull-request condition and the path filter are inside the
-  # step, so any other run passes in seconds.
-  render-bench-shard:
+  # The render bench (#3157), jobs of its own so a renderer pull request
+  # waits for the longer of it and `ci`, not their sum. This one decides once
+  # whether it applies (#5901), so any other run takes one runner slot, not
+  # thirteen. No `name:`: only the aggregate below is a required check.
+  render-bench-applies:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
-    concurrency:
-      group: ${{ github.event_name == 'push' && format('bench-{0}-{1}', github.ref_name, matrix.shard) || format('bench-{0}-{1}', github.run_id, matrix.shard) }}
-      cancel-in-progress: false
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    timeout-minutes: 5
+    outputs:
+      applies: ${{ steps.applies.outputs.applies }}
+      shards: ${{ steps.applies.outputs.shards }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -212,26 +204,41 @@ jobs:
               applies=true
             fi
           fi
+          shards='[]'
+          [ "$applies" = false ] || shards='[1,2,3,4,5,6,7,8,9,10,11,12,13]'
           echo "applies=$applies" >> "$GITHUB_OUTPUT"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
           [ "$applies" = true ] || echo "no renderer or map change on a pull request: render bench skipped"
 
-      # After the check, so a pull request the bench does not apply to does not
-      # spend a hosted runner on devenv setup (#4443).
+  # Thirteen shards by map (#3509), each with its own warm-up, calibration and
+  # flat baseline; the `render bench` aggregate below is the required check
+  # (company-init.mjs EXPECTED_CHECKS).
+  render-bench-shard:
+    needs: render-bench-applies
+    if: needs.render-bench-applies.outputs.applies == 'true'
+    runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 40
+    concurrency:
+      group: ${{ github.event_name == 'push' && format('bench-{0}-{1}', github.ref_name, matrix.shard) || format('bench-{0}-{1}', github.run_id, matrix.shard) }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.render-bench-applies.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
       - uses: ./.github/actions/devenv
-        if: steps.applies.outputs.applies == 'true'
 
       # What the bench's own `vite build` needs and `ci`'s earlier steps
       # used to leave behind: the rendered sound effects, and the workspace
       # packages' declarations and output (their `main` is ./dist).
       - uses: ./.github/actions/sfx
-        if: steps.applies.outputs.applies == 'true'
 
       - name: Build the workspace packages
-        if: steps.applies.outputs.applies == 'true'
         run: devenv shell -- pnpm -r --filter "./packages/**" run build
 
       - name: Render bench
-        if: steps.applies.outputs.applies == 'true'
         # 40 min bounds a hang, not a threshold (#3428): it holds two attempts (#5169), and the ratio above is the
         # gate. A shard took 8-9 min with three shards at first, 16-20 with four (#3624, #4980: shard 2 timed out in run
         # 47855872738), 13.5-17.5 with six (job; step 11.6-15.1), then eight (#4983), eleven, thirteen (#5097); when one
@@ -252,22 +259,28 @@ jobs:
           BENCH_SHARD: ${{ matrix.shard }}/13
         run: BENCH_MAX_RATIO=3.1 BENCH_MAX_FOLLOW_RATIO=3 BENCH_MAX_P95_RATIO=6 BENCH_MAX_FOLLOW_P95_RATIO=5.1 devenv shell -- node scripts/ci/bench-retry.mjs pnpm run bench:render
 
-  # Green only if every shard succeeded, as `e2e` below; a skipped shard step
-  # (the bench does not apply) still succeeds. On a main push a cancelled shard
-  # is one a newer push replaced while pending.
+  # Green if every shard succeeded, or the bench does not apply and they were
+  # skipped. A failed or cancelled decision is red, and `if: always()` because
+  # a skipped required check counts as passing. On a main push a cancelled
+  # shard is one a newer push replaced while pending.
   render-bench:
     name: render bench
-    needs: render-bench-shard
+    needs: [render-bench-applies, render-bench-shard]
     if: always()
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
     steps:
       - name: Every shard succeeded
         env:
+          DECIDED: ${{ needs.render-bench-applies.result }}
+          APPLIES: ${{ needs.render-bench-applies.outputs.applies }}
           RESULT: ${{ needs.render-bench-shard.result }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "render-bench-shard: $RESULT"
-          [ "$RESULT" = success ] || { [ "$EVENT" = push ] && [ "$RESULT" = cancelled ]; }
+          echo "render-bench-applies: $DECIDED ($APPLIES) render-bench-shard: $RESULT"
+          [ "$DECIDED" = success ] || exit 1
+          [ "$RESULT" = success ] ||
+            { [ "$RESULT" = skipped ] && [ "$APPLIES" = false ]; } ||
+            { [ "$EVENT" = push ] && [ "$RESULT" = cancelled ]; }
 
   # The `e2e` check (EXPECTED_CHECKS, #132) is the aggregate below; the work
   # is spread over six shards (#1610, #1797) so a pull request waits one sixth of
