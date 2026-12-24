@@ -5,6 +5,7 @@
     "welcome",
     "refuse",
     "intent",
+    "roster",
     "snapshot",
     "combat",
     "refused",
@@ -765,6 +766,7 @@
     "MAX_RELAY_PEER_ID": { "literal": 64 },
     "MAX_RELAY_SEAL_CHARS": { "literal": 2048 },
     "MAX_REPLAY_PARTS": { "literal": 6400 },
+    "MAX_ROSTER_PARTS": { "literal": 4 },
     "MAX_SNAPSHOT_PARTS": { "literal": 13 },
     "MAX_STROKE_POINTS": { "literal": 16 },
     "MAX_TEAM_BUILD_NAME_WIRE": { "literal": 40 },
@@ -963,6 +965,7 @@
         { "literal": "relay-holding" },
         { "literal": "relay-offers" },
         { "literal": "respawns" },
+        { "literal": "roster" },
         { "literal": "scene-ready" },
         { "literal": "seat-dropped" },
         { "literal": "shared-track" },
@@ -9049,110 +9052,16 @@
       "properties": [
         { "name": "armor", "optional": false, "type": "number" },
         { "name": "attackTargetId", "optional": false, "type": { "union": ["null", "string"] } },
-        { "name": "bot", "optional": false, "type": "boolean" },
         { "name": "castRemaining", "optional": false, "type": "number" },
         { "name": "castTotal", "optional": false, "type": "number" },
         { "name": "castingSkillId", "optional": false, "type": { "union": ["null", "string"] } },
         { "name": "corpseExploited", "optional": false, "type": "boolean" },
-        {
-          "name": "creature",
-          "optional": false,
-          "type": {
-            "union": [
-              "null",
-              {
-                "properties": [
-                  {
-                    "name": "armedAttack",
-                    "optional": false,
-                    "type": {
-                      "union": [
-                        "null",
-                        {
-                          "properties": [
-                            { "name": "endsAt", "optional": false, "type": "number" },
-                            { "name": "skillId", "optional": false, "type": "string" }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "name": "auraRadius",
-                    "optional": false,
-                    "type": { "union": ["null", "number"] }
-                  },
-                  {
-                    "name": "kind",
-                    "optional": false,
-                    "type": {
-                      "union": [
-                        { "literal": "critter" },
-                        { "literal": "ghostly-hero" },
-                        { "literal": "guard" },
-                        { "literal": "guild-lord" },
-                        { "literal": "minion" },
-                        { "literal": "pet" },
-                        { "literal": "priest" },
-                        { "literal": "spirit" }
-                      ]
-                    }
-                  },
-                  {
-                    "name": "leaderId",
-                    "optional": false,
-                    "type": { "union": ["null", "string"] }
-                  },
-                  {
-                    "name": "look",
-                    "optional": false,
-                    "type": {
-                      "union": [
-                        { "literal": "beast" },
-                        { "literal": "binding-spirit" },
-                        { "literal": "bone-fiend" },
-                        { "literal": "bone-horror" },
-                        { "literal": "bone-minion" },
-                        { "literal": "flesh-golem" },
-                        { "literal": "ghostly-hero" },
-                        { "literal": "guard" },
-                        { "literal": "guild-lord" },
-                        { "literal": "jagged-horror" },
-                        { "literal": "nature-spirit" },
-                        { "literal": "priest" },
-                        { "literal": "rat" },
-                        { "literal": "shambling-horror" },
-                        { "literal": "vampiric-horror" }
-                      ]
-                    }
-                  },
-                  {
-                    "name": "mode",
-                    "optional": false,
-                    "type": {
-                      "union": [
-                        "null",
-                        { "literal": "fight" },
-                        { "literal": "guard" },
-                        { "literal": "heel" }
-                      ]
-                    }
-                  },
-                  { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } },
-                  { "name": "skillId", "optional": false, "type": { "union": ["null", "string"] } }
-                ]
-              }
-            ]
-          }
-        },
         { "name": "dead", "optional": false, "type": "boolean" },
         { "name": "energy", "optional": false, "type": "number" },
         { "name": "energyPips", "optional": false, "type": "number" },
         { "name": "facing", "optional": false, "type": "number" },
-        { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
         { "name": "health", "optional": false, "type": "number" },
         { "name": "healthPips", "optional": false, "type": "number" },
-        { "name": "heroRank", "optional": false, "type": "number" },
         { "name": "id", "optional": false, "type": "string" },
         { "name": "invulnerableSeconds", "optional": false, "type": "number" },
         { "name": "knockdownRemaining", "optional": false, "type": "number" },
@@ -9160,16 +9069,8 @@
         { "name": "maxEnergy", "optional": false, "type": "number" },
         { "name": "maxHealth", "optional": false, "type": "number" },
         { "name": "morale", "optional": false, "type": "number" },
-        { "name": "name", "optional": false, "type": "string" },
         { "name": "offhandId", "optional": false, "type": { "union": ["null", "string"] } },
         { "name": "overcast", "optional": false, "type": "number" },
-        { "name": "primaryProfession", "optional": false, "type": { "union": ["null", "string"] } },
-        {
-          "name": "secondaryProfession",
-          "optional": false,
-          "type": { "union": ["null", "string"] }
-        },
-        { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
         {
           "name": "statuses",
           "optional": false,
@@ -9191,13 +9092,6 @@
         { "name": "swingElapsed", "optional": false, "type": "number" },
         { "name": "swingTotal", "optional": false, "type": "number" },
         { "name": "targetId", "optional": false, "type": { "union": ["null", "string"] } },
-        {
-          "name": "team",
-          "optional": false,
-          "type": {
-            "union": [{ "literal": -1 }, { "literal": 0 }, { "literal": 1 }, { "literal": 2 }]
-          }
-        },
         { "name": "teleportReadyAt", "optional": false, "type": "number" },
         { "name": "walking", "optional": false, "type": "boolean" },
         { "name": "weaponId", "optional": false, "type": { "union": ["null", "string"] } },
@@ -9511,6 +9405,406 @@
         }
       ]
     },
+    "WireRoster": {
+      "properties": [
+        {
+          "name": "entries",
+          "optional": false,
+          "type": {
+            "array": {
+              "properties": [
+                { "name": "bot", "optional": false, "type": "boolean" },
+                {
+                  "name": "creature",
+                  "optional": false,
+                  "type": {
+                    "union": [
+                      "null",
+                      {
+                        "properties": [
+                          {
+                            "name": "armedAttack",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                "null",
+                                {
+                                  "properties": [
+                                    { "name": "endsAt", "optional": false, "type": "number" },
+                                    { "name": "skillId", "optional": false, "type": "string" }
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "auraRadius",
+                            "optional": false,
+                            "type": { "union": ["null", "number"] }
+                          },
+                          {
+                            "name": "kind",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                { "literal": "critter" },
+                                { "literal": "ghostly-hero" },
+                                { "literal": "guard" },
+                                { "literal": "guild-lord" },
+                                { "literal": "minion" },
+                                { "literal": "pet" },
+                                { "literal": "priest" },
+                                { "literal": "spirit" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "leaderId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "look",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                { "literal": "beast" },
+                                { "literal": "binding-spirit" },
+                                { "literal": "bone-fiend" },
+                                { "literal": "bone-horror" },
+                                { "literal": "bone-minion" },
+                                { "literal": "flesh-golem" },
+                                { "literal": "ghostly-hero" },
+                                { "literal": "guard" },
+                                { "literal": "guild-lord" },
+                                { "literal": "jagged-horror" },
+                                { "literal": "nature-spirit" },
+                                { "literal": "priest" },
+                                { "literal": "rat" },
+                                { "literal": "shambling-horror" },
+                                { "literal": "vampiric-horror" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "mode",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                "null",
+                                { "literal": "fight" },
+                                { "literal": "guard" },
+                                { "literal": "heel" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "ownerId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "skillId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
+                { "name": "heroRank", "optional": false, "type": "number" },
+                { "name": "id", "optional": false, "type": "string" },
+                { "name": "name", "optional": false, "type": "string" },
+                {
+                  "name": "primaryProfession",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
+                {
+                  "name": "secondaryProfession",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
+                { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
+                {
+                  "name": "team",
+                  "optional": false,
+                  "type": {
+                    "union": [
+                      { "literal": -1 },
+                      { "literal": 0 },
+                      { "literal": 1 },
+                      { "literal": 2 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        { "name": "tick", "optional": false, "type": "number" }
+      ]
+    },
+    "WireRosterEntry": {
+      "properties": [
+        { "name": "bot", "optional": false, "type": "boolean" },
+        {
+          "name": "creature",
+          "optional": false,
+          "type": {
+            "union": [
+              "null",
+              {
+                "properties": [
+                  {
+                    "name": "armedAttack",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        "null",
+                        {
+                          "properties": [
+                            { "name": "endsAt", "optional": false, "type": "number" },
+                            { "name": "skillId", "optional": false, "type": "string" }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "auraRadius",
+                    "optional": false,
+                    "type": { "union": ["null", "number"] }
+                  },
+                  {
+                    "name": "kind",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        { "literal": "critter" },
+                        { "literal": "ghostly-hero" },
+                        { "literal": "guard" },
+                        { "literal": "guild-lord" },
+                        { "literal": "minion" },
+                        { "literal": "pet" },
+                        { "literal": "priest" },
+                        { "literal": "spirit" }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "leaderId",
+                    "optional": false,
+                    "type": { "union": ["null", "string"] }
+                  },
+                  {
+                    "name": "look",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        { "literal": "beast" },
+                        { "literal": "binding-spirit" },
+                        { "literal": "bone-fiend" },
+                        { "literal": "bone-horror" },
+                        { "literal": "bone-minion" },
+                        { "literal": "flesh-golem" },
+                        { "literal": "ghostly-hero" },
+                        { "literal": "guard" },
+                        { "literal": "guild-lord" },
+                        { "literal": "jagged-horror" },
+                        { "literal": "nature-spirit" },
+                        { "literal": "priest" },
+                        { "literal": "rat" },
+                        { "literal": "shambling-horror" },
+                        { "literal": "vampiric-horror" }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "mode",
+                    "optional": false,
+                    "type": {
+                      "union": [
+                        "null",
+                        { "literal": "fight" },
+                        { "literal": "guard" },
+                        { "literal": "heel" }
+                      ]
+                    }
+                  },
+                  { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } },
+                  { "name": "skillId", "optional": false, "type": { "union": ["null", "string"] } }
+                ]
+              }
+            ]
+          }
+        },
+        { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
+        { "name": "heroRank", "optional": false, "type": "number" },
+        { "name": "id", "optional": false, "type": "string" },
+        { "name": "name", "optional": false, "type": "string" },
+        { "name": "primaryProfession", "optional": false, "type": { "union": ["null", "string"] } },
+        {
+          "name": "secondaryProfession",
+          "optional": false,
+          "type": { "union": ["null", "string"] }
+        },
+        { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
+        {
+          "name": "team",
+          "optional": false,
+          "type": {
+            "union": [{ "literal": -1 }, { "literal": 0 }, { "literal": 1 }, { "literal": 2 }]
+          }
+        }
+      ]
+    },
+    "WireRosterPart": {
+      "properties": [
+        {
+          "name": "entries",
+          "optional": false,
+          "type": {
+            "array": {
+              "properties": [
+                { "name": "bot", "optional": false, "type": "boolean" },
+                {
+                  "name": "creature",
+                  "optional": false,
+                  "type": {
+                    "union": [
+                      "null",
+                      {
+                        "properties": [
+                          {
+                            "name": "armedAttack",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                "null",
+                                {
+                                  "properties": [
+                                    { "name": "endsAt", "optional": false, "type": "number" },
+                                    { "name": "skillId", "optional": false, "type": "string" }
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "auraRadius",
+                            "optional": false,
+                            "type": { "union": ["null", "number"] }
+                          },
+                          {
+                            "name": "kind",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                { "literal": "critter" },
+                                { "literal": "ghostly-hero" },
+                                { "literal": "guard" },
+                                { "literal": "guild-lord" },
+                                { "literal": "minion" },
+                                { "literal": "pet" },
+                                { "literal": "priest" },
+                                { "literal": "spirit" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "leaderId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "look",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                { "literal": "beast" },
+                                { "literal": "binding-spirit" },
+                                { "literal": "bone-fiend" },
+                                { "literal": "bone-horror" },
+                                { "literal": "bone-minion" },
+                                { "literal": "flesh-golem" },
+                                { "literal": "ghostly-hero" },
+                                { "literal": "guard" },
+                                { "literal": "guild-lord" },
+                                { "literal": "jagged-horror" },
+                                { "literal": "nature-spirit" },
+                                { "literal": "priest" },
+                                { "literal": "rat" },
+                                { "literal": "shambling-horror" },
+                                { "literal": "vampiric-horror" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "mode",
+                            "optional": false,
+                            "type": {
+                              "union": [
+                                "null",
+                                { "literal": "fight" },
+                                { "literal": "guard" },
+                                { "literal": "heel" }
+                              ]
+                            }
+                          },
+                          {
+                            "name": "ownerId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "skillId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
+                { "name": "heroRank", "optional": false, "type": "number" },
+                { "name": "id", "optional": false, "type": "string" },
+                { "name": "name", "optional": false, "type": "string" },
+                {
+                  "name": "primaryProfession",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
+                {
+                  "name": "secondaryProfession",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
+                { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
+                {
+                  "name": "team",
+                  "optional": false,
+                  "type": {
+                    "union": [
+                      { "literal": -1 },
+                      { "literal": 0 },
+                      { "literal": 1 },
+                      { "literal": 2 }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        { "name": "part", "optional": false, "type": "number" },
+        { "name": "parts", "optional": false, "type": "number" },
+        { "name": "tick", "optional": false, "type": "number" }
+      ]
+    },
     "WireSeatCape": {
       "properties": [
         {
@@ -9783,7 +10077,6 @@
                   "optional": false,
                   "type": { "union": ["null", "string"] }
                 },
-                { "name": "bot", "optional": false, "type": "boolean" },
                 { "name": "castRemaining", "optional": false, "type": "number" },
                 { "name": "castTotal", "optional": false, "type": "number" },
                 {
@@ -9792,113 +10085,12 @@
                   "type": { "union": ["null", "string"] }
                 },
                 { "name": "corpseExploited", "optional": false, "type": "boolean" },
-                {
-                  "name": "creature",
-                  "optional": false,
-                  "type": {
-                    "union": [
-                      "null",
-                      {
-                        "properties": [
-                          {
-                            "name": "armedAttack",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                "null",
-                                {
-                                  "properties": [
-                                    { "name": "endsAt", "optional": false, "type": "number" },
-                                    { "name": "skillId", "optional": false, "type": "string" }
-                                  ]
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "auraRadius",
-                            "optional": false,
-                            "type": { "union": ["null", "number"] }
-                          },
-                          {
-                            "name": "kind",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                { "literal": "critter" },
-                                { "literal": "ghostly-hero" },
-                                { "literal": "guard" },
-                                { "literal": "guild-lord" },
-                                { "literal": "minion" },
-                                { "literal": "pet" },
-                                { "literal": "priest" },
-                                { "literal": "spirit" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "leaderId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          },
-                          {
-                            "name": "look",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                { "literal": "beast" },
-                                { "literal": "binding-spirit" },
-                                { "literal": "bone-fiend" },
-                                { "literal": "bone-horror" },
-                                { "literal": "bone-minion" },
-                                { "literal": "flesh-golem" },
-                                { "literal": "ghostly-hero" },
-                                { "literal": "guard" },
-                                { "literal": "guild-lord" },
-                                { "literal": "jagged-horror" },
-                                { "literal": "nature-spirit" },
-                                { "literal": "priest" },
-                                { "literal": "rat" },
-                                { "literal": "shambling-horror" },
-                                { "literal": "vampiric-horror" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "mode",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                "null",
-                                { "literal": "fight" },
-                                { "literal": "guard" },
-                                { "literal": "heel" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "ownerId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          },
-                          {
-                            "name": "skillId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                },
                 { "name": "dead", "optional": false, "type": "boolean" },
                 { "name": "energy", "optional": false, "type": "number" },
                 { "name": "energyPips", "optional": false, "type": "number" },
                 { "name": "facing", "optional": false, "type": "number" },
-                { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
                 { "name": "health", "optional": false, "type": "number" },
                 { "name": "healthPips", "optional": false, "type": "number" },
-                { "name": "heroRank", "optional": false, "type": "number" },
                 { "name": "id", "optional": false, "type": "string" },
                 { "name": "invulnerableSeconds", "optional": false, "type": "number" },
                 { "name": "knockdownRemaining", "optional": false, "type": "number" },
@@ -9906,20 +10098,8 @@
                 { "name": "maxEnergy", "optional": false, "type": "number" },
                 { "name": "maxHealth", "optional": false, "type": "number" },
                 { "name": "morale", "optional": false, "type": "number" },
-                { "name": "name", "optional": false, "type": "string" },
                 { "name": "offhandId", "optional": false, "type": { "union": ["null", "string"] } },
                 { "name": "overcast", "optional": false, "type": "number" },
-                {
-                  "name": "primaryProfession",
-                  "optional": false,
-                  "type": { "union": ["null", "string"] }
-                },
-                {
-                  "name": "secondaryProfession",
-                  "optional": false,
-                  "type": { "union": ["null", "string"] }
-                },
-                { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
                 {
                   "name": "statuses",
                   "optional": false,
@@ -9945,18 +10125,6 @@
                 { "name": "swingElapsed", "optional": false, "type": "number" },
                 { "name": "swingTotal", "optional": false, "type": "number" },
                 { "name": "targetId", "optional": false, "type": { "union": ["null", "string"] } },
-                {
-                  "name": "team",
-                  "optional": false,
-                  "type": {
-                    "union": [
-                      { "literal": -1 },
-                      { "literal": 0 },
-                      { "literal": 1 },
-                      { "literal": 2 }
-                    ]
-                  }
-                },
                 { "name": "teleportReadyAt", "optional": false, "type": "number" },
                 { "name": "walking", "optional": false, "type": "boolean" },
                 { "name": "weaponId", "optional": false, "type": { "union": ["null", "string"] } },
@@ -10230,6 +10398,7 @@
           }
         },
         { "name": "gates", "optional": false, "type": { "array": "boolean" } },
+        { "name": "gone", "optional": false, "type": { "array": "string" } },
         {
           "name": "groundEffects",
           "optional": false,
@@ -10302,7 +10471,6 @@
                   "optional": false,
                   "type": { "union": ["null", "string"] }
                 },
-                { "name": "bot", "optional": false, "type": "boolean" },
                 { "name": "castRemaining", "optional": false, "type": "number" },
                 { "name": "castTotal", "optional": false, "type": "number" },
                 {
@@ -10311,113 +10479,12 @@
                   "type": { "union": ["null", "string"] }
                 },
                 { "name": "corpseExploited", "optional": false, "type": "boolean" },
-                {
-                  "name": "creature",
-                  "optional": false,
-                  "type": {
-                    "union": [
-                      "null",
-                      {
-                        "properties": [
-                          {
-                            "name": "armedAttack",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                "null",
-                                {
-                                  "properties": [
-                                    { "name": "endsAt", "optional": false, "type": "number" },
-                                    { "name": "skillId", "optional": false, "type": "string" }
-                                  ]
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "auraRadius",
-                            "optional": false,
-                            "type": { "union": ["null", "number"] }
-                          },
-                          {
-                            "name": "kind",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                { "literal": "critter" },
-                                { "literal": "ghostly-hero" },
-                                { "literal": "guard" },
-                                { "literal": "guild-lord" },
-                                { "literal": "minion" },
-                                { "literal": "pet" },
-                                { "literal": "priest" },
-                                { "literal": "spirit" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "leaderId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          },
-                          {
-                            "name": "look",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                { "literal": "beast" },
-                                { "literal": "binding-spirit" },
-                                { "literal": "bone-fiend" },
-                                { "literal": "bone-horror" },
-                                { "literal": "bone-minion" },
-                                { "literal": "flesh-golem" },
-                                { "literal": "ghostly-hero" },
-                                { "literal": "guard" },
-                                { "literal": "guild-lord" },
-                                { "literal": "jagged-horror" },
-                                { "literal": "nature-spirit" },
-                                { "literal": "priest" },
-                                { "literal": "rat" },
-                                { "literal": "shambling-horror" },
-                                { "literal": "vampiric-horror" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "mode",
-                            "optional": false,
-                            "type": {
-                              "union": [
-                                "null",
-                                { "literal": "fight" },
-                                { "literal": "guard" },
-                                { "literal": "heel" }
-                              ]
-                            }
-                          },
-                          {
-                            "name": "ownerId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          },
-                          {
-                            "name": "skillId",
-                            "optional": false,
-                            "type": { "union": ["null", "string"] }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                },
                 { "name": "dead", "optional": false, "type": "boolean" },
                 { "name": "energy", "optional": false, "type": "number" },
                 { "name": "energyPips", "optional": false, "type": "number" },
                 { "name": "facing", "optional": false, "type": "number" },
-                { "name": "guildTag", "optional": false, "type": { "union": ["null", "string"] } },
                 { "name": "health", "optional": false, "type": "number" },
                 { "name": "healthPips", "optional": false, "type": "number" },
-                { "name": "heroRank", "optional": false, "type": "number" },
                 { "name": "id", "optional": false, "type": "string" },
                 { "name": "invulnerableSeconds", "optional": false, "type": "number" },
                 { "name": "knockdownRemaining", "optional": false, "type": "number" },
@@ -10425,20 +10492,8 @@
                 { "name": "maxEnergy", "optional": false, "type": "number" },
                 { "name": "maxHealth", "optional": false, "type": "number" },
                 { "name": "morale", "optional": false, "type": "number" },
-                { "name": "name", "optional": false, "type": "string" },
                 { "name": "offhandId", "optional": false, "type": { "union": ["null", "string"] } },
                 { "name": "overcast", "optional": false, "type": "number" },
-                {
-                  "name": "primaryProfession",
-                  "optional": false,
-                  "type": { "union": ["null", "string"] }
-                },
-                {
-                  "name": "secondaryProfession",
-                  "optional": false,
-                  "type": { "union": ["null", "string"] }
-                },
-                { "name": "signet", "optional": false, "type": { "union": ["null", "number"] } },
                 {
                   "name": "statuses",
                   "optional": false,
@@ -10464,18 +10519,6 @@
                 { "name": "swingElapsed", "optional": false, "type": "number" },
                 { "name": "swingTotal", "optional": false, "type": "number" },
                 { "name": "targetId", "optional": false, "type": { "union": ["null", "string"] } },
-                {
-                  "name": "team",
-                  "optional": false,
-                  "type": {
-                    "union": [
-                      { "literal": -1 },
-                      { "literal": 0 },
-                      { "literal": 1 },
-                      { "literal": 2 }
-                    ]
-                  }
-                },
                 { "name": "teleportReadyAt", "optional": false, "type": "number" },
                 { "name": "walking", "optional": false, "type": "boolean" },
                 { "name": "weaponId", "optional": false, "type": { "union": ["null", "string"] } },
@@ -10593,6 +10636,7 @@
           }
         },
         { "name": "score", "optional": false, "type": { "array": "number" } },
+        { "name": "since", "optional": false, "type": { "union": ["null", "number"] } },
         {
           "name": "stand",
           "optional": false,

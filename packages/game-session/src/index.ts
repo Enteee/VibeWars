@@ -6,7 +6,9 @@
 
 export { MAX_MESSAGE_BYTES, messageBytes, oversizedSend, textBytes } from "./transport.js";
 export { packCombat, packMatchChart } from "./combat-batches.js";
-export { packSnapshot, snapshotAssembler } from "./snapshot-parts.js";
+export { packSnapshot } from "./snapshot-parts.js";
+export { KEYFRAME_TICKS, diffPlayers, keyframeOf, snapshotApplier } from "./snapshot-delta.js";
+export { packRoster } from "./roster-parts.js";
 export type { Transport, TransportTrouble } from "./transport.js";
 
 export { NO_CALLS } from "./match-connection.js";

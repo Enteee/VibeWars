@@ -11,6 +11,17 @@ import {
 
 import { messageBytes } from "./transport.js";
 
+/**
+ * What one tick sends (#5797): `snapshot` with only the players that
+ * changed since the tick `since`, and who is `gone` since. `since` is
+ * `null` for a keyframe, which lists every player.
+ */
+export interface SnapshotDelta {
+  readonly snapshot: WireSnapshot;
+  readonly since: number | null;
+  readonly gone: readonly string[];
+}
+
 interface Run {
   readonly players: WirePlayer[];
   readonly projectiles: WireProjectile[];
@@ -26,7 +37,7 @@ function runLength(run: Run): number {
 }
 
 /**
- * `snapshot` cut into parts each at most `maxBytes` as JSON (#662): what
+ * `delta` cut into parts each at most `maxBytes` as JSON (#662): what
  * the host sends as a tick's `"snapshot"` messages, so a message stays
  * one Trystero frame however many fields a player grows.
  *
@@ -38,8 +49,10 @@ function runLength(run: Run): number {
  * the transport adapter says so (#403). A tick that fits, as most do, is
  * one part, measured in one go.
  */
-export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnapshotPart[] {
-  const { players, projectiles, groundEffects, ...header } = snapshot;
+export function packSnapshot(delta: SnapshotDelta, maxBytes: number): WireSnapshotPart[] {
+  const { snapshot, since, gone } = delta;
+  const { players, projectiles, groundEffects, ...fields } = snapshot;
+  const header = { ...fields, since, gone };
   const widest = Math.max(1, players.length + projectiles.length + groundEffects.length);
   const whole = messageBytes({
     ...header,
@@ -99,6 +112,7 @@ export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnap
 function sameHeader(a: WireSnapshotPart, b: WireSnapshotPart): boolean {
   return (
     a.parts === b.parts &&
+    a.since === b.since &&
     a.elapsedSeconds === b.elapsedSeconds &&
     a.score[0] === b.score[0] &&
     a.score[1] === b.score[1] &&
@@ -121,7 +135,7 @@ interface Pending {
 
 /**
  * Puts each tick's `"snapshot"` parts back together (#662): fed every
- * part as it arrives, it returns the whole `WireSnapshot` once the last
+ * part as it arrives, it returns the whole `SnapshotDelta` once the last
  * of a tick's parts is in, and `undefined` otherwise.
  *
  * Parts are placed by `part`, never by arrival order. It holds at most
@@ -130,7 +144,7 @@ interface Pending {
  * twice, a header disagreeing with another part's, or totals past the
  * caps is dropped whole, as a snapshot past a cap always was.
  */
-export function snapshotAssembler(): (part: WireSnapshotPart) => WireSnapshot | undefined {
+export function snapshotAssembler(): (part: WireSnapshotPart) => SnapshotDelta | undefined {
   let assembled: number | undefined;
   let pending: Pending | undefined;
 
@@ -181,30 +195,34 @@ export function snapshotAssembler(): (part: WireSnapshotPart) => WireSnapshot | 
       return undefined;
     }
     return {
-      tick: part.tick,
-      elapsedSeconds: part.elapsedSeconds,
-      score: part.score,
-      phase: part.phase,
-      preMatch: part.preMatch,
-      winningTeam: part.winningTeam,
-      endReason: part.endReason,
-      players,
-      projectiles,
-      groundEffects,
-      flags: part.flags,
-      stand: part.stand,
-      aggression: part.aggression,
-      relics: part.relics,
-      altar: part.altar,
-      altarHolder: part.altarHolder,
-      altarHeldSeconds: part.altarHeldSeconds,
-      capturePoints: part.capturePoints,
-      gates: part.gates,
-      switches: part.switches,
-      teleports: part.teleports,
-      breakables: part.breakables,
-      decks: part.decks,
-      lifts: part.lifts,
+      snapshot: {
+        tick: part.tick,
+        elapsedSeconds: part.elapsedSeconds,
+        score: part.score,
+        phase: part.phase,
+        preMatch: part.preMatch,
+        winningTeam: part.winningTeam,
+        endReason: part.endReason,
+        players,
+        projectiles,
+        groundEffects,
+        flags: part.flags,
+        stand: part.stand,
+        aggression: part.aggression,
+        relics: part.relics,
+        altar: part.altar,
+        altarHolder: part.altarHolder,
+        altarHeldSeconds: part.altarHeldSeconds,
+        capturePoints: part.capturePoints,
+        gates: part.gates,
+        switches: part.switches,
+        teleports: part.teleports,
+        breakables: part.breakables,
+        decks: part.decks,
+        lifts: part.lifts,
+      },
+      since: part.since,
+      gone: part.gone,
     };
   };
 }

@@ -1,4 +1,5 @@
 import { ANNIHILATION_MATCH_RULES } from "@vibewars/game-core";
+import { parseWireRosterPart, parseWireSnapshotPart } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import { createLocalPeer } from "./local-peer.js";
@@ -22,6 +23,7 @@ import {
 } from "./match-host.js";
 import { createMemoryNetwork } from "./memory-transport.js";
 import { testCosmetics } from "./player-key.test-support.js";
+import { snapshotApplier } from "./snapshot-delta.js";
 import type { Transport } from "./transport.js";
 
 /** Ticks the runs are compared over: 30 s of match, the wait before it included. */
@@ -66,6 +68,25 @@ function fnv(text: string): string {
     hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/** The match as a client has it, by tick, from what `run` was sent: its snapshots and rosters put together (#5797). */
+function rebuilt(run: Run): Map<number, string> {
+  const apply = snapshotApplier();
+  const byTick = new Map<number, string>();
+  let roster: unknown;
+  for (const line of [...run.sent.values()].flat()) {
+    const [channel, data] = JSON.parse(line) as [string, unknown];
+    if (channel === "roster") {
+      roster = parseWireRosterPart(data, 2)?.entries;
+    }
+    const part = channel === "snapshot" ? parseWireSnapshotPart(data, 2) : undefined;
+    const whole = part === undefined ? undefined : apply(part);
+    if (whole !== undefined) {
+      byTick.set(whole.tick, fnv(JSON.stringify([roster, whole])));
+    }
+  }
+  return byTick;
 }
 
 /** `transport`, its sends written into `log` under the host's tick when sent. */
@@ -153,16 +174,27 @@ const CAPTURE: PreMatchTimes = { ...PRE_MATCH, waitForScenes: false };
 
 describe("a hosted match on one seed is the same match every run (#4866)", () => {
   it("sends the same thing on every tick, however its time is chunked", async () => {
-    const byTick = await play(await hostMatch(CAPTURE, false), [TICK_SECONDS]);
-    const byQuarter = await play(await hostMatch(CAPTURE, false), [0.25]);
+    const runs = {
+      byTick: await hostMatch(CAPTURE, false),
+      byQuarter: await hostMatch(CAPTURE, false),
+      jittered: await hostMatch(CAPTURE, false),
+    };
+    const byTick = await play(runs.byTick, [TICK_SECONDS]);
+    const byQuarter = await play(runs.byQuarter, [0.25]);
     // Jitter, as a loaded page's beats come: a part of a tick, several, none.
     const jittered = await play(
-      await hostMatch(CAPTURE, false),
+      runs.jittered,
       [0.013, 0.05, 0.2, 0.037, 0, 0.11, 0.25, 0.071, 0.004, 0.16],
     );
     expect(new Set(byTick).size).toBeGreaterThan(TICKS / 2);
     expect(byQuarter).toEqual(byTick);
     expect(jittered).toEqual(byTick);
+    // And the client puts the same match together from it, no tick missed.
+    const whole = [...rebuilt(runs.byTick)].slice(0, TICKS - 1);
+    expect(whole.map(([tick]) => tick)).toEqual(whole.map((_, i) => i + 1));
+    expect(whole).toHaveLength(TICKS - 1);
+    expect([...rebuilt(runs.byQuarter)].slice(0, TICKS - 1)).toEqual(whole);
+    expect([...rebuilt(runs.jittered)].slice(0, TICKS - 1)).toEqual(whole);
   });
 
   it("starts the countdown on the same tick whether or not the human's scene is drawn", async () => {

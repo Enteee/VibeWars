@@ -16,6 +16,12 @@ import {
   type PlayerBuild,
 } from "@vibewars/game-core";
 import {
+  CREATURE_KINDS,
+  CREATURE_LOOKS,
+  MAX_HERO_RANK,
+  MAX_ROSTER_PARTS,
+  MAX_WIRE_ACTORS,
+  MAX_WIRE_SIGNET,
   MAX_CHART_EVENTS,
   EMBLEM_GRID,
   MAX_EMBLEM_COLOURS,
@@ -61,6 +67,7 @@ import {
   joinMatchChart,
   type WireCape,
   type WirePlayer,
+  type WireRosterEntry,
   type WireProjectile,
   type WireSkillBar,
   type WireSnapshot,
@@ -71,6 +78,8 @@ import {
   messageBytes,
   packCombat,
   packMatchChart,
+  keyframeOf,
+  packRoster,
   packSnapshot,
   sanitizeChatText,
   sanitizeGuildTag,
@@ -176,10 +185,6 @@ const bare = bareArmorSet();
 function player(index: number): WirePlayer {
   return {
     id: `${PEER_ID}${String(index)}`,
-    name: NAME,
-    guildTag: GUILD_TAG,
-    heroRank: 0,
-    team: index % 2 === 0 ? 0 : 1,
     x: FLOAT + index,
     y: FLOAT + index,
     facing: -3.14,
@@ -196,8 +201,6 @@ function player(index: number): WirePlayer {
     armor: 100,
     weaponId: WEAPON_ID,
     offhandId: OFFHAND_ID,
-    primaryProfession: "necromancer",
-    secondaryProfession: "elementalist",
     dead: false,
     corpseExploited: false,
     castingSkillId: SKILL_ID,
@@ -211,10 +214,34 @@ function player(index: number): WirePlayer {
     // The longest a pip count is on the wire.
     healthPips: -MAX_WIRE_PIPS,
     energyPips: -MAX_WIRE_PIPS,
-    creature: null,
-    bot: false,
-    signet: null,
     statuses: WIRE_STATUSES,
+  };
+}
+
+/** Who body `index` is, as long as it can print: a spirit of player 0's, or the human in a seat. */
+function rosterEntry(index: number, spirit: boolean): WireRosterEntry {
+  return {
+    id: `${PEER_ID}${String(index)}`,
+    name: NAME,
+    guildTag: GUILD_TAG,
+    heroRank: MAX_HERO_RANK,
+    team: 1,
+    primaryProfession: "necromancer",
+    secondaryProfession: "elementalist",
+    creature: spirit
+      ? {
+          ownerId: `${PEER_ID}0`,
+          kind: longest([...CREATURE_KINDS]) as (typeof CREATURE_KINDS)[number],
+          look: longest([...CREATURE_LOOKS]) as (typeof CREATURE_LOOKS)[number],
+          mode: "fight",
+          armedAttack: { skillId: SKILL_ID, endsAt: rounded(1) },
+          leaderId: `${PEER_ID}0`,
+          auraRadius: 1190,
+          skillId: SKILL_ID,
+        }
+      : null,
+    bot: false,
+    signet: MAX_WIRE_SIGNET,
   };
 }
 
@@ -391,16 +418,30 @@ describe("every message fits in one Trystero chunk (#403)", () => {
       ...worstSnapshot(1, 0),
       part: MAX_SNAPSHOT_PARTS - 1,
       parts: MAX_SNAPSHOT_PARTS,
+      since: 999_999,
+      gone: Array.from({ length: MAX_WIRE_ACTORS }, (_, i) => `player-${String(i)}`),
     };
     expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES - 4 * 1024);
   });
 
   it("a snapshot of 8 such players, 256 projectiles and every ward packs into MAX_SNAPSHOT_PARTS parts or fewer", () => {
     const parts = packSnapshot(
-      worstSnapshot(8, MAX_WIRE_PROJECTILES, MAX_WIRE_GROUND_EFFECTS),
+      keyframeOf(worstSnapshot(8, MAX_WIRE_PROJECTILES, MAX_WIRE_GROUND_EFFECTS)),
       MAX_MESSAGE_BYTES,
     );
     expect(parts.length).toBeLessThanOrEqual(MAX_SNAPSHOT_PARTS);
+    for (const part of parts) {
+      expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES);
+    }
+  });
+
+  it("the roster of every body there may be packs into MAX_ROSTER_PARTS parts or fewer (#5797)", () => {
+    const entries = Array.from({ length: MAX_WIRE_ACTORS }, (_, i) =>
+      rosterEntry(i, i >= MAX_LOBBY_PLAYERS),
+    );
+    const parts = packRoster({ tick: 1_000_000, entries }, MAX_MESSAGE_BYTES);
+    expect(parts.flatMap((part) => part.entries)).toEqual(entries);
+    expect(parts.length).toBeLessThanOrEqual(MAX_ROSTER_PARTS);
     for (const part of parts) {
       expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES);
     }
