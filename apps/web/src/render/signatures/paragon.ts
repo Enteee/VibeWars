@@ -2,10 +2,13 @@
 
 import type { SignatureTable } from "../skill-signatures.js";
 import { CAUTERY_SIGNET } from "../spirit-heals.js";
+import { STEEL_COMMANDS_SIGNATURES } from "../steel-commands.js";
 import { STEEL_SPEARS_SIGNATURES } from "../steel-spears.js";
 
 export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_SPEARS_SIGNATURES,
+  // Command, the earshot orders (1C1, #5889): the bark with the spine and the command plate.
+  ...STEEL_COMMANDS_SIGNATURES,
   // The sear, from Restoration board E, the costly hands (#5619).
   "paragon.cautery-signet": CAUTERY_SIGNET,
 };
