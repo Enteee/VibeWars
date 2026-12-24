@@ -206,7 +206,13 @@ export default {
     one: ". {count} beceri henüz VibeWars'ta yok: GW1 becerisi {skills}.",
     other: ". {count} beceri henüz VibeWars'ta yok: GW1 becerisi {skills}.",
   },
+  "storage.moreProblems": {
+    one: "ve {count} sorun daha",
+    other: "ve {count} sorun daha",
+  },
   "storage.notAList": "{field} bir liste olmalı",
+  "storage.pasteTooLong":
+    "Yapıştırılan metin dizilim ya da takım kodu için çok uzun. Kodu yeniden kopyala.",
   "storage.schemaMismatch": "İçe aktarılan dizilim depolama şemasına uymuyor.",
   "storage.skillBarSlots": "skillBar tam {slots} yuvaya sahip olmalı",
   "storage.skillSlotInvalid": "her beceri yuvası bir beceri kimliği ya da null olmalı",

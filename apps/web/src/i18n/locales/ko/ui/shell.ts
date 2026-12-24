@@ -203,7 +203,11 @@ export default {
   "storage.missingSkills": {
     other: ". 스킬 {count}개는 아직 VibeWars에 없어요: GW1 스킬 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "그 외 문제 {count}개",
+  },
   "storage.notAList": "{field}은(는) 목록이어야 해요",
+  "storage.pasteTooLong": "빌드 코드나 팀 코드라기에는 너무 길어요. 코드를 다시 복사하세요.",
   "storage.schemaMismatch": "가져온 빌드가 저장 스키마와 맞지 않아요.",
   "storage.skillBarSlots": "skillBar에는 슬롯이 정확히 {slots}개 있어야 해요",
   "storage.skillSlotInvalid": "모든 스킬 슬롯은 스킬 ID 또는 null이어야 해요",

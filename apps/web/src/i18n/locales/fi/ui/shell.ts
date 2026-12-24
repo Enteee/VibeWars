@@ -210,7 +210,13 @@ export default {
     one: ". {count} taito ei ole vielä VibeWarsissa: GW1-taito {skills}.",
     other: ". {count} taitoa ei ole vielä VibeWarsissa: GW1-taito {skills}.",
   },
+  "storage.moreProblems": {
+    one: "ja {count} muu ongelma",
+    other: "ja {count} muuta ongelmaa",
+  },
   "storage.notAList": "{field} on oltava lista",
+  "storage.pasteTooLong":
+    "Liitetty teksti on liian pitkä buildi- tai joukkuekoodiksi. Kopioi koodi uudelleen.",
   "storage.schemaMismatch": "Tuotu buildi ei vastaa tallennusskeemaa.",
   "storage.skillBarSlots": "skillBarissa on oltava tasan {slots} paikkaa",
   "storage.skillSlotInvalid": "jokaisen taitopaikan on oltava taidon id tai null",

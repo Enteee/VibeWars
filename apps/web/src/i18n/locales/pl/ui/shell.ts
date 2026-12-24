@@ -225,7 +225,15 @@ export default {
     other:
       ". {count} umiejętności nie jest jeszcze dostępnych w VibeWars: umiejętności GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "i jeszcze {count} problem",
+    few: "i jeszcze {count} problemy",
+    many: "i jeszcze {count} problemów",
+    other: "i jeszcze {count} problemu",
+  },
   "storage.notAList": "{field} musi być listą",
+  "storage.pasteTooLong":
+    "Wklejony tekst jest za długi na kod buildu lub drużyny. Skopiuj kod jeszcze raz.",
   "storage.schemaMismatch": "Zaimportowany build nie pasuje do schematu zapisu.",
   "storage.skillBarSlots": "skillBar musi mieć dokładnie {slots} miejsc",
   "storage.skillSlotInvalid": "każde miejsce musi być id umiejętności lub null",

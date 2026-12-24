@@ -216,7 +216,13 @@ export default {
     two: ". {count} מיומנויות עדיין לא ב-VibeWars: מיומנות GW1 {skills}.",
     other: ". {count} מיומנויות עדיין לא ב-VibeWars: מיומנות GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "ועוד בעיה {count}",
+    two: "ועוד {count} בעיות",
+    other: "ועוד {count} בעיות",
+  },
   "storage.notAList": "{field} חייב להיות רשימה",
+  "storage.pasteTooLong": "הטקסט שהודבק ארוך מדי לקוד מבנה או קבוצה. העתק את הקוד שוב.",
   "storage.schemaMismatch": "המבנה המיובא לא תואם לסכמת האחסון.",
   "storage.skillBarSlots": "skillBar חייב להכיל בדיוק {slots} משבצות",
   "storage.skillSlotInvalid": "כל משבצת מיומנות חייבת להיות מזהה מיומנות או null",

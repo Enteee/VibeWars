@@ -221,7 +221,15 @@ export default {
     many: ". {count} schopnosti ešte nie je vo VibeWars: schopnosti GW1 {skills}.",
     other: ". {count} schopností ešte nie je vo VibeWars: schopnosti GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "a {count} ďalší problém",
+    few: "a {count} ďalšie problémy",
+    many: "a {count} ďalšieho problému",
+    other: "a {count} ďalších problémov",
+  },
   "storage.notAList": "{field} musí byť zoznam",
+  "storage.pasteTooLong":
+    "Vložený text je na kód buildu alebo tímu príliš dlhý. Skopíruj kód znova.",
   "storage.schemaMismatch": "Importovaný build nezodpovedá schéme úložiska.",
   "storage.skillBarSlots": "skillBar musí mať presne {slots} miest",
   "storage.skillSlotInvalid": "každé miesto na schopnosť musí byť id schopnosti alebo null",

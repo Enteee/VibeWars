@@ -221,7 +221,14 @@ export default {
     few: ". {count} abilități nu există încă în VibeWars: abilitățile GW1 {skills}.",
     other: ". {count} de abilități nu există încă în VibeWars: abilitățile GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "și încă {count} problemă",
+    few: "și încă {count} probleme",
+    other: "și încă {count} de probleme",
+  },
   "storage.notAList": "{field} trebuie să fie o listă",
+  "storage.pasteTooLong":
+    "Textul lipit e prea lung pentru un cod de build sau de echipă. Copiază codul din nou.",
   "storage.schemaMismatch": "Buildul importat nu corespunde schemei de stocare.",
   "storage.skillBarSlots": "skillBar trebuie să aibă exact {slots} locuri",
   "storage.skillSlotInvalid": "fiecare loc de abilitate trebuie să fie un id de abilitate sau null",

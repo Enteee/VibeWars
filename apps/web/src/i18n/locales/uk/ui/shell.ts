@@ -223,7 +223,15 @@ export default {
     many: ". {count} вмінь ще немає у VibeWars: вміння GW1 {skills}.",
     other: ". {count} вміння ще немає у VibeWars: вміння GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "і ще {count} проблема",
+    few: "і ще {count} проблеми",
+    many: "і ще {count} проблем",
+    other: "і ще {count} проблеми",
+  },
   "storage.notAList": "{field} має бути списком",
+  "storage.pasteTooLong":
+    "Вставлений текст задовгий для коду білда чи команди. Скопіюй код ще раз.",
   "storage.schemaMismatch": "Імпортований білд не відповідає схемі сховища.",
   "storage.skillBarSlots": "skillBar має містити рівно {slots} комірок",
   "storage.skillSlotInvalid": "кожна комірка вміння має бути id вміння або null",
