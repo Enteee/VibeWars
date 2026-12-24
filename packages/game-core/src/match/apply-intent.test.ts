@@ -3,21 +3,15 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { specWith } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import { MatchSimulation } from "./simulation.js";
 
-function spec(id: string, team: number, spawn: Vec2) {
-  return {
-    id,
-    team,
-    skillBar: ["elementalist.fireball"],
-    attributeRanks: new Map([["elementalist.fire-magic", 12]]),
-    equipment: unarmedResolvedEquipment(MINIMAL_GW_INSPIRED_PVP_V1.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: ["elementalist.fireball"],
+  attributeRanks: new Map([["elementalist.fire-magic", 12]]),
+});
 
 /** a and b, far out of each other's reach. */
 function duel(): MatchSimulation {

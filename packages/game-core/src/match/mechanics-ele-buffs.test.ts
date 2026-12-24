@@ -5,13 +5,13 @@ import { WEAPONS, weaponDamageType, type Weapon } from "../equipment/weapons.js"
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get } from "../skills/testing.js";
 import { rankOf } from "../skills/tick.js";
 import type { FiredTrigger } from "../skills/triggers.js";
 import { attackHitRiders } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * Elementalist self-buffs (#1984): the Conjures' rider for one weapon
@@ -21,7 +21,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -77,14 +76,6 @@ describe("Conjures (#1984)", () => {
     expect(added("conjure-lightning", WEAPONS.staff, "elementalist.air-magic")).toBe(17);
   });
 });
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
 
 function spec(id: string, team: number, x: number, skillBar: readonly string[]): ParticipantSpec {
   return {

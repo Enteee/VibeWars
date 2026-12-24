@@ -5,6 +5,7 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS } from "../equipment/weapons.js";
 import { segment, type Segment } from "../geometry.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -12,7 +13,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 /** Every targeted skill pressed out of range walks in, then goes off (#499, Q61). */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 const ORISON = "monk.orison-of-healing";
 const ARMOR_OF_EARTH = "elementalist.armor-of-earth";
@@ -67,22 +67,6 @@ function dummy(id: string, spawn: Vec2, team = 1): ParticipantSpec {
 
 function sim(...participants: ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "spell-approach", participants });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function uses(log: readonly CombatLogEntry[], skillId: string): CombatLogEntry[] {

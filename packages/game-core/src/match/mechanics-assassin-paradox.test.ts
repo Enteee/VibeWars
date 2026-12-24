@@ -6,11 +6,11 @@ import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { energyCostOf } from "../skills/activation.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
+import { combatantOf as get, skill, stepFor } from "../skills/testing.js";
 import { effectiveActivationSeconds } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import type { Combatant } from "../skills/types.js";
 import { blocks } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -30,7 +30,6 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 
 const EMPTY_PALM = "assassin.way-of-the-empty-palm";
 const INSTABILITY = "assassin.mark-of-instability";
@@ -58,14 +57,6 @@ const RANKS = new Map([
   ["assassin.shadow-arts", 12],
   ["assassin.dagger-mastery", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -113,22 +104,6 @@ function match(bar: readonly string[] = BAR): MatchSimulation {
       body("far", 1, vec2(400, 0), [FIREBALL]),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `casterId` uses `skillId` on `targetId`, stepped until it landed: the log. */

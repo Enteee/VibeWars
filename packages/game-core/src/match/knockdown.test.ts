@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill } from "../skills/describe.js";
@@ -9,7 +8,15 @@ import { applyEffects } from "../skills/effects.js";
 import { blockChanceOf } from "../skills/tick.js";
 import { getSkill } from "../skills/catalog.js";
 import { emptyAdrenaline } from "../skills/adrenaline.js";
-import { chargeAdrenaline, makeCombatant, withStatusDefinitions } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  makeCombatant,
+  participantOf as get,
+  stepFor,
+  wielding,
+  withStatusDefinitions,
+} from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -17,23 +24,9 @@ import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BACKBREAKER = "warrior.backbreaker";
 const FIREBALL = "elementalist.fireball";
 const KNOCKDOWN = [{ kind: "knockdown", durationSeconds: 4 }] as const;
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** A rank-12 hammer warrior with Backbreaker and the adrenaline for it. */
 function hammerer(id: string, spawn: Vec2): ParticipantSpec {
@@ -61,22 +54,6 @@ function caster(id: string, spawn: Vec2): ParticipantSpec {
     spawn,
     facing: Math.PI,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 const events = (log: readonly CombatLogEntry[]) => log.flatMap((entry) => entry.events);

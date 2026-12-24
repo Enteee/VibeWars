@@ -6,10 +6,11 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS } from "../equipment/weapons.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { KNOCKDOWN_SECONDS } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, specWith } from "../skills/testing.js";
 
 /**
  * Hammer Bash in a match (#1097): "Lose all adrenaline. If Hammer Bash
@@ -18,7 +19,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const HAMMER_BASH = "warrior.hammer-bash";
 const BACKBREAKER = "warrior.backbreaker";
 const WATCH_YOURSELF = "warrior.watch-yourself";
@@ -34,18 +34,12 @@ const HAMMER: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [HAMMER_BASH, BACKBREAKER, WATCH_YOURSELF],
-    attributeRanks: new Map([["warrior.hammer-mastery", 12]]),
-    equipment: HAMMER,
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
-  };
-}
+const spec = specWith({
+  skillBar: [HAMMER_BASH, BACKBREAKER, WATCH_YOURSELF],
+  attributeRanks: new Map([["warrior.hammer-mastery", 12]]),
+  equipment: HAMMER,
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
+});
 
 /** Warrior `w`, every pool full, beside its target `t`. */
 function arena(seed = "hammer-bash"): MatchSimulation {

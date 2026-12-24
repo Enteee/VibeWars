@@ -11,6 +11,7 @@ import {
 } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { ghostId } from "./ghost.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -18,7 +19,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 /** The Hall of Heroes' rules (#2700): waves on the minute, no death penalty, nobody beaten. */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ALTAR = vec2(1600, 1100);
 const SPAWN_A = vec2(360, 1040);
 const SPAWN_X = vec2(2840, 1160);
@@ -53,14 +53,6 @@ function hall(): MatchSimulation {
     },
     participants: [fighter("a", 0, SPAWN_A), fighter("x", 1, SPAWN_X)],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Step to `seconds` on the match clock. */

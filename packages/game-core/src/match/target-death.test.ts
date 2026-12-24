@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 /** A swordsman, so a test can land a killing blow. */
 function body(id: string, team: number, spawn: Vec2): ParticipantSpec {
@@ -29,14 +29,6 @@ function body(id: string, team: number, spawn: Vec2): ParticipantSpec {
     spawn,
     facing: 0,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `killer` strikes `victim`, left at 1 health, dead. */

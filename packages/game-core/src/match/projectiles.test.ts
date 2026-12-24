@@ -8,14 +8,13 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { mitigate, skillDamage } from "../skills/damage.js";
 import type { Projectile } from "../skills/projectile.js";
-import { strikesOf } from "../skills/testing.js";
+import { DT, participantOf as get, strikesOf } from "../skills/testing.js";
 import { vec2, ZERO, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const LONGBOW = WEAPONS.longbow;
 const SPEED = LONGBOW.projectileSpeed ?? 0;
 const UP = vec2(0, 1);
@@ -59,14 +58,6 @@ function target(spawn: Vec2): ParticipantSpec {
     spawn,
     facing: 0,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 interface Shot {

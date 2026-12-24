@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, getStatusDefinition, type StatusId } from "../skills/status.js";
 import { raisedMaxEnergy } from "../skills/overcast.js";
+import { participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 
 /**
  * The six Ritualist item spells (#1434), each cast, held and dropped with
@@ -15,21 +14,7 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  * their drop does.
  */
 
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({ maxHealth: 500 });
 
 /**
  * A rank-12 Ritualist "r" with `skillId`; an ally "a" across the field; a
@@ -55,20 +40,6 @@ function match(skillId: string): MatchSimulation {
       spec("z", 1, vec2(400, 0)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** "r" casts `skillId`, its only skill, and holds the ashes. */

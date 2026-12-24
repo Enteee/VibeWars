@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
+import { DT, participantOf as get, stepFor, wielding } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -11,23 +12,9 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 /** An attack skill pressed out of reach walks in, then goes off (#415). */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SWIFT_CHOP = "warrior.swift-chop";
 const FIREBALL = "elementalist.fireball";
 const BARRAGE = "ranger.barrage";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** An axeman with Swift Chop in slot 0 and Fireball in slot 1, on full energy. */
 function axeman(id: string, spawn: Vec2): ParticipantSpec {
@@ -75,22 +62,6 @@ function dummy(id: string, spawn: Vec2): ParticipantSpec {
 
 function sim(...participants: ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "approach", participants });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function uses(log: readonly CombatLogEntry[], skillId: string): CombatLogEntry[] {

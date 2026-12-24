@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
-import { makeCombatant } from "../skills/testing.js";
+import { makeCombatant, participantOf as get, skill, stepFor } from "../skills/testing.js";
 import { effectiveActivationSeconds, rankOf } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import type { Combatant } from "../skills/types.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
@@ -20,7 +19,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARMOR = RULES.combat.armorReferenceLevel;
 
 /** Equipment adding `bonuses` to their attributes, as a rune and headgear would. */
@@ -305,26 +303,4 @@ function spentOn(match: MatchSimulation, slot: number): number {
   // Long enough to cast, short enough that regeneration adds nothing whole.
   stepFor(match, 1.2);
   return 100 - self.energy;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
 }

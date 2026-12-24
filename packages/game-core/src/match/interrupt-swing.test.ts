@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
+import { DT, stepFor, wielding } from "../skills/testing.js";
 import { swingIntervalSeconds } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -16,21 +17,7 @@ import { MatchSimulation } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const LEECH_SIGNET = "mesmer.leech-signet";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** `m`, unarmed with Leech Signet, at the origin; `a`, an axe, beside it. */
 function match(): MatchSimulation {
@@ -69,14 +56,6 @@ function attacker(sim: MatchSimulation) {
     throw new Error("no participant a");
   }
   return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Whether a swing of `a`'s landed on `m` in `log`, hit or miss. */

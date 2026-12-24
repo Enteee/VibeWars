@@ -9,7 +9,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { beginRecharge } from "../skills/cast-state.js";
 import { NO_RANKS, ENERGY_PER_PIP } from "../skills/status.js";
-import { chargeAdrenaline, strikesOf } from "../skills/testing.js";
+import { chargeAdrenaline, DT, specWith, strikesOf } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { HUMAN_IDLE_SECONDS, idleAt } from "./behaviour.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -17,7 +17,6 @@ import type { GateField } from "./gates.js";
 import { MatchSimulation, WALL_SET_LIMIT, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 const ORISON = "monk.orison-of-healing";
 const BARRAGE = "ranger.barrage";
@@ -34,21 +33,13 @@ const MATCH: MatchRules = {
   deathPenalty: false,
 };
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    // Backbreaker only so a test can watch adrenaline (#463): unarmed, it
-    // cannot be used.
-    skillBar: [FIREBALL, BACKBREAKER],
-    attributeRanks: new Map([["elementalist.fire-magic", 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
-    ...extra,
-  };
-}
+const spec = specWith({
+  // Backbreaker only so a test can watch adrenaline (#463): unarmed, it
+  // cannot be used.
+  skillBar: [FIREBALL, BACKBREAKER],
+  attributeRanks: new Map([["elementalist.fire-magic", 12]]),
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
+});
 
 /** Two players 200 units apart, a and b, on opposite teams. */
 function duel(matchRules?: MatchRules): MatchSimulation {

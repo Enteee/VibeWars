@@ -7,6 +7,7 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, type StatusId } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -19,7 +20,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARMOR = RULES.combat.armorReferenceLevel;
 
 const KINETIC_ARMOR = "elementalist.kinetic-armor";
@@ -217,22 +217,6 @@ function hit(match: MatchSimulation, type: DamageType): CombatEvent[] {
   return [...landed, ...events(match.step(DT).log)];
 }
 
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
 function events(log: readonly CombatLogEntry[]): CombatEvent[] {
   return log.flatMap((entry) => entry.events);
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }

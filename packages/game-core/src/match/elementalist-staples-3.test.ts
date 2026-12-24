@@ -4,12 +4,10 @@ import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_SPELL } from "../di
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, getStatusDefinition, type StatusId } from "../skills/status.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import { combatantOf as get, skill, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
@@ -19,7 +17,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const ENERVATING_CHARGE = "elementalist.enervating-charge";
 const LIGHTNING_HAMMER = "elementalist.lightning-hammer";
@@ -52,14 +49,6 @@ const RANKS = new Map([
   ["elementalist.energy-storage", 12],
   ["warrior.axe-mastery", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
 
 function body(id: string, team: number, spawn: Vec2): ParticipantSpec {
   return {
@@ -105,22 +94,6 @@ function match(without: readonly string[] = []): MatchSimulation {
       body("far", 0, vec2(F + AREA_NEARBY + 100, 0)),
     ].filter(({ id }) => !without.includes(id)),
   });
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `casterId` uses `skillId` on `targetId`: what that skill logged until it landed. */

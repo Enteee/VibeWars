@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { rankOf } from "../skills/tick.js";
-import type { Skill } from "../skills/types.js";
 import { swingIntervalSeconds } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { participantOf as get, skill, stepFor } from "../skills/testing.js";
 
 /**
  * Attributes raised for a time or for the next skills (#1941): Glyph of
@@ -18,7 +17,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARMOR = RULES.combat.armorReferenceLevel;
 
 describe("Glyph of Elemental Power (#1941)", () => {
@@ -288,26 +286,4 @@ function paid(match: MatchSimulation, slot: number): number {
   match.setTarget("a", "d");
   expect(match.requestSkill("a", slot)?.check).toEqual({ ok: true });
   return 100 - self.energy;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
 }

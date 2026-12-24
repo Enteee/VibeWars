@@ -16,6 +16,7 @@ import { vec2, type Vec2 } from "../vec2.js";
 import { CAPTURE_SECONDS, MAX_PIPS, type CapturePointSite } from "./capture-points.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 
 /**
  * Capture Points in the simulation (#1378, #2690), on Scarred Earth's five
@@ -25,7 +26,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 /** Five shrines on open ground: Scarred Earth as it was before its 2.5D rebuild (#3440). */
 const SHRINES = [
@@ -113,14 +113,6 @@ function capturePoints(
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Stand `id` on shrine `i`. */

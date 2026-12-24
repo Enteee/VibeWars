@@ -5,6 +5,7 @@ import { KILL_COUNT_MATCH_RULES } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { statAt } from "../skills/scaling.js";
 import { NO_RANKS, getStatusDefinition } from "../skills/status.js";
+import { DT } from "../skills/testing.js";
 import { attackMissChanceOf } from "../skills/tick.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -12,7 +13,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 /** A status from a script, not a skill or a zone (#3303): the tutorial's bleeding tutor. */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 function spec(id: string, spawn: number): ParticipantSpec {
   return {

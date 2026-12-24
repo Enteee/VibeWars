@@ -1,36 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import { defaultBuildEquipment, validatePlayerBuild, type PlayerBuild } from "../build.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill } from "../skills/describe.js";
 import { getSkill } from "../skills/catalog.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  participantOf as get,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SPRINT = "warrior.sprint";
 const DASH = "assassin.dash";
 const WILD_THROW = "paragon.wild-throw";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** A warrior/assassin with Sprint in slot 0 and Dash in slot 1. */
 function runner(id: string, spawn: Vec2): ParticipantSpec {
@@ -71,22 +62,6 @@ function dummy(id: string, spawn: Vec2): ParticipantSpec {
     spawn,
     facing: Math.PI,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 const stances = (match: MatchSimulation, id: string) =>

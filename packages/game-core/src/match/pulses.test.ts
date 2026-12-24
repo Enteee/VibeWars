@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { segment, type Segment } from "../geometry.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Pulses (#1113): a ground effect that lands its effects again and
@@ -18,24 +17,14 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  * whoever its area takes around it, from its owner. Symbol of Wrath is
  * the catalog's.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SYMBOL = "monk.symbol-of-wrath";
 const SMITING = "monk.smiting-prayers";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [SYMBOL],
-    attributeRanks: new Map([[SMITING, 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [SYMBOL],
+  attributeRanks: new Map([[SMITING, 12]]),
+  maxEnergy: 100,
+});
 
 /** `m`, the monk, on team 0 at the origin, `f` a foe at (200, 0), and whoever else `others` adds. */
 function match(others: ParticipantSpec[] = [], walls: readonly Segment[] = []): MatchSimulation {
@@ -49,22 +38,6 @@ function match(others: ParticipantSpec[] = [], walls: readonly Segment[] = []): 
     participant.combatant.health = 1e4;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `m` casts Symbol of Wrath at `f`, and the steps until it lands. */

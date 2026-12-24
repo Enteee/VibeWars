@@ -6,13 +6,13 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, StatusSet } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import type { Combatant } from "../skills/types.js";
 import { vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MENDING = "monk.mending";
 
 /** A monk on team 0, 40 apart from the last, with Mending on its bar. */
@@ -35,14 +35,6 @@ function monks(ids: readonly string[], baseEnergyPips = 4): MatchSimulation {
     seed: "upkeep",
     participants: ids.map((id, index) => monk(id, index, index === 0 ? baseEnergyPips : 4)),
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `caster` maintains Mending on `bearer`, as the skill's effect does. */

@@ -12,8 +12,9 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { swingIntervalSeconds } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 
 /**
  * Weapon sets (#489, ADR-0036): up to four, swapped at once or queued
@@ -22,7 +23,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BASE_ENERGY = RULES.combat.baseEnergy;
 const FIREBALL = "elementalist.fireball";
 const SWIFT_CHOP = "warrior.swift-chop";
@@ -99,14 +99,6 @@ function sim(matchRules?: MatchRules, ...more: ParticipantSpec[]): MatchSimulati
     matchRules,
     participants: [fighter("a", vec2(0, 0)), dummy("d", vec2(40, 0)), ...more],
   });
-}
-
-function get(match: MatchSimulation, id: string): Participant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function weaponOf(match: MatchSimulation, id: string): string {

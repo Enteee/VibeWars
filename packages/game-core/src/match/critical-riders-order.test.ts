@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, wielding } from "../skills/testing.js";
 import { resolveAttackSkill } from "../skills/weapon-attack.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { vec2 } from "../vec2.js";
 
 /**
@@ -22,7 +22,6 @@ import { vec2 } from "../vec2.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** Every blow a critical. */
 const ALWAYS_CRIT: Ruleset = {
   ...RULES,
@@ -31,19 +30,6 @@ const ALWAYS_CRIT: Ruleset = {
 const SAVAGE = "ranger.savage-shot";
 const DISTRACTING = "ranger.distracting-shot";
 const FIREBALL = "elementalist.fireball";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 const archer: ParticipantSpec = {
   id: "archer",
@@ -69,14 +55,6 @@ const foe: ParticipantSpec = {
   spawn: vec2(300, 0),
   facing: 0,
 };
-
-function get(match: MatchSimulation, id: string): Participant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
 
 /**
  * The archer, in Disrupting Accuracy, shoots `slot` (or a plain arrow) at

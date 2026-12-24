@@ -4,12 +4,11 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import { applyEffect, applySkillEffects, type CombatEvent } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import { DT, makeCombatant, skill, stepFor } from "../skills/testing.js";
+import type { Combatant } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -24,18 +23,9 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RADIUS = RULES.collision.playerRadius;
 /** Close enough to swing at. */
 const TOUCHING = 2 * RADIUS + 10;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function armed(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -81,14 +71,6 @@ function combatant(match: MatchSimulation, id: string): Combatant {
     throw new Error(`no participant ${id}`);
   }
   return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** What `skillId` did in `log`, entry by entry. */

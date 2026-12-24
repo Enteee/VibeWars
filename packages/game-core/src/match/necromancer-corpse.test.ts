@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { BONE_FIEND, RANGE_LONG } from "../skills/catalog/shared.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { magnitudeAtRank } from "../skills/scaling.js";
 import { NO_RANKS } from "../skills/status.js";
-import { distance, vec2, type Vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
+import { distance, vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type Participant } from "./simulation.js";
 
 /**
  * Corpse mechanics (#2250): Signet of Sorrow recharges at once on a foe
@@ -19,7 +19,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SORROW = "necromancer.signet-of-sorrow";
 const FIEND = "necromancer.animate-bone-fiend";
 const CHARM = "ranger.charm-animal";
@@ -29,20 +28,7 @@ const BAR = [SORROW, FIEND];
 /** Where the signet's target stands. */
 const FOE = vec2(300, 0);
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({ maxEnergy: 100 });
 
 /**
  * Necromancer `n` at the origin, foe `f` at `FOE`, and foe `c`, a corpse
@@ -64,22 +50,6 @@ function match(options: { corpseFrom?: number; pet?: boolean; rank?: number } = 
       spec("c", 1, vec2(FOE.x + (options.corpseFrom ?? 300), 0)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Kill `victim` as burning would. */

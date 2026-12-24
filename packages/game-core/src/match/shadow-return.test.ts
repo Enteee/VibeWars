@@ -4,7 +4,7 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, stepFor } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { UPHILL } from "./layer-rules.js";
@@ -20,7 +20,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RADIUS = RULES.collision.playerRadius;
 const SHADOW_FANG = 0;
 const AURA_OF_DISPLACEMENT = 1;
@@ -104,22 +103,6 @@ const DECK_LAYERS: MatchLayers = {
   shallowWater: [[], []],
   dropOffs: [],
 };
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
 
 /** `casterId`'s `slot` used on `targetId`, stepped until it resolves. */
 function use(match: MatchSimulation, slot: number, targetId: string, casterId = "sin"): void {

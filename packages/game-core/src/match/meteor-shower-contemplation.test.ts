@@ -4,9 +4,10 @@ import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, getStatusDefinition } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * The corpus's last two PvP skills (#1205): Meteor Shower, three meteors
@@ -15,7 +16,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SHOWER = "elementalist.meteor-shower";
 const FIRE = "elementalist.fire-magic";
 const PURITY = "monk.contemplation-of-purity";
@@ -52,22 +52,6 @@ function match(others: ParticipantSpec[] = [], divineFavor = 12): MatchSimulatio
     participant.combatant.health = 1e4;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `e` casts Meteor Shower at `f`, and the steps until it lands. */

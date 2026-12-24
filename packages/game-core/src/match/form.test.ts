@@ -4,8 +4,8 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS, StatusSet } from "../skills/status.js";
+import { stepFor } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
-import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation } from "./simulation.js";
 
 /**
@@ -15,7 +15,6 @@ import { MatchSimulation } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MELANDRU = "dervish.avatar-of-melandru";
 const DWAYNA = "dervish.avatar-of-dwayna";
 
@@ -51,14 +50,6 @@ function sim(skillBar: string[]): MatchSimulation {
     seed: "form",
     participants: [spec("d", 0, 0, skillBar), spec("f", 1, 40, [])],
   });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 function dervish(match: MatchSimulation) {

@@ -5,10 +5,9 @@ import { WEAPONS, weaponDamageType, type Weapon } from "../equipment/weapons.js"
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { payCost } from "../skills/activation.js";
-import { getSkill } from "../skills/catalog.js";
 import { applySkillEffects, type CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import { DT, makeCombatant, skill } from "../skills/testing.js";
+import type { Combatant } from "../skills/types.js";
 import { resolveAttackSkill } from "../skills/weapon-attack.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -21,15 +20,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
