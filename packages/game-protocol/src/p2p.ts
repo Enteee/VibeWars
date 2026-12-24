@@ -1464,8 +1464,9 @@ export interface PeerLobbyJoin {
   readonly playerPubkey: string;
   /**
    * The morale, in percent, its Heroes' Ascent run carries into the next
-   * map (#2686), as the joiner claims it; 0 in any other lobby. The host
-   * clamps it, and seats it only in a queued Heroes' Ascent.
+   * map (#2686), as the joiner claims it, `MIN_WIRE_MORALE` to
+   * `MAX_WIRE_MORALE`; 0 in any other lobby. The host clamps it, and seats
+   * it only in a queued Heroes' Ascent.
    */
   readonly ascentMorale: number;
   /**
@@ -1957,7 +1958,7 @@ export type WireLobbyCommand =
   | { readonly kind: "propose"; readonly slot: null }
   /** In a Team Lobby's vote: vote for a proposal on one's own side, or `null`, a random preset team (#4447). */
   | { readonly kind: "vote"; readonly proposerId: string | null }
-  /** In a Team Lobby's claim: take that slot of the chosen build. */
+  /** In a Team Lobby's claim: take that slot of the chosen build, under `MAX_TEAM_LOBBY_SIDE`. */
   | { readonly kind: "claim"; readonly slot: number }
   /**
    * A team mode's party host to its match host (ADR-0042): seat `slot` of
@@ -3852,7 +3853,7 @@ export function parsePeerLobbyJoin(value: unknown): PeerLobbyJoin | undefined {
     (raw.rejoinToken !== null && !isRejoinToken(raw.rejoinToken)) ||
     (raw.relayPub !== null && !isRelayPub(raw.relayPub)) ||
     !isTicketId(raw.playerPubkey) ||
-    typeof raw.ascentMorale !== "number" ||
+    !isMorale(raw.ascentMorale) ||
     ranked === undefined ||
     cosmetics === undefined
   ) {
@@ -4394,7 +4395,9 @@ export function parseWireLobbyCommand(value: unknown): WireLobbyCommand | undefi
         ? { kind: "vote", proposerId: raw.proposerId }
         : undefined;
     case "claim":
-      return isNumber(raw.slot) ? { kind: "claim", slot: raw.slot } : undefined;
+      return isCount(raw.slot) && raw.slot < MAX_TEAM_LOBBY_SIDE
+        ? { kind: "claim", slot: raw.slot }
+        : undefined;
     case "team-plan": {
       const build = parseJson(raw.build);
       return isCount(raw.slot) &&

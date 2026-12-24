@@ -40,6 +40,8 @@ export {
   sanitizeGuildCape,
   sanitizeGuildTag,
   sanitizeName,
+  sanitizeTeamBuildName,
+  UNNAMED_TEAM_BUILD,
 } from "./names.js";
 export type { Guild } from "./names.js";
 export { RECHARGE_TOLERANCE_SECONDS, rechargePredicted, rechargeState } from "./recharge.js";

@@ -1,5 +1,6 @@
 import {
   MAX_CHAT_GRAPHEMES,
+  MAX_TEAM_BUILD_NAME_WIRE,
   MAX_WIRE_CHAT_TEXT,
   parseWireCape,
   type WireCape,
@@ -77,6 +78,12 @@ const MAX_CHARACTER_NAME_CODE_POINTS = MAX_CHARACTER_NAME_LENGTH * 3;
 
 /** As `MAX_RAW_NAME_UNITS`, for a character name. */
 const MAX_RAW_CHARACTER_NAME_UNITS = MAX_CHARACTER_NAME_LENGTH * 16;
+
+/** As `MAX_RAW_NAME_UNITS`, for a Team Build's name. */
+const MAX_RAW_TEAM_BUILD_NAME_UNITS = MAX_TEAM_BUILD_NAME_WIRE * 16;
+
+/** What a proposal of a Team Build without a name is called. */
+export const UNNAMED_TEAM_BUILD = "Team Build";
 
 /** How much of a chat line is looked at, in UTF-16 units: all the wire carries. */
 const MAX_RAW_CHAT_UNITS = MAX_WIRE_CHAT_TEXT;
@@ -220,6 +227,31 @@ export function sanitizeName(raw: unknown, fallback: string): string {
     return fallback;
   }
   const name = sanitizeText(raw, MAX_RAW_NAME_UNITS, MAX_NAME_LENGTH, MAX_NAME_CODE_POINTS);
+  return name === "" ? fallback : name;
+}
+
+/**
+ * A Team Build's name (#4941), sanitised as `sanitizeName` does, then cut
+ * to `MAX_TEAM_BUILD_NAME_WIRE` UTF-16 units, never inside a grapheme.
+ * Units, as the wire counts them: NFC can lengthen a name, and teammates
+ * refuse a longer one from the host too.
+ */
+export function sanitizeTeamBuildName(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") {
+    return fallback;
+  }
+  const whole = sanitizeText(raw, MAX_RAW_TEAM_BUILD_NAME_UNITS, Infinity, Infinity);
+  let name = "";
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(
+    whole,
+  )) {
+    if (name.length + segment.length > MAX_TEAM_BUILD_NAME_WIRE) {
+      break;
+    }
+    name += segment;
+  }
+  // The cut can leave a space at the end.
+  name = name.trim();
   return name === "" ? fallback : name;
 }
 

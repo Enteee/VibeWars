@@ -32,7 +32,13 @@ import {
   WIRE_PLAYER_KEY,
   answerChallenges,
 } from "./lobby-harness.test-support.js";
-import { PARTY_CONSENT_MS, createLobbyHost, type LobbyHost, type MatchPlan } from "./lobby-host.js";
+import {
+  PARTY_CONSENT_MS,
+  carriedMorale,
+  createLobbyHost,
+  type LobbyHost,
+  type MatchPlan,
+} from "./lobby-host.js";
 import { ARENA, TICK_SECONDS, settle, testSignet, until } from "./match-harness.test-support.js";
 import { createMatchHost, type MatchHost } from "./match-host.js";
 import { createMemoryNetwork, type MemoryNetwork } from "./memory-transport.js";
@@ -638,12 +644,12 @@ describe("a queued lobby", () => {
     expect(ally.getSnapshot()).toMatchObject({ phase: "in-match", countdownSeconds: null });
   });
 
-  it("seats each player's claimed morale in a Heroes' Ascent, clamped, and none elsewhere (#2686)", async () => {
+  it("seats each player's claimed morale in a Heroes' Ascent, and none elsewhere (#2686)", async () => {
     const startMorales = async (group: FormedGroup): Promise<Record<string, number>> => {
       const queued = await openQueued({ group });
       await queued.join(ALLY, undefined, -30);
-      await queued.join(FOE, undefined, -90);
-      await queued.join(FOE_2, undefined, 25);
+      await queued.join(FOE, undefined, -60);
+      await queued.join(FOE_2, undefined, 10);
       await settle();
       await queued.step(COUNTDOWN_SECONDS);
       const [plan] = queued.plans;
@@ -660,6 +666,10 @@ describe("a queued lobby", () => {
       "ticket-4": 10,
     });
     expect(Object.values(await startMorales(GROUP))).toEqual([0, 0, 0, 0]);
+  });
+
+  it("clamps a claimed morale the wire would refuse (#2686)", () => {
+    expect([-90, 25, -30.5, Number.NaN].map(carriedMorale)).toEqual([-60, 10, -30, 0]);
   });
 
   it("starts a queued match in the lobby mode of its queue (#2688)", async () => {

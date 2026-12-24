@@ -104,7 +104,14 @@ import {
   type PlannedSeat,
   type PlannedSeats,
 } from "./match-host.js";
-import { sanitizeCharacterName, sanitizeChatText, sanitizeGuild, sanitizeName } from "./names.js";
+import {
+  sanitizeCharacterName,
+  sanitizeChatText,
+  sanitizeGuild,
+  sanitizeName,
+  sanitizeTeamBuildName,
+  UNNAMED_TEAM_BUILD,
+} from "./names.js";
 import {
   admissionDigest,
   partyGroupId,
@@ -2214,7 +2221,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         // Complete: a new proposal, last in the list, with no votes yet.
         side.pending.delete(member.id);
         dropProposal(side, member.id);
-        const proposal = { name: command.name, builds };
+        const proposal = {
+          name: sanitizeTeamBuildName(command.name, UNNAMED_TEAM_BUILD),
+          builds,
+        };
         side.proposals.set(member.id, proposal);
         tellProposalBuilds(team, member.id, proposal);
         return true;

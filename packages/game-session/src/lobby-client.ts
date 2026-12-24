@@ -1,6 +1,5 @@
 import {
   LOBBY_REFUSALS,
-  MAX_TEAM_BUILD_NAME_WIRE,
   MAX_WIRE_CHAT_TEXT,
   PROTOCOL_VERSION,
   parseWireChatLine,
@@ -81,7 +80,12 @@ import { wear } from "./wire.js";
 import { RECONNECT_WINDOW_SECONDS } from "./match-host.js";
 import type { PlayerKey, VerifyHostProof } from "./player-key.js";
 import { claimsHold, type LeaderboardSource } from "./ranked-claims.js";
-import { sanitizeChatText, sanitizeName } from "./names.js";
+import {
+  sanitizeChatText,
+  sanitizeName,
+  sanitizeTeamBuildName,
+  UNNAMED_TEAM_BUILD,
+} from "./names.js";
 import { admissionDigest, partyGroupId, type QueuedSeat } from "./queue-admission.js";
 import type { TicketKey } from "./queue-client.js";
 
@@ -253,24 +257,6 @@ export interface RankedPlay {
   readonly onStartSigned: () => void;
   /** The host cancelled the match before it began: some seat never signed its start. */
   readonly onCancel: () => void;
-}
-
-/** What a proposal of a Team Build without a name is called. */
-const UNNAMED_TEAM_BUILD = "Team Build";
-
-/**
- * `name` as a proposal sends it (#4941): no control character, cut to
- * `MAX_TEAM_BUILD_NAME_WIRE` UTF-16 units, never inside a character.
- */
-function teamBuildName(name: string): string {
-  let cut = "";
-  for (const character of name.replace(/\p{Cc}/gu, "")) {
-    if (cut.length + character.length > MAX_TEAM_BUILD_NAME_WIRE) {
-      break;
-    }
-    cut += character;
-  }
-  return cut.length > 0 ? cut : UNNAMED_TEAM_BUILD;
 }
 
 /** Whether `a` is `b`, its leavers in any order. */
@@ -964,7 +950,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
           return;
         }
         const { members } = proposal;
-        const name = teamBuildName(proposal.name);
+        const name = sanitizeTeamBuildName(proposal.name, UNNAMED_TEAM_BUILD);
         // One a message, so large builds still fit; plain JSON, as a
         // hello's build: the host parses and checks each.
         members.forEach((build, slot) => {
