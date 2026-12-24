@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MAX_WIRE_SLOTS } from "./p2p.js";
 import { COMPANION_MODES, LOBBY_CODE_LENGTH, isLobbyCode, parseClientIntent } from "./protocol.js";
 import { PROTOCOL_VERSION, fingerprint } from "./protocol-version.js";
 
@@ -61,8 +62,37 @@ describe("parseClientIntent", () => {
     });
   });
 
-  it("ignores extra fields on an otherwise valid payload", () => {
-    expect(parseClientIntent({ kind: "stop", extra: "whatever" })).toEqual({ kind: "stop" });
+  it("rejects an extra key on stop, move, target and use-skill (#5802)", () => {
+    for (const intent of [
+      { kind: "stop" },
+      { kind: "move", dirX: 1, dirY: 0 },
+      { kind: "target", targetSessionId: null },
+      { kind: "use-skill", slot: 0 },
+    ]) {
+      expect(parseClientIntent(intent), intent.kind).toEqual(intent);
+      expect(parseClientIntent({ ...intent, extra: "whatever" }), intent.kind).toBeUndefined();
+    }
+  });
+
+  it("caps the id a target or an attack names at 64 characters (#5802)", () => {
+    for (const [length, taken] of [
+      [64, true],
+      [65, false],
+    ] as const) {
+      const id = "x".repeat(length);
+      for (const intent of [
+        { kind: "target", targetSessionId: id },
+        { kind: "attack", targetId: id },
+      ]) {
+        expect(parseClientIntent(intent), intent.kind).toEqual(taken ? intent : undefined);
+      }
+    }
+  });
+
+  it("takes a skill slot on the bar only, as long as the wire's (#5802)", () => {
+    const last = { kind: "use-skill", slot: MAX_WIRE_SLOTS - 1 };
+    expect(parseClientIntent(last)).toEqual(last);
+    expect(parseClientIntent({ kind: "use-skill", slot: MAX_WIRE_SLOTS })).toBeUndefined();
   });
 
   it("rejects primitives and null", () => {

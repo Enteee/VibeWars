@@ -3738,6 +3738,26 @@ describe("the P2P validators (#82)", () => {
     expect(parse(wire)).toEqual(fixture);
   });
 
+  it("take a lobby-join's ascentMorale within the wire's morale only (#5802)", () => {
+    for (const ascentMorale of [-60, 0, 10]) {
+      expect(parsePeerLobbyJoin({ ...lobbyJoin, ascentMorale })?.ascentMorale).toBe(ascentMorale);
+    }
+    for (const ascentMorale of [11, -61, 0.5, Number.NaN]) {
+      expect(parsePeerLobbyJoin({ ...lobbyJoin, ascentMorale })).toBeUndefined();
+    }
+  });
+
+  it("take a claim of a slot a side can have, and safe sizes only (#5802)", () => {
+    const last = { kind: "claim", slot: MAX_TEAM_LOBBY_SIDE - 1 };
+    expect(parseWireLobbyCommand(last)).toEqual(last);
+    for (const slot of [-1, 1.5, MAX_TEAM_LOBBY_SIDE, 1e300]) {
+      expect(parseWireLobbyCommand({ kind: "claim", slot }), String(slot)).toBeUndefined();
+    }
+    expect(
+      parseWireLobbyCommand({ kind: "propose", slot: 0, size: 2 ** 53, name: "Spike", build: {} }),
+    ).toBeUndefined();
+  });
+
   it.each(MALFORMED)("reject %s", (_, parse, value) => {
     expect(parse(value)).toBeUndefined();
   });

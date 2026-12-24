@@ -1,4 +1,4 @@
-import { MAX_CHAT_GRAPHEMES, packEmblem } from "@vibewars/game-protocol";
+import { MAX_CHAT_GRAPHEMES, MAX_TEAM_BUILD_NAME_WIRE, packEmblem } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,6 +8,7 @@ import {
   sanitizeGuildCape,
   sanitizeGuildTag,
   sanitizeName,
+  sanitizeTeamBuildName,
 } from "./names.js";
 
 describe("sanitizeName", () => {
@@ -214,6 +215,37 @@ describe("sanitizeCharacterName (#1460, #2636)", () => {
   it("falls back, as a name does, for nothing drawable", () => {
     expect(sanitizeCharacterName("   ", "Ranger")).toBe("Ranger");
     expect(sanitizeCharacterName(3, "Ranger")).toBe("Ranger");
+  });
+});
+
+describe("sanitizeTeamBuildName (#5802)", () => {
+  it("strips overrides, zero-widths and controls", () => {
+    expect(sanitizeTeamBuildName("\u202eSun\u200brise\u0007 Spike\ufeff", "fallback")).toBe(
+      "Sunrise Spike",
+    );
+  });
+
+  it("keeps a name as long as the wire takes, and an emoji sequence, whole", () => {
+    const longest = "x".repeat(MAX_TEAM_BUILD_NAME_WIRE);
+    expect(sanitizeTeamBuildName(longest, "fallback")).toBe(longest);
+    const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}";
+    expect(sanitizeTeamBuildName(`Spike ${family}`, "fallback")).toBe(`Spike ${family}`);
+  });
+
+  it("cuts to the wire's length between graphemes", () => {
+    const most = "x".repeat(MAX_TEAM_BUILD_NAME_WIRE - 1);
+    expect(sanitizeTeamBuildName(`${most}\u{1f600}`, "fallback")).toBe(most);
+  });
+
+  it("stays within the wire's length when NFC lengthens the name", () => {
+    // U+0958 is two units once normalised.
+    const name = sanitizeTeamBuildName("\u0958".repeat(MAX_TEAM_BUILD_NAME_WIRE), "fallback");
+    expect(name).toBe("\u0915\u093c".repeat(MAX_TEAM_BUILD_NAME_WIRE / 2));
+  });
+
+  it("falls back when nothing visible is left", () => {
+    expect(sanitizeTeamBuildName("\u200b\u202e \u3164", "fallback")).toBe("fallback");
+    expect(sanitizeTeamBuildName(undefined, "fallback")).toBe("fallback");
   });
 });
 
