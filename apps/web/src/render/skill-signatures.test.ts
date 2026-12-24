@@ -591,8 +591,6 @@ describe("the signature registry (#5272)", () => {
  * spirit-channel.test.ts and spirit-strikes.test.ts test them.
  * So are the last ashes (#5679): 7D1's urn pays only at a body its drop hit, and Lee
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
- * So is Jungle Strike (#5851), drawn only from its `targeted` hit:
- * steel-daggers.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -814,7 +812,6 @@ const FLOURISHES: readonly string[] = [
   "ritualist.energetic-was-lee-sa",
   "ritualist.attuned-was-songkai",
   "ritualist.anguished-was-lingwah",
-  "assassin.jungle-strike",
 ];
 
 /**
@@ -968,6 +965,11 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
   };
 }
 
+/** A strike whose hit is the body it was used on: some draw only from that one. */
+function used(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
+  return strike(age, { hits: [hit({ targeted: true })], ...at });
+}
+
 describe("every strike (#5279)", () => {
   it.each(STRIKE_SKILLS)("%s: a strike draws while it plays, nothing once it has played", (id) => {
     const art = signatureOf(id)?.impact;
@@ -978,12 +980,12 @@ describe("every strike (#5279)", () => {
       art.paintGround(painter, frame);
       art.paintAir(painter, frame);
     };
-    const healed = { hits: [hit({ healed: 1, damage: 0 })] };
-    expect(seen(paint(strike(0.05))).length).toBeGreaterThan(0);
-    const life = art.life(strike(0));
+    const healed = { hits: [hit({ healed: 1, damage: 0, targeted: true })] };
+    expect(seen(paint(used(0.05))).length).toBeGreaterThan(0);
+    const life = art.life(used(0));
     expect(life).toBeGreaterThan(0);
     expect(life).toBeLessThanOrEqual(10);
-    for (const after of [strike(life + 0.01), strike(life + 0.01, healed)]) {
+    for (const after of [used(life + 0.01), used(life + 0.01, healed)]) {
       expect(seen(paint(after))).toEqual([]);
     }
   });
@@ -1021,7 +1023,7 @@ describe("every strike (#5279)", () => {
       return;
     }
     const paint = (age: number) => (painter: SignaturePainter) => {
-      const frame = strike(age, { reducedMotion: true, energy: true });
+      const frame = used(age, { reducedMotion: true, energy: true });
       art.paintGround(painter, frame);
       art.paintAir(painter, frame);
     };
