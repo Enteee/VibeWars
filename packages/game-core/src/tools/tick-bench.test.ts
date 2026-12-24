@@ -15,7 +15,8 @@ import {
  * ticks after the first 50, which hold the JIT's warm-up; `BENCH_CROWD=followers`
  * times 32 minions walking back to their owners instead (#1157), and
  * `BENCH_CROWD=casters` 16 bodies using their bars (#1588), with
- * `BENCH_SKILLS=id,id,...` on every bar if set. No timing assertion: CI
+ * `BENCH_SKILLS=id,id,...` on every bar if set, and `BENCH_CROWD=bots`
+ * an 8v8 of bots playing starter builds (#5795). No timing assertion: CI
  * machines vary, and a timing gate would flake.
  */
 
@@ -115,6 +116,20 @@ describe("the tick bench (#542)", () => {
     ).toThrow(/nobody\.no-such-skill/);
   });
 
+  it("runs 16 bots on starter builds, and every one walks to the fight (#5795)", () => {
+    const { moved } = runTickBench({
+      ticks: 40,
+      seed: "bench",
+      now,
+      field: DENSE_FIELD,
+      crowd: "bots",
+    });
+    expect(moved.size).toBe(16);
+    for (const [id, { from, to }] of moved) {
+      expect(Math.hypot(to.x - from.x, to.y - from.y), id).toBeGreaterThan(0);
+    }
+  });
+
   it("uses no skills in the other crowds", () => {
     const { skillsUsed } = runTickBench({
       ticks: 5,
@@ -130,7 +145,9 @@ describe("the tick bench (#542)", () => {
   const ticks = Number(process.env.BENCH_TICKS ?? "0");
   const dense = (process.env.BENCH_MAP ?? "dense") === "dense";
   const crowd: BenchCrowd =
-    process.env.BENCH_CROWD === "followers" || process.env.BENCH_CROWD === "casters"
+    process.env.BENCH_CROWD === "followers" ||
+    process.env.BENCH_CROWD === "casters" ||
+    process.env.BENCH_CROWD === "bots"
       ? process.env.BENCH_CROWD
       : "fighters";
   const skills = process.env.BENCH_SKILLS?.split(",").filter((id) => id !== "");
