@@ -312,9 +312,9 @@ end is the plain fade, which is the same under both.
 
 ## For the renderer
 
-Checked against `origin/main` `e6dca2ff7f` on 2026-12-24. #5921 (`takes`)
-and D's slices (#5930, #5931) were not yet merged; what E takes from them is
-named.
+Checked against `origin/main` `b469f2d3e0` on 2026-12-24. #5921 (`takes`)
+is merged; D's slices (#5930, #5931) were not yet, and what E takes from
+them is named.
 
 - **One `onBody` art for the eight self wards**, registered on each id in
   `CRIT_WARDS`. Owner test: the ward whose id sorts first among `frame.worn`
@@ -381,10 +381,10 @@ named.
    card; E does not want it.
 4. **Way of the Master's weapon class** is not on the frame: the hone never
    dims (decision 7).
-5. **`takes`** (#5921) is not merged. Slice E2's decline of the pulse needs
-   it; until it lands, an impact art on `assassin.seeping-wound` would run
-   on every pulse, and drawing nothing there would lose the renderer's
-   burst. E2 waits for #5921 or lands the cast's seep only after it.
+5. **`takes`** (#5921) is merged: `takes?(strike): boolean` on the art, absent
+   means always. Slice E2's decline of the pulse rests on it: the impact
+   art on `assassin.seeping-wound` returns false for the pulse's damage,
+   so the renderer's burst stays and the seep is drawn on the cast alone.
 6. **Deadly Haste** has nothing to sign. Accepted as a worn mark only.
 
 ### Slice cut
