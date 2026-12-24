@@ -10,7 +10,7 @@ conflicts mean re-done PRs. Labels keep them apart.
 
 Labels: `area:render`, `area:render-2`, `area:render-3`, `area:render-4`, `area:render-5`, `area:game-core`, `area:maps`, `area:maps-2`,
 `area:maps-3`, `area:ui`, `area:net`, `area:i18n`, `area:bots-ai`,
-`area:audio`, `area:tooling`.
+`area:audio`, `area:tooling`, `area:tooling-2`.
 
 - Labels are not shown by `board ls`/`board show`; read them with `hub issue view <n> --json labels`.
 - **Architect:** label every card you spec with the area(s) it mostly touches.
@@ -26,6 +26,11 @@ Labels: `area:render`, `area:render-2`, `area:render-3`, `area:render-4`, `area:
   Paragon/Dervish slices, Q342) for the skill-signature slices of epic #5273, one
   profession per lane after #5330. A card that edits `skill-signatures.ts`
   or `arena-scene.ts` takes `area:render`.
+  Tooling runs in two lanes: `area:tooling` is CI and the `scripts/ci`,
+  `scripts/bots` tooling; `area:tooling-2` is test-suite and e2e-spec work that
+  touches no workflow (Q347). Two tooling cards in flight must not edit the
+  same file; the second to merge regenerates anything both regenerate (e.g.
+  `scripts/ci/e2e-durations.json`).
 - **Developer:** take a Ready card in an area no other `In Progress` card
   holds. Merge `main` into your branch whenever another PR in your area
   lands, open small PRs early, and fix your own conflicts at once.
