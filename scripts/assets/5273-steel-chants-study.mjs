@@ -323,7 +323,7 @@ rows.push({
         ally(A1, L.anthem(A1, dir(A1, SH), { elite: true })),
         ally(A2, L.anthem(A2, RIGHT, { elite: true })),
       ],
-      air: chevrons([SH, A1, A2]) + note(110, 18, "sung again: renewed in place"),
+      air: chevrons([SH, A1, A2]) + note(18, 18, "sung again: renewed in place"),
     }),
   ],
   captions: [
@@ -558,7 +558,7 @@ extraRow(
   const kept = scene({
     Z: 2.6,
     actors: [bare(e1, L2.anthem(e1, v)), bare(e2, L2.sungPlate(e2, v))],
-    air: note(36, 170, "D: strike") + note(136, 170, "E and G: their own shape"),
+    air: note(36, 170, "D: strike") + note(128, 170, "E, G: their own shape"),
   });
 
   extraRow(
