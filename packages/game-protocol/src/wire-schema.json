@@ -30,6 +30,7 @@
     "lobby-welcome",
     "lobby-leave",
     "lobby-seat",
+    "lobby-seat-ack",
     "relay-admit",
     "relay-holding",
     "relay-offers",
@@ -937,6 +938,7 @@
         { "literal": "lobby-note" },
         { "literal": "lobby-proof" },
         { "literal": "lobby-seat" },
+        { "literal": "lobby-seat-ack" },
         { "literal": "lobby-state" },
         { "literal": "lobby-welcome" },
         { "literal": "match-chart" },
@@ -6317,6 +6319,9 @@
     "PeerLobbySeat": {
       "properties": [{ "name": "rejoinToken", "optional": false, "type": "string" }]
     },
+    "PeerLobbySeatAck": {
+      "properties": [{ "name": "rejoinToken", "optional": false, "type": "string" }]
+    },
     "PeerObserve": {
       "properties": [
         { "name": "matchId", "optional": false, "type": "string" },
@@ -7259,6 +7264,14 @@
         { "name": "width", "optional": false, "type": "number" },
         { "name": "x", "optional": false, "type": "number" },
         { "name": "y", "optional": false, "type": "number" }
+      ]
+    },
+    "RelayAsk": {
+      "properties": [
+        { "name": "at", "optional": false, "type": "number" },
+        { "name": "kind", "optional": false, "type": { "literal": "ask" } },
+        { "name": "peerId", "optional": false, "type": "string" },
+        { "name": "pub", "optional": false, "type": "string" }
       ]
     },
     "SkillBarSlot": {

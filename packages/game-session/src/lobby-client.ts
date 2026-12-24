@@ -37,6 +37,7 @@ import {
   type PeerLobbyHello,
   type PeerLobbyProof,
   type PeerLobbyLeave,
+  type PeerLobbySeatAck,
   type PeerLobbyJoin,
   type WireCape,
   type WireLobbyHandover,
@@ -1209,6 +1210,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
         const seat = parsePeerLobbySeat(data);
         if (hostId !== undefined && from === hostId && seat !== undefined) {
           rejoinToken = seat.rejoinToken;
+          transport.send("lobby-seat-ack", seat satisfies PeerLobbySeatAck, from);
         }
       }),
       transport.on("relay-offers", (data, from) => {

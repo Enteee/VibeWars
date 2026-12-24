@@ -85,6 +85,7 @@ import { MATCH_RECORD_VERSION, recordTemplate, type MatchRecord } from "./match-
 import { NO_GUILD, sanitizeGuild, sanitizeName, type Guild } from "./names.js";
 import { adrenalineSlots, sameAdrenaline } from "./adrenaline.js";
 import { chainMarks, chainMarksPredicted } from "./chain-marks.js";
+import { equalSecrets } from "./constant-time.js";
 import { rechargePredicted, rechargeState } from "./recharge.js";
 import { createMatchSimulation, participantSpec, type SeatSetup } from "./match-setup.js";
 import { rejoinProof } from "./rejoin-proof.js";
@@ -1475,7 +1476,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       held !== before ||
       held.token !== token ||
       playerId !== challenge.playerId ||
-      proof !== expected ||
+      expected === undefined ||
+      !equalSecrets(proof, expected) ||
       !claimable(held, from)
     ) {
       // One seated meanwhile, by an earlier proof, needs no answer.

@@ -117,7 +117,12 @@ export type {
   QueuedPlan,
   RankedHostOptions,
 } from "./lobby-host.js";
-export { RELAY_ADMIT_MS, RELAY_ROOMS_LINGER_MS, createRelayAdmission } from "./relay-admission.js";
+export {
+  RELAY_ADMIT_MS,
+  RELAY_ASK_SKEW_MS,
+  RELAY_ROOMS_LINGER_MS,
+  createRelayAdmission,
+} from "./relay-admission.js";
 export type { RelayAdmission, RelayAdmissionLobby } from "./relay-admission.js";
 export { LobbyNoAnswerError, LobbyRefusedError, joinLobby } from "./lobby-client.js";
 export type { JoinLobbyOptions, RankedPlay } from "./lobby-client.js";

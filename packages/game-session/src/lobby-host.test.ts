@@ -925,6 +925,31 @@ describe("playing more than one match in a lobby", () => {
     ]);
   });
 
+  it("puts a page reloaded twice back each time, on the token of its last return (#5804)", async () => {
+    const lobby = await openLobby();
+    const key = testPlayerKey();
+    let page = await lobby.join("Guest", null, null, null, key);
+    await settle();
+    const tokens = new Set<string | undefined>();
+    for (let reload = 0; reload < 2; reload += 1) {
+      const ticket = page.connection.returnTicket();
+      tokens.add(ticket?.token);
+      await page.connection.leaveAsDrop();
+      await settle();
+      page = await lobby.join("Guest", null, null, null, key, testCosmetics, ticket);
+      await settle();
+      expect(
+        lobby.host.connection.getSnapshot().players.map(({ sessionId, away }) => [sessionId, away]),
+      ).toEqual([
+        [lobby.host.transport.selfId, false],
+        [page.transport.selfId, false],
+      ]);
+    }
+    tokens.add(page.connection.returnTicket()?.token);
+    expect(tokens.size).toBe(3);
+    expect(tokens).not.toContain(undefined);
+  });
+
   it("lets go of a guest who drops and does not come back, when the match ends (#596)", async () => {
     const { lobby, guest } = await startAMatch({ timeLimitSeconds: 5 });
     await drop(lobby, guest);
