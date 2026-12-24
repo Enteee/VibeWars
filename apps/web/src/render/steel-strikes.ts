@@ -32,6 +32,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { LYING_LIFTS, STACK_STEP } from "./sprite-stack.js";
@@ -399,3 +400,14 @@ export const SCAVENGER_STRIKE = strikeSignature({});
 export const FEROCIOUS_STRIKE = strikeSignature({ heavy: true });
 /** Melandru's Assault: the tear; the smaller tear on each foe its splash struck. */
 export const MELANDRUS_ASSAULT = strikeSignature({ spread: true });
+
+export const STEEL_STRIKES_SIGNATURES: SignatureTable = {
+  // Beast Mastery, the strikes: the tear, the hobble, the venom, the daze, the spread and the gold rim (#5656).
+  "ranger.brutal-strike": BRUTAL_STRIKE,
+  "ranger.maiming-strike": MAIMING_STRIKE,
+  "ranger.poisonous-bite": POISONOUS_BITE,
+  "ranger.bestial-mauling": BESTIAL_MAULING,
+  "ranger.scavenger-strike": SCAVENGER_STRIKE,
+  "ranger.ferocious-strike": FEROCIOUS_STRIKE,
+  "ranger.melandrus-assault": MELANDRUS_ASSAULT,
+};

@@ -42,14 +42,24 @@ Rules the study holds:
 
 ## Where a signature goes (#5330)
 
-A signature slice adds its entries to its profession's table,
-`apps/web/src/render/signatures/<profession>.ts` (`common.ts` for a skill
-with no profession), its art to a `<family>-<kind>.ts` module, and its
-tests to that module's `<module>.test.ts`. What those tests share is in
-`signatures/test-support.ts`. A slice edits `skill-signatures.ts` only
-when it adds a new kind of hook, and such a slice never runs in parallel
-with another one. Slices of different professions touch disjoint files,
-so they run at once.
+A signature slice puts its art in a `<family>-<kind>.ts` module under
+`apps/web/src/render/` and its entries in the table at the bottom of that
+module, `<MODULE>_SIGNATURES` (`fire-areas.ts` exports
+`FIRE_AREAS_SIGNATURES`). The table is the last thing in the file, after
+every const it uses. An entry that draws from two modules goes in the one
+that imports the other. Its tests go in the module's `<module>.test.ts`;
+what those tests share is in `signatures/test-support.ts`.
+
+The profession's table, `signatures/<profession>.ts` (`common.ts` for a
+skill with no profession), only spreads its modules' tables: a slice adds
+one line there when it adds a new module, and nothing otherwise. An entry
+whose art belongs to another profession's module is the exception, and
+stands in the profession's file. `signatures/tables.test.ts` fails when two
+module tables name one skill or a table is not spread.
+
+A slice edits `skill-signatures.ts` only when it adds a new kind of hook,
+and such a slice never runs in parallel with another one. Slices in
+different modules touch disjoint files, so they run at once.
 
 ## Per skill
 

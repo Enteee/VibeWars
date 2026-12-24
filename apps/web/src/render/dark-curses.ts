@@ -71,6 +71,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -909,3 +910,19 @@ export const ORDER_OF_APOSTASY: SkillSignature = capped({
     removalHits: true,
   },
 });
+
+export const DARK_CURSES_SIGNATURES: SignatureTable = {
+  // Curses: the attack curses (#5374).
+  "necromancer.faintheartedness": FAINTHEARTEDNESS,
+  "necromancer.shadow-of-fear": SHADOW_OF_FEAR,
+  "necromancer.meekness": MEEKNESS,
+  "necromancer.reckless-haste": RECKLESS_HASTE,
+  "necromancer.price-of-failure": PRICE_OF_FAILURE,
+  "necromancer.insidious-parasite": INSIDIOUS_PARASITE,
+  "necromancer.spiteful-spirit": SPITEFUL_SPIRIT,
+  "necromancer.mark-of-pain": MARK_OF_PAIN,
+  "necromancer.barbs": BARBS,
+  "necromancer.rigor-mortis": RIGOR_MORTIS,
+  "necromancer.defile-defenses": DEFILE_DEFENSES,
+  "necromancer.order-of-apostasy": ORDER_OF_APOSTASY,
+};

@@ -69,6 +69,7 @@ import type {
   Point,
   Shake,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { stackBadge } from "./sprite-stack.js";
@@ -589,3 +590,19 @@ const STORM_HIT: ImpactArt = {
 
 /** Chaos Storm (#5373): the storm on the ground and in the air, and its spark on every foe a pulse hits. */
 export const CHAOS_STORM: SkillSignature = capped({ groundPulse: STORM, impact: STORM_HIT });
+
+export const ARCANE_INTERRUPTS_SIGNATURES: SignatureTable = {
+  // Domination Magic: interrupts, disables and thieveries (#5373).
+  "mesmer.power-leak": POWER_LEAK,
+  "mesmer.power-lock": POWER_LOCK,
+  "mesmer.power-block": POWER_BLOCK,
+  "mesmer.complicate": COMPLICATE,
+  "mesmer.blackout": BLACKOUT,
+  "mesmer.psychic-distraction": PSYCHIC_DISTRACTION,
+  "mesmer.signet-of-distraction": SIGNET_OF_DISTRACTION,
+  "mesmer.chaos-storm": CHAOS_STORM,
+  "mesmer.hex-breaker": HEX_BREAKER,
+  "mesmer.arcane-thievery": ARCANE_THIEVERY,
+  "mesmer.arcane-larceny": ARCANE_LARCENY,
+  "mesmer.simple-thievery": SIMPLE_THIEVERY,
+};

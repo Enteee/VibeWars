@@ -74,6 +74,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -520,3 +521,15 @@ export const DRAIN_DELUSIONS: SkillSignature = capped({
 });
 /** Extend Conditions (#5455, elite): the stretch, threads head to head from the target. */
 export const EXTEND_CONDITIONS: SkillSignature = capped({ cast: HAND_CAST, impact: EXTEND_HIT });
+
+export const ARCANE_STEALS_SIGNATURES: SignatureTable = {
+  // Inspiration Magic: the steals (#5455).
+  "mesmer.inspired-enchantment": INSPIRED_ENCHANTMENT,
+  "mesmer.revealed-enchantment": REVEALED_ENCHANTMENT,
+  "mesmer.inspired-hex": INSPIRED_HEX,
+  "mesmer.revealed-hex": REVEALED_HEX,
+  "mesmer.drain-enchantment": DRAIN_ENCHANTMENT,
+  "mesmer.discharge-enchantment": DISCHARGE_ENCHANTMENT,
+  "mesmer.drain-delusions": DRAIN_DELUSIONS,
+  "mesmer.extend-conditions": EXTEND_CONDITIONS,
+};

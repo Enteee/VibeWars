@@ -53,6 +53,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { OVER_HEAD, under } from "./steel-arrows.js";
@@ -1017,3 +1018,17 @@ export const TROLL_UNGUENT = capped({ cast: POT_CAST, onBody: tokenArt("salve") 
 export const SCAVENGERS_FOCUS = capped({ onBody: tokenArt("beak"), impact: feed(paintPeck) });
 /** Archer's Signet: the seal closing in the hand, then the seal on the rim. */
 export const ARCHERS_SIGNET = capped({ cast: SEAL_CAST, onBody: tokenArt("seal") });
+
+export const STEEL_WILD_SIGNATURES: SignatureTable = {
+  // Wilderness Survival, the stances: the bark kit, the wither and the snap (#5557).
+  "ranger.natural-stride": NATURAL_STRIDE,
+  "ranger.dryders-defenses": DRYDERS_DEFENSES,
+  "ranger.melandrus-resilience": MELANDRUS_RESILIENCE,
+  "ranger.serpents-quickness": SERPENTS_QUICKNESS,
+  "ranger.storms-embrace": STORMS_EMBRACE,
+  // Wilderness Survival, the fork, the salve, the beak and the seal (#5558).
+  "ranger.storm-chaser": STORM_CHASER,
+  "ranger.troll-unguent": TROLL_UNGUENT,
+  "ranger.scavengers-focus": SCAVENGERS_FOCUS,
+  "ranger.archers-signet": ARCHERS_SIGNET,
+};

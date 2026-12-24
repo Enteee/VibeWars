@@ -55,6 +55,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -611,3 +612,18 @@ export const ELEMENTAL_RESISTANCE: SkillSignature = capped({
 export const PHYSICAL_RESISTANCE: SkillSignature = capped({
   onBody: hoop({ charm: { kind: "lozenge", fill: STANCE_COLOUR, core: WHITE, fork: false } }),
 });
+
+export const ARCANE_MANTRAS_SIGNATURES: SignatureTable = {
+  // Inspiration Magic: the mantras and the resistance stances (#5461).
+  "mesmer.mantra-of-concentration": MANTRA_OF_CONCENTRATION,
+  "mesmer.mantra-of-resolve": MANTRA_OF_RESOLVE,
+  "mesmer.mantra-of-flame": MANTRA_OF_FLAME,
+  "mesmer.mantra-of-earth": MANTRA_OF_EARTH,
+  "mesmer.mantra-of-frost": MANTRA_OF_FROST,
+  "mesmer.mantra-of-lightning": MANTRA_OF_LIGHTNING,
+  "mesmer.mantra-of-signets": MANTRA_OF_SIGNETS,
+  "mesmer.mantra-of-inscriptions": MANTRA_OF_INSCRIPTIONS,
+  "mesmer.mantra-of-persistence": MANTRA_OF_PERSISTENCE,
+  "mesmer.elemental-resistance": ELEMENTAL_RESISTANCE,
+  "mesmer.physical-resistance": PHYSICAL_RESISTANCE,
+};

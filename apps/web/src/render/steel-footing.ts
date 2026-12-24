@@ -51,6 +51,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -654,3 +655,18 @@ export const DESPERATION_BLOW = capped({ impact: fallingBlow() });
 export const SOLDIERS_STRIKE = capped({ impact: footingBlow(QUICK_BLOW) });
 /** Shove (#5617, elite): the push, then A's fall under the foe when it went down. */
 export const SHOVE = capped({ impact: SHOVE_IMPACT });
+
+export const STEEL_FOOTING_SIGNATURES: SignatureTable = {
+  // Tactics: the worn footing (#5616).
+  "warrior.healing-signet": HEALING_SIGNET,
+  "warrior.balanced-stance": BALANCED_STANCE,
+  "warrior.steady-stance": STEADY_STANCE,
+  "warrior.soldiers-stance": SOLDIERS_STANCE,
+  "warrior.soldiers-speed": SOLDIERS_SPEED,
+  // Tactics: the blows (#5617).
+  "warrior.thrill-of-victory": THRILL_OF_VICTORY,
+  "warrior.desperation-blow": DESPERATION_BLOW,
+  "warrior.soldiers-strike": SOLDIERS_STRIKE,
+  "warrior.drunken-blow": DESPERATION_BLOW,
+  "warrior.shove": SHOVE,
+};

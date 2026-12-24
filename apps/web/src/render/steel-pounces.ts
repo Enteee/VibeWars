@@ -34,6 +34,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { underLine } from "./spirit-weapon-vocab.js";
@@ -577,3 +578,14 @@ export const FERAL_LUNGE = springSignature({ way: "lunge", bleed: true });
 export const DISRUPTING_LUNGE = springSignature({ way: "lunge", pin: true });
 /** Enraged Lunge: the heavy drive under the gold rim, nothing else. */
 export const ENRAGED_LUNGE = springSignature({ way: "heavy" });
+
+export const STEEL_POUNCES_SIGNATURES: SignatureTable = {
+  // Beast Mastery, the pounces: the arch, the drive, the knock ring, the lick, the bleed, the shaftless pin and the gold rim (#5642).
+  "ranger.pounce": POUNCE,
+  "ranger.bestial-pounce": BESTIAL_POUNCE,
+  "ranger.savage-pounce": SAVAGE_POUNCE,
+  "ranger.predators-pounce": PREDATORS_POUNCE,
+  "ranger.feral-lunge": FERAL_LUNGE,
+  "ranger.disrupting-lunge": DISRUPTING_LUNGE,
+  "ranger.enraged-lunge": ENRAGED_LUNGE,
+};

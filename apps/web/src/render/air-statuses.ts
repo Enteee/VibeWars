@@ -57,6 +57,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -575,4 +576,15 @@ export const GLYPH_OF_SWIFTNESS: SkillSignature = {
     paintOver: none,
     bounds: bodyBounds(1.46, 2),
   },
+};
+
+export const AIR_STATUSES_SIGNATURES: SignatureTable = {
+  // Air Magic enchantments, hexes and glyph (#5293).
+  "elementalist.windborne-speed": WINDBORNE_SPEED,
+  "elementalist.gust": GUST,
+  "elementalist.storm-djinns-haste": STORM_DJINNS_HASTE,
+  "elementalist.glimmering-mark": GLIMMERING_MARK,
+  "elementalist.lightning-surge": LIGHTNING_SURGE,
+  "elementalist.chilling-winds": CHILLING_WINDS,
+  "elementalist.glyph-of-swiftness": GLYPH_OF_SWIFTNESS,
 };

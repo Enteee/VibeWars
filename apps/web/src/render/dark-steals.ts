@@ -53,6 +53,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -980,3 +981,19 @@ export const TOUCH_OF_AGONY: SkillSignature = agony(DARK_PULSE);
 
 /** Wallow's Bite (#5332): Touch of Agony's look, its cracks and heart green like Wallow's poison. */
 export const WALLOWS_BITE: SkillSignature = agony(DARK_GREEN);
+
+export const DARK_STEALS_SIGNATURES: SignatureTable = {
+  // Blood Magic: life-steals and strikes (#5332).
+  "necromancer.vampiric-gaze": VAMPIRIC_GAZE,
+  "necromancer.vampiric-touch": VAMPIRIC_TOUCH,
+  "necromancer.vampiric-bite": VAMPIRIC_BITE,
+  "necromancer.vampiric-swarm": VAMPIRIC_SWARM,
+  "necromancer.unholy-feast": UNHOLY_FEAST,
+  "necromancer.ravenous-gaze": RAVENOUS_GAZE,
+  "necromancer.shadow-strike": SHADOW_STRIKE,
+  "necromancer.lifebane-strike": LIFEBANE_STRIKE,
+  "necromancer.blood-of-the-aggressor": BLOOD_OF_THE_AGGRESSOR,
+  "necromancer.dark-pact": DARK_PACT,
+  "necromancer.touch-of-agony": TOUCH_OF_AGONY,
+  "necromancer.wallows-bite": WALLOWS_BITE,
+};

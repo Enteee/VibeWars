@@ -32,6 +32,7 @@ import type {
   ProjectileArt,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1040,3 +1041,19 @@ export const STAR_BURST: SkillSignature = capped({
     bounds: boundsAround,
   },
 });
+
+export const FIRE_SIGNATURES_SIGNATURES: SignatureTable = {
+  // Fire Magic strikes and projectiles (#5279).
+  "elementalist.fireball": FIREBALL,
+  "elementalist.flare": FLARE,
+  "elementalist.lava-arrows": LAVA_ARROWS,
+  "elementalist.meteor": METEOR,
+  "elementalist.immolate": IMMOLATE,
+  "elementalist.searing-flames": SEARING_FLAMES,
+  "elementalist.rodgorts-invocation": RODGORTS_INVOCATION,
+  "elementalist.mind-burn": MIND_BURN,
+  "elementalist.mind-blast": MIND_BLAST,
+  "elementalist.glowing-gaze": GLOWING_GAZE,
+  "elementalist.phoenix": PHOENIX,
+  "elementalist.star-burst": STAR_BURST,
+};

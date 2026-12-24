@@ -107,6 +107,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -763,3 +764,19 @@ export const CHILBLAINS: SkillSignature = capped({
     casterBounds: handBounds,
   },
 });
+
+export const DARK_WELLS_SIGNATURES: SignatureTable = {
+  // Curses: the wells and the strips (#5384).
+  "necromancer.well-of-silence": WELL_OF_SILENCE,
+  "necromancer.well-of-darkness": WELL_OF_DARKNESS,
+  "necromancer.well-of-ruin": WELL_OF_RUIN,
+  "necromancer.well-of-weariness": WELL_OF_WEARINESS,
+  "necromancer.lingering-curse": LINGERING_CURSE,
+  "necromancer.rip-enchantment": RIP_ENCHANTMENT,
+  "necromancer.corrupt-enchantment": CORRUPT_ENCHANTMENT,
+  "necromancer.pain-of-disenchantment": PAIN_OF_DISENCHANTMENT,
+  "necromancer.rend-enchantments": REND_ENCHANTMENTS,
+  "necromancer.desecrate-enchantments": DESECRATE_ENCHANTMENTS,
+  "necromancer.defile-enchantments": DEFILE_ENCHANTMENTS,
+  "necromancer.chilblains": CHILBLAINS,
+};

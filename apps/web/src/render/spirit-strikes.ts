@@ -12,6 +12,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import { EYES_AT, LAND_SECONDS } from "./spirit-bindings.js";
 import { GATHER_SECONDS, gatherCasterBounds } from "./spirit-channel.js";
@@ -25,6 +26,7 @@ import {
   shardIn,
 } from "./spirit-channel-vocab.js";
 import { CAST_CORE } from "./spirit-heal-vocab.js";
+import { HAND_CAST } from "./spirit-heals.js";
 import { HEADROOM, lineOf, mend, underBar } from "./spirit-mend-vocab.js";
 import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
 import {
@@ -602,3 +604,23 @@ export function siphonCasterBounds(hand: Point): Box {
     bottom: hand.y + TALLEST_BODY * (CASTER_HAND - CENTRE_AT) + side,
   };
 }
+
+export const SPIRIT_STRIKES_SIGNATURES: SignatureTable = {
+  // Channeling board G, the hand strikes (#5646): the Ritualist throws the shard herself, the
+  // release at the hand and the shard in the foe; Essence Strike's gather on Energy, Gaze from
+  // Beyond's band on Blind. Spirit Burn's Burning is the renderer's; the other two have no payoff.
+  "ritualist.spirit-burn": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.essence-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.gaze-from-beyond": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.channeled-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.wielders-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  // Channeling board G, past the foe (#5647): Boon's climb at each spirit it healed; the rift in the
+  // ground, its shards out of the lens from the burst message; the rage ring at the bearer's hem,
+  // its shards from the ring on each pulse; the siphon's take at a spirit and its run to the hand.
+  "ritualist.spirit-boon-strike": { cast: HAND_CAST, impact: BOON_STRIKE },
+  "ritualist.spirit-rift": { cast: HAND_CAST, groundPulse: SPIRIT_RIFT, impact: RIFT_SHARDS },
+  "ritualist.ancestors-rage": { cast: HAND_CAST, onBody: RAGE_RING, impact: RAGE_PULSE },
+  "ritualist.spirit-siphon": { cast: HAND_CAST, impact: SPIRIT_SIPHON },
+  // Spawning Power board J, the signets and the lords (#5678).
+  "ritualist.doom": { cast: HAND_CAST, impact: HAND_STRIKE },
+};

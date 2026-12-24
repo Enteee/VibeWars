@@ -37,6 +37,7 @@ import type {
   Point,
   Shake,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -595,3 +596,13 @@ export const RUST: SkillSignature = capped({
     bounds: bodyBounds(1.3, 6),
   },
 });
+
+export const WATER_AREAS_SIGNATURES: SignatureTable = {
+  // Water Magic strikes and projectiles (#5296).
+  "elementalist.maelstrom": { groundPulse: MAELSTROM },
+  "elementalist.ward-against-harm": { groundAura: WARD_AGAINST_HARM },
+  "elementalist.deep-freeze": DEEP_FREEZE,
+  "elementalist.frozen-burst": FROZEN_BURST,
+  "elementalist.mirror-of-ice": MIRROR_OF_ICE,
+  "elementalist.rust": RUST,
+};

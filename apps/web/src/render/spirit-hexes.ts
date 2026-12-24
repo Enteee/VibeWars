@@ -13,6 +13,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { BIND_REACH } from "./spirit-bindings.js";
@@ -561,4 +562,13 @@ export const SIGNET_OF_GHOSTLY_MIGHT: SkillSignature = {
     end: signetEnd,
     bounds: collarBounds,
   }),
+};
+
+export const SPIRIT_HEXES_SIGNATURES: SignatureTable = {
+  // The hexes and the odd ones (#5556): each at its own seat, on the same kit.
+  "ritualist.binding-chains": BINDING_CHAINS,
+  "ritualist.dulled-weapon": DULLED_WEAPON,
+  "ritualist.armor-of-unfeeling": ARMOR_OF_UNFEELING,
+  "ritualist.mighty-was-vorizun": MIGHTY_WAS_VORIZUN,
+  "ritualist.signet-of-ghostly-might": SIGNET_OF_GHOSTLY_MIGHT,
 };

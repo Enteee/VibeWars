@@ -42,6 +42,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import { STAG_GOLD } from "./stack-spirits.js";
 import { ageOf, under } from "./steel-arrows.js";
@@ -574,3 +575,15 @@ export const PESTILENCE = ritualSignature(
   { patch: blight, token: blightToken, earth: BLIGHT },
   CATCH_PAYOFF,
 );
+
+export const STEEL_WINDS_SIGNATURES: SignatureTable = {
+  // Wilderness Survival and Marksmanship, the winds: the chaff, the curl, the laid grass and the driven dust (#5622).
+  "ranger.winnowing": WINNOWING,
+  "ranger.quickening-zephyr": QUICKENING_ZEPHYR,
+  "ranger.roaring-winds": ROARING_WINDS,
+  "ranger.favorable-winds": FAVORABLE_WINDS,
+  // Wilderness Survival and Expertise, the body rituals: the baked clay, the bitten earth and the blight (#5623).
+  "ranger.infuriating-heat": INFURIATING_HEAT,
+  "ranger.famine": FAMINE,
+  "ranger.pestilence": PESTILENCE,
+};

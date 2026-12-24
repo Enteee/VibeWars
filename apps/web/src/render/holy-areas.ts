@@ -19,6 +19,7 @@ import type {
   Point,
   Shake,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import {
   HOLY_CORE,
@@ -295,3 +296,10 @@ export const KIRINS_WRATH: GroundPulseArt = live({
   ownFire: false,
   bounds: (x, y, radius) => areaBox(x, y, radius, SPIKE_HEIGHT + SPIKE_LIT),
 });
+
+export const HOLY_AREAS_SIGNATURES: SignatureTable = {
+  // Smiting Prayers: strikes, shot and areas (#5331).
+  "monk.symbol-of-wrath": { groundPulse: SYMBOL_OF_WRATH },
+  "monk.ray-of-judgment": { groundPulse: RAY_OF_JUDGMENT },
+  "monk.kirins-wrath": { groundPulse: KIRINS_WRATH },
+};

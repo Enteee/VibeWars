@@ -27,6 +27,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -826,3 +827,18 @@ export const CLEAVE = sweepSignature("carry", CLEAVE_SWEEP);
 export const CYCLONE_AXE = sweepSignature("whirl", CYCLONE_SWEEP);
 /** Triple Chop: the fan across the target and its struck neighbours. */
 export const TRIPLE_CHOP = sweepSignature("fan", TRIPLE_SWEEP);
+
+export const STEEL_SWEEPS_SIGNATURES: SignatureTable = {
+  // Axe Mastery: the crit chop, the pierce and the axe interrupt (#5538).
+  "warrior.furious-axe": FURIOUS_AXE,
+  "warrior.keen-chop": KEEN_CHOP,
+  "warrior.critical-chop": CRITICAL_CHOP,
+  "warrior.penetrating-blow": PENETRATING,
+  "warrior.penetrating-chop": PENETRATING,
+  "warrior.disrupting-chop": DISRUPTING_CHOP,
+  // Axe Mastery: the breaker and the sweeps (#5539).
+  "warrior.whirling-axe": WHIRLING_AXE,
+  "warrior.cleave": CLEAVE,
+  "warrior.cyclone-axe": CYCLONE_AXE,
+  "warrior.triple-chop": TRIPLE_CHOP,
+};

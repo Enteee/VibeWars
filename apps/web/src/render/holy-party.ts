@@ -62,6 +62,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -1091,4 +1092,20 @@ export const RENEW_LIFE: SkillSignature = {
     },
     AREA_EARSHOT,
   ),
+};
+
+export const HOLY_PARTY_SIGNATURES: SignatureTable = {
+  // Healing Prayers: shared heals and resurrections (#5383).
+  "monk.heal-area": HEAL_AREA,
+  "monk.healing-ring": HEALING_RING,
+  "monk.kareis-healing-circle": KAREIS_HEALING_CIRCLE,
+  "monk.heal-party": HEAL_PARTY,
+  "monk.light-of-deliverance": LIGHT_OF_DELIVERANCE,
+  "monk.healing-burst": HEALING_BURST,
+  "monk.healing-ribbon": HEALING_RIBBON,
+  "monk.infuse-health": INFUSE_HEALTH,
+  "monk.signet-of-rejuvenation": SIGNET_OF_REJUVENATION,
+  "monk.restore-life": RESTORE_LIFE,
+  "monk.resurrection-chant": RESURRECTION_CHANT,
+  "monk.renew-life": RENEW_LIFE,
 };

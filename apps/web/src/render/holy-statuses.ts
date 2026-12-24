@@ -60,6 +60,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -890,4 +891,20 @@ export const STRENGTH_OF_HONOR: SkillSignature = {
     },
     bodyBounds(HAND_SIDE + DISC, 4),
   ),
+};
+
+export const HOLY_STATUSES_SIGNATURES: SignatureTable = {
+  // Smiting Prayers: hexes, removals and enchantments (#5352).
+  "monk.smite-hex": SMITE_HEX,
+  "monk.smite-condition": SMITE_CONDITION,
+  "monk.scourge-healing": SCOURGE_HEALING,
+  "monk.scourge-sacrifice": SCOURGE_SACRIFICE,
+  "monk.scourge-enchantment": SCOURGE_ENCHANTMENT,
+  "monk.balthazars-aura": BALTHAZARS_AURA,
+  "monk.balthazars-spirit": BALTHAZARS_SPIRIT,
+  "monk.shield-of-judgment": SHIELD_OF_JUDGMENT,
+  "monk.reversal-of-damage": REVERSAL_OF_DAMAGE,
+  "monk.zealots-fire": ZEALOTS_FIRE,
+  "monk.retribution": RETRIBUTION,
+  "monk.strength-of-honor": STRENGTH_OF_HONOR,
 };

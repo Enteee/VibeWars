@@ -48,6 +48,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
@@ -442,3 +443,13 @@ export const RAMPAGE_AS_ONE = capped({
 export const FERAL_AGGRESSION = capped({
   onBody: wornMark("feral-aggression", paintRakes, asOneIn),
 });
+
+export const STEEL_COMPANIONS_SIGNATURES: SignatureTable = {
+  // Beast Mastery, the heals and the raises: the hand across and the beast shaking itself up (#5682).
+  "ranger.comfort-animal": COMFORT_ANIMAL,
+  "ranger.revive-animal": REVIVE_ANIMAL,
+  "ranger.companionship": COMPANIONSHIP,
+  "ranger.heal-as-one": HEAL_AS_ONE,
+  "ranger.rampage-as-one": RAMPAGE_AS_ONE,
+  "ranger.feral-aggression": FERAL_AGGRESSION,
+};

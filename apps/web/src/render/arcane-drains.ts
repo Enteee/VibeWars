@@ -72,6 +72,7 @@ import type {
   OnBodyArt,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -812,3 +813,16 @@ export const WASTE_NOT_WANT_NOT: SkillSignature = capped({
 export const TEASE: SkillSignature = capped({ cast: HAND_CAST, impact: TEASE_HIT });
 /** Feedback (#5445): the strip, nine motes off the head going nowhere, nothing at the caster. */
 export const FEEDBACK: SkillSignature = capped({ cast: HAND_CAST, impact: FEEDBACK_HIT });
+
+export const ARCANE_DRAINS_SIGNATURES: SignatureTable = {
+  // Inspiration Magic: the energy drains (#5445).
+  "mesmer.power-drain": POWER_DRAIN,
+  "mesmer.power-leech": POWER_LEECH,
+  "mesmer.energy-tap": ENERGY_TAP,
+  "mesmer.energy-drain": ENERGY_DRAIN,
+  "mesmer.ether-feast": ETHER_FEAST,
+  "mesmer.leech-signet": LEECH_SIGNET,
+  "mesmer.waste-not-want-not": WASTE_NOT_WANT_NOT,
+  "mesmer.tease": TEASE,
+  "mesmer.feedback": FEEDBACK,
+};

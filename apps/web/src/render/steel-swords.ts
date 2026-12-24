@@ -72,6 +72,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -1103,3 +1104,29 @@ export const SUN_AND_MOON_SLASH = swordSignature({}, { hit: [twinPass] });
 
 /** Hundred Blades: the blade ring worn, and a splash cut on each foe its splash struck. */
 export const HUNDRED_BLADES = capped({ onBody: BLADE_RING, impact: SPLASH });
+
+export const STEEL_SWORDS_SIGNATURES: SignatureTable = {
+  // Swordsmanship: the slash, the vein, the turned blade and the hamstring (#5588).
+  "warrior.sever-artery": SEVER_ARTERY,
+  "warrior.barbarous-slice": BARBAROUS_SLICE,
+  "warrior.crippling-slash": CRIPPLING_SLASH,
+  "warrior.seeking-blade": SEEKING_BLADE,
+  // Swordsmanship: the cash-ins and the leg cut (#5589).
+  "warrior.gash": GASH,
+  "warrior.hamstring": HAMSTRING,
+  "warrior.knee-cutter": KNEE_CUTTER,
+  "warrior.quivering-blade": QUIVERING_BLADE,
+  // Swordsmanship: the plain slashes (#5592).
+  "warrior.galrath-slash": GALRATH_SLASH,
+  "warrior.silverwing-slash": GALRATH_SLASH,
+  "warrior.pure-strike": PURE_STRIKE,
+  "warrior.jaizhenju-strike": PURE_STRIKE,
+  "warrior.final-thrust": FINAL_THRUST,
+  "warrior.standing-slash": STANDING_SLASH,
+  // Swordsmanship: the twin pass, the cut-short and the hundred blades (#5593).
+  "warrior.steelfang-slash": STEELFANG_SLASH,
+  "warrior.dragon-slash": DRAGON_SLASH,
+  "warrior.savage-slash": SAVAGE_SLASH,
+  "warrior.sun-and-moon-slash": SUN_AND_MOON_SLASH,
+  "warrior.hundred-blades": HUNDRED_BLADES,
+};

@@ -10,6 +10,7 @@ import type {
   CastFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { drink, SHARD_DROP, SHARD_LEN, SHARD_W } from "./spirit-channel-vocab.js";
@@ -796,3 +797,32 @@ export function burstBounds(urnAt: Point | undefined, raised: readonly LandBody[
     bottom: Math.max(...boxes.map((box) => box.bottom)),
   };
 }
+
+export const SPIRIT_BINDINGS_SIGNATURES: SignatureTable = {
+  // Communing board A, the holders (#5511): the bind; the spirit's looks are keyed on its body.
+  "ritualist.shelter": BINDING_RITUAL,
+  "ritualist.union": BINDING_RITUAL,
+  "ritualist.displacement": BINDING_RITUAL,
+  "ritualist.earthbind": BINDING_RITUAL,
+  "ritualist.soothing": BINDING_RITUAL,
+  // The shooters and Restoration (#5512): the bind; the lands and the burst read their messages.
+  "ritualist.pain": BINDING_RITUAL,
+  "ritualist.anguish": BINDING_RITUAL,
+  "ritualist.shadowsong": BINDING_RITUAL,
+  "ritualist.dissonance": BINDING_RITUAL,
+  "ritualist.disenchantment": BINDING_RITUAL,
+  "ritualist.wanderlust": BINDING_RITUAL,
+  "ritualist.restoration": BINDING_RITUAL,
+  // Restoration board C, the menders (#5570): the bind; the two that heal one ally at a time thread
+  // their pulse along the ground, Life's rain reads its own message.
+  "ritualist.recuperation": BINDING_RITUAL,
+  "ritualist.life": BINDING_RITUAL,
+  "ritualist.recovery": BINDING_RITUAL,
+  // Channeling board F, the spirits (#5635): Gaze of Fury lays its chain along the facing to the
+  // spirit it turns, the three binds; Agony pinches each foe a pulse hurt, the signet gathers ash
+  // into its caster's hand on Energy. The shots, the burst and the turn read their messages.
+  "ritualist.bloodsong": BINDING_RITUAL,
+  "ritualist.destruction": BINDING_RITUAL,
+  // Spawning Power board I, the creation triggers and the spirit (#5672).
+  "ritualist.empowerment": BINDING_RITUAL,
+};

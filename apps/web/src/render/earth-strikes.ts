@@ -40,6 +40,7 @@ import type {
   Point,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1007,3 +1008,16 @@ export const EARTHEN_SHACKLES: SkillSignature = capped({
     },
   },
 });
+
+export const EARTH_STRIKES_SIGNATURES: SignatureTable = {
+  // Earth Magic strikes and projectiles (#5310).
+  "elementalist.ebon-hawk": EBON_HAWK,
+  "elementalist.stoning": STONING,
+  "elementalist.glowstone": GLOWSTONE_SHOT,
+  "elementalist.stone-daggers": STONE_DAGGERS,
+  "elementalist.obsidian-flame": OBSIDIAN_FLAME,
+  "elementalist.teinais-crystals": TEINAIS_CRYSTALS,
+  "elementalist.magnetic-surge": MAGNETIC_SURGE,
+  "elementalist.ash-blast": ASH_BLAST,
+  "elementalist.earthen-shackles": EARTHEN_SHACKLES,
+};

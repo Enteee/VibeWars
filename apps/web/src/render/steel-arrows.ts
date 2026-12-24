@@ -10,6 +10,7 @@ import type {
   ProjectileArt,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -662,3 +663,19 @@ export const NEEDLING_SHOT = arrowSignature({
   needle: true,
   push: 0.8,
 });
+
+export const STEEL_ARROWS_SIGNATURES: SignatureTable = {
+  // Marksmanship, the arrows (#5472).
+  "ranger.power-shot": POWER_SHOT,
+  "ranger.pin-down": PIN_DOWN,
+  "ranger.crippling-shot": CRIPPLING_SHOT,
+  "ranger.hunters-shot": HUNTERS_SHOT,
+  "ranger.screaming-shot": SCREAMING_SHOT,
+  "ranger.melandrus-shot": MELANDRUS_SHOT,
+  "ranger.burning-arrow": BURNING_ARROW,
+  "ranger.debilitating-shot": DEBILITATING_SHOT,
+  "ranger.penetrating-attack": PENETRATING_ATTACK,
+  "ranger.sundering-attack": SUNDERING_ATTACK,
+  "ranger.focused-shot": FOCUSED_SHOT,
+  "ranger.needling-shot": NEEDLING_SHOT,
+};

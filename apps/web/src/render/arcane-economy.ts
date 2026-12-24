@@ -75,6 +75,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -946,3 +947,19 @@ export const SPIRIT_SHACKLES: SkillSignature = capped({
   onBody: hexed({ kind: "whole", glyph: BARS }),
   impact: foeLoss(5, true),
 });
+
+export const ARCANE_ECONOMY_SIGNATURES: SignatureTable = {
+  // Inspiration Magic: the signets, the purses and the ether hexes (#5466).
+  "mesmer.signet-of-humility": SIGNET_OF_HUMILITY,
+  "mesmer.hex-eater-signet": HEX_EATER_SIGNET,
+  "mesmer.ether-signet": ETHER_SIGNET,
+  "mesmer.signet-of-recall": SIGNET_OF_RECALL,
+  "mesmer.channeling": CHANNELING,
+  "mesmer.lyssas-aura": LYSSAS_AURA,
+  "mesmer.auspicious-incantation": AUSPICIOUS_INCANTATION,
+  "mesmer.mantra-of-recall": MANTRA_OF_RECALL,
+  "mesmer.ether-lord": ETHER_LORD,
+  "mesmer.ether-phantom": ETHER_PHANTOM,
+  "mesmer.spirit-of-failure": SPIRIT_OF_FAILURE,
+  "mesmer.spirit-shackles": SPIRIT_SHACKLES,
+};

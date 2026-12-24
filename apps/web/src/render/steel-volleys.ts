@@ -11,6 +11,7 @@ import type {
   ProjectileArt,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -567,3 +568,17 @@ export const QUICK_SHOT = volleySignature({
   flight: "ghost",
   land: "strike",
 });
+
+export const STEEL_VOLLEYS_SIGNATURES: SignatureTable = {
+  // Marksmanship, the volleys (#5499).
+  "ranger.barrage": BARRAGE,
+  "ranger.volley": VOLLEY,
+  "ranger.splinter-shot": SPLINTER_SHOT,
+  "ranger.arcing-shot": ARCING_SHOT,
+  "ranger.crossfire": CROSSFIRE,
+  "ranger.precision-shot": PRECISION_SHOT,
+  "ranger.dual-shot": DUAL_SHOT,
+  "ranger.forked-arrow": FORKED_ARROW,
+  "ranger.called-shot": CALLED_SHOT,
+  "ranger.quick-shot": QUICK_SHOT,
+};

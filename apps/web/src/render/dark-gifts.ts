@@ -99,6 +99,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -1202,4 +1203,23 @@ export const WELL_OF_BLOOD: SkillSignature = { groundAura: heartWell(BLOOD_HEART
 /** Well of Power (#5357, elite): the heart with a pale bead, and the gold edge round the rim. */
 export const WELL_OF_POWER: SkillSignature = {
   groundAura: heartWell(BLOOD_HEART, POWER_BEAD, true),
+};
+
+export const DARK_GIFTS_SIGNATURES: SignatureTable = {
+  // Blood Magic: self, ally and ground statuses (#5357).
+  "necromancer.blood-renewal": BLOOD_RENEWAL,
+  "necromancer.awaken-the-blood": AWAKEN_THE_BLOOD,
+  "necromancer.cultists-fervor": CULTISTS_FERVOR,
+  "necromancer.dark-bond": DARK_BOND,
+  "necromancer.demonic-flesh": DEMONIC_FLESH,
+  "necromancer.dark-fury": DARK_FURY,
+  "necromancer.order-of-pain": ORDER_OF_PAIN,
+  "necromancer.order-of-the-vampire": ORDER_OF_THE_VAMPIRE,
+  "necromancer.blood-is-power": BLOOD_IS_POWER,
+  "necromancer.blood-ritual": BLOOD_RITUAL,
+  "necromancer.offering-of-blood": OFFERING_OF_BLOOD,
+  "necromancer.signet-of-agony": SIGNET_OF_AGONY,
+  "necromancer.signet-of-suffering": SIGNET_OF_SUFFERING,
+  "necromancer.well-of-blood": WELL_OF_BLOOD,
+  "necromancer.well-of-power": WELL_OF_POWER,
 };

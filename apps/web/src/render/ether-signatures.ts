@@ -54,6 +54,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -534,4 +535,19 @@ export const ENERGY_BOON: SkillSignature = {
 export const ENERGY_BLAST: SkillSignature = {
   cast: BLAST_CAST,
   impact: BLAST_LAND,
+};
+
+export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
+  // Energy Storage, the Ether family (#5386).
+  "elementalist.glyph-of-lesser-energy": GLYPH_OF_LESSER_ENERGY,
+  "elementalist.glyph-of-energy": GLYPH_OF_ENERGY,
+  "elementalist.glyph-of-restoration": GLYPH_OF_RESTORATION,
+  "elementalist.aura-of-restoration": AURA_OF_RESTORATION,
+  "elementalist.ether-renewal": ETHER_RENEWAL,
+  "elementalist.master-of-magic": MASTER_OF_MAGIC,
+  "elementalist.elemental-attunement": ELEMENTAL_ATTUNEMENT,
+  "elementalist.ether-prodigy": ETHER_PRODIGY,
+  "elementalist.ether-prism": ETHER_PRISM,
+  "elementalist.energy-boon": ENERGY_BOON,
+  "elementalist.energy-blast": ENERGY_BLAST,
 };

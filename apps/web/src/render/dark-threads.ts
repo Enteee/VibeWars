@@ -41,6 +41,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -416,3 +417,14 @@ export const FEAST_FOR_THE_DEAD: SkillSignature = capped({
     }),
   },
 });
+
+export const DARK_THREADS_SIGNATURES: SignatureTable = {
+  // Death Magic: the master's threads (#5408).
+  "necromancer.blood-of-the-master": BLOOD_OF_THE_MASTER,
+  "necromancer.veratas-sacrifice": VERATAS_SACRIFICE,
+  "necromancer.infuse-condition": INFUSE_CONDITION,
+  "necromancer.order-of-undeath": ORDER_OF_UNDEATH,
+  "necromancer.jagged-bones": JAGGED_BONES,
+  "necromancer.taste-of-death": TASTE_OF_DEATH,
+  "necromancer.feast-for-the-dead": FEAST_FOR_THE_DEAD,
+};

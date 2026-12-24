@@ -39,6 +39,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
@@ -810,3 +811,21 @@ export const LOTUS_STRIKE = answer("assassin.lotus-strike", { glint: true });
 
 /** Temple Strike (#5851, elite): the answer in A's gold, and the clamped parry when it cut a spell; Dazed and Blind are the renderer's. */
 export const TEMPLE_STRIKE = answer("assassin.temple-strike", { payoff: parry, elite: true });
+
+export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
+  // Dagger Mastery, the leads (#5691): the thrust, its shadow and the opening.
+  "assassin.jagged-strike": JAGGED_STRIKE,
+  "assassin.leaping-mantis-sting": LEAPING_MANTIS_STING,
+  "assassin.golden-lotus-strike": GOLDEN_LOTUS_STRIKE,
+  "assassin.black-mantis-thrust": BLACK_MANTIS_THRUST,
+  "assassin.golden-fox-strike": GOLDEN_FOX_STRIKE,
+  "assassin.disrupting-stab": DISRUPTING_STAB,
+  "assassin.desperate-strike": DESPERATE_STRIKE,
+  // Dagger Mastery, the answers (#5851): the off-hand thrust and the latch.
+  "assassin.fox-fangs": FOX_FANGS,
+  "assassin.wild-strike": WILD_STRIKE,
+  "assassin.jungle-strike": JUNGLE_STRIKE,
+  "assassin.golden-fang-strike": GOLDEN_FANG_STRIKE,
+  "assassin.lotus-strike": LOTUS_STRIKE,
+  "assassin.temple-strike": TEMPLE_STRIKE,
+};

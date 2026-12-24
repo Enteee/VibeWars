@@ -12,6 +12,7 @@ import type {
   OnBodyArt,
   OnBodyFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -515,3 +516,25 @@ export const REMEDY_CLEANSE: ImpactArt = {
 function cleansedOf(frame: ImpactFrame): ImpactHit[] {
   return frame.hits.filter((hit) => hit.removed >= 1 && !hit.marked);
 }
+
+export const SPIRIT_GIFTS_SIGNATURES: SignatureTable = {
+  // Spawning Power board I, the shell and the quiet ones (#5671): the forming onto the shoulders,
+  // the beaded shell and the half shell on board B's dome, the tag row, the armed state, the shed;
+  // Channeling's gather on Energy.
+  "ritualist.spirit-channeling": { ...giftEnchantment("channeling"), impact: SPIRIT_GATHER },
+  "ritualist.sight-beyond-sight": giftEnchantment("sight"),
+  "ritualist.ghostly-haste": giftEnchantment("haste"),
+  "ritualist.spirits-strength": giftEnchantment("strength"),
+  "ritualist.renewing-memories": giftEnchantment("memories"),
+  // Spawning Power board I, the creation triggers and the spirit (#5672): the split shell, each
+  // paying on its trigger's own message at its hits: Boon's climb and gather, Growth's upright
+  // shards, Gift's climb and counted cleanse. Empowerment is board A's aura spirit.
+  "ritualist.boon-of-creation": { ...giftEnchantment("boon"), impact: BOON_PAYOFF },
+  "ritualist.explosive-growth": { ...giftEnchantment("explosive"), impact: GROWTH_SHARDS },
+  "ritualist.spirits-gift": { ...giftEnchantment("gift"), impact: GIFT_PAYOFF },
+  // Spawning Power board I, the weapon-spell hands (#5673): Renewal is board C's guard with the
+  // return, its gather at the bearer's hand on its rider; Zeal's gather at her hand and Remedy's
+  // counted cleanse on the ally, each on its trigger's own message, under the half shell.
+  "ritualist.wielders-zeal": { ...giftEnchantment("zeal"), impact: HAND_GATHER },
+  "ritualist.wielders-remedy": { ...giftEnchantment("remedy"), impact: REMEDY_CLEANSE },
+};

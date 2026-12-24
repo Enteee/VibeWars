@@ -33,6 +33,7 @@ import type {
   Point,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -907,3 +908,19 @@ export const SHELL_SHOCK: SkillSignature = capped({
     bounds: airBounds,
   },
 });
+
+export const AIR_STRIKES_SIGNATURES: SignatureTable = {
+  // Air Magic strikes and projectiles (#5287).
+  "elementalist.lightning-orb": LIGHTNING_ORB,
+  "elementalist.shock-arrow": SHOCK_ARROW,
+  "elementalist.lightning-javelin": LIGHTNING_JAVELIN,
+  "elementalist.lightning-bolt": LIGHTNING_BOLT,
+  "elementalist.lightning-strike": LIGHTNING_STRIKE,
+  "elementalist.lightning-hammer": LIGHTNING_HAMMER,
+  "elementalist.enervating-charge": ENERVATING_CHARGE,
+  "elementalist.mind-shock": MIND_SHOCK,
+  "elementalist.blinding-flash": BLINDING_FLASH,
+  "elementalist.gale": GALE,
+  "elementalist.shock": SHOCK,
+  "elementalist.shell-shock": SHELL_SHOCK,
+};

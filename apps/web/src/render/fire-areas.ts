@@ -54,6 +54,7 @@ import type {
   Point,
   Shake,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1160,4 +1161,19 @@ export const TEINAIS_HEAT: GroundAuraArt = {
   poolShare: () => 0,
   aftermathSeconds: HEAT_AFTERMATH,
   bounds: (x, y, radius) => areaBox(x, y, radius, radius * DOME_RISE + HEAT_EMBER_RISE),
+};
+
+export const FIRE_AREAS_SIGNATURES: SignatureTable = {
+  // Fire Magic ground areas and caster bursts (#5280).
+  "elementalist.fire-storm": { groundPulse: FIRE_STORM },
+  "elementalist.lava-font": { groundPulse: LAVA_FONT },
+  "elementalist.bed-of-coals": { groundPulse: BED_OF_COALS },
+  "elementalist.breath-of-fire": { groundPulse: BREATH_OF_FIRE },
+  "elementalist.searing-heat": { groundPulse: SEARING_HEAT },
+  "elementalist.savannah-heat": { groundPulse: SAVANNAH_HEAT },
+  "elementalist.inferno": INFERNO,
+  "elementalist.flame-burst": FLAME_BURST,
+  "elementalist.liquid-flame": LIQUID_FLAME,
+  // Water Magic strikes and projectiles (#5296).
+  "elementalist.teinais-heat": { groundAura: TEINAIS_HEAT },
 };

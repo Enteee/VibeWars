@@ -92,6 +92,7 @@ import type {
   Point,
   ProjectileArt,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1028,4 +1029,24 @@ export const WITHERING_AURA: SkillSignature = {
     { casterBounds: handBounds },
   ),
   onBody: { paintUnder: none, paintOver: paintCuff, bounds: bodyBounds(1, 6) },
+};
+
+export const DARK_CHILLS_SIGNATURES: SignatureTable = {
+  // Death Magic: the chills (#5413).
+  "necromancer.deathly-chill": DEATHLY_CHILL,
+  "necromancer.taste-of-pain": TASTE_OF_PAIN,
+  "necromancer.fetid-ground": FETID_GROUND,
+  "necromancer.toxic-chill": TOXIC_CHILL,
+  "necromancer.bitter-chill": BITTER_CHILL,
+  "necromancer.vile-touch": VILE_TOUCH,
+  "necromancer.virulence": VIRULENCE,
+  "necromancer.deathly-swarm": DEATHLY_SWARM,
+  "necromancer.discord": DISCORD,
+  "necromancer.vile-miasma": VILE_MIASMA,
+  // Death Magic: the disease and the worn (#5414).
+  "necromancer.rotting-flesh": ROTTING_FLESH,
+  "necromancer.contagion": CONTAGION,
+  "necromancer.tainted-flesh": TAINTED_FLESH,
+  "necromancer.rising-bile": RISING_BILE,
+  "necromancer.withering-aura": WITHERING_AURA,
 };

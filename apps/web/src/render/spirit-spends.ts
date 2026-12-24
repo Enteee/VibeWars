@@ -10,8 +10,9 @@ import type {
   OnBodyArt,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
-import { PAYOUT_SECONDS, payoutBounds } from "./spirit-ashes.js";
+import { PAYOUT_SECONDS, ashItem, payoutBounds } from "./spirit-ashes.js";
 import { take, takeRing } from "./spirit-ash-vocab.js";
 import { BIND_END_SECONDS, bindLinks, EYES_AT, LAND_SECONDS } from "./spirit-bindings.js";
 import {
@@ -25,7 +26,7 @@ import {
 import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
 import { growthShard } from "./spirit-gift-vocab.js";
 import { castHand, price, priceRing } from "./spirit-heal-vocab.js";
-import { healCasterBounds } from "./spirit-heals.js";
+import { HAND_CAST, healCasterBounds } from "./spirit-heals.js";
 import { mend, underBar } from "./spirit-mend-vocab.js";
 import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
 import {
@@ -597,4 +598,23 @@ export const LEE_SA_DROP: ImpactArt = {
   bounds: gatherBounds,
   casterBounds: gatherCasterBounds,
   energyOnly: true,
+};
+
+export const SPIRIT_SPENDS_SIGNATURES: SignatureTable = {
+  // Spawning Power board J, the spent spirits (#5681): board E's hand cast, then one spend at the
+  // spirit the message destroyed last, level and out under its wind, and each payoff at its hits:
+  // Rupture's shards thrown from the spend and its band, the climbs, Consume's take, Reclaim's gather.
+  "ritualist.rupture-soul": { cast: HAND_CAST, impact: RUPTURE_SOUL },
+  "ritualist.spirit-to-flesh": { cast: HAND_CAST, impact: SPIRIT_TO_FLESH },
+  "ritualist.feast-of-souls": { cast: HAND_CAST, impact: FEAST_OF_SOULS },
+  "ritualist.reclaim-essence": { cast: HAND_CAST, impact: RECLAIM_ESSENCE },
+  "ritualist.consume-soul": { cast: HAND_CAST, impact: CONSUME_SOUL },
+  // Spawning Power board J, the signets and the lords (#5678): Creation's gather on Energy; Binding's
+  // lay, then the chain snapped taut to the spirit it took, a stake at its feet, and the price;
+  // Doom's plain strike; the lords' iron at the casting hand, the lead and the twist, laid or dropped.
+  "ritualist.signet-of-binding": { cast: SPIRIT_TAKE_CAST, impact: SPIRIT_TAKEN },
+  "ritualist.ritual-lord": { onBody: LORD_WORN, impact: LORD_PRICE },
+  "ritualist.soul-twisting": { onBody: LORD_WORN },
+  // Spawning Power board J, the last ashes (#5679).
+  "ritualist.energetic-was-lee-sa": { ...ashItem("leesa"), impact: LEE_SA_DROP },
 };
