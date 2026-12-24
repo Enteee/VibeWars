@@ -75,6 +75,7 @@ describe("connectMatch", () => {
       part: 0,
       parts: 1,
       since: null,
+      patches: [],
       gone: [],
       players: [],
       projectiles: [],
@@ -113,6 +114,7 @@ describe("connectMatch", () => {
         part: 0,
         parts: 1,
         since: null,
+        patches: [],
         gone: [],
         players: [],
         projectiles: [],
@@ -172,6 +174,7 @@ describe("connectMatch", () => {
           part: 0,
           parts: 1,
           since: null,
+          patches: [],
           gone: [],
           players: [
             {

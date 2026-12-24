@@ -1040,20 +1040,26 @@ export interface WireSnapshot {
   readonly lifts: readonly WireLift[];
 }
 
+/** What changed of a player since the last tick (#5797): a field left out is as it was. */
+export type WirePlayerPatch = Pick<WirePlayer, "id"> & Partial<Omit<WirePlayer, "id">>;
+
 /**
  * Host to every client, each tick: one of the `parts` a `WireSnapshot`
  * is split into so that each fits one Trystero frame (#662). Every part
  * repeats the header; `players`, `projectiles` and `groundEffects` are
- * this part's run of the whole lists, in that order. Of the players, a
- * delta lists only those that changed since the tick `since` (#5797).
+ * this part's run of the whole lists, in that order. In a delta (#5797)
+ * `players` are only those new since the tick `since`, and `patches`,
+ * a run too, what changed of the others.
  */
 export interface WireSnapshotPart extends WireSnapshot {
   /** Which part this is, from 0. */
   readonly part: number;
   /** How many parts this tick's snapshot has, 1 to `MAX_SNAPSHOT_PARTS`. */
   readonly parts: number;
-  /** The tick `players` are a delta from; `null` in a keyframe, which lists every player. */
+  /** The tick this is a delta from; `null` in a keyframe, whose `players` are everyone. */
   readonly since: number | null;
+  /** The players there at `since` who changed, at most once each; `[]` in a keyframe. */
+  readonly patches: readonly WirePlayerPatch[];
   /** The ids of the players gone since `since`; `[]` in a keyframe. */
   readonly gone: readonly string[];
 }
@@ -2996,6 +3002,53 @@ function parseRosterEntry(value: unknown): WireRosterEntry | undefined {
       };
 }
 
+/** A player whom nothing is wrong with, so `parsePlayer` judges a change by the fields it has. Dead, as only a corpse is exploited. */
+const UNCHANGED: Omit<WirePlayer, "id"> = {
+  x: 0,
+  y: 0,
+  facing: 0,
+  layer: 0,
+  targetId: null,
+  attackTargetId: null,
+  walking: false,
+  health: 0,
+  maxHealth: 0,
+  energy: 0,
+  maxEnergy: 0,
+  overcast: 0,
+  morale: 0,
+  armor: 0,
+  weaponId: null,
+  offhandId: null,
+  dead: true,
+  corpseExploited: false,
+  castingSkillId: null,
+  castRemaining: 0,
+  castTotal: 0,
+  knockdownRemaining: 0,
+  invulnerableSeconds: 0,
+  teleportReadyAt: 0,
+  healthPips: 0,
+  energyPips: 0,
+  swingElapsed: 0,
+  swingTotal: 0,
+  statuses: [],
+};
+
+function parsePlayerPatch(value: unknown): WirePlayerPatch | undefined {
+  const raw = fields(value);
+  const player = raw === undefined ? undefined : parsePlayer({ ...UNCHANGED, ...raw });
+  if (
+    raw === undefined ||
+    player === undefined ||
+    !Object.keys(raw).every((field) => Object.hasOwn(player, field))
+  ) {
+    return undefined;
+  }
+  const sent = Object.entries(player).filter(([field]) => Object.hasOwn(raw, field));
+  return { ...(Object.fromEntries(sent) as Partial<WirePlayer>), id: player.id };
+}
+
 /** A part of the roster of a match of `teamCount` teams (#2682): a body on any other team is refused. */
 export function parseWireRosterPart(
   value: unknown,
@@ -3123,9 +3176,12 @@ export function parseWireSnapshotPart(
 ): WireSnapshotPart | undefined {
   const raw = fields(value);
   const snapshot = raw === undefined ? undefined : parseSnapshot(raw);
+  const patches =
+    raw === undefined ? undefined : parseArray(raw.patches, MAX_WIRE_ACTORS, parsePlayerPatch);
   const gone = raw === undefined ? undefined : parseArray(raw.gone, MAX_WIRE_ACTORS, parseString);
   return raw === undefined ||
     snapshot === undefined ||
+    patches === undefined ||
     gone === undefined ||
     !snapshotTeamsWithin(snapshot, teamCount) ||
     !isCount(raw.parts) ||
@@ -3134,10 +3190,10 @@ export function parseWireSnapshotPart(
     !isCount(raw.part) ||
     raw.part >= raw.parts ||
     !(raw.since === null || (isCount(raw.since) && raw.since < snapshot.tick)) ||
-    // A keyframe lists who is there, so nobody is gone from it.
-    (raw.since === null && gone.length > 0)
+    // A keyframe is from nothing, so nobody changed or is gone since.
+    (raw.since === null && patches.length + gone.length > 0)
     ? undefined
-    : { ...snapshot, part: raw.part, parts: raw.parts, since: raw.since, gone };
+    : { ...snapshot, part: raw.part, parts: raw.parts, since: raw.since, patches, gone };
 }
 
 function parsePreMatch(value: unknown): WirePreMatch | undefined {

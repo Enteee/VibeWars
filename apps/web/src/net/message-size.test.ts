@@ -419,6 +419,7 @@ describe("every message fits in one Trystero chunk (#403)", () => {
       part: MAX_SNAPSHOT_PARTS - 1,
       parts: MAX_SNAPSHOT_PARTS,
       since: 999_999,
+      patches: [],
       gone: Array.from({ length: MAX_WIRE_ACTORS }, (_, i) => `player-${String(i)}`),
     };
     expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES - 4 * 1024);
@@ -432,6 +433,21 @@ describe("every message fits in one Trystero chunk (#403)", () => {
     expect(parts.length).toBeLessThanOrEqual(MAX_SNAPSHOT_PARTS);
     for (const part of parts) {
       expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES);
+    }
+  });
+
+  it("a delta of the same, the players all new or with every field changed, packs into as many or fewer (#5797)", () => {
+    const full = worstSnapshot(8, MAX_WIRE_PROJECTILES, MAX_WIRE_GROUND_EFFECTS);
+    const none = { ...full, players: [] };
+    for (const delta of [
+      { snapshot: full, since: 999_999, patches: [], gone: [] },
+      { snapshot: none, since: 999_999, patches: full.players, gone: [] },
+    ]) {
+      const parts = packSnapshot(delta, MAX_MESSAGE_BYTES);
+      expect(parts.length).toBeLessThanOrEqual(MAX_SNAPSHOT_PARTS);
+      for (const part of parts) {
+        expect(messageBytes(part)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES);
+      }
     }
   });
 

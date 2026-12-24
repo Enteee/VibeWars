@@ -69,8 +69,8 @@ built for players and is the larger, safe value.
   the participant route is a short list of places that skip creatures,
   all behind `countsForTeam`.
 - **A creature on the wire as a new message.** It is drawn, targeted
-  and hit as a body, so it travels as one: a `WirePlayer` with
-  `creature` set and no professions.
+  and hit as a body, so it travels as one: a `WirePlayer`, whose
+  `WireRosterEntry` has `creature` set and no professions.
 
 ## Consequences
 

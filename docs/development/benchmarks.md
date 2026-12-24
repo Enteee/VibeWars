@@ -56,27 +56,28 @@ stutter.
 
 ## Results
 
-Measured 2026-10-26 in an agent jail on the development machine (Linux
-6.18, Node 24), three runs, the spread shown for p95. Tick budget is
+Measured 2026-12-24 in an agent jail on the development machine (Linux
+6.18), three runs, the spread shown for p50 and p95. Tick budget is
 **50 ms**.
 
-| Scenario | Players | Tick p50 | Tick p95     | Tick max | Net/peer  |
-| -------- | ------- | -------- | ------------ | -------- | --------- |
-| 1v1      | 2       | 0.13 ms  | 0.36–0.43 ms | 4.21 ms  | 22 KiB/s  |
-| 4v4      | 8       | 0.57 ms  | 0.87–1.12 ms | 1.53 ms  | 85 KiB/s  |
-| 8v8      | 16      | 1.35 ms  | 1.70–2.79 ms | 3.40 ms  | 168 KiB/s |
+| Scenario | Players | Tick p50     | Tick p95     | Tick max | Net/peer |
+| -------- | ------- | ------------ | ------------ | -------- | -------- |
+| 1v1      | 2       | 0.88–0.89 ms | 3.79–4.46 ms | 37.55 ms | 12 KiB/s |
+| 4v4      | 8       | 2.71–2.80 ms | 4.48–5.42 ms | 25.21 ms | 23 KiB/s |
+| 8v8      | 16      | 2.72–3.55 ms | 4.86–6.75 ms | 10.31 ms | 41 KiB/s |
 
 ## Reading these numbers
 
-**Tick time is not the constraint.** At 8v8 the p95 tick uses about 5% of
+**Tick time is not the constraint.** At 8v8 the p95 tick uses 10–14% of
 its budget. A host is a player's browser, likely slower than this machine
 and busy drawing the match too, so the margin matters, and it is wide.
 
 **Upload is the constraint.** The host sends every peer its own snapshot
-every tick: 168 KiB/s a peer at 8v8, so about 2.6 MiB/s, some 22 Mbit/s,
-of upload for a full match. That is fine on a LAN and on most home fibre,
-and too much for many home connections and phones. It limits who can host
-a big match, as SECURITY.md says.
+every tick: 41 KiB/s a peer at 8v8, so about 660 KiB/s, some 5 Mbit/s,
+of upload for a full match. It was 230 KiB/s a peer before a snapshot
+carried only the fields that changed (#5797), and the test holds it under
+120 KiB/s. A weak home connection or a phone can still be too slow, as
+SECURITY.md says.
 
 ## The tick bench
 

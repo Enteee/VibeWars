@@ -253,6 +253,7 @@ export type {
   WireCreature,
   WireSnapshot,
   WireSnapshotPart,
+  WirePlayerPatch,
   WireCombatEvent,
   WireCombat,
   WireCombatBatch,

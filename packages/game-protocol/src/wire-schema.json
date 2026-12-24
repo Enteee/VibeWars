@@ -9099,6 +9099,69 @@
         { "name": "y", "optional": false, "type": "number" }
       ]
     },
+    "WirePlayerPatch": {
+      "properties": [
+        { "name": "armor", "optional": true, "type": "number" },
+        { "name": "attackTargetId", "optional": true, "type": { "union": ["null", "string"] } },
+        { "name": "castRemaining", "optional": true, "type": "number" },
+        { "name": "castTotal", "optional": true, "type": "number" },
+        { "name": "castingSkillId", "optional": true, "type": { "union": ["null", "string"] } },
+        {
+          "name": "corpseExploited",
+          "optional": true,
+          "type": { "union": [{ "literal": false }, { "literal": true }] }
+        },
+        {
+          "name": "dead",
+          "optional": true,
+          "type": { "union": [{ "literal": false }, { "literal": true }] }
+        },
+        { "name": "energy", "optional": true, "type": "number" },
+        { "name": "energyPips", "optional": true, "type": "number" },
+        { "name": "facing", "optional": true, "type": "number" },
+        { "name": "health", "optional": true, "type": "number" },
+        { "name": "healthPips", "optional": true, "type": "number" },
+        { "name": "id", "optional": false, "type": "string" },
+        { "name": "invulnerableSeconds", "optional": true, "type": "number" },
+        { "name": "knockdownRemaining", "optional": true, "type": "number" },
+        { "name": "layer", "optional": true, "type": "number" },
+        { "name": "maxEnergy", "optional": true, "type": "number" },
+        { "name": "maxHealth", "optional": true, "type": "number" },
+        { "name": "morale", "optional": true, "type": "number" },
+        { "name": "offhandId", "optional": true, "type": { "union": ["null", "string"] } },
+        { "name": "overcast", "optional": true, "type": "number" },
+        {
+          "name": "statuses",
+          "optional": true,
+          "type": {
+            "array": {
+              "properties": [
+                { "name": "casterId", "optional": false, "type": "string" },
+                {
+                  "name": "durationSeconds",
+                  "optional": false,
+                  "type": { "union": ["null", "number"] }
+                },
+                { "name": "endsAt", "optional": false, "type": { "union": ["null", "number"] } },
+                { "name": "status", "optional": false, "type": "number" }
+              ]
+            }
+          }
+        },
+        { "name": "swingElapsed", "optional": true, "type": "number" },
+        { "name": "swingTotal", "optional": true, "type": "number" },
+        { "name": "targetId", "optional": true, "type": { "union": ["null", "string"] } },
+        { "name": "teleportReadyAt", "optional": true, "type": "number" },
+        {
+          "name": "walking",
+          "optional": true,
+          "type": { "union": [{ "literal": false }, { "literal": true }] }
+        },
+        { "name": "weaponId", "optional": true, "type": { "union": ["null", "string"] } },
+        { "name": "x", "optional": true, "type": "number" },
+        { "name": "y", "optional": true, "type": "number" }
+      ]
+    },
     "WirePoint": { "tuple": ["number", "number"] },
     "WirePreMatch": {
       "properties": [
@@ -10447,6 +10510,87 @@
         },
         { "name": "part", "optional": false, "type": "number" },
         { "name": "parts", "optional": false, "type": "number" },
+        {
+          "name": "patches",
+          "optional": false,
+          "type": {
+            "array": {
+              "properties": [
+                { "name": "armor", "optional": true, "type": "number" },
+                {
+                  "name": "attackTargetId",
+                  "optional": true,
+                  "type": { "union": ["null", "string"] }
+                },
+                { "name": "castRemaining", "optional": true, "type": "number" },
+                { "name": "castTotal", "optional": true, "type": "number" },
+                {
+                  "name": "castingSkillId",
+                  "optional": true,
+                  "type": { "union": ["null", "string"] }
+                },
+                {
+                  "name": "corpseExploited",
+                  "optional": true,
+                  "type": { "union": [{ "literal": false }, { "literal": true }] }
+                },
+                {
+                  "name": "dead",
+                  "optional": true,
+                  "type": { "union": [{ "literal": false }, { "literal": true }] }
+                },
+                { "name": "energy", "optional": true, "type": "number" },
+                { "name": "energyPips", "optional": true, "type": "number" },
+                { "name": "facing", "optional": true, "type": "number" },
+                { "name": "health", "optional": true, "type": "number" },
+                { "name": "healthPips", "optional": true, "type": "number" },
+                { "name": "id", "optional": false, "type": "string" },
+                { "name": "invulnerableSeconds", "optional": true, "type": "number" },
+                { "name": "knockdownRemaining", "optional": true, "type": "number" },
+                { "name": "layer", "optional": true, "type": "number" },
+                { "name": "maxEnergy", "optional": true, "type": "number" },
+                { "name": "maxHealth", "optional": true, "type": "number" },
+                { "name": "morale", "optional": true, "type": "number" },
+                { "name": "offhandId", "optional": true, "type": { "union": ["null", "string"] } },
+                { "name": "overcast", "optional": true, "type": "number" },
+                {
+                  "name": "statuses",
+                  "optional": true,
+                  "type": {
+                    "array": {
+                      "properties": [
+                        { "name": "casterId", "optional": false, "type": "string" },
+                        {
+                          "name": "durationSeconds",
+                          "optional": false,
+                          "type": { "union": ["null", "number"] }
+                        },
+                        {
+                          "name": "endsAt",
+                          "optional": false,
+                          "type": { "union": ["null", "number"] }
+                        },
+                        { "name": "status", "optional": false, "type": "number" }
+                      ]
+                    }
+                  }
+                },
+                { "name": "swingElapsed", "optional": true, "type": "number" },
+                { "name": "swingTotal", "optional": true, "type": "number" },
+                { "name": "targetId", "optional": true, "type": { "union": ["null", "string"] } },
+                { "name": "teleportReadyAt", "optional": true, "type": "number" },
+                {
+                  "name": "walking",
+                  "optional": true,
+                  "type": { "union": [{ "literal": false }, { "literal": true }] }
+                },
+                { "name": "weaponId", "optional": true, "type": { "union": ["null", "string"] } },
+                { "name": "x", "optional": true, "type": "number" },
+                { "name": "y", "optional": true, "type": "number" }
+              ]
+            }
+          }
+        },
         {
           "name": "phase",
           "optional": false,

@@ -327,6 +327,7 @@ const snapshot: WireSnapshotPart = {
   part: 0,
   parts: 1,
   since: null,
+  patches: [],
   gone: [],
   players: [player, { ...player, id: "peer-2", targetId: "peer-1", statuses: [] }],
   projectiles: [
@@ -813,7 +814,17 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "snapshot that is a delta (#5797)",
     parseWireSnapshotPart,
-    { ...snapshot, since: 41, gone: ["peer-3"], players: [player] },
+    {
+      ...snapshot,
+      since: 41,
+      patches: [
+        { id: "peer-2", x: 5, statuses: [] },
+        { id: "peer-4" },
+        { ...player, id: "peer-5" },
+      ],
+      gone: ["peer-3"],
+      players: [player],
+    },
   ],
   ["roster (#5797)", parseWireRosterPart, roster],
   ["last of three roster parts (#5797)", parseWireRosterPart, { ...roster, part: 2, parts: 3 }],
@@ -2221,6 +2232,36 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["snapshot without since (#5797)", parseWireSnapshotPart, { ...snapshot, since: undefined }],
   ["snapshot since its own tick (#5797)", parseWireSnapshotPart, { ...snapshot, since: 42 }],
   ["snapshot since a negative tick (#5797)", parseWireSnapshotPart, { ...snapshot, since: -1 }],
+  ["snapshot without patches (#5797)", parseWireSnapshotPart, { ...snapshot, patches: undefined }],
+  ...[
+    { x: 5 },
+    { id: 3, x: 5 },
+    { id: "peer-2", x: "5" },
+    { id: "peer-2", name: "Mhenlo" },
+    { id: "peer-2", x: null },
+    { id: "peer-2", walking: 1 },
+    { id: "peer-2", statuses: [{}] },
+    { id: "peer-2", dead: false, corpseExploited: true },
+    null,
+  ].map((change): [string, (value: unknown) => unknown, unknown] => [
+    `snapshot with the change ${JSON.stringify(change)} (#5797)`,
+    parseWireSnapshotPart,
+    { ...snapshot, since: 41, patches: [change] },
+  ]),
+  [
+    "snapshot with more patches than there may be bodies (#5797)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      since: 41,
+      patches: Array.from({ length: MAX_WIRE_ACTORS + 1 }, () => ({ id: "peer-2" })),
+    },
+  ],
+  [
+    "keyframe with a change (#5797)",
+    parseWireSnapshotPart,
+    { ...snapshot, since: null, patches: [{ id: "peer-2" }] },
+  ],
   ["snapshot without gone (#5797)", parseWireSnapshotPart, { ...snapshot, gone: undefined }],
   [
     "snapshot with a gone id that is no string (#5797)",

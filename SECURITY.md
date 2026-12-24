@@ -306,9 +306,9 @@ channels, as often as they like.
   `player-key-egress.test.ts` (#3227) drives everything that holds the
   `PlayerKey` with a known secret and fails if any of them carries it,
   and fails on any new reader of its storage or walk over storage.
-- **Everything in a snapshot.** A peer receives every snapshot field the
-  host sends, for every player. Anything that must stay hidden from a
-  player must not be in the snapshot at all.
+- **Everything in a snapshot or the roster.** A peer receives every
+  field of either (#5797) that the host sends, for every player. Anything that must stay hidden from a
+  player must not be in them at all.
 - **Everything anyone did, after the match.** The replay (#3572)
   the host sends every player once the match has ended holds
   the seed and every seat's inputs, so a rerun shows each player's every
@@ -618,7 +618,7 @@ What it does not defend against:
   side and one claimed slot per member. The match then plays the build
   the lobby assigned to a seat, whatever the peer's `hello` brings. The
   host's own player is the exception: its browser holds both sides.
-- A match host (#480) sends each tick's snapshot, combat and `ended` to
+- A match host (#480) sends each tick's roster, snapshot, combat and `ended` to
   each seated peer, never to the room, so a spectator in the lobby's room
   does not see the match live. A member the lobby has on no team may
   `observe` it and is sent the same, `OBSERVER_DELAY_SECONDS` (10 s)
@@ -667,8 +667,8 @@ What it does not defend against:
   (`VERIFY_PER_SECOND`, `VERIFY_BURST`). A flood of fake events slows
   matchmaking but never freezes the tab.
 - **Host bandwidth.** The host uploads every peer's snapshot every tick:
-  about 85 KiB/s per peer at 4v4 and 170 KiB/s at 8v8
-  ([benchmarks](docs/development/benchmarks.md)), so around 20 Mbit/s for
+  about 23 KiB/s per peer at 4v4 and 41 KiB/s at 8v8
+  ([benchmarks](docs/development/benchmarks.md)), so around 5 Mbit/s for
   a full 8v8. That is a limit on who can host, not an exploit.
 
 ## Known open gaps

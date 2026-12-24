@@ -121,7 +121,7 @@ function snapshot(
 }
 
 /** What a keyframe's part says beside the snapshot. */
-const KEYFRAME = { since: null, gone: [] } as const;
+const KEYFRAME = { since: null, patches: [], gone: [] } as const;
 
 /** Feed `parts` in order; what the last one assembled, if anything. */
 function assembleAll(parts: readonly WireSnapshotPart[]): (SnapshotDelta | undefined)[] {
@@ -184,7 +184,12 @@ describe("packSnapshot (#662)", () => {
   });
 
   it("says in every part what a delta is from and who is gone (#5797)", () => {
-    const delta = { snapshot: snapshot(9, 3, 0), since: 8, gone: ["peer-9"] };
+    const delta = {
+      snapshot: snapshot(9, 1, 0),
+      since: 8,
+      patches: [player(1), { id: "peer-2", x: 5 }],
+      gone: ["peer-9"],
+    };
     const parts = packSnapshot(delta, 200);
     expect(parts.map(({ since, gone }) => [since, gone])).toEqual([
       [8, ["peer-9"]],
