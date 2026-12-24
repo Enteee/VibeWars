@@ -22,35 +22,49 @@
  * The elites, Crippling Anthem and Anthem of Guidance, add A's hairline to
  * all three.
  *
- * Nothing here says the Weakness, the Crippled, the interrupt, Envy's bonus
- * or "cannot be blocked": the first three have their own cues, the last two
- * no field.
+ * The refrain, Bladeturn Refrain (slice 1D2, #5924), the board's last:
+ *
+ * - **The held arc** (the cast): the held word, one arc only.
+ * - **The call** (it lands): C's, the one bark turned to the ally it names.
+ * - **The edge** (worn): not the plate but a small steel blade aslant off the
+ *   rim, behind the shield, a gold line along it. A body wears both.
+ * - **The pulse**: a bright run down that line each time a chant or shout
+ *   ending on the bearer renews the echo. Nothing spends it: it only fades.
+ *
+ * Nothing here says the Weakness, the Crippled, the interrupt, Envy's bonus,
+ * "cannot be blocked" or the refrain's armor: the first three have their own
+ * cues, the others no field.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { capped, none } from "./signature-kit.js";
+import { capped, clamp01, none } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
   ImpactFrame,
   OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
-import { command, GOLD_SPINE, SPINE } from "./steel-commands.js";
+import { command, commandCall, GOLD_SPINE, SPINE } from "./steel-commands.js";
 import {
   arc,
   bark,
   type BarkColours,
   barkWay,
+  on,
   paintBark,
   ringAge,
   ringOf,
+  UP,
+  wrap,
 } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
-import { ELITE_GOLD, IRON, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+import { FADE_SECONDS } from "./steel-stances.js";
+import { ELITE_GOLD, IRON, SPARK, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
 
 /** The anthems' status ids, sorted as `worn` is. */
 export const ANTHEM_IDS = [
@@ -199,10 +213,113 @@ function anthem(id: AnthemId): SkillSignature {
   });
 }
 
+// --- The refrain's edge -------------------------------------------------------------------
+
+/** The edge's middle: rad off the facing to the shield side, past the shield's arc, and out from the body's edge, u. */
+export const EDGE_ASTERN = 2.2;
+export const EDGE_OUT = 4.8;
+/** How far each side of the rim's top its middle keeps, for the health bar, rad. */
+export const EDGE_TOP_FREE = 0.6;
+/** Its half-length and half-width, u, where its point begins, and its lean off the rim, rad. */
+const EDGE_LONG = 4.4;
+const EDGE_WIDE = 1.5;
+const EDGE_POINT = 0.45;
+const EDGE_LEAN = 0.4;
+const EDGE_OUTLINE = 0.8;
+/** The gold line's two ends along the blade, in half-lengths from its middle. */
+const LINE_FROM = -0.85;
+const LINE_TO = 0.75;
+/** The pulse: its life, s, half its run as a share of the line, and its width, u. */
+export const PULSE_SECONDS = 0.3;
+const PULSE_HALF = 0.2;
+const PULSE_WIDE = SPINE + 0.7;
+
+/**
+ * Where the edge sits for a body facing `facing`, rad: astern on the shield
+ * side. Where that is the rim's top it slides on astern, never back onto the
+ * shield.
+ */
+export function edgeAngle(facing: Point): number {
+  const a = Math.atan2(facing.y, facing.x) - EDGE_ASTERN;
+  return Math.abs(wrap(a - UP)) < EDGE_TOP_FREE ? UP - EDGE_TOP_FREE : a;
+}
+
+/** How far through its pulse `frame`'s echo is, 0..1; `undefined` with no renewal under way. */
+function pulseOf({ renewedAt, clock }: OnBodyFrame): number | undefined {
+  const since = renewedAt === null ? Infinity : clock - renewedAt;
+  return since >= 0 && since < PULSE_SECONDS ? since / PULSE_SECONDS : undefined;
+}
+
+/** The blade, its gold line and, with `pulse`, the bright run down it: the whole line, still, under reduced motion. */
+function paintRefrain(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  pulse: number | undefined,
+  alpha: number,
+): void {
+  const a = edgeAngle(frame.facing);
+  const middle = on(frame.at, frame.radius + EDGE_OUT, a);
+  const way = a - Math.PI / 2 + EDGE_LEAN;
+  const cos = Math.cos(way);
+  const sin = Math.sin(way);
+  const at = (x: number, y: number): Point => ({
+    x: middle.x + cos * x - sin * y,
+    y: middle.y + sin * x + cos * y,
+  });
+  const blade = [
+    at(-EDGE_LONG, -EDGE_WIDE),
+    at(EDGE_LONG * EDGE_POINT, -EDGE_WIDE),
+    at(EDGE_LONG, 0),
+    at(EDGE_LONG * EDGE_POINT, EDGE_WIDE),
+    at(-EDGE_LONG, EDGE_WIDE),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(blade, true);
+  painter.lineStyle(EDGE_OUTLINE, IRON, alpha);
+  painter.strokePoints(blade, true);
+  const run = (from: number, to: number): Point[] =>
+    [from, to].map((q) => at(EDGE_LONG * (LINE_FROM + (LINE_TO - LINE_FROM) * q), 0));
+  stroke(painter, run(0, 1), SPINE, PARAGON_GOLD, alpha);
+  if (pulse === undefined) {
+    return;
+  }
+  const lit = frame.reducedMotion
+    ? run(0, 1)
+    : run(clamp01(pulse - PULSE_HALF), clamp01(pulse + PULSE_HALF));
+  stroke(painter, lit, PULSE_WIDE, SPARK, alpha);
+}
+
+/** Bladeturn Refrain's worn look: the edge off the rim, its pulse on a renewal, and its fade. */
+function refrainEdge(): OnBodyArt {
+  return {
+    paintUnder: none,
+    paintOver(painter, frame) {
+      paintRefrain(painter, frame, pulseOf(frame), 1);
+    },
+    bounds(x, y, _tall, radius) {
+      const reach = radius + EDGE_OUT + EDGE_LONG + EDGE_OUTLINE;
+      return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+    },
+    end: {
+      seconds: FADE_SECONDS,
+      paint(painter, frame, t) {
+        if (!frame.reducedMotion) {
+          paintRefrain(painter, frame, undefined, 1 - t);
+        }
+      },
+    },
+  };
+}
+
 export const STEEL_CHANTS_SIGNATURES: SignatureTable = {
   "paragon.anthem-of-weariness": anthem("anthem-of-weariness"),
   "paragon.anthem-of-disruption": anthem("anthem-of-disruption"),
   "paragon.anthem-of-envy": anthem("anthem-of-envy"),
   "paragon.crippling-anthem": anthem("crippling-anthem"),
   "paragon.anthem-of-guidance": anthem("anthem-of-guidance"),
+  "paragon.bladeturn-refrain": capped({
+    cast: heldWord(1, false),
+    impact: commandCall(),
+    onBody: refrainEdge(),
+  }),
 };
