@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import {
+  EPOCH_NOW_MS,
   type Member,
   openLobby,
   provenPeer,
@@ -103,7 +104,7 @@ describe("a lobby host's relay holders (#2529)", () => {
     lobby.lobby.onRelayRooms((on) => wanted.push(on));
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk("joiner", pub("J"), Date.now());
+    lobby.lobby.relayAsk("joiner", pub("J"), EPOCH_NOW_MS);
     const lists = told.length;
     expect(wanted).toEqual([false, true]);
     for (const on of [false, true, false]) {
@@ -143,7 +144,7 @@ describe("a lobby host's relay holders (#2529)", () => {
     await settle();
     expect(told.at(-1)?.holders).toEqual([]);
     // Nobody holds: an ask is answered by no admit, and no room is wanted.
-    lobby.lobby.relayAsk("joiner", pub("J"), Date.now());
+    lobby.lobby.relayAsk("joiner", pub("J"), EPOCH_NOW_MS);
     expect(wanted).toEqual([false]);
   });
 
@@ -347,12 +348,12 @@ describe("a lobby host's relay asks (#2527)", () => {
     const lobby = await openLobby();
     const guest = await lobby.join("Guest");
     const told = [admits(lobby.host), admits(guest)];
-    lobby.lobby.relayAsk("joiner", PUB, Date.now());
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS);
     await settle();
     expect(told).toEqual([[], []]);
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk("joiner", PUB, Date.now());
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS);
     await settle();
     expect(told).toEqual([[{ peerId: "joiner", pub: PUB }], [{ peerId: "joiner", pub: PUB }]]);
   });
@@ -363,11 +364,11 @@ describe("a lobby host's relay asks (#2527)", () => {
     const told = admits(guest);
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk("joiner", PUB, Date.now() - RELAY_ASK_SKEW_MS - 1000);
-    lobby.lobby.relayAsk("joiner", PUB, Date.now() + RELAY_ASK_SKEW_MS + 1000);
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS - RELAY_ASK_SKEW_MS - 1000);
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS + RELAY_ASK_SKEW_MS + 1000);
     await settle();
     expect(told).toEqual([]);
-    lobby.lobby.relayAsk("joiner", PUB, Date.now());
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS);
     await settle();
     expect(told).toEqual([{ peerId: "joiner", pub: PUB }]);
   });
@@ -378,8 +379,8 @@ describe("a lobby host's relay asks (#2527)", () => {
     const told = admits(guest);
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk(guest.transport.selfId, PUB, Date.now());
-    lobby.lobby.relayAsk(lobby.host.transport.selfId, PUB, Date.now());
+    lobby.lobby.relayAsk(guest.transport.selfId, PUB, EPOCH_NOW_MS);
+    lobby.lobby.relayAsk(lobby.host.transport.selfId, PUB, EPOCH_NOW_MS);
     await settle();
     expect(told).toEqual([]);
   });
@@ -401,7 +402,7 @@ describe("a lobby host's relay asks (#2527)", () => {
     lobby.lobby.onRelayRooms((on) => wanted.push(on));
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk("joiner", PUB, Date.now());
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS);
     lobby.lobby.advance(RELAY_ADMIT_MS / 1000 + RELAY_ROOMS_LINGER_MS / 1000 - 1);
     lobby.lobby.advance(1);
     expect(wanted).toEqual([false, true, false]);
@@ -415,11 +416,11 @@ describe("a lobby host's relay asks (#2527)", () => {
     await settle();
     const wanted: boolean[] = [];
     lobby.lobby.onRelayRooms((on) => wanted.push(on));
-    lobby.lobby.relayAsk("joiner", PUB, Date.now());
+    lobby.lobby.relayAsk("joiner", PUB, EPOCH_NOW_MS);
     expect(wanted).toEqual([false]);
     guest.connection.setRelayHolding(true);
     await settle();
-    lobby.lobby.relayAsk("other", PUB, Date.now());
+    lobby.lobby.relayAsk("other", PUB, EPOCH_NOW_MS);
     expect(wanted).toEqual([false, true]);
     await guest.connection.disconnect();
     await settle();

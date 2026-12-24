@@ -498,6 +498,11 @@ export interface LobbyHostOptions {
   readonly matchmaking?: LobbyMatchmakingOptions;
   /** In [0, 1): what a Team Lobby picks at random. Injected, so a test can seed it. */
   readonly random: () => number;
+  /**
+   * The wall clock, ms since the epoch: what a relay ask's stamp is aged by
+   * (#5804). `Date.now` by default; injected, so a test can pin it.
+   */
+  readonly epochNowMs?: () => number;
   /** Checks a joiner's player-key proof (#2706). Injected: game-session has no curve code. */
   readonly verifyPlayerProof: VerifyPlayerProof;
   /**
@@ -689,7 +694,7 @@ export function canStart(
 }
 
 export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
-  const { code, mapIds, startMatch, random } = options;
+  const { code, mapIds, startMatch, random, epochNowMs = Date.now } = options;
   // A three-team group whose third side never came plays on as two (#2683).
   let { queued } = options;
   const [defaultMap] = mapIds;
@@ -3846,7 +3851,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       if (closed) {
         return;
       }
-      const admit = relayAdmission.ask(peerId, pub, Date.now() - askedAtMs, nowMs());
+      const admit = relayAdmission.ask(peerId, pub, epochNowMs() - askedAtMs, nowMs());
       if (admit !== undefined) {
         // To every member, away ones too: a holder seals whatever its seat.
         for (const member of members.values()) {
