@@ -16,12 +16,14 @@ import {
   type Point,
 } from "./skill-signatures.js";
 import {
+  blowOn,
   bodyArt,
   hit,
   marks,
   onBody,
   statusOf,
   strike,
+  strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
 import { LYING_LIFTS, STACK_HEIGHT, STACK_STEP } from "./sprite-stack.js";
@@ -1308,6 +1310,21 @@ describe("Flashing Blades' counter (#5883)", () => {
     expect(painted(FLASHING, counter(0.1, 180, 300))).toEqual([]);
     expect(painted(FLASHING, counter(0.1, 180, 30, GONE))).toEqual([]);
     expect(painted(FLASHING, lead(0.1, { damage: 0 }, standing(180, 30)))).toEqual([]);
+  });
+
+  it("declines a message it does not draw (#5935)", () => {
+    const ended = { kind: "status-expired", targetId: "me", statusId: "flashing-blades" } as const;
+    const crippled = {
+      kind: "status-applied",
+      targetId: "foe",
+      statusId: "crippled",
+      durationSeconds: 5,
+    } as const;
+    for (const events of [[], [ended], [crippled]]) {
+      expect(strikeSent(FLASHING, events)).toBeUndefined();
+    }
+    expect(strikeSent(FLASHING, [blowOn("foe")])?.hits).toHaveLength(1);
+    expect(painted(FLASHING, counter(0.1))).not.toEqual([]);
   });
 
   it("the same still at every age within the still flash", () => {

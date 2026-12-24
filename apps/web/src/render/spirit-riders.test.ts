@@ -4,7 +4,15 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
 import type { Box } from "./graphics-cull.js";
 import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
-import { hit, marks, onBody, statusOf, strike, type Mark } from "./signatures/test-support.js";
+import {
+  hit,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import {
   type CastArt,
   type CastFrame,
@@ -390,6 +398,21 @@ describe("Channeling board F, the weapon spells (#5636)", () => {
       const alone = strike(0.45, { hits: [foe()] });
       expect(art().life(alone)).toBe(0);
       expect(struck(art(), alone)).toEqual([]);
+    });
+
+    it("declines a message it does not draw (#5935)", () => {
+      const stolen = { kind: "life-stolen", targetId: "them", amount: 42 } as const;
+      const healed = { kind: "heal", targetId: "me", amount: 42 } as const;
+      const given = {
+        kind: "status-applied",
+        targetId: "ally",
+        statusId: "nightmare-weapon",
+        durationSeconds: 12,
+      } as const;
+      // The bearer at full Health gets no heal event; the cast steals nothing.
+      expect(strikeSent(NIGHTMARE, [stolen])).toBeUndefined();
+      expect(strikeSent(NIGHTMARE, [given])).toBeUndefined();
+      expect(strikeSent(NIGHTMARE, [stolen, healed])?.hits).toHaveLength(2);
     });
   });
 

@@ -1,7 +1,9 @@
 /** What the signature tests share (#5330): recorders, frames and the helpers that read them. */
 
 import { getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { ACTOR_RADIUS } from "../arena-snapshot.js";
+import { signatureStrikeOf, type SignatureStrike } from "../combat-feedback.js";
 import {
   ownStatusesOf,
   pulseTimes,
@@ -457,4 +459,25 @@ export function nearCaster(
       point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom,
   );
   return { near: near.length, outside };
+}
+
+/** The strike `skillId` makes of `events`, cast by `me`; `undefined` when its art declines them (#5935). */
+export function strikeSent(
+  skillId: string,
+  events: CombatMessage["events"],
+): SignatureStrike | undefined {
+  return signatureStrikeOf({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+}
+
+/** One event of a blow on `targetId`. */
+export function blowOn(targetId: string): CombatMessage["events"][number] {
+  return { kind: "damage", targetId, amount: 20, unreduced: 20, critical: false };
 }

@@ -1284,7 +1284,9 @@ function counterThrusts(frame: ImpactFrame): Thrust[] {
   });
 }
 
+/** The counter; it declines a message that struck nobody (#5935). An attacker past its reach is still taken: a strike has no positions. */
 const COUNTER: ImpactArt = {
+  takes: (strike) => strike.hits.some((hit) => hit.damage > 0),
   life: () => AIR_CAP,
   paintGround(painter, frame) {
     const alpha = shadowAlpha(frame.age, frame.reducedMotion);

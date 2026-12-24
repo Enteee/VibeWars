@@ -725,8 +725,12 @@ const FED: ImpactArt = {
   casterBounds: callBounds,
 };
 
-/** Strike as One: the gold-lined call toward the foe on its cast, board N's hobble on the Ranger's crippling hit. */
+/**
+ * Strike as One: the gold-lined call toward the foe on its cast, board N's hobble on the Ranger's crippling hit.
+ * It declines the pet's bleed, whose foe keeps the generic burst (#5935).
+ */
 const AS_ONE: ImpactArt = {
+  takes: (strike) => strike.hits.some((hit) => hit.targeted || hit.applied.includes("crippled")),
   life: (frame) =>
     frame.reducedMotion
       ? Math.max(STILL_BARK_SECONDS, STILL_SECONDS)

@@ -254,6 +254,9 @@ function bearerArt(kind: GuardKind): OnBodyArt {
 /** The kinds that steal back when their bearer is struck. */
 const STEALS: readonly GuardKind[] = ["remedy", "vengeful", "xinrae"];
 
+/** What tells a steal back's ends, on a strike's hit or a frame's. */
+type StealHit = Pick<ImpactHit, "damage" | "healed" | "marked" | "removed">;
+
 /** A steal back's two ends: the offender it took from and the bearer it gave to. */
 export interface Steal {
   readonly offender: ImpactHit;
@@ -275,9 +278,12 @@ export function stealOf(kind: GuardKind, frame: Pick<ImpactFrame, "hits">): Stea
  * offender, `life-stolen` counting) and another a heal reached or, with
  * `removal`, one a status was taken off (the bearer); `undefined` with
  * either missing. Never the cast's own mark. Channeling's Nightmare Weapon
- * (#5636) finds its steal by it.
+ * (#5636) finds its steal by it, on a frame or on the strike itself (#5935).
  */
-export function stealBetween(frame: Pick<ImpactFrame, "hits">, removal = false): Steal | undefined {
+export function stealBetween<Hit extends StealHit>(
+  frame: { readonly hits: readonly Hit[] },
+  removal = false,
+): { readonly offender: Hit; readonly bearer: Hit } | undefined {
   const offender = frame.hits.find((hit) => !hit.marked && hit.damage >= 1);
   const bearer = frame.hits.find(
     (hit) => hit !== offender && !hit.marked && (hit.healed >= 1 || (removal && hit.removed >= 1)),
