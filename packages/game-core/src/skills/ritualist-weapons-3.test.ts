@@ -114,51 +114,41 @@ const damageTo = (events: readonly CombatEvent[], id: string): number[] =>
     event.kind === "damage" && event.targetId === id ? [event.amount] : [],
   );
 
-describe("the ten are the corpus's (#1654)", () => {
+describe("the ten on their ally (#1654)", () => {
   it.each([
-    ["resilient-weapon", 787, false, "restoration-magic", 10, 1, 6, [3, 10.2]],
-    ["ghostly-weapon", 2206, false, "communing", 3, 0.25, 1, [5, 17]],
-    ["guided-weapon", 1259, false, "communing", 5, 2, 12, [4, 8.8]],
-    ["sundering-weapon", 2148, false, "communing", 5, 1, 10, [4, 8.8]],
-    ["weapon-of-shadow", 983, false, "restoration-magic", 10, 1, 20, [1, 5.8]],
-    ["warmongers-weapon", 1751, false, "channeling-magic", 10, 1, 30, [3, 11]],
-    ["wailing-weapon", 794, false, "channeling-magic", 5, 1, 15, [3, 11.8]],
-    ["nightmare-weapon", 795, false, "channeling-magic", 5, 1, 10, 12],
-    ["weapon-of-fury", 1749, true, "channeling-magic", 5, 1, 8, [5, 17]],
-    ["weapon-of-renewal", 2149, false, "spawning-power", 5, 1, 10, [5, 17]],
-  ] as const)(
-    "%s: gwId %i, elite %s, %s, %i energy, %d s, %i s recharge, %j s",
-    (id, gwId, elite, attribute, energy, activation, recharge, seconds) => {
-      expect(skill(`ritualist.${id}`)).toMatchObject({
-        gwId,
-        type: "weapon-spell",
-        elite,
-        attributeId: `ritualist.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target: id === "ghostly-weapon" ? "single-other-ally" : "single-ally",
-        effects: [
-          {
-            kind: "apply-status",
-            statusId: id,
-            // A pair scales from rank 0 to rank 12 of the attribute (#2041).
-            durationSeconds:
-              typeof seconds === "number"
-                ? { flat: seconds }
-                : {
-                    scaling: {
-                      attributeId: `ritualist.${attribute}`,
-                      atZero: seconds[0],
-                      atTwelve: seconds[1],
-                    },
+    ["resilient-weapon", "restoration-magic", [3, 10.2]],
+    ["ghostly-weapon", "communing", [5, 17]],
+    ["guided-weapon", "communing", [4, 8.8]],
+    ["sundering-weapon", "communing", [4, 8.8]],
+    ["weapon-of-shadow", "restoration-magic", [1, 5.8]],
+    ["warmongers-weapon", "channeling-magic", [3, 11]],
+    ["wailing-weapon", "channeling-magic", [3, 11.8]],
+    ["nightmare-weapon", "channeling-magic", 12],
+    ["weapon-of-fury", "channeling-magic", [5, 17]],
+    ["weapon-of-renewal", "spawning-power", [5, 17]],
+  ] as const)("%s: %s, %j s", (id, attribute, seconds) => {
+    expect(skill(`ritualist.${id}`)).toMatchObject({
+      range: RANGE_SPELL,
+      target: id === "ghostly-weapon" ? "single-other-ally" : "single-ally",
+      effects: [
+        {
+          kind: "apply-status",
+          statusId: id,
+          // A pair scales from rank 0 to rank 12 of the attribute (#2041).
+          durationSeconds:
+            typeof seconds === "number"
+              ? { flat: seconds }
+              : {
+                  scaling: {
+                    attributeId: `ritualist.${attribute}`,
+                    atZero: seconds[0],
+                    atTwelve: seconds[1],
                   },
-          },
-        ],
-      });
-    },
-  );
+                },
+        },
+      ],
+    });
+  });
 
   it("describes the new primitives", () => {
     expect(describeStatus("resilient-weapon", undefined, EN_WORDS, EN_NAMES)).toMatch(

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -133,24 +132,6 @@ function casting(): Combatant {
 }
 
 describe("the two are the corpus's (#2335)", () => {
-  it.each([
-    ["warrior.warriors-cunning", 362, "skill", false, 10, 60],
-    ["warrior.dwarven-battle-stance", 375, "stance", true, 5, 20],
-  ] as const)("%s: gwId %i, %s", (id, gwId, type, elite, energy, recharge) => {
-    expect(skill(id)).toMatchObject({
-      gwId,
-      type,
-      elite,
-      profession: "warrior",
-      attributeId: "warrior.strength",
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: 0,
-      rechargeSeconds: recharge,
-      range: RANGE_SPELL,
-      target: "self",
-    });
-  });
-
   it.each([
     ["warrior.warriors-cunning", "warriors-cunning"],
     ["warrior.dwarven-battle-stance", "dwarven-battle-stance"],

@@ -232,6 +232,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Ukendt primær klasse.",
   "storage.unknownSecondaryProfession": "Ukendt sekundær klasse {profession}.",
   "storage.unnamedMember": "unavngivet",
+  "storage.unreadable": "Dine figurer kunne ikke læses. Genindlæs siden for at prøve igen.",
 
   "topbar.closed": "Lukket",
   "topbar.closedName": "Lobby lukket",

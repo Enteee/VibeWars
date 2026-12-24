@@ -228,6 +228,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Profesi utama tidak dikenal.",
   "storage.unknownSecondaryProfession": "Profesi kedua {profession} tidak dikenal.",
   "storage.unnamedMember": "tanpa nama",
+  "storage.unreadable": "Karaktermu tidak dapat dibaca. Muat ulang halaman untuk mencoba lagi.",
 
   "topbar.closed": "Tertutup",
   "topbar.closedName": "Lobi tertutup",

@@ -259,6 +259,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "مهنة أساسية غير معروفة.",
   "storage.unknownSecondaryProfession": "مهنة ثانوية غير معروفة {profession}.",
   "storage.unnamedMember": "بلا اسم",
+  "storage.unreadable": "تعذّرت قراءة شخصياتك. أعد تحميل الصفحة للمحاولة مجددًا.",
 
   "topbar.closed": "مغلقة",
   "topbar.closedName": "الردهة مغلقة",

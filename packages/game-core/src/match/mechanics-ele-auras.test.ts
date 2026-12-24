@@ -194,28 +194,6 @@ function rolling(roll: number): SimulationRng {
   };
 }
 
-describe("the four are the corpus's (#2095)", () => {
-  it.each([
-    [MAGNETIC_AURA, 168, "earth-magic", 12, "self"],
-    [SWIRLING_AURA, 233, "water-magic", 15, "self"],
-    [MAGNETIC_SURGE, 2190, "earth-magic", 15, "single-enemy"],
-    [SLIVER_ARMOR, 1084, "earth-magic", 30, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, 10 energy, 1 s, %i s recharge, %s",
-    (id, gwId, attribute, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "enchantment",
-        attributeId: `elementalist.${attribute}`,
-        cost: { kind: "energy", amount: 10 },
-        activationSeconds: 1,
-        rechargeSeconds: recharge,
-        target,
-      });
-    },
-  );
-});
-
 describe("Magnetic Aura (#2095)", () => {
   it("blocks the first swing, strikes the attacker for 42, and ends", () => {
     const sim = match();

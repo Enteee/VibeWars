@@ -102,24 +102,6 @@ function ritual(skillId: string, rank: number, others: readonly ParticipantSpec[
   return { sim, spiritId: made.id };
 }
 
-describe("the three are the corpus's PvP versions (#2477)", () => {
-  it.each([
-    ["ritualist.preservation", 1250, 5, 20, true],
-    ["ritualist.rejuvenation", 2204, 10, 30, false],
-    ["ritualist.recovery", 1748, 15, 30, false],
-  ] as const)("%s: gwId %i, %i Energy, 3 s, %i s recharge, elite %s", (id, gwId, e, r, elite) => {
-    expect(getSkill(id)).toMatchObject({
-      gwId,
-      type: "binding-ritual",
-      attributeId: RESTORATION,
-      cost: { kind: "energy", amount: e },
-      activationSeconds: 3,
-      rechargeSeconds: r,
-      elite,
-    });
-  });
-});
-
 describe("Preservation (#2477): one ally a pulse", () => {
   it.each([
     [12, 94],

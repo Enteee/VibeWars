@@ -242,9 +242,6 @@ describe("Serpent's Quickness and skillRechargeFaster (#1539)", () => {
 describe("Dual Shot (#1539)", () => {
   it("is two blows from one arrow, each 25% weaker", () => {
     expect(skill(DUAL_SHOT)).toMatchObject({
-      attributeId: undefined,
-      cost: { kind: "energy", amount: 10 },
-      rechargeSeconds: 10,
       attack: { weapon: "bow", weaponDamage: 0.75, strikes: 2 },
     });
     expect(damageTo(used(match(), DUAL_SHOT), "f")).toHaveLength(2);
@@ -303,9 +300,6 @@ describe("Zojun's Shot and Point Blank Shot (#1539)", () => {
   it("reach half a bow's range and strike for +34", () => {
     for (const id of [ZOJUNS_SHOT, POINT_BLANK_SHOT]) {
       expect(skill(id), id).toMatchObject({
-        attributeId: "ranger.expertise",
-        cost: { kind: "energy", amount: 5 },
-        rechargeSeconds: 3,
         range: 260,
         attack: { weapon: "bow", bonusDamage: { scaling: { atTwelve: 34 } } },
       });

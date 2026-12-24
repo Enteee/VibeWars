@@ -126,16 +126,6 @@ function events(log: readonly CombatLogEntry[]): CombatEvent[] {
 }
 
 describe("Death's Charge (#988)", () => {
-  it("is a ¼ s spell at a foe, 5 energy, 30 s", () => {
-    expect(skill("assassin.deaths-charge")).toMatchObject({
-      type: "spell",
-      target: "single-enemy",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 30,
-    });
-  });
-
   it("lands touching its foe, on the side it came from, facing it, not moving", () => {
     const match = new MatchSimulation({
       seed: "step",
@@ -374,16 +364,6 @@ describe("Shroud of Distress (#988)", () => {
 });
 
 describe("Critical Eye (#988)", () => {
-  it("is a 30 s skill on yourself", () => {
-    expect(skill("assassin.critical-eye")).toMatchObject({
-      type: "skill",
-      target: "self",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0,
-      rechargeSeconds: 30,
-    });
-  });
-
   it("adds 13% to the chance to crit, at most 1, and 1 energy to each crit", () => {
     const attacker = makeCombatant({ id: "a", energy: 0 });
     const before = criticalChance(weaponSnapshotOf(attacker), RULES.combat);

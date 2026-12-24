@@ -1,0 +1,16 @@
+name: sfx
+description: The rendered sound effects, from cache where their inputs are unchanged.
+
+runs:
+  using: composite
+  steps:
+    # An exact key only: the lock files move Chromium, superdough and ffmpeg,
+    # which the script's per-effect hash does not cover.
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: apps/web/public/sfx
+        key: sfx-${{ runner.os }}-${{ hashFiles('apps/web/src/audio/sfx/*.strudel.js', 'apps/web/sfx-render/**', 'apps/web/vite.sfx.config.ts', 'scripts/assets/render-sfx.mjs', 'pnpm-lock.yaml', 'devenv.lock') }}
+
+    - name: Render sound effects
+      shell: bash
+      run: devenv shell -- pnpm run sfx:render

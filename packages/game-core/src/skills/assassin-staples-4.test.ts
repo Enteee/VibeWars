@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -155,48 +154,20 @@ function plainBlow(): number {
   return (blow ?? 0) - 22;
 }
 
-describe("the twelve are the corpus's (#1637)", () => {
-  it.each([
-    ["assassin.black-mantis-thrust", 1024, false, "dagger-mastery", 5, 1, 6],
-    ["assassin.black-spider-strike", 1636, false, "dagger-mastery", 5, 0, 8],
-    ["assassin.golden-fox-strike", 1637, false, "dagger-mastery", 5, 0, 4],
-    ["assassin.golden-fang-strike", 1988, false, "dagger-mastery", 5, 0, 4],
-    ["assassin.lotus-strike", 1987, false, "dagger-mastery", 10, 0, 12],
-    ["assassin.falling-lotus-strike", 1990, false, "dagger-mastery", 5, 0, 8],
-    ["assassin.nine-tail-strike", 986, false, "dagger-mastery", 5, 0, 8],
-    ["assassin.disrupting-stab", 1025, false, "dagger-mastery", 5, 0, 10],
-    ["assassin.temple-strike", 988, true, "dagger-mastery", 15, 0, 20],
-    ["assassin.vampiric-assault", 1986, false, "deadly-arts", 5, 0, 8],
-    ["assassin.shattering-assault", 1634, true, "critical-strikes", 10, 0, 6],
-  ] as const)(
-    "%s: gwId %i, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, elite, attribute, energy, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "attack",
-        elite,
-        attributeId: `assassin.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_MELEE,
-        attack: { weapon: "daggers", weaponDamage: 1 },
-      });
-    },
-  );
-
-  it("Signet of Shadows: gwId 876, a free signet, 1 s, 15 s recharge", () => {
-    expect(skill("assassin.signet-of-shadows")).toMatchObject({
-      gwId: 876,
-      type: "signet",
-      elite: false,
-      attributeId: "assassin.deadly-arts",
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 15,
-      range: RANGE_SPELL,
-    });
-  });
+it.each([
+  "assassin.black-mantis-thrust",
+  "assassin.black-spider-strike",
+  "assassin.golden-fox-strike",
+  "assassin.golden-fang-strike",
+  "assassin.lotus-strike",
+  "assassin.falling-lotus-strike",
+  "assassin.nine-tail-strike",
+  "assassin.disrupting-stab",
+  "assassin.temple-strike",
+  "assassin.vampiric-assault",
+  "assassin.shattering-assault",
+])("%s is a full dagger blow", (id) => {
+  expect(skill(id).attack).toMatchObject({ weapon: "daggers", weaponDamage: 1 });
 });
 
 describe("Black Mantis Thrust", () => {

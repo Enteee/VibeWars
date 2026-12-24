@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_NEARBY, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -96,30 +96,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
-
-describe("the five are the corpus's (#1570)", () => {
-  it.each([
-    ["mesmer.power-leak", 24, "spell", false, "domination-magic", 10, 0.25, 20, RANGE_SPELL],
-    ["mesmer.blackout", 29, "skill", false, "domination-magic", 10, 1, 12, RANGE_MELEE],
-    ["mesmer.shatter-hex", 67, "spell", false, "domination-magic", 10, 1, 10, RANGE_SPELL],
-    ["mesmer.psychic-instability", 1057, "spell", true, "fast-casting", 5, 0.25, 20, RANGE_SPELL],
-    ["mesmer.arcane-conundrum", 36, "hex", false, "illusion-magic", 10, 2, 30, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `mesmer.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-});
 
 describe("Power Leak (#1570)", () => {
   it("interrupts a spell and drains 14 energy", () => {

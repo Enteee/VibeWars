@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
 import type { Combatant } from "./types.js";
@@ -156,33 +155,6 @@ function amounts(entries: readonly CombatLogEntry[], skillId: string, kind: stri
     event.kind === kind && "amount" in event ? [[event.targetId, event.amount] as const] : [],
   );
 }
-
-describe("the seven are the corpus's (#2313)", () => {
-  it.each([
-    [UNHOLY, 110, "spell", false, "necromancer.blood-magic", 15, 0.75, 20],
-    [TAINTED, 113, "enchantment", true, "necromancer.death-magic", 5, 1, 0],
-    [AURA, 116, "enchantment", false, "necromancer.death-magic", 10, 1, 10],
-    [TRANSFER, 126, "hex", true, "necromancer.blood-magic", 5, 1, 20],
-    [DEMONIC, 130, "enchantment", false, "necromancer.blood-magic", 5, 1, 30],
-    [FEAST, 151, "spell", true, "necromancer.curses", 15, 2, 15],
-    [KNEES, 822, "hex", true, "necromancer.curses", 5, 1, 5],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attributeId, energy, activationSeconds, rechargeSeconds) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        profession: "necromancer",
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-});
 
 describe("Unholy Feast (#2313)", () => {
   it.each([

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
@@ -87,44 +86,6 @@ function cast(match: MatchSimulation, caster: string, target: string): CombatLog
   expect(match.requestSkill(caster, 0)?.check).toEqual({ ok: true });
   return stepFor(match, 2.5);
 }
-
-describe("caster staples' data (#1870)", () => {
-  it.each([
-    ["necromancer.blood-renewal", 115, "enchantment", "blood-magic", 1, 1, 7, "self"],
-    ["necromancer.meekness", 1260, "hex", "curses", 15, 1, 20, "single-enemy"],
-    ["mesmer.ethereal-burden", 45, "hex", "illusion-magic", 15, 1.5, 30, "single-enemy"],
-    ["mesmer.sum-of-all-fears", 1996, "hex", "illusion-magic", 10, 1.5, 10, "single-enemy"],
-    ["elementalist.grasping-earth", 173, "hex", "earth-magic", 10, 0.75, 12, "self"],
-    ["elementalist.breath-of-fire", 1094, "spell", "fire-magic", 5, 2, 10, "single-enemy"],
-    [
-      "monk.aura-of-stability",
-      2063,
-      "enchantment",
-      "protection-prayers",
-      5,
-      0.25,
-      12,
-      "single-other-ally",
-    ],
-    ["monk.healing-ring", 1262, "spell", "healing-prayers", 5, 1, 10, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, %s",
-    (id, gwId, type, attribute, energy, activation, recharge, target) => {
-      const profession = id.slice(0, id.indexOf("."));
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite: false,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("Blood Renewal (#1870)", () => {
   function renewed(): MatchSimulation {

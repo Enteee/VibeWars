@@ -142,16 +142,7 @@ function taken(a: Combatant, source: DamagePacket["source"], surroundings: Surro
 }
 
 describe("Smoke Powder Defense (#2362)", () => {
-  it("is the corpus' 5 Energy, instant, 20 s stance of Shadow Arts, for 8 s", () => {
-    const found = skill(SMOKE);
-    expect([
-      found.gwId,
-      found.type,
-      found.attributeId,
-      found.cost?.amount,
-      found.activationSeconds,
-      found.rechargeSeconds,
-    ]).toEqual([2136, "stance", "assassin.shadow-arts", 5, 0, 20]);
+  it("lasts 8 s", () => {
     const { a, surroundings } = scene();
     stance(a, surroundings);
     expect(

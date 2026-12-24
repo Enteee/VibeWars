@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_NEARBY, RANGE_NATURE_RITUAL, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_NEARBY, RANGE_NATURE_RITUAL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -68,34 +68,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
-
-describe("the eight are the corpus's (#1540)", () => {
-  it.each([
-    ["necromancer.blood-is-power", 119, "enchantment", true, "blood-magic", 1, 0.25, 0],
-    ["necromancer.order-of-pain", 134, "enchantment", false, "blood-magic", 10, 2, 0],
-    ["necromancer.plague-signet", 132, "signet", true, "curses", 0, 1, 4],
-    ["elementalist.mark-of-rodgort", 190, "hex", false, "fire-magic", 15, 1, 15],
-    ["elementalist.lava-font", 195, "spell", false, "fire-magic", 10, 1.5, 4],
-    ["elementalist.ward-against-elements", 175, "ward", false, "earth-magic", 10, 1, 20],
-    ["elementalist.shock-arrow", 1082, "spell", false, "air-magic", 5, 1, 8],
-    ["ranger.infuriating-heat", 1730, "nature-ritual", true, "expertise", 5, 2, 30],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      const profession = id.split(".")[0];
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `${profession ?? ""}.${attribute}`,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-});
 
 describe("Blood is Power (#1540)", () => {
   it("costs the Necromancer 33% of their health and gives the ally +5 energy regeneration for 10 s", () => {

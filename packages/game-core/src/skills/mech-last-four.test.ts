@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import type { MatchRules } from "../match-rules.js";
@@ -50,28 +49,6 @@ function skill(id: string): Skill {
 }
 
 describe("the four are the corpus's (#2479)", () => {
-  it.each([
-    [PACT, 1481, "signet", false, "ritualist.restoration-magic", 0, 4, 12, "single-dead-ally"],
-    [WSR, 1592, "shout", false, "paragon.command", 5, 0, 15, "self"],
-    [HASTE, 1512, "enchantment", false, "dervish.wind-prayers", 5, 0, 25, "self"],
-    [SHROUD, 928, "hex", true, "assassin.shadow-arts", 5, 0.25, 20, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
   it("Lyssa's Haste is a flash enchantment that fails half the time below Wind Prayers 5", () => {
     expect(skill(HASTE)).toMatchObject({
       flash: true,

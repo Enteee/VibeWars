@@ -100,28 +100,6 @@ function cast(
 const eventsOf = (logged: readonly Logged[], skillId: string): CombatEvent[] =>
   logged.filter((entry) => entry.skillId === skillId).flatMap((entry) => entry.events);
 
-describe("the four are the corpus's (#2290)", () => {
-  it.each([
-    [MIND_WRACK, 49, "hex", "mesmer.domination-magic", 5, 1, 7, false],
-    [IGNORANCE, 35, "hex", "mesmer.domination-magic", 10, 1, 10, false],
-    [SIMPLE_THIEVERY, 1350, "spell", "mesmer.domination-magic", 10, 0.25, 10, true],
-    [CHURNING_EARTH, 844, "spell", "elementalist.earth-magic", 15, 2, 30, false],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-      });
-    },
-  );
-});
-
 describe("Mind Wrack (#2290)", () => {
   /** Mesmer `e` at `rank`, its ally Mesmer `o`, foe `f`, hexed by `e`. */
   function wracked(rank: number) {

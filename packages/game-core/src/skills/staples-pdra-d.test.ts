@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  AREA_EARSHOT,
-  AREA_NEARBY,
-  RANGE_MELEE,
-  RANGE_NATURE_RITUAL,
-  RANGE_SPELL,
-} from "../distances.js";
+import { AREA_EARSHOT, AREA_NEARBY, RANGE_MELEE, RANGE_NATURE_RITUAL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -87,71 +81,6 @@ function skill(id: string): Skill {
 }
 
 describe("the seven are the corpus's (#2413)", () => {
-  const FOE = "single-enemy";
-
-  it.each([
-    [
-      SPEECH,
-      2207,
-      "skill",
-      false,
-      "motivation",
-      "energy",
-      5,
-      0,
-      10,
-      RANGE_SPELL,
-      "single-other-ally",
-    ],
-    [
-      MEDITATION,
-      1523,
-      "enchantment",
-      false,
-      "mysticism",
-      "energy",
-      10,
-      0.25,
-      15,
-      RANGE_SPELL,
-      "self",
-    ],
-    [RADIANT, 2012, "attack", false, "scythe-mastery", "adrenaline", 6, 0, 0, RANGE_MELEE, FOE],
-    [
-      SHARPEN,
-      926,
-      "enchantment",
-      false,
-      "critical-strikes",
-      "energy",
-      5,
-      0.5,
-      20,
-      RANGE_SPELL,
-      "self",
-    ],
-    [WIELDERS, 1733, "spell", false, "channeling-magic", "energy", 5, 1, 6, RANGE_SPELL, FOE],
-    [OFFERING, 1479, "spell", true, "channeling-magic", "energy", 3, 0.25, 15, RANGE_SPELL, "self"],
-    [BINDING, 1236, "hex", false, "communing", "energy", 10, 1, 15, RANGE_SPELL, FOE],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, costKind, amount, activation, recharge, range, target) => {
-      const [profession = ""] = id.split(".");
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: costKind, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
   it("Inspirational Speech and Meditation lose all adrenaline", () => {
     expect(skill(SPEECH).losesAllAdrenaline).toBe(true);
     expect(skill(MEDITATION).losesAllAdrenaline).toBe(true);

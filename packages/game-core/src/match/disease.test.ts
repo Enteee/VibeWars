@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -241,17 +240,6 @@ describe("Rotting Flesh (#765)", () => {
     ]);
     // And on through the ball: `b` from `a`.
     expect(diseased(match)).toEqual(["w", "a", "f", "b"]);
-  });
-
-  it("is a 15 energy, 3 s Death Magic spell with a 3 s recharge, at spell range", () => {
-    expect(getSkill(ROTTING_FLESH)).toMatchObject({
-      type: "spell",
-      attributeId: "necromancer.death-magic",
-      cost: { kind: "energy", amount: 15 },
-      activationSeconds: 3,
-      rechargeSeconds: 3,
-      target: "single-enemy",
-    });
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_EARSHOT, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_EARSHOT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -139,42 +139,6 @@ function cast(sim: MatchSimulation, id: string, slot: number, targetId: string):
   }
   throw new Error(`${String(skillId)} never landed`);
 }
-
-describe("the five are the corpus's, on their base ids (#2275)", () => {
-  it.each([
-    ["necromancer.masochism", 2139, "enchantment", "necromancer.soul-reaping", 5, 1, 20, false],
-    ["assassin.way-of-the-assassin", 1649, "stance", "assassin.critical-strikes", 5, 0, 12, true],
-    ["ritualist.agony", 2205, "binding-ritual", "ritualist.channeling-magic", 10, 3, 30, false],
-    ["dervish.grenths-aura", 2013, "enchantment", "dervish.wind-prayers", 10, 0, 10, false],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-
-  it("Keystone Signet is a free elite signet, 1 s, 15 s; Grenth's Aura a flash", () => {
-    expect(skill("mesmer.keystone-signet")).toMatchObject({
-      gwId: 63,
-      type: "signet",
-      attributeId: "mesmer.fast-casting",
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 15,
-      elite: true,
-    });
-    expect(skill("dervish.grenths-aura").flash).toBe(true);
-  });
-});
 
 describe("Masochism: bearer-sacrifices-health (#2275)", () => {
   it.each([

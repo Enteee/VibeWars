@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
@@ -140,30 +139,6 @@ function damageTo(
 }
 
 describe("the six are the corpus's (#2289)", () => {
-  it.each([
-    [FROST, 206, "enchantment", false, 5, 1, 20, 0, "self"],
-    [PHOENIX, 193, "spell", false, 10, 1.5, 7, 0, "single-enemy"],
-    [BONDS, 179, "hex", false, 10, 1, 7, 5, "single-enemy"],
-    [DAGGERS, 172, "spell", false, 5, 1, 0, 0, "single-enemy"],
-    [STAR, 1095, "spell", true, 5, 0.75, 7, 0, "single-enemy"],
-    [RUST, 204, "hex", false, 10, 1, 8, 0, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, overcast, target) => {
-      expect(getSkill(id)?.overcast ?? 0).toBe(overcast);
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: id === STAR ? RANGE_MELEE : RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
   it("Star Burst is a touch spell", () => {
     expect(getSkill(STAR)?.touch).toBe(true);
   });

@@ -241,6 +241,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Άγνωστο κύριο επάγγελμα.",
   "storage.unknownSecondaryProfession": "Άγνωστο δευτερεύον επάγγελμα {profession}.",
   "storage.unnamedMember": "ανώνυμο",
+  "storage.unreadable":
+    "Δεν ήταν δυνατή η ανάγνωση των χαρακτήρων σου. Φόρτωσε ξανά τη σελίδα για να δοκιμάσεις πάλι.",
 
   "topbar.closed": "Κλειστό",
   "topbar.closedName": "Λόμπι κλειστό",

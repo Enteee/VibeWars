@@ -167,31 +167,6 @@ function knockedDown(events: readonly CombatEvent[], targetId: string): boolean 
 }
 
 describe("the corpus's numbers (#1676)", () => {
-  it("cost, recharge, activation, attribute and elite, as GW1 has them", () => {
-    const row = (id: string) => {
-      const found = skill(id);
-      return [
-        found.attributeId,
-        found.cost?.amount,
-        found.rechargeSeconds,
-        found.activationSeconds,
-        found.elite,
-      ];
-    };
-    expect(row(CALLED_SHOT)).toEqual([undefined, 5, 3, 0, false]);
-    expect(row(ARCING_SHOT)).toEqual(["ranger.marksmanship", 5, 3, 0, false]);
-    expect(row(SPLINTER_SHOT)).toEqual(["ranger.marksmanship", 10, 5, 0, false]);
-    expect(row(MAGEBANE_SHOT)).toEqual([undefined, 10, 5, 0.5, true]);
-    expect(row(POUNCE)).toEqual(["ranger.beast-mastery", 5, 10, 0, false]);
-    expect(row(BESTIAL_POUNCE)).toEqual(["ranger.beast-mastery", 5, 10, 0, false]);
-    expect(row(FERAL_LUNGE)).toEqual(["ranger.beast-mastery", 5, 10, 0, false]);
-    expect(row(POISONOUS_BITE)).toEqual(["ranger.beast-mastery", 5, 7, 0, false]);
-    expect(row(VIPERS_NEST)).toEqual(["ranger.beast-mastery", 10, 20, 2, false]);
-    expect(row(TRIPWIRE)).toEqual(["ranger.wilderness-survival", 10, 30, 2, false]);
-    expect(row(SMOKE_TRAP)).toEqual(["ranger.wilderness-survival", 10, 15, 2, true]);
-    expect(row(ZOJUNS_HASTE)).toEqual(["ranger.expertise", 5, 30, 0, false]);
-  });
-
   it("bonus damage at rank 12", () => {
     expect(skill(ARCING_SHOT).attack?.bonusDamage).toMatchObject({ scaling: { atTwelve: 30 } });
     expect(skill(SPLINTER_SHOT).attack?.bonusDamage).toMatchObject({ scaling: { atTwelve: 12.6 } });

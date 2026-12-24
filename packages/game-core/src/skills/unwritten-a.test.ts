@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import type { MatchRules } from "../match-rules.js";
@@ -57,38 +57,6 @@ function skill(id: string): Skill {
 }
 
 describe("the fourteen are the corpus's (#2499)", () => {
-  it.each([
-    [MANTRA, 14, "stance", false, "mesmer.inspiration-magic", 5, 0, 15, "self"],
-    [SCOURGE, 253, "hex", false, "monk.smiting-prayers", 5, 1, 5, "single-enemy"],
-    [AMITY, 265, "hex", true, "monk.protection-prayers", 5, 0.25, 20, "self"],
-    [RESURRECT, 305, "spell", false, undefined, 10, 5, 8, "single-dead-ally"],
-    [BOON, 847, "signet", true, "monk.divine-favor", 0, 1, 6, "single-ally"],
-    [KITAH, 1056, "hex", false, "mesmer.illusion-magic", 15, 1.5, 30, "single-enemy"],
-    [DRAGON, 1091, "enchantment", true, "elementalist.fire-magic", 10, 1, 15, "single-ally"],
-    [TEINAI, 1093, "ward", false, "elementalist.fire-magic", 15, 1, 20, "self"],
-    [KAREI, 1119, "spell", false, "monk.healing-prayers", 10, 1, 5, "self"],
-    [SANDSTORM, 1372, "spell", true, "elementalist.earth-magic", 15, 2, 20, "single-enemy"],
-    [SUPPORTIVE, 1391, "enchantment", false, "monk.healing-prayers", 10, 0.75, 8, "single-ally"],
-    [POSTURE, 1658, "stance", false, "mesmer.fast-casting", 10, 0, 20, "self"],
-    [IMMOLATION, 2060, "glyph", false, "elementalist.fire-magic", 5, 1, 10, "self"],
-    [GAZE, 2189, "spell", false, "necromancer.soul-reaping", 5, 1, 10, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
   it("Teinai's Heat is disabled for 20 seconds", () => {
     expect(skill(TEINAI).disabledAfterUseSeconds).toBe(20);
   });

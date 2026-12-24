@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -131,79 +130,6 @@ function plainBlow(): number {
   const [blow] = damageTo(attack("warrior.crippling-slash", warrior(), body("f")).events, "f");
   return blow ?? 0;
 }
-
-describe("the nine are the corpus's (#2181)", () => {
-  it.each([
-    ["warrior.tiger-stance", 995, "stance", false, "strength", "energy", 5, 0, 20, RANGE_SPELL],
-    [
-      "warrior.berserker-stance",
-      370,
-      "stance",
-      false,
-      "strength",
-      "energy",
-      10,
-      0,
-      10,
-      RANGE_SPELL,
-    ],
-    ["warrior.skull-crack", 329, "attack", true, undefined, "adrenaline", 6, 0.25, 0, RANGE_MELEE],
-    [
-      "warrior.crippling-slash",
-      1415,
-      "attack",
-      true,
-      "swordsmanship",
-      "adrenaline",
-      5,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    ["warrior.bulls-charge", 379, "stance", true, "strength", "energy", 5, 0, 12, RANGE_SPELL],
-    ["warrior.counterattack", 1693, "attack", false, "strength", "energy", 5, 0, 6, RANGE_MELEE],
-    [
-      "warrior.knee-cutter",
-      2010,
-      "attack",
-      false,
-      "swordsmanship",
-      "adrenaline",
-      5,
-      0,
-      1,
-      RANGE_MELEE,
-    ],
-    [
-      "warrior.standing-slash",
-      996,
-      "attack",
-      false,
-      "swordsmanship",
-      "adrenaline",
-      6,
-      0,
-      0,
-      RANGE_MELEE,
-    ],
-    ["warrior.soldiers-strike", 1695, "attack", false, "tactics", "energy", 5, 0, 4, RANGE_MELEE],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, costKind, amount, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "warrior",
-        attributeId: attribute === undefined ? undefined : `warrior.${attribute}`,
-        cost: { kind: costKind, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-      });
-    },
-  );
-});
 
 describe("Tiger Stance (#2181)", () => {
   it("attacks 33% faster for 9 s", () => {

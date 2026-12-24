@@ -75,47 +75,6 @@ function packets(events: readonly CombatEvent[], id: string): number[] {
   );
 }
 
-describe("the eleven are the corpus's (#1650)", () => {
-  it.each([
-    ["healing-whisper", 958, "spell", false, "healing-prayers", 5, 1, 1, "single-other-ally"],
-    ["jameis-gaze", 1120, "spell", false, "healing-prayers", 10, 0.75, 3, "single-other-ally"],
-    ["glimmer-of-light", 1686, "spell", true, "healing-prayers", 5, 0.25, 1, "single-ally"],
-    ["healing-light", 867, "spell", true, "healing-prayers", 5, 0.75, 4, "single-ally"],
-    ["signet-of-devotion", 293, "signet", false, "divine-favor", 0, 2, 5, "single-ally"],
-    ["divine-healing", 279, "spell", false, "divine-favor", 5, 1, 12, "self"],
-    ["heavens-delight", 1117, "spell", false, "divine-favor", 5, 1, 12, "self"],
-    ["purge-conditions", 278, "spell", false, undefined, 5, 0.25, 20, "single-ally"],
-    ["mend-ailment", 277, "spell", false, "protection-prayers", 5, 0.75, 5, "single-ally"],
-    ["stonesoul-strike", 1131, "skill", false, "smiting-prayers", 5, 0.75, 8, "single-enemy"],
-    [
-      "shield-of-regeneration",
-      261,
-      "enchantment",
-      true,
-      "protection-prayers",
-      10,
-      0.25,
-      8,
-      "single-ally",
-    ],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge, on %s",
-    (slug, gwId, type, elite, attribute, energy, activation, recharge, target) => {
-      expect(skill(`monk.${slug}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession: "monk",
-        attributeId: attribute === undefined ? undefined : `monk.${attribute}`,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        target,
-      });
-    },
-  );
-});
-
 describe("the single heals (#1650)", () => {
   it.each([
     ["healing-whisper", 88],

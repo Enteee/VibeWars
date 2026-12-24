@@ -235,6 +235,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Ismeretlen elsődleges kaszt.",
   "storage.unknownSecondaryProfession": "Ismeretlen másodlagos kaszt: {profession}.",
   "storage.unnamedMember": "névtelen",
+  "storage.unreadable":
+    "Nem sikerült beolvasni a karaktereidet. Töltsd újra az oldalt, és próbáld újra.",
 
   "topbar.closed": "Zárva",
   "topbar.closedName": "Lobbi zárva",
