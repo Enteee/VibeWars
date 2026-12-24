@@ -259,12 +259,14 @@ Row 10.
 Row 11.
 
 - **Five worn at once** (panel 1): Critical Eye and four wards. The eye
-  keeps its left place; the wards sort by id (`CRIT_WARDS`: defenses,
-  assassin, locust, sharpen) and the first three take the right places, 0.5
-  rad apart up the right side in `CRIT_WARDS` order; the fourth, Way of the
-  Master here, is not drawn. No art owns the row: each ward finds its own
-  index among those worn and draws its own hone, since a frame carries only
-  its own status's beats.
+  keeps its left place; the wards take the right places in `CRIT_WARDS`
+  order (the elite, then the wards with a beat, then the silent ones): Way
+  of the Assassin, Critical Defenses, Sharpen Daggers, 0.5 rad apart up the
+  right side; the fourth, Way of the Master here, is not drawn. Dropping a
+  silent ward is wanted: the elite is first in the order and is never the
+  one left out. No art owns the row: each ward finds its own index among
+  those worn and draws its own hone, since a frame carries only its own
+  status's beats.
 - **Eight facings** (panel 2): screen-fixed marks, so facing changes only
   the daggers. The hones are 1.1 rad or more from her own bar at every
   facing and never under it.
@@ -299,9 +301,9 @@ eight touching neighbours at 2 r (the script prints both):
 
 | Hone   | Covered, of 360 | Touching neighbours that cover it | What the player sees                             |
 | ------ | --------------- | --------------------------------- | ------------------------------------------------ |
-| First  | C1              | none                              | the elite or the first beat, always in view      |
-| Second | C2              | south                             | under an ally standing right below her           |
-| Third  | C3              | south-east and south              | the last mark in the order, the one least missed |
+| First  | 47              | none                              | the elite or the first beat, always in view      |
+| Second | 63              | south                             | under an ally standing right below her           |
+| Third  | 72              | south-east and south              | the last mark in the order, the one least missed |
 
 On those bearings the ward is told by its icon; its flare and pulse are
 under the bars with it, and the renderer's floats, cues and motes still

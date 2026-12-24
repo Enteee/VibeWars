@@ -412,7 +412,7 @@ rows.push({
     }),
   ],
   captions: [
-    "The hone, 2.6x: A's edge laid 7.5 u along her rim, 0.45 rad right of the bottom at r+4.6, the critical's charcoal under it (D's run-through colour). The near mirror of Critical Eye's place, which D reserved: one worn Critical Strikes language, the eye on the left, the edge on the right. Screen-fixed, never turned with facing and never slid: each ward draws its own, at its place in the order.",
+    "The hone, 2.6x: A's edge laid 7.5 u along her rim, 0.45 rad right of the bottom at r+4.6, the critical's charcoal under it. The near mirror of Critical Eye's place, which D reserved: one worn language, the eye left, the edge right. Screen-fixed, never turned with facing, never slid: each ward draws its own, at its place in the order.",
     "The seven kinds, 1.6x, one shape each: the edge (+crit, Way of the Master; with the grey motion stroke and the hairline, Way of the Assassin), twin edges (Locust's Fury), a bead of wound red (Sharpen Daggers), the edge turned out (Critical Defenses), the dark stroke (Dark Apostasy), the nick across (Assassin's Remedy), the motion stroke alone (Deadly Haste).",
     "The two beats, both on the hone and nowhere else. The flare: the edge gone to A's spark with a soft halo, 300 ms, on every message a ward fires under its own id and on a block. The pulse: D's renewal run along the stroke, 300 ms, for Critical Defenses' refresh. Nothing lands on the foe from E; the star, the second star, the cues and the motes there are the renderer's.",
     "The seep, Seeping Wound's mark on the foe, 2.6x: the hone's charcoal alone, no edge, on the foe's lower right rim under the renderer's hex halo, with the elite's hairline. While the foe holds any condition (the Bleeding cue here), a bead of wound red sits at the leading end: the picture says whether the hex bites. The pulse float is the renderer's.",
@@ -556,7 +556,7 @@ rows.push({
   ],
   captions: [
     "Worn: the dark stroke, charcoal on charcoal with a thin iron line and the gold hairline as its only light. The one hone with no edge: the ward does not sharpen her, it takes from the foe. The ring is the renderer's.",
-    "A critical strips: a second message under `assassin.dark-apostasy`, her as source, after the attack's own: the foe's `status-removed` and her `energy-loss`. The renderer's motes rise off the foe and its Energy float drops on her; her worn art flares the dark hone for 300 ms on `firedAt`, the clock of that message. Nothing new on the foe, and no impact art: an impact frame has no `worn` and could not tell this hone from the others.",
+    "A critical strips: a second message under `assassin.dark-apostasy`, her as source, after the attack's own: the foe's `status-removed`, her `energy-loss`. The renderer's motes rise off the foe, its Energy float drops on her; her worn art flares the dark hone 300 ms on `firedAt`, that message's clock. No impact art: an impact frame has no `worn`.",
     "She cannot pay: the same message carries her `status-expired` instead of the loss, never both. The enchantment ends and the hone takes the plain fade, 300 ms. The message sets `firedAt` too, but the status leaves in the same tick, so the flare has no frame to show in and the end's fade is all that plays. The motes still rise: the strip happened.",
     "Game zoom. The dark hone reads by its hairline and its charcoal back, a dark stroke where the others are bright; the flare turns it bright for its 300 ms.",
   ],
@@ -854,9 +854,9 @@ rows.push({
     }),
   ],
   captions: [
-    "Five worn at once: Critical Eye and four wards. The eye keeps its left place; the wards take the right places in `CRIT_WARDS` order (the elite, then the wards with a beat, then the silent ones), 0.5 rad apart up the right side; the fourth, Way of the Master here, is not drawn. No art owns the row: each ward finds its own index among those worn and draws its own hone, since a frame carries only its own status's beats.",
+    "Five worn at once: Critical Eye and four wards. The eye keeps its left place; the wards take the right places in `CRIT_WARDS` order (the elite, then the wards with a beat, then the silent), 0.5 rad apart; the fourth, Way of the Master here, is not drawn. No art owns the row: each ward finds its index among those worn and draws its own hone.",
     "Eight facings at game zoom with two wards and the eye: screen-fixed marks, so facing changes only the daggers. Her own bar is up the screen and the hones are down the right, 1.1 rad or more from it: never under her own bar at any facing.",
-    "An ally 39 u due south, its bars drawn over her as the renderer draws them (the red box is its band): the hones never slide, since no frame names a neighbour. The first place is clear of a touching neighbour in all eight directions; the second and third are covered by one standing south, and show again when it parts. The script measures the cover over 360 bearings; the numbers are in the doc.",
+    "An ally 39 u due south, its bars drawn over her as the renderer draws them (the red box is its band): the hones never slide, since no frame names a neighbour. The first place is clear of a touching neighbour in all eight directions; the second and third are covered by one standing south, and show again when it parts. The numbers are in the doc.",
     "A corner of an 8v8 at game zoom: four Assassins each wearing three, two hexed foes. Nothing here is per hit: a hone is one stroke for its 9 to 60 s, a flare one brighter stroke for 300 ms; the bars, stars, cues and halos are the renderer's as ever. Under A's `MAX_SHOUT_MARKS` nothing changes: E adds no per-hit mark.",
   ],
 });
