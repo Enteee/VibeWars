@@ -14,8 +14,8 @@ import relays from "../src/net/transport/relays.json" with { type: "json" };
 /**
  * The one `<style>` the page writes: the beat editor's CodeMirror theme
  * (`src/ui/code-editor.ts`), allowed by its exact text. It changes with
- * the editor's colours and CodeMirror's version: `csp.test.ts` names the
- * new one.
+ * the editor's colours and CodeMirror's version: `e2e/music.spec.ts` names
+ * the new one.
  */
 export const EDITOR_STYLE_HASH = "sha256-TODO";
 

@@ -106,7 +106,12 @@ test.describe("the live menu background (#3119)", () => {
     await expect(background).toHaveAttribute("data-shown", "");
     await expect(background.locator("canvas")).toHaveCount(1);
     // The background alone: the menu over it would make any shot look drawn.
-    await page.addStyleTag({ content: "body > :not(#menu-background) { visibility: hidden; }" });
+    // Adopted, as the page's policy blocks a <style> (#5805).
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync("body > :not(#menu-background) { visibility: hidden; }");
+      document.adoptedStyleSheets.push(sheet);
+    });
     const shot = (): Promise<Buffer> => background.locator("canvas").screenshot();
     /** How many colours `png` has: one is a canvas cleared and never drawn again. */
     const colours = (png: Buffer): Promise<number> =>

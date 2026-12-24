@@ -4,6 +4,7 @@ import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { STARTER_TEAMS } from "../packages/game-core/src/starter-teams.js";
 import { sanitizeCharacterName } from "../packages/game-session/src/names.js";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
+import { watchCsp } from "./helpers/csp.js";
 import { hudCorner, leaveMatch } from "./helpers/hud-menu.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import {
@@ -89,6 +90,7 @@ test("a second player joins with the invite link and both see each other", async
   const [host, guest] = pages as [Page, Page];
 
   try {
+    const violations = [await watchCsp(host), await watchCsp(guest)];
     const invite = await hostLobby(host, "Host");
     await joinLobby(guest, "Guest", invite);
 
@@ -97,6 +99,7 @@ test("a second player joins with the invite link and both see each other", async
     // that each rendered its own optimistic view.
     await expect(host.locator(".lobby-panel")).toContainText("Guest");
     await expect(guest.locator(".lobby-panel")).toContainText("Host");
+    expect(violations.flatMap((seen) => seen())).toEqual([]);
   } finally {
     await context.close();
   }

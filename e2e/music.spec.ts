@@ -1,12 +1,15 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
+import { watchCsp } from "./helpers/csp.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
 
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { OVERLAY_VIEWPORTS, clickTopbarIcon, expectCloseAtTopRight } from "./helpers/overlay.js";
 import { hostLobby, openPeers, startSoloMatch } from "./helpers/peers.js";
 import { namePlayer } from "./helpers/player.js";
+import { EDITOR_STYLE_HASH } from "../apps/web/plugins/csp.js";
 import type { KeyAction } from "../apps/web/src/input/keymap.js";
 import { key } from "./keys.js";
 
@@ -62,6 +65,7 @@ test("music starts on the first click, in a sandboxed frame, with no console err
     }
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  const violations = await watchCsp(page);
   await recordMessages(page);
 
   await page.goto("./");
@@ -76,6 +80,7 @@ test("music starts on the first click, in a sandboxed frame, with no console err
   await expect(host).toHaveAttribute("sandbox", "allow-scripts");
   await expect.poll(() => messageTypes(page), { timeout: 5_000 }).toContain("playing");
   expect(errors).toEqual([]);
+  expect(violations()).toEqual([]);
 });
 
 /** What a stranger would post to a host that is not where it belongs. */
@@ -236,9 +241,15 @@ function eventsPerSecond(page: Page): Promise<number[]> {
   });
 }
 
+/** The source expression that lets a `<style>` of this text through a policy. */
+function styleHash(text: string): string {
+  return `sha256-${createHash("sha256").update(text).digest("base64")}`;
+}
+
 test("the beat editor plays a change, keeps it across a reload, and an error leaves it playing (#373)", async ({
   page,
 }) => {
+  const violations = await watchCsp(page);
   await recordMessages(page);
   await recordHostInbox(page);
   await page.goto("./?musicstats");
@@ -248,6 +259,9 @@ test("the beat editor plays a change, keeps it across a reload, and an error lea
   const editor = page.getByRole("dialog", { name: "Beat editor: Ember Deep" });
   const code = editor.locator(".cm-content");
   await expect(code).toContainText("ember-deep");
+  // CodeMirror's theme, the page's one <style>, is the text the policy lets through (#5805).
+  const styles = await page.locator("style").allTextContents();
+  expect(styles.map(styleHash)).toEqual([EDITOR_STYLE_HASH]);
   // The shortcuts are on the buttons (#2643), not in a line under the code.
   await expect(editor.getByRole("button", { name: "Play change", exact: true })).toHaveAttribute(
     "title",
@@ -323,6 +337,7 @@ test("the beat editor plays a change, keeps it across a reload, and an error lea
   await expect(editor).toHaveCount(0);
   await openJukebox(page);
   await expect(row).not.toHaveClass(/is-edited/);
+  expect(violations()).toEqual([]);
 });
 
 for (const viewport of OVERLAY_VIEWPORTS) {
