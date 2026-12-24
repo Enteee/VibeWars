@@ -510,6 +510,13 @@ export interface ImpactArt {
    * any other, as Guilt's stolen motes, plays on a strike with no hit.
    */
   readonly energyLossHits?: true;
+  /**
+   * Whether a body this strike only gave Energy is one of its hits (#5890):
+   * Never Give Up!'s hurt allies. Only for an art that draws that case: any
+   * other, as Power Return's refund (#5476), counts it on a body the strike
+   * touched.
+   */
+  readonly energyGainHits?: true;
   /** Whether it reads its caster's dead allies (#5503): the scene finds `fallen` only for these. */
   readonly wantsFallen?: true;
   /**

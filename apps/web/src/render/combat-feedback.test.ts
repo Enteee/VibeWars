@@ -2175,6 +2175,34 @@ describe("a strike's Energy gained (#5476)", () => {
     expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([["them", true]]);
     expect(strike?.energy).toBe(false);
   });
+
+  it("makes a hit of each ally Never Give Up! gave Energy, and only for its art (#5890)", () => {
+    const shout: CombatMessage = {
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "paragon.never-give-up",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "skill-used", casterId: "me", skillId: "paragon.never-give-up", targetId: "me" },
+        { kind: "energy-gain", targetId: "me", amount: 5 },
+        { kind: "energy-gain", targetId: "them", amount: 5 },
+        { kind: "energy-gain", targetId: "other", amount: 5 },
+      ],
+    };
+    const strike = signatureStrikeOf(shout);
+    expect(strike?.energy).toBe(true);
+    expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([
+      ["them", true],
+      ["other", true],
+    ]);
+    // The same message under Never Surrender!'s art, which does not ask.
+    const other = signatureStrikeOf({ ...shout, skillId: "paragon.never-surrender" });
+    expect(signatureOf("paragon.never-surrender")?.impact?.energyGainHits).toBeUndefined();
+    expect(other?.energy).toBe(true);
+    expect(other?.hits).toEqual([]);
+  });
 });
 
 describe("playsAtCaster (#5386)", () => {

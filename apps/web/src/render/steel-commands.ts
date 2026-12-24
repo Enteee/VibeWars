@@ -19,16 +19,36 @@
  *   attack spent the shout that owned the plate (Fall Back!, Stand Your
  *   Ground!). Every other end is L's fade.
  *
+ * The conditional and the adrenal (slice 1C2, #5890):
+ *
+ * - **The plate on the hurt** (Never Surrender!): life's plate, only on who
+ *   got the status; the bark alone when nobody was hurt.
+ * - **The strike break** (Go for the Eyes!): the strike shape, a sawtooth,
+ *   broken by the bearer's next attack.
+ * - **The energy glint** (Never Give Up!): A's glint at every hand that got
+ *   Energy, the shouter's included, and nothing worn after it.
+ *
  * Nothing here says "while still", "while enchanted", the Health while
- * moving or the better raise: no field carries them.
+ * moving, the better raise, the regeneration or the critical chance: no field carries them.
  */
 
 import { getSkill } from "@vibewars/game-core";
-import { capped } from "./signature-kit.js";
-import type { ImpactArt, OnBodyArt, OnBodyFrame, SignatureTable } from "./skill-signatures.js";
+import { CAST_BAR_RISE } from "./cast-badge.js";
+import { capped, CASTER_HAND } from "./signature-kit.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  OnBodyArt,
+  OnBodyFrame,
+  Point,
+  SignatureTable,
+} from "./skill-signatures.js";
+import { BLOW_SECONDS, GLINT_AT, glintAlpha, handBounds, paintGlintAt } from "./steel-blows.js";
+import { hold } from "./steel-hammers.js";
 import { rally, type RallyKind, rallyOwner } from "./steel-shouts.js";
 import { bark, type Spine } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
+import { type BarBody, CASTER_TALL, chestAt, lineY, OVER_LINE } from "./steel-vocab.js";
 
 /** What a command does for who hears it: the plate's shape. */
 export type CommandKind = "move" | "guard" | "strike" | "life";
@@ -49,6 +69,69 @@ const GOLD_SPINE: Spine = { colour: PARAGON_GOLD, width: SPINE };
 function commandBark(elite: boolean): ImpactArt {
   return bark("order", elite, GOLD_SPINE);
 }
+
+/** How far round a hand the glint reaches, u: A's star. */
+const GLINT_REACH = 5;
+/** How far a body's bars stand over its r+8 line, u: to the cast bar's top. */
+const BARS_HIGH = CAST_BAR_RISE - OVER_LINE;
+
+/** A body that got Energy: its hand and its chest. */
+interface Gifted extends BarBody {
+  readonly hand: Point;
+  readonly chest: Point;
+}
+
+/** Who got Energy: the shouter, and each living hit that did. */
+function giftedOf(frame: ImpactFrame): Gifted[] {
+  const gifted: Gifted[] = [];
+  if (frame.energy && frame.caster !== undefined && frame.casterFeet !== undefined) {
+    const at = frame.casterFeet;
+    gifted.push({ at, tall: CASTER_TALL, hand: frame.caster, chest: chestAt(at, CASTER_TALL) });
+  }
+  for (const { at, tall, energyGained, dead } of frame.hits) {
+    if (energyGained && !dead) {
+      const hand = { x: at.x, y: at.y - tall * CASTER_HAND };
+      gifted.push({ at, tall, hand, chest: chestAt(at, tall) });
+    }
+  }
+  return gifted;
+}
+
+const ORDER = commandBark(false);
+
+/**
+ * Never Give Up! (#5890): the bark, then A's glint at every hand that got
+ * Energy, moved whole off the bars of the frame's other bodies. A body whose
+ * bars lie wholly under the glint, as an ally's far to the south, moves nothing.
+ */
+const COMMAND_GLINT: ImpactArt = {
+  ...ORDER,
+  energyGainHits: true,
+  life: (frame) => Math.max(ORDER.life(frame), GLINT_AT + BLOW_SECONDS),
+  paintAir(painter, frame) {
+    const alpha = glintAlpha(frame);
+    if (alpha <= 0) {
+      return;
+    }
+    const bodies: BarBody[] = [...frame.hits];
+    if (frame.casterFeet !== undefined) {
+      bodies.push({ at: frame.casterFeet, tall: CASTER_TALL });
+    }
+    for (const { at, hand, chest } of giftedOf(frame)) {
+      const foot = Math.max(hand.y, chest.y) + GLINT_REACH;
+      const bands = bodies
+        .filter((body) => body.at !== at)
+        .map((body) => ({ at: body.at, tall: body.tall, out: Math.sign(at.x - body.at.x) || 1 }));
+      const level = bands.filter((band) => lineY(band) - BARS_HIGH < foot);
+      const slid = hold(hand, GLINT_REACH, level);
+      // In a knot with no way out sideways it drops, and there every body counts.
+      const held = slid.y > hand.y ? hold(hand, GLINT_REACH, bands) : slid;
+      const to = { x: chest.x + held.x - hand.x, y: chest.y + held.y - hand.y };
+      paintGlintAt(painter, held, to, alpha);
+    }
+  },
+  hitBounds: (at) => handBounds(chestAt(at, CASTER_TALL)),
+};
 
 /** Whether the bearer's own attack ended the shout: a strip's skill is not one, and a run-out names none. */
 function spentByAttack(frame: OnBodyFrame): boolean {
@@ -96,4 +179,10 @@ export const STEEL_COMMANDS_SIGNATURES: SignatureTable = {
   }),
   "paragon.godspeed": capped({ impact: commandBark(false), onBody: command("move") }),
   "paragon.we-shall-return": capped({ impact: commandBark(false), onBody: command("life") }),
+  "paragon.never-surrender": capped({ impact: commandBark(false), onBody: command("life") }),
+  "paragon.go-for-the-eyes": capped({
+    impact: commandBark(false),
+    onBody: command("strike", { breaks: true }),
+  }),
+  "paragon.never-give-up": capped({ impact: COMMAND_GLINT }),
 };

@@ -502,9 +502,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     }
   }
   // Energy a body gained counts on a body the strike touched, as a removal
-  // does, and never makes a hit of its own (#5476).
+  // does (#5476), and makes a hit only for an art that asks: Never Give Up!'s
+  // hurt allies (#5890).
   for (const id of gained) {
-    const known = hits.get(id);
+    const known = impact.energyGainHits === true ? hitOf(id) : hits.get(id);
     if (known !== undefined) {
       known.energyGained = true;
     }
