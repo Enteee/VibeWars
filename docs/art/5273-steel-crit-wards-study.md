@@ -37,7 +37,8 @@ on a foe.
    Strikes language in two halves: the eye on the left says she watches for
    the opening, the edge on the right says the blade is kept keen.
 2. **The kinds.** What a ward does is told on the stroke, never by a second
-   shape: the plain edge (+crit, Way of the Master); the edge with a grey
+   shape, and eight ids share seven kinds, the motion stroke serving two:
+   the plain edge (+crit, Way of the Master); the edge with a grey
    motion stroke inside it and the elite's hairline (Way of the Assassin:
    faster and sharper); twin edges 1.5 u apart (Locust's Fury, the double
    strike); the edge with a bead of wound red at its leading end (Sharpen
