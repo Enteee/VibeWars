@@ -4149,4 +4149,31 @@ export const MESMER_SKILLS: readonly Skill[] = [
       },
     ],
   },
+  {
+    id: "mesmer.shatter-storm",
+    name: "Shatter Storm",
+    gwId: 933,
+    type: "spell",
+    elite: true,
+    profession: "mesmer",
+    attributeId: undefined,
+    cost: { kind: "energy", amount: 10 },
+    activationSeconds: 1,
+    rechargeSeconds: 0,
+    range: RANGE_SPELL,
+    target: "single-enemy",
+    attack: undefined,
+    // "Target foe loses all enchantments. For each enchantment removed
+    // this way, Shatter Storm is disabled for an additional 7 seconds":
+    // Withdraw Hexes's pattern (#2189).
+    effects: [
+      { kind: "remove-status", category: "enchantment", count: "all" },
+      {
+        kind: "lengthen-recharge",
+        of: "this-skill",
+        seconds: { flat: 7 },
+        perRemoved: "enchantment",
+      },
+    ],
+  },
 ];

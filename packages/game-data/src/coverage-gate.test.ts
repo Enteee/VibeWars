@@ -133,15 +133,10 @@ const DEVIATIONS: Readonly<Record<string, Partial<CorpusNumbers>>> = {
   "warrior.staggering-blow": { activationSeconds: 0 },
   // 12 s less 1 s per 2 ranks, at most 6: a flat 6 s at the fixed rank 12 (#4241).
   "assassin.dash": { rechargeSeconds: 6 },
-  // A catalogue bug, #5853: GW1 has 30 s.
-  "elementalist.conjure-flame": { rechargeSeconds: 45 },
   // The hex half, on an overcast caster, is not modelled.
   "elementalist.lightning-strike": { type: "spell" },
   // An enchantment by label only: nothing is placed on anyone.
   "elementalist.ice-spear": { type: "spell" },
-  // Catalogue bugs, #5853: GW1 has these under Mesmer and Paragon.
-  "elementalist.shatter-storm": { profession: "elementalist" },
-  "ritualist.cautery-signet": { profession: "ritualist" },
 };
 
 describe("every catalog skill's numbers against the corpus (#5819)", () => {
