@@ -1,6 +1,7 @@
 import {
   BOT_REACTION,
   getSkill,
+  isStatusId,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
   RANGE_NATURE_RITUAL,
@@ -411,7 +412,10 @@ async function mountMap(
  * every third is a miss, through the combat feedback, so the Protection
  * guards it wears flare as in a match (#5392). With `&turns`, a body turns a
  * blow every `TURN_EVERY` s, and each body as its statuses change over, so a
- * reversal it wears, or one just leaving, opens on its chest (#5394).
+ * reversal it wears, or one just leaving, opens on its chest (#5394). With
+ * `&spent=<skill>,<skill>,...`, each body's statuses end by those skills in
+ * turn as they change over, a place left empty a run-out: `&spent=,<skill>`
+ * is every other one (#5883).
  */
 export async function showScene(parent: HTMLElement, given: DiagramScene): Promise<void> {
   const scene = onMapAsked(given, new URLSearchParams(window.location.search));
@@ -514,6 +518,8 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   let turnAt = 0;
   let turned = 0;
   const turnRounds: number[] = [];
+  const spent = statusLooks ? (query.get("spent") ?? "").split(",") : [];
+  const spentRounds: number[] = [];
   // `?pounces` lands board M's pet attacks (#5642): each of the seven by its own pet on its
   // own foe, from the west one round and the east the next, every frame through the match's
   // feedback path. In turn, Predator's Pounce heals its pet or finds it at full Health,
@@ -733,6 +739,25 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           turnAt += TURN_EVERY;
           turn(base.actors[(turned * 3) % base.actors.length]?.id ?? "");
         }
+      }
+      if (spent.some((id) => id !== "") && base !== undefined) {
+        // Each body's statuses ended by a skill's message as they change over: the same path as a match's.
+        const match = connection.getSnapshot();
+        base.actors.forEach((actor, index) => {
+          const round = Math.floor((clock + index) / STATUS_SECONDS);
+          const skillId = spent[round % spent.length] ?? "";
+          if (round !== (spentRounds[index] ?? round) && skillId !== "") {
+            const ends = wornIds.filter(isStatusId).map((statusId): LockEvent => ({
+              kind: "status-expired",
+              targetId: actor.id,
+              statusId,
+            }));
+            showCombatFeedback(viewport.scene, message(actor.id, skillId, ends), match, ground, {
+              floatingText: true,
+            });
+          }
+          spentRounds[index] = round;
+        });
       }
       let actors = base?.actors;
       if (rituals && base !== undefined) {
