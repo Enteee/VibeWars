@@ -19,6 +19,7 @@ export default {
     "Arena treba WebGL, a ovaj ga preglednik ima isključen. Uključi hardversko ubrzanje ili probaj drugi preglednik.",
   "arenaNotice.watching": "Gledaš, {seconds} s kašnjenja…",
 
+  "buildBanner.chunkLost": "Dio igre nije preuzet. Ponovno učitaj za novi pokušaj.",
   "buildBanner.countdown":
     "Izašla je nova verzija igre VibeWars. Ponovno učitavanje za {seconds} s.",
   "buildBanner.newVersion": "Izašla je nova verzija igre VibeWars. Ponovno učitaj za igru.",
@@ -79,6 +80,7 @@ export default {
   "fullscreen.leave": "Izađi iz cijelog zaslona",
   "fullscreen.escHint": "Ovaj preglednik izlazi iz cijelog zaslona tipkom Esc. ⛶ ga vraća.",
 
+  "help.docsFailed": "Stranice pomoći nisu učitane. Ponovno učitaj stranicu za novi pokušaj.",
   "help.label": "Pomoć",
   "help.licences": "Licence trećih strana",
   "help.pages": "stranice pomoći",

@@ -1133,6 +1133,9 @@ async function main(): Promise<void> {
           restartTutorial();
         },
       },
+      onDocsFailed: (error) => {
+        reportLostChunk(error);
+      },
     },
     ownOptions,
     playerKey.pubkey,
@@ -1964,10 +1967,17 @@ async function main(): Promise<void> {
           (ASCENT_PROGRESSION.includes(map.id) || HALL_OF_HEROES_MAPS.includes(map.id))),
     );
 
+  /** Tell the player, over any screen, if `error` is a lazy load they asked for that failed (#5848). */
+  const reportLostChunk = (error: unknown): void => {
+    if (isStaleChunkError(error)) {
+      void buildWatch?.chunkFailed();
+    }
+  };
+
   /**
    * Start this tab's lobby's match, its map loaded (#5798): the lobby loads
-   * it as it is picked, so there is rarely a wait. One that does not come is
-   * the lobby's to refuse, aloud.
+   * it as it is picked, so there is rarely a wait. Without it there is no
+   * match to start: the host would refuse.
    */
   const startHostedMatch = async (): Promise<void> => {
     const from = lobby;
@@ -1978,6 +1988,8 @@ async function main(): Promise<void> {
       await loadFileMap(from.getSnapshot().mapId);
     } catch (error) {
       console.warn("[web] could not load the match's map", error);
+      reportLostChunk(error);
+      return;
     }
     if (lobby === from) {
       from.startMatch();
@@ -2429,6 +2441,7 @@ async function main(): Promise<void> {
             },
           });
         },
+        onEnterFailed: reportLostChunk,
         onRefused: (notice) => {
           if (queue?.screen === undefined) {
             dropToMenu(notice);
@@ -2866,6 +2879,7 @@ async function main(): Promise<void> {
             }
           });
         },
+        onEnterFailed: reportLostChunk,
         onRefused: (notice) => {
           if (teamQueue !== current) {
             return;
@@ -3913,6 +3927,7 @@ async function main(): Promise<void> {
       setStatus("", "online");
     } catch (error) {
       console.error("[web] could not watch the match", error);
+      reportLostChunk(error);
       enteringMatch = false;
       if (lobby !== undefined) {
         lobbyNotice = matchFailureNotice(error) ?? t("app.lostMatch");
@@ -4135,13 +4150,11 @@ async function main(): Promise<void> {
       }
     } catch (error) {
       console.error("[web] could not enter match", error);
+      reportLostChunk(error);
       enteringMatch = false;
       if (rejoining !== undefined) {
         await failRejoin();
         return;
-      }
-      if (isStaleChunkError(error)) {
-        void buildWatch?.chunkFailed();
       }
       const notice = matchFailureNotice(error) ?? t("app.lostMatch");
       // Back to the lobby. If it closed while this was joining, closing it
@@ -4208,6 +4221,9 @@ async function main(): Promise<void> {
       },
       show,
     });
+    const checkNow = (): void => {
+      void watch.check();
+    };
     const checkIfVisible = (): void => {
       if (document.visibilityState === "visible") {
         void watch.check();
@@ -4215,10 +4231,9 @@ async function main(): Promise<void> {
     };
     window.setInterval(checkIfVisible, CHECK_EVERY_MS);
     document.addEventListener("visibilitychange", checkIfVisible);
-    // A chunk the page itself preloads, before the import that needs it.
-    window.addEventListener("vite:preloadError", () => {
-      void watch.chunkFailed();
-    });
+    // Any lazy import that failed, the lobby's look-ahead too: only a newer
+    // build is news here. Whoever the player asked says the rest (#5848).
+    window.addEventListener("vite:preloadError", checkNow);
     checkIfVisible();
     return watch;
   };
@@ -4339,6 +4354,7 @@ async function main(): Promise<void> {
       }
     } catch (error) {
       console.warn("[web] no tutorial", error);
+      reportLostChunk(error);
       // Unless a link has taken the player to the menu already.
       if (tutorialRun === run) {
         tutorialRun = undefined;

@@ -35,6 +35,7 @@ export interface FlyoutRail {
 
 export function mountFlyoutRail({
   label,
+  note,
   entries,
   pane,
   show,
@@ -43,6 +44,8 @@ export function mountFlyoutRail({
 }: {
   /** The rail's `aria-label`. */
   readonly label: string;
+  /** A line over the entries: why some are missing. */
+  readonly note?: string | undefined;
   readonly entries: readonly FlyoutRailEntry[];
   /** The page's element, which `show` draws into. */
   readonly pane: HTMLElement;
@@ -56,6 +59,9 @@ export function mountFlyoutRail({
   const nav = document.createElement("nav");
   nav.className = "flyout-rail-nav";
   nav.setAttribute("aria-label", label);
+  if (note !== undefined) {
+    nav.append(h("p", "flyout-rail-note", note));
+  }
   const main = h("div", "flyout-rail-main");
   const bar = h("div", "flyout-rail-back");
   const back = document.createElement("button");

@@ -18,6 +18,7 @@ export default {
     "Aréna potřebuje WebGL a tento prohlížeč ho má vypnuté. Zapni hardwarovou akceleraci nebo zkus jiný prohlížeč.",
   "arenaNotice.watching": "Sleduješ, zpoždění {seconds} s…",
 
+  "buildBanner.chunkLost": "Část hry se nestáhla. Načti stránku znovu a zkus to ještě jednou.",
   "buildBanner.countdown": "Je tu nová verze VibeWars. Znovu načtu za {seconds} s.",
   "buildBanner.newVersion": "Je tu nová verze VibeWars. Načti stránku znovu a hraj.",
   "buildBanner.notNow": "Teď ne",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "Ukončit celou obrazovku",
   "fullscreen.escHint": "Tento prohlížeč opouští celou obrazovku klávesou Esc. ⛶ ji vrátí.",
 
+  "help.docsFailed": "Nápověda se nenačetla. Načti stránku znovu a zkus to ještě jednou.",
   "help.label": "Nápověda",
   "help.licences": "Licence třetích stran",
   "help.pages": "stránky nápovědy",

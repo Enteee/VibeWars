@@ -74,6 +74,8 @@ export interface TopbarCallbacks {
   readonly onStartWarmup: () => void;
   /** Help's Restart tutorial (#4333), on the menu only. */
   readonly restartTutorial: HelpRestartTutorial;
+  /** Help opened without the player docs, which did not load (#5848). */
+  readonly onDocsFailed: (error: unknown) => void;
 }
 
 /** The lobby the bar names (#1526): this tab's own, or the one it joined. */
@@ -508,7 +510,10 @@ export function mountTopbar(
 
   const help = iconButton("topbar-help", t("topbar.help"), helpIcon());
   // The player docs, over whatever screen shows (#1257, #3552).
-  attachHelpWindow(help, { restartTutorial: callbacks.restartTutorial });
+  attachHelpWindow(help, {
+    restartTutorial: callbacks.restartTutorial,
+    onDocsFailed: callbacks.onDocsFailed,
+  });
 
   // Left of Help while in any queue (#2743).
   const queue = queueButton(bar, callbacks.onLeaveQueue, callbacks.onStartWarmup);

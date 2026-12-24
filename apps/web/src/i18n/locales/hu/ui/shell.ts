@@ -19,6 +19,8 @@ export default {
     "Az arénához WebGL kell, de ebben a böngészőben ki van kapcsolva. Kapcsold be a hardveres gyorsítást, vagy próbálj másik böngészőt.",
   "arenaNotice.watching": "Nézed, {seconds} mp késéssel…",
 
+  "buildBanner.chunkLost":
+    "A játék egy része nem töltődött le. Töltsd újra az oldalt, és próbáld meg ismét.",
   "buildBanner.countdown": "Megjelent a VibeWars új verziója. Újratöltés {seconds} mp múlva.",
   "buildBanner.newVersion": "Megjelent a VibeWars új verziója. Töltsd újra a játékhoz.",
   "buildBanner.notNow": "Most nem",
@@ -77,6 +79,7 @@ export default {
   "fullscreen.leave": "Kilépés a teljes képernyőből",
   "fullscreen.escHint": "Ez a böngésző Esc-re kilép a teljes képernyőből. A ⛶ visszahozza.",
 
+  "help.docsFailed": "A súgóoldalak nem töltődtek be. Töltsd újra az oldalt, és próbáld meg ismét.",
   "help.label": "Súgó",
   "help.licences": "Külső licencek",
   "help.pages": "súgóoldalak",

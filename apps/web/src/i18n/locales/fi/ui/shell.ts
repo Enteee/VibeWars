@@ -19,6 +19,7 @@ export default {
     "Areena tarvitsee WebGL:n, ja se on tässä selaimessa pois päältä. Laita laitteistokiihdytys päälle tai kokeile toista selainta.",
   "arenaNotice.watching": "Katsot, {seconds} s jäljessä…",
 
+  "buildBanner.chunkLost": "Osa pelistä ei latautunut. Yritä uudelleen lataamalla sivu uudelleen.",
   "buildBanner.countdown": "VibeWarsista on uusi versio. Ladataan uudelleen {seconds} s kuluttua.",
   "buildBanner.newVersion": "VibeWarsista on uusi versio. Lataa sivu uudelleen pelataksesi.",
   "buildBanner.notNow": "Ei nyt",
@@ -78,6 +79,7 @@ export default {
   "fullscreen.leave": "Poistu koko näytöstä",
   "fullscreen.escHint": "Tämä selain poistuu koko näytöstä Esc-näppäimellä. ⛶ palauttaa sen.",
 
+  "help.docsFailed": "Ohjesivut eivät latautuneet. Yritä uudelleen lataamalla sivu uudelleen.",
   "help.label": "Ohje",
   "help.licences": "Kolmansien osapuolten lisenssit",
   "help.pages": "ohjesivut",
