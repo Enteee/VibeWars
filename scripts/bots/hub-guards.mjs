@@ -499,6 +499,7 @@ export const AREA_LABELS = [
   "area:bots-ai",
   "area:audio",
   "area:tooling",
+  "area:tooling-2",
 ];
 
 /**

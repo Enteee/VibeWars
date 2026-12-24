@@ -611,7 +611,7 @@ describe("boardMoveAllowed (#349)", () => {
 
   describe("signOffAreaRefusal (#3124)", () => {
     const noArea =
-      "#7 has no area label: add one or more of area:render, area:render-2, area:render-3, area:render-4, area:render-5, area:game-core, area:maps, area:maps-2, area:maps-3, area:ui, area:net, area:i18n, area:bots-ai, area:audio, area:tooling (skill area-lanes)";
+      "#7 has no area label: add one or more of area:render, area:render-2, area:render-3, area:render-4, area:render-5, area:game-core, area:maps, area:maps-2, area:maps-3, area:ui, area:net, area:i18n, area:bots-ai, area:audio, area:tooling, area:tooling-2 (skill area-lanes)";
 
     it("refuses a card with no known area label", () => {
       expect(signOffAreaRefusal({ number: 7, labels: [], onBoard: [] })).toBe(noArea);
@@ -699,6 +699,25 @@ describe("boardMoveAllowed (#349)", () => {
           `${label} is taken by #5 (Ready): one card per area in flight. Spec another area, or wait for #5 (skill area-lanes)`,
         );
       }
+    });
+
+    it("holds tooling-2 one card at a time, apart from tooling (Q347)", () => {
+      expect(
+        signOffAreaRefusal({
+          number: 7,
+          labels: ["area:tooling-2"],
+          onBoard: [{ number: 5, column: "In Progress", labels: ["area:tooling"] }],
+        }),
+      ).toBeNull();
+      expect(
+        signOffAreaRefusal({
+          number: 7,
+          labels: ["area:tooling-2"],
+          onBoard: [{ number: 5, column: "Ready", labels: ["area:tooling-2"] }],
+        }),
+      ).toBe(
+        "area:tooling-2 is taken by #5 (Ready): one card per area in flight. Spec another area, or wait for #5 (skill area-lanes)",
+      );
     });
 
     it("checks every area of the card and names the lowest clash", () => {
