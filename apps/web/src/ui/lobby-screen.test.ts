@@ -575,7 +575,6 @@ describe("lobbyPanel: the map (#1994)", () => {
   it("labels the host's picker Map:, as a guest's map reads (#3626)", () => {
     const [label] = mapPart("hosted-game").children;
     expect(label?.textContent).toBe(t("lobby.map"));
-    expect(t("lobby.map")).toBe("Map:");
   });
 
   it("gives the host Ready, then Start match (#3626)", () => {

@@ -57,11 +57,29 @@ function boxOf(shape: RenderableShape): Box {
   };
 }
 
+interface Measured {
+  readonly box: Box;
+  readonly outline: readonly Vec2[];
+}
+
+const measures = new WeakMap<RenderableShape, Measured>();
+
+/** A shape's outline and its box, worked out once: every body asks its map's ramps and decks every frame. */
+function measured(shape: RenderableShape): Measured {
+  const known = measures.get(shape);
+  if (known !== undefined) {
+    return known;
+  }
+  const measure = { box: boxOf(shape), outline: shapeOutline(shape) };
+  measures.set(shape, measure);
+  return measure;
+}
+
 /** The ramp `layer`'s body at `position` stands on, if any. */
 function rampAt(structure: MapStructure, position: Vec2, layer: number): Transition | undefined {
   return structure.transitions.find(
     ({ from, to, area }) =>
-      (from === layer || to === layer) && pointInPolygon(position, shapeOutline(area)),
+      (from === layer || to === layer) && pointInPolygon(position, measured(area).outline),
   );
 }
 
@@ -103,7 +121,7 @@ export function liftAt(
   return rampLift(
     structure,
     ramp,
-    progressAlong(shapeOutline(ramp.area), UPHILL[ramp.uphill], position),
+    progressAlong(measured(ramp.area).outline, UPHILL[ramp.uphill], position),
   );
 }
 
@@ -133,12 +151,15 @@ export function drawnLayerAt(
   }
   const near = structure.transitions.find(
     ({ from, to, area }) =>
-      (from === layer || to === layer) && discReaches(boxOf(area), position, radius),
+      (from === layer || to === layer) && discReaches(measured(area).box, position, radius),
   );
+  if (near === undefined) {
+    return layer;
+  }
   const underDeck = structure.decks.some(
-    (deck) => deck.layer > layer && pointInPolygon(position, shapeOutline(deck.footprint)),
+    (deck) => deck.layer > layer && pointInPolygon(position, measured(deck.footprint).outline),
   );
-  return near === undefined || underDeck ? layer : Math.max(near.from, near.to);
+  return underDeck ? layer : Math.max(near.from, near.to);
 }
 
 /** Where a body standing at a point draws (ADR-0051): how high it is lifted, and on which layer. */
@@ -179,7 +200,7 @@ export function overhangAt(
     if (deck.layer <= layer) {
       return false;
     }
-    const { box, outline } = overhangOf(deck);
+    const { box, outline } = measured(deck.footprint);
     return (
       position.x >= box.left &&
       position.x <= box.right &&
@@ -188,19 +209,6 @@ export function overhangAt(
       pointInPolygon(position, outline)
     );
   });
-}
-
-const overhangs = new WeakMap<MapDeck, { readonly box: Box; readonly outline: readonly Vec2[] }>();
-
-/** A deck's outline and its box, worked out once: `overhangAt` asks every body every frame. */
-function overhangOf(deck: MapDeck): { readonly box: Box; readonly outline: readonly Vec2[] } {
-  const known = overhangs.get(deck);
-  if (known !== undefined) {
-    return known;
-  }
-  const shape = { box: boxOf(deck.footprint), outline: shapeOutline(deck.footprint) };
-  overhangs.set(deck, shape);
-  return shape;
 }
 
 /** A ramp as it draws: all points already lifted. */

@@ -6,7 +6,7 @@ import {
   validatePlayerBuild,
   type Vec2,
 } from "@vibewars/game-core";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import { t } from "../i18n/index.js";
@@ -83,6 +83,17 @@ function wallsOf(mapId: string): readonly RenderableWall[] {
   );
 }
 
+/** The player's body in a tutorial's `simulation`. */
+function playerOf(
+  simulation: ReturnType<typeof tutorialWorld>["simulation"],
+): NonNullable<ReturnType<typeof simulation.get>> {
+  const self = simulation.get(SELF_ID);
+  if (self === undefined) {
+    throw new Error("no player in the tutorial");
+  }
+  return self;
+}
+
 describe("tutorialWorld (#3221)", () => {
   it("gives the bots the same builds for the same seed, so a seed is one world", () => {
     const bars = (seed: string): string[] =>
@@ -119,15 +130,30 @@ describe("tutorialWorld (#3221)", () => {
     120_000,
   );
 
-  // The pair stands frozen through the look (#4588): nobody walks over it.
-  it.each(teamArenaMapIds(8))(
-    "lets nobody but the pair walk over the player's start on %s",
-    (mapId) => {
+  // #3970: the look is done the moment the pad shows, so it must not show
+  // from where the player starts, frozen (#4588). On these two no
+  // ground in reach north is open, so it stands in view as it always has.
+  const inViewAnyway = new Set(["arena-canyon", "jungle-ruins"]);
+
+  describe.each(teamArenaMapIds(8))("on %s", (mapId) => {
+    const worldFor = (viewport: typeof VIEWPORT) =>
+      tutorialWorld(mapId, 8, "teleporter", "monk", viewport);
+    /** The world as it starts, per canvas: read only. A test that steps builds its own. */
+    let atStart: ReturnType<typeof worldFor>;
+    let onPhone: ReturnType<typeof worldFor>;
+    beforeAll(() => {
+      atStart = worldFor(VIEWPORT);
+      onPhone = worldFor(PHONE);
+    });
+    const { structure } = mapStructure(mapId);
+    const walls = wallsOf(mapId);
+
+    // The pair stands frozen through the look (#4588): nobody walks over it.
+    // Simulates 30 s of a 16-body fight per map, ~5 s on a loaded runner;
+    // the property needs the whole half-minute (#3257).
+    it("lets nobody but the pair walk over the player's start", () => {
       const { simulation } = tutorialWorld(mapId, 8, `start-${mapId}`, "monk", VIEWPORT);
-      const start = { ...simulation.get(SELF_ID)?.position };
-      if (start.x === undefined || start.y === undefined) {
-        throw new Error("no player in the tutorial");
-      }
+      const start = { ...playerOf(simulation).position };
       let nearest = Number.POSITIVE_INFINITY;
       for (let tick = 0; tick < START_SECONDS / TICK; tick += 1) {
         simulation.step(TICK);
@@ -141,46 +167,26 @@ describe("tutorialWorld (#3221)", () => {
         }
       }
       expect(nearest).toBeGreaterThanOrEqual(START_CLEAR);
-    },
-    // Simulates 30 s of a 16-body fight per map, ~5 s on a loaded runner;
-    // the property needs the whole half-minute (#3257).
-    30_000,
-  );
+    }, 30_000);
 
-  // The foes' half of the rule above, without a step (#3257): each one's
-  // leash stops it FOE_KEEP_OFF short of every place the pair uses.
-  it.each(teamArenaMapIds(8))("leashes every foe off the pair's places on %s", (mapId) => {
-    const {
-      simulation,
-      post: tutorPost,
-      teleporter,
-      besidePad,
-      foes,
-    } = tutorialWorld(mapId, 8, `leash-${mapId}`, "monk", VIEWPORT);
-    const self = simulation.get(SELF_ID);
-    if (self === undefined) {
-      throw new Error("no player in the tutorial");
-    }
-    expect(foes).toHaveLength(8);
-    for (const { post, leashUnits } of foes) {
-      for (const place of [self.position, tutorPost, teleporter, besidePad]) {
-        expect(Math.hypot(place.x - post.x, place.y - post.y) - leashUnits).toBeGreaterThanOrEqual(
-          FOE_KEEP_OFF,
-        );
+    // The foes' half of the rule above, without a step (#3257): each one's
+    // leash stops it FOE_KEEP_OFF short of every place the pair uses.
+    it("leashes every foe off the pair's places", () => {
+      const { simulation, post: tutorPost, teleporter, besidePad, foes } = atStart;
+      const self = playerOf(simulation);
+      expect(foes).toHaveLength(8);
+      for (const { post, leashUnits } of foes) {
+        for (const place of [self.position, tutorPost, teleporter, besidePad]) {
+          expect(
+            Math.hypot(place.x - post.x, place.y - post.y) - leashUnits,
+          ).toBeGreaterThanOrEqual(FOE_KEEP_OFF);
+        }
       }
-    }
-  });
+    });
 
-  it.each(teamArenaMapIds(8))(
-    "starts the pair in plain view on %s, the player beside the tutor and facing its way",
-    (mapId) => {
-      const { simulation, post } = tutorialWorld(mapId, 8, "open-sky", "monk", VIEWPORT);
-      const { structure } = mapStructure(mapId);
-      const walls = wallsOf(mapId);
-      const self = simulation.get(SELF_ID);
-      if (self === undefined) {
-        throw new Error("no player in the tutorial");
-      }
+    it("starts the pair in plain view, the player beside the tutor and facing its way", () => {
+      const { simulation, post } = atStart;
+      const self = playerOf(simulation);
       const tutor = simulation.get(TUTOR_ID);
       if (tutor === undefined) {
         throw new Error("no tutor in the tutorial");
@@ -192,25 +198,11 @@ describe("tutorialWorld (#3221)", () => {
         Math.hypot(tutor.position.x - self.position.x, tutor.position.y - self.position.y),
       ).toBeLessThanOrEqual(BESIDE_TUTOR);
       expect(tutor.facing).toBe(self.facing);
-    },
-  );
+    });
 
-  it.each(teamArenaMapIds(8))(
-    "stands the teleporter north in plain view on %s, a walk away, with the tutor's spot beside it",
-    (mapId) => {
-      const { map, simulation, teleporter, besidePad, ground } = tutorialWorld(
-        mapId,
-        8,
-        "teleporter",
-        "monk",
-        VIEWPORT,
-      );
-      const { structure } = mapStructure(mapId);
-      const walls = wallsOf(mapId);
-      const self = simulation.get(SELF_ID);
-      if (self === undefined) {
-        throw new Error("no player in the tutorial");
-      }
+    it("stands the teleporter north in plain view, a walk away, with the tutor's spot beside it", () => {
+      const { map, simulation, teleporter, besidePad, ground } = atStart;
+      const self = playerOf(simulation);
       expect(teleporter.y).toBeLessThan(self.position.y);
       expect(inOpenView(structure, walls, teleporter)).toBe(true);
       // A click on the pad names the ground, and a point the walk there
@@ -224,37 +216,77 @@ describe("tutorialWorld (#3221)", () => {
       const paths = createPathFinder(splashGraph(map));
       expect(paths.find(self.position, teleporter)).toBeDefined();
       expect(paths.find(self.position, besidePad)).toBeDefined();
-    },
-  );
+    });
 
-  // #3970: the look is done the moment the pad shows, so it must not show
-  // from where the player starts, frozen (#4588). On these two no
-  // ground in reach north is open, so it stands in view as it always has.
-  const inViewAnyway = new Set(["arena-canyon", "jungle-ruins"]);
-  it.each(teamArenaMapIds(8).filter((mapId) => !inViewAnyway.has(mapId)))(
-    "stands the teleporter out of the default view from the start on %s",
-    (mapId) => {
-      for (const viewport of [VIEWPORT, PHONE]) {
-        const { simulation, teleporter } = tutorialWorld(mapId, 8, "teleporter", "monk", viewport);
-        const start = simulation.get(SELF_ID)?.position.y ?? Number.NaN;
-        const half = viewport.height / 2 / zoomFor(DEFAULT_STEP, viewport);
-        expect(start - teleporter.y).toBeGreaterThan(half);
-      }
-    },
-  );
+    it.skipIf(inViewAnyway.has(mapId))(
+      "stands the teleporter out of the default view from the start",
+      () => {
+        for (const [viewport, { simulation, teleporter }] of [
+          [VIEWPORT, atStart],
+          [PHONE, onPhone],
+        ] as const) {
+          const half = viewport.height / 2 / zoomFor(DEFAULT_STEP, viewport);
+          expect(playerOf(simulation).position.y - teleporter.y).toBeGreaterThan(half);
+        }
+      },
+    );
 
-  // #3970: and a right-drag to the leash from the start shows it, at the
-  // default zoom, on every map.
-  it.each(teamArenaMapIds(8))(
-    "stands the teleporter in a drag's reach of the start on %s",
-    (mapId) => {
-      for (const viewport of [VIEWPORT, PHONE]) {
-        const { simulation, teleporter } = tutorialWorld(mapId, 8, "teleporter", "monk", viewport);
-        const start = simulation.get(SELF_ID)?.position.y ?? Number.NaN;
-        expect(start - teleporter.y).toBeLessThanOrEqual(teleporterReach(viewport).far);
+    // #3970: and a right-drag to the leash from the start shows it, at the
+    // default zoom, on every map.
+    it("stands the teleporter in a drag's reach of the start", () => {
+      for (const [viewport, { simulation, teleporter }] of [
+        [VIEWPORT, atStart],
+        [PHONE, onPhone],
+      ] as const) {
+        expect(playerOf(simulation).position.y - teleporter.y).toBeLessThanOrEqual(
+          teleporterReach(viewport).far,
+        );
       }
-    },
-  );
+    });
+
+    // QA (#3222): on canyon the pad stood on the arch's ramp, drawn under the
+    // arch, and a walk to it ended on the floor below, at its x and y.
+    it("walks the player onto the teleporter's pad", () => {
+      const { simulation, teleporter, ground } = worldFor(VIEWPORT);
+      const picked = pickSurface(structure, walls, teleporter, false);
+      simulation.walkTo(SELF_ID, picked.point, picked.layer);
+      let reached = false;
+      for (let t = 0; t < 20 && !reached; t += TICK) {
+        simulation.step(TICK);
+        const self = simulation.get(SELF_ID);
+        reached =
+          self?.layer === ground &&
+          Math.hypot(self.position.x - teleporter.x, self.position.y - teleporter.y) <= REACH;
+      }
+      expect(picked.layer).toBe(ground);
+      expect(reached).toBe(true);
+    });
+
+    // QA (#3970): on Crossroads the pad stood straight north of the player,
+    // behind the raised deck, and the walk round the deck was a long detour.
+    // From the start, the pad is at most half again the straight line away.
+    it("walks the player from the start to the pad", () => {
+      const { simulation, teleporter, ground } = worldFor(VIEWPORT);
+      const walk = (to: Vec2, seconds: number): boolean => {
+        simulation.walkTo(SELF_ID, to, ground);
+        for (let t = 0; t < seconds; t += TICK) {
+          simulation.step(TICK);
+          const self = simulation.get(SELF_ID);
+          if (
+            self?.layer === ground &&
+            Math.hypot(self.position.x - to.x, self.position.y - to.y) <= REACH
+          ) {
+            return true;
+          }
+        }
+        return false;
+      };
+      const start = playerOf(simulation).position;
+      // At walking speed, a straight walk and a little for the bodies about.
+      const straight = Math.hypot(teleporter.x - start.x, teleporter.y - start.y);
+      expect(walk(teleporter, (straight * 1.5) / WALK_SPEED)).toBe(true);
+    });
+  });
 
   // QA (#3222): canyon's arch ramp, 845-965 by 710-790, rises to the arch
   // on layer 1; its pad stood on it, drawn under the arch.
@@ -262,63 +294,6 @@ describe("tutorialWorld (#3221)", () => {
     const { structure } = mapStructure("arena-canyon");
     const walls = wallsOf("arena-canyon");
     expect(inOpenView(structure, walls, { x: 905, y: 750 })).toBe(false);
-  });
-
-  // QA (#3222): on canyon the pad stood on the arch's ramp, drawn under the
-  // arch, and a walk to it ended on the floor below, at its x and y.
-  it.each(teamArenaMapIds(8))("walks the player onto the teleporter's pad on %s", (mapId) => {
-    const { simulation, teleporter, ground } = tutorialWorld(
-      mapId,
-      8,
-      "teleporter",
-      "monk",
-      VIEWPORT,
-    );
-    const { structure } = mapStructure(mapId);
-    const walls = wallsOf(mapId);
-    const picked = pickSurface(structure, walls, teleporter, false);
-    simulation.walkTo(SELF_ID, picked.point, picked.layer);
-    let reached = false;
-    for (let t = 0; t < 20 && !reached; t += TICK) {
-      simulation.step(TICK);
-      const self = simulation.get(SELF_ID);
-      reached =
-        self?.layer === ground &&
-        Math.hypot(self.position.x - teleporter.x, self.position.y - teleporter.y) <= REACH;
-    }
-    expect(picked.layer).toBe(ground);
-    expect(reached).toBe(true);
-  });
-
-  // QA (#3970): on Crossroads the pad stood straight north of the player,
-  // behind the raised deck, and the walk round the deck was a long detour.
-  // From the start, the pad is at most half again the straight line away.
-  it.each(teamArenaMapIds(8))("walks the player from the start to the pad on %s", (mapId) => {
-    const { simulation, teleporter, ground } = tutorialWorld(
-      mapId,
-      8,
-      "teleporter",
-      "monk",
-      VIEWPORT,
-    );
-    const walk = (to: Vec2, seconds: number): boolean => {
-      simulation.walkTo(SELF_ID, to, ground);
-      for (let t = 0; t < seconds; t += TICK) {
-        simulation.step(TICK);
-        const self = simulation.get(SELF_ID);
-        if (
-          self?.layer === ground &&
-          Math.hypot(self.position.x - to.x, self.position.y - to.y) <= REACH
-        ) {
-          return true;
-        }
-      }
-      return false;
-    };
-    const start = { ...simulation.get(SELF_ID)?.position };
-    // At walking speed, a straight walk and a little for the bodies about.
-    const straight = Math.hypot(teleporter.x - (start.x ?? 0), teleporter.y - (start.y ?? 0));
-    expect(walk(teleporter, (straight * 1.5) / WALK_SPEED)).toBe(true);
   });
 
   // #4352: on bench-flat a wall snapped the tutor's post onto another
