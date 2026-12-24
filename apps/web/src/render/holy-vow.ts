@@ -62,6 +62,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -887,4 +888,20 @@ export const PEACE_AND_HARMONY: SkillSignature = {
   cast: HOLY_CAST,
   impact: HARMONY,
   onBody: WORN_QUICK,
+};
+
+export const HOLY_VOW_SIGNATURES: SignatureTable = {
+  // Divine Favor: the vows and the strips (#5436).
+  "monk.divine-spirit": DIVINE_SPIRIT,
+  "monk.blessed-aura": BLESSED_AURA,
+  "monk.holy-haste": HOLY_HASTE,
+  "monk.scribes-insight": SCRIBES_INSIGHT,
+  "monk.blessed-signet": BLESSED_SIGNET,
+  "monk.spell-shield": SPELL_SHIELD,
+  "monk.spell-breaker": SPELL_BREAKER,
+  "monk.contemplation-of-purity": CONTEMPLATION_OF_PURITY,
+  "monk.release-enchantments": RELEASE_ENCHANTMENTS,
+  "monk.withdraw-hexes": WITHDRAW_HEXES,
+  "monk.deny-hexes": DENY_HEXES,
+  "monk.peace-and-harmony": PEACE_AND_HARMONY,
 };

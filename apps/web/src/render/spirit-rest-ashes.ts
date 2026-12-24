@@ -7,6 +7,7 @@ import type {
   ImpactFrame,
   ImpactHit,
   Point,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import type { AshKind } from "./spirit-ash-vocab.js";
@@ -228,3 +229,13 @@ export function restItem(kind: RestItem): SkillSignature {
 
 /** Offering of Spirit: 7E1's hand cast, and the gather and the price at the caster. */
 export const OFFERING_OF_SPIRIT: SkillSignature = { cast: HAND_CAST, impact: OFFERING };
+
+export const SPIRIT_REST_ASHES_SIGNATURES: SignatureTable = {
+  // Channeling board H, the ashes and the offering (#5661): the mallet, the crescent and the blade on
+  // board D's urn, its cast, hold and unlit drop; the drop message's shard in each foe hurt and board
+  // A's pin at each foe knocked. Offering's gather on Energy and its price on the Health it paid.
+  "ritualist.grasping-was-kuurong": restItem("kuurong"),
+  "ritualist.cruel-was-daoshen": restItem("daoshen"),
+  "ritualist.destructive-was-glaive": restItem("glaive"),
+  "ritualist.offering-of-spirit": OFFERING_OF_SPIRIT,
+};

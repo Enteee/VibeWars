@@ -7,7 +7,6 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { applyDamage, applyEffect, applySkillEffects, type CombatEvent } from "./effects.js";
 import { resolveMagnitude, statAt } from "./scaling.js";
@@ -21,7 +20,7 @@ import {
   type StatusId,
   type StatusStat,
 } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, participantOf as get, skill, stepFor } from "./testing.js";
 import { raisedMaxHealth } from "./tick.js";
 import type {
   Combatant,
@@ -43,7 +42,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const STONE = "elementalist.stone-striker";
 const VEIL = "dervish.veil-of-thorns";
@@ -52,14 +50,6 @@ const PENDULUM = "monk.balthazars-pendulum";
 const PIOUS = "dervish.pious-concentration";
 const BOON = "elementalist.energy-boon";
 const GRENTH = "dervish.grenths-fingers";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** Ranks of one attribute at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {
@@ -542,22 +532,6 @@ function interrupt(match: MatchSimulation, slot: number): CombatLogEntry[] {
   return log;
 }
 
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
 function events(log: readonly CombatLogEntry[]): CombatEvent[] {
   return log.flatMap((entry) => entry.events);
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }

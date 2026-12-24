@@ -28,7 +28,8 @@ import {
   specWith,
   wielding,
 } from "../skills/testing.js";
-import { blockChanceOf, outsideMatch, statusMoveSpeed } from "../skills/tick.js";
+import { outsideMatch } from "../skills/rank.js";
+import { blockChanceOf, statusMoveSpeed } from "../skills/tick.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";

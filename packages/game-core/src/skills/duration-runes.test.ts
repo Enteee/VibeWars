@@ -8,11 +8,10 @@ import { ARMOR_SLOTS } from "../equipment/types.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "./catalog.js";
 import { applyEffect, applySkillEffects } from "./effects.js";
 import { NO_RANKS, scaledStatusDuration } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 
@@ -66,14 +65,6 @@ function wearing(id: string, team: number, ...runeIds: UniversalRuneId[]): Comba
     attributeRanks: RANKS,
     equipment: resolved.weaponSets[0].equipment,
   });
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
 }
 
 function land(skillId: string, caster: Combatant, target: Combatant) {

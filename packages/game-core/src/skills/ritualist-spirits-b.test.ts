@@ -8,6 +8,7 @@ import { flagId, type FlagField } from "../match/flags.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import { DT, participantOf as get, stepFor } from "./testing.js";
 import { energyCostOf } from "./activation.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
@@ -24,7 +25,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RESTORATION = "ritualist.restoration";
 const EMPOWERMENT = "ritualist.empowerment";
 const SOUL_TWISTING = "ritualist.soul-twisting";
@@ -73,20 +73,6 @@ function spec(id: string, team: number, spawn: Vec2, rank = 12): ParticipantSpec
     spawn,
     facing: 0,
   };
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `id` burns to death this tick. */

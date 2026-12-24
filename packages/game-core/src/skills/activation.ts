@@ -29,7 +29,7 @@ import {
   untargetableByFoeSpells,
   untargetableBySpells,
 } from "./status.js";
-import { rankOf, type RankHolder } from "./tick.js";
+import { rankOf, type RankHolder } from "./rank.js";
 import { isSpell, type Combatant, type Skill, type TargetRule } from "./types.js";
 
 /**

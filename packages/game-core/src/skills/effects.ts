@@ -53,16 +53,15 @@ import {
   spiritsWithin,
   type TargetCandidate,
 } from "./targeting.js";
+import { rankOf, type RankHolder } from "./rank.js";
 import {
   effectiveMaxHealth,
   healingMultiplierOf,
   maxHealthLossOf,
   raisedMaxHealth,
-  rankOf,
   statusMoveSpeed,
   statusRanks,
   maintainedEnchantments,
-  type RankHolder,
 } from "./tick.js";
 import { wieldsFor } from "../equipment/weapons.js";
 import { distanceWithinRange } from "../geometry.js";

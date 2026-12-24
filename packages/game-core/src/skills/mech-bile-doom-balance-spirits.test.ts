@@ -11,9 +11,9 @@ import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { applyEffects, withPerCount, type CombatEvent } from "./effects.js";
 import { NO_RANKS, StatusSet } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { combatantOf as get, makeCombatant, skill, stepFor } from "./testing.js";
 import { maintainedEnchantments, upkeepPips } from "./tick.js";
-import type { AttackWeaponClass, Combatant, Skill, SkillEffect } from "./types.js";
+import type { AttackWeaponClass, Combatant, SkillEffect } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -25,7 +25,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const R0: ReadonlyMap<string, number> = new Map();
 
 const BILE = "necromancer.rising-bile";
@@ -90,22 +89,6 @@ function arena(
   });
 }
 
-function get(match: MatchSimulation, id: string): Combatant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
 /** `id` uses the skill in `slot` on `targetId`, and what follows for `seconds`. */
 function cast(
   match: MatchSimulation,
@@ -126,14 +109,6 @@ function damageTo(entries: readonly CombatLogEntry[], skillId: string, targetId:
     .flatMap((entry) => entry.events)
     .filter((event) => event.kind === "damage" && event.targetId === targetId)
     .map((event) => (event.kind === "damage" ? event.amount : 0));
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
 }
 
 /** The spirit `ownerId` made. */

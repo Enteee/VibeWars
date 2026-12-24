@@ -6,6 +6,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -308,3 +309,16 @@ export const ZOJUNS_SHOT = payoffSignature({
     sparkReach: CLOSE_REACH,
   },
 });
+
+export const STEEL_PAYOFFS_SIGNATURES: SignatureTable = {
+  // Marksmanship and Expertise, the payoffs (#5506).
+  "ranger.determined-shot": DETERMINED_SHOT,
+  "ranger.keen-arrow": KEEN_ARROW,
+  "ranger.prepared-shot": PREPARED_SHOT,
+  "ranger.sloth-hunters-shot": SLOTH_HUNTERS_SHOT,
+  "ranger.marauders-shot": MARAUDERS_SHOT,
+  "ranger.body-shot": BODY_SHOT,
+  "ranger.oath-shot": OATH_SHOT,
+  "ranger.zojuns-shot": ZOJUNS_SHOT,
+  "ranger.point-blank-shot": ZOJUNS_SHOT,
+};

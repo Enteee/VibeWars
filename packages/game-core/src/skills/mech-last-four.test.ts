@@ -6,9 +6,8 @@ import type { MatchRules } from "../match-rules.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { combatantOf as get, DT, skill, stepFor } from "./testing.js";
 import { NO_RANKS } from "./status.js";
-import type { Combatant, Skill } from "./types.js";
 
 /**
  * Mechanics (#2479): Death Pact Signet, whose raised ally takes its caster
@@ -19,7 +18,6 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const DP: MatchRules = {
   victory: "kill-count",
   scoreToWin: 99,
@@ -39,14 +37,6 @@ const KINETIC_ARMOR = "elementalist.kinetic-armor";
 const FLEETING_STABILITY = "dervish.fleeting-stability";
 const GUARDIAN = "monk.guardian";
 const ORISON = "monk.orison-of-healing";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 describe("the four are the corpus's (#2479)", () => {
   it("Lyssa's Haste is a flash enchantment that fails half the time below Wind Prayers 5", () => {
@@ -83,22 +73,6 @@ function match(...participants: ParticipantSpec[]): MatchSimulation {
     participant.combatant.energy = participant.combatant.maxEnergy;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` burns to death this tick. */

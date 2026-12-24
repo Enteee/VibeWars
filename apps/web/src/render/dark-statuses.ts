@@ -80,6 +80,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -1202,3 +1203,20 @@ export const BARBED_SIGNET: SkillSignature = capped({
     bounds: boundsAround,
   },
 });
+
+export const DARK_STATUSES_SIGNATURES: SignatureTable = {
+  // Blood Magic: hexes and takes (#5354).
+  "necromancer.life-siphon": LIFE_SIPHON,
+  "necromancer.life-transfer": LIFE_TRANSFER,
+  "necromancer.soul-leech": SOUL_LEECH,
+  "necromancer.spoil-victor": SPOIL_VICTOR,
+  "necromancer.mark-of-fury": MARK_OF_FURY,
+  "necromancer.mark-of-subversion": MARK_OF_SUBVERSION,
+  "necromancer.blood-bond": BLOOD_BOND,
+  "necromancer.strip-enchantment": STRIP_ENCHANTMENT,
+  "necromancer.jaundiced-gaze": JAUNDICED_GAZE,
+  "necromancer.vampiric-spirit": VAMPIRIC_SPIRIT,
+  "necromancer.blood-drinker": BLOOD_DRINKER,
+  "necromancer.oppressive-gaze": OPPRESSIVE_GAZE,
+  "necromancer.barbed-signet": BARBED_SIGNET,
+};

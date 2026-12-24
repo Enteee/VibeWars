@@ -6,11 +6,10 @@ import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { payCost } from "./activation.js";
 import { gainStrikes } from "./adrenaline.js";
-import { getSkill } from "./catalog.js";
 import { applyEffects, applySkillEffects, type CombatEvent } from "./effects.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
-import type { Combatant, DisableSkillEffect, Skill } from "./types.js";
+import type { Combatant, DisableSkillEffect } from "./types.js";
 import { NO_RANKS } from "./status.js";
 
 /**
@@ -21,14 +20,6 @@ import { NO_RANKS } from "./status.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A foe with `bar`, 1 s into casting `casting`, which takes 3 s; `undefined`: idle. */
 function foe(bar: readonly string[], casting?: string): Combatant {

@@ -4,10 +4,9 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { damageTo, makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 import { NO_RANKS } from "./status.js";
 
@@ -32,14 +31,6 @@ const steady = (): SimulationRng =>
 /** A float stream of 0.5: a 75% block blocks. */
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.5 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function assassin(): Combatant {
   return makeCombatant({
@@ -125,11 +116,6 @@ function land(skillId: string, caster: Combatant, target: Combatant): CombatEven
     surroundings: new Map(),
   }).events;
 }
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 const missed = (events: readonly CombatEvent[], targetId: string): boolean =>
   events.some(

@@ -6,12 +6,11 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant, strikesOf } from "./testing.js";
+import { damageTo, makeCombatant, skill, strikesOf } from "./testing.js";
 import { effectiveMaxHealth } from "./tick.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 
 /**
@@ -49,14 +48,6 @@ const blocking = (): SimulationRng =>
 /** A float stream of 0: every crit roll crits, and nothing blocks or misses unforced. */
 const critting = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A Warrior at `rank` in every attribute here, wielding `weapon`. */
 function warrior(rank: number, weapon: "hammer" | "axe" = "hammer", bar: string[] = []): Combatant {
@@ -110,11 +101,6 @@ function plainBlow(caster: Combatant): number {
   });
   return 1e6 - target.health;
 }
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 const blocked = (events: readonly CombatEvent[]): boolean =>
   events.some((event) => event.kind === "attack-blocked");

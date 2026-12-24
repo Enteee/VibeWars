@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, RANGE_SPELL } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith } from "./testing.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
@@ -18,29 +18,21 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BOON = "ritualist.spirit-boon-strike";
 const LEECH = "ritualist.spiritleech-aura";
 const DRAW = "ritualist.draw-spirit";
 const ANGUISH = "ritualist.anguish";
 const BLOODSONG = "ritualist.bloodsong";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [BOON, LEECH, DRAW, ANGUISH, BLOODSONG],
-    attributeRanks: new Map([
-      ["ritualist.channeling-magic", 12],
-      ["ritualist.communing", 12],
-      ["ritualist.restoration-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [BOON, LEECH, DRAW, ANGUISH, BLOODSONG],
+  attributeRanks: new Map([
+    ["ritualist.channeling-magic", 12],
+    ["ritualist.communing", 12],
+    ["ritualist.restoration-magic", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** A spirit of `ownerId`'s already standing, as `#summon` would make it, that attacks nothing. */
 function spirit(id: string, ownerId: string, team: number, spawn: Vec2): ParticipantSpec {
@@ -79,14 +71,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "own-spirits",
     participants: [spec("r", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `r` uses `skillId` at `targetId`, and steps until it has landed. */

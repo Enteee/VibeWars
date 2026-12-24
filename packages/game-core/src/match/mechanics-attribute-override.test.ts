@@ -4,7 +4,8 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
 import { makeCombatant, participantOf as get, skill, stepFor } from "../skills/testing.js";
-import { effectiveActivationSeconds, rankOf } from "../skills/tick.js";
+import { rankOf } from "../skills/rank.js";
+import { effectiveActivationSeconds } from "../skills/tick.js";
 import type { Combatant } from "../skills/types.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";

@@ -17,6 +17,7 @@ import type {
   ProjectileArt,
   ProjectileFrame,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -1049,3 +1050,27 @@ export const HOLY_SPEAR = capped({
     hitBounds: splashBounds,
   },
 });
+
+export const STEEL_SPEARS_SIGNATURES: SignatureTable = {
+  // Spear Mastery board A, the wounds (#5734).
+  "paragon.barbed-spear": BARBED_SPEAR,
+  "paragon.maiming-spear": MAIMING_SPEAR,
+  "paragon.cruel-spear": CRUEL_SPEAR,
+  "paragon.merciless-spear": MERCILESS_SPEAR,
+  "paragon.slayers-spear": SLAYERS_SPEAR,
+  "paragon.chest-thumper": CHEST_THUMPER,
+  "paragon.vicious-attack": VICIOUS_ATTACK,
+  // Spear Mastery board B, the throws (#5756).
+  "paragon.wild-throw": WILD_THROW,
+  "paragon.stunning-strike": STUNNING_STRIKE,
+  "paragon.harriers-toss": HARRIERS_TOSS,
+  "paragon.spear-of-lightning": SPEAR_OF_LIGHTNING,
+  "paragon.blazing-spear": BLAZING_SPEAR,
+  "paragon.mighty-throw": MIGHTY_THROW,
+  "paragon.unblockable-throw": UNBLOCKABLE_THROW,
+  "paragon.wearying-spear": WEARYING_SPEAR,
+  "paragon.disrupting-throw": DISRUPTING_THROW,
+  "paragon.swift-javelin": SWIFT_JAVELIN,
+  "paragon.spear-of-redemption": SPEAR_OF_REDEMPTION,
+  "paragon.holy-spear": HOLY_SPEAR,
+};

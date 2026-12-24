@@ -47,6 +47,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -806,4 +807,21 @@ export const SUPPORTIVE_SPIRIT: SkillSignature = {
   cast: HOLY_CAST,
   onBody: wear(CRADLE),
   impact: answer(CRADLE_FLARE),
+};
+
+export const HOLY_WORN_SIGNATURES: SignatureTable = {
+  // Healing Prayers: enchantments (#5371).
+  "monk.healing-breeze": HEALING_BREEZE,
+  "monk.mending": MENDING,
+  "monk.vigorous-spirit": VIGOROUS_SPIRIT,
+  "monk.patient-spirit": PATIENT_SPIRIT,
+  "monk.live-vicariously": LIVE_VICARIOUSLY,
+  "monk.dwaynas-sorrow": DWAYNAS_SORROW,
+  "monk.healers-covenant": HEALERS_COVENANT,
+  "monk.spotless-mind": SPOTLESS_MIND,
+  "monk.spotless-soul": SPOTLESS_SOUL,
+  "monk.healing-hands": HEALING_HANDS,
+  "monk.healing-seed": HEALING_SEED,
+  "monk.restful-breeze": RESTFUL_BREEZE,
+  "monk.supportive-spirit": SUPPORTIVE_SPIRIT,
 };

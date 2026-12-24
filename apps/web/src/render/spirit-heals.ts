@@ -22,6 +22,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { cleanse } from "./spirit-guard-vocab.js";
@@ -445,3 +446,18 @@ export const FLESH_OF_MY_FLESH: SkillSignature = { cast: HAND_CAST, impact: FLES
 export const SPIRIT_TRANSFER: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAIN };
 export const DRAW_SPIRIT: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAW };
 export const CAUTERY_SIGNET: SkillSignature = { cast: HAND_CAST, impact: CAUTERY };
+
+export const SPIRIT_HEALS_SIGNATURES: SignatureTable = {
+  // Restoration board E, the hand heals (#5618): the spout off the hand, the run along the floor, the
+  // climb where a heal landed; one helper each, keyed on a frame field.
+  "ritualist.mend-body-and-soul": handHeal("mend-body-and-soul"),
+  "ritualist.spirit-light": handHeal("spirit-light"),
+  "ritualist.wielders-boon": handHeal("wielders-boon"),
+  "ritualist.mending-grip": handHeal("mending-grip"),
+  "ritualist.soothing-memories": handHeal("soothing-memories"),
+  "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
+  // Restoration board E, the costly hands (#5619): the raise, the drain and the arrival.
+  "ritualist.flesh-of-my-flesh": FLESH_OF_MY_FLESH,
+  "ritualist.spirit-transfer": SPIRIT_TRANSFER,
+  "ritualist.draw-spirit": DRAW_SPIRIT,
+};

@@ -35,6 +35,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -737,3 +738,17 @@ export const LACERATING_CHOP = axeSignature(
   { chop: {}, wedge: 1, stamp: 1, bled: { chop: { low: true }, wedge: 1, stamp: 0 } },
   [laceration],
 );
+
+export const STEEL_AXE_SIGNATURES: SignatureTable = {
+  // Axe Mastery: the openers and the heavy chops (#5524).
+  "warrior.executioners-strike": EXECUTIONERS_STRIKE,
+  "warrior.eviscerate": EVISCERATE,
+  "warrior.dismember": DISMEMBER,
+  "warrior.swift-chop": SWIFT_CHOP,
+  "warrior.decapitate": DECAPITATE,
+  // Axe Mastery: the cash-ins and the chop on the fallen (#5525).
+  "warrior.axe-twist": AXE_TWIST,
+  "warrior.axe-rake": AXE_RAKE,
+  "warrior.agonizing-chop": AGONIZING_CHOP,
+  "warrior.lacerating-chop": LACERATING_CHOP,
+};

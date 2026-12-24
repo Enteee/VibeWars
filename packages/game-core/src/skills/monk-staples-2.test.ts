@@ -4,15 +4,11 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { segment } from "../geometry.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
-import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition, HEALTH_PER_PIP } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, stepFor, useSkill as use } from "./testing.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Monk staples 2 (#1013): Remove Hex takes one hex, Dismiss Condition
@@ -21,19 +17,10 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const RANKS = new Map([
   ["monk.healing-prayers", 12],
   ["monk.protection-prayers", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function monk(): Combatant {
   return makeCombatant({ id: "monk", attributeRanks: RANKS, energy: 30 });
@@ -41,19 +28,6 @@ function monk(): Combatant {
 
 function ally(): Combatant {
   return makeCombatant({ id: "ally", maxHealth: 500, health: 200 });
-}
-
-/** `user` pays for `skillId` and it lands on `target`. */
-function use(user: Combatant, skillId: string, target: Combatant): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings: new Map(),
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES,
-  });
 }
 
 describe("Remove Hex (#1013)", () => {
@@ -159,14 +133,6 @@ function hurt(sim: MatchSimulation, ...ids: readonly string[]): void {
     }
     participant.combatant.health = 100;
   }
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 describe("Heal Party (#1013), in a match", () => {

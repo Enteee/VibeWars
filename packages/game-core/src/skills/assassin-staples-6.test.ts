@@ -5,11 +5,10 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects } from "./effects.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import { KNOCKDOWN_SECONDS, type ChainRole, type Combatant, type Skill } from "./types.js";
+import { DT, makeCombatant, skill } from "./testing.js";
+import { KNOCKDOWN_SECONDS, type ChainRole, type Combatant } from "./types.js";
 
 /**
  * Assassin staples 6 (#2233): Entangling Asp, Assault Enchantments and
@@ -17,7 +16,6 @@ import { KNOCKDOWN_SECONDS, type ChainRole, type Combatant, type Skill } from ".
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RANKS = new Map([
   ["assassin.deadly-arts", 12],
   ["assassin.shadow-arts", 12],
@@ -26,14 +24,6 @@ const RANKS = new Map([
 /** A float stream of 0.9: no crit, no block, no blind miss. */
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 const assassin = (): Combatant => makeCombatant({ id: "a", team: 0, attributeRanks: RANKS });
 

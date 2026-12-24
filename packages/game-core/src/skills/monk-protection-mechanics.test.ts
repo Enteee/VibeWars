@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { DamageType } from "../equipment/types.js";
-import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
+import { DT, specWith, stepFor } from "./testing.js";
 import { applyEffects } from "./effects.js";
 import { NO_RANKS, getStatusDefinition, type StatusCategory, type StatusId } from "./status.js";
 import type { Combatant } from "./types.js";
@@ -19,28 +19,13 @@ import type { Combatant } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const REVERSAL_OF_DAMAGE = 0;
 const SPOTLESS_MIND = 1;
 const SPOTLESS_SOUL = 2;
 const MARK_OF_PROTECTION = 3;
 const PROTECTIVE_BOND = 4;
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    startHealthFraction: 0.5,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1000, startHealthFraction: 0.5, maxEnergy: 100 });
 
 /** A Monk with the five, `rank` in all three prayers; its ally `w`; a foe `f`. */
 function match(rank = 12): MatchSimulation {
@@ -73,12 +58,6 @@ function get(sim: MatchSimulation, id: string): Combatant {
     throw new Error(`no ${id}`);
   }
   return participant.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** The Monk casts `slot` on `targetId` and the cast lands on it. */

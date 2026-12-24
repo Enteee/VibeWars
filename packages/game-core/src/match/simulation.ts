@@ -199,6 +199,7 @@ import {
 import { usedRecharge } from "../skills/recharge.js";
 import { resolveMagnitude, resolveMagnitudeAtRanks, statAt } from "../skills/scaling.js";
 import { nearestSpiritWithin, resolveTargets, spiritsWithin } from "../skills/targeting.js";
+import { outsideMatch, rankOf } from "../skills/rank.js";
 import {
   advanceStatuses,
   attackMissChanceOf,
@@ -208,8 +209,6 @@ import {
   netPips,
   preCapEnergyPips,
   raisedMaxHealth,
-  outsideMatch,
-  rankOf,
   statusRanks,
   upkeepPips,
   withRankLoan,

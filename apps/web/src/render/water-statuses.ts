@@ -28,7 +28,13 @@ import {
   upBody,
 } from "./signature-kit.js";
 import { RIM } from "./water-areas.js";
-import type { OnBodyFrame, Point, SignaturePainter, SkillSignature } from "./skill-signatures.js";
+import type {
+  OnBodyFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+  SkillSignature,
+} from "./skill-signatures.js";
 import {
   CYAN,
   DEEP_TEAL,
@@ -777,4 +783,18 @@ export const SWIRLING_AURA: SkillSignature = {
     bounds: bodyBounds(1, ORBIT_OUT + 4),
     end: { seconds: DROPS_END_SECONDS, paint: paintDropsEnd },
   },
+};
+
+export const WATER_STATUSES_SIGNATURES: SignatureTable = {
+  // Water Magic hexes and enchantments (#5305).
+  "elementalist.ice-prison": ICE_PRISON,
+  "elementalist.teinais-prison": TEINAIS_PRISON,
+  "elementalist.winters-embrace": WINTERS_EMBRACE,
+  "elementalist.icy-shackles": ICY_SHACKLES,
+  "elementalist.blurred-vision": BLURRED_VISION,
+  "elementalist.armor-of-mist": ARMOR_OF_MIST,
+  "elementalist.armor-of-frost": ARMOR_OF_FROST,
+  "elementalist.frigid-armor": FRIGID_ARMOR,
+  "elementalist.mist-form": MIST_FORM,
+  "elementalist.swirling-aura": SWIRLING_AURA,
 };

@@ -9,12 +9,11 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { damageTo, DT, makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkill, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -25,18 +24,9 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const NOWHERE = (): boolean => false;
 /** Every float high: no block, no crit, no double strike. */
 const HIGH: SimulationRng = Object.assign(createRng(1654), { nextFloat: () => 0.99 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -107,11 +97,6 @@ function powerAttack(who: Combatant, target: Combatant, rng: SimulationRng = HIG
 const kinds = (events: readonly CombatEvent[]): string[] =>
   events.flatMap((event) =>
     event.kind === "damage" || event.kind === "attack-blocked" ? [event.kind] : [],
-  );
-
-const damageTo = (events: readonly CombatEvent[], id: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === id ? [event.amount] : [],
   );
 
 describe("the ten on their ally (#1654)", () => {

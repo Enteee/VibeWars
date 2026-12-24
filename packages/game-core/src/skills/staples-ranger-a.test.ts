@@ -1,20 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { vec2 } from "../vec2.js";
 import { describeSkill } from "./describe.js";
 import { applyEffects, resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers, getStatusDefinition } from "./status.js";
 import { attackDamageDeltaOf } from "./tick.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, SkillEffect } from "./types.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "./testing.js";
+import type { Combatant, SkillEffect } from "./types.js";
 import { resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -26,7 +32,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["ranger.wilderness-survival", rank],
@@ -36,32 +41,11 @@ const rankAll = (rank: number): ReadonlyMap<string, number> =>
 const RANK_12 = rankAll(12);
 const RANK_0 = rankAll(0);
 
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
 const BOW = wielding(WEAPONS.flatbow, "ranger.marksmanship");
 
 /** A float stream of 0.9: no crit, no block, no blind miss. */
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** An archer at `ranks` with `bar`. */
 const ranger = (ranks = RANK_12, bar: readonly string[] = []): Combatant =>
@@ -282,24 +266,7 @@ describe("Scavenger's Focus (#2317)", () => {
 });
 
 /** A match: `r` on team 0 at the origin with `bar` at `ranks`, and `others`. */
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxEnergy: 100 });
 
 function match(
   bar: readonly string[],
@@ -315,22 +282,6 @@ function match(
     participant.combatant.health = 1e4;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` uses `skillId`, the first of its bar by default. */

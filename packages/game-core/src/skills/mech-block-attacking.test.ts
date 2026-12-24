@@ -6,9 +6,8 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { combatantOf as get, DT, skill, stepFor } from "./testing.js";
 import { getStatusDefinition } from "./status.js";
-import type { Combatant, Skill } from "./types.js";
 
 /**
  * Flashing Blades, Winter's Embrace, Tease, Signet of Recall and
@@ -26,21 +25,12 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "assassin.dagger-mastery",
   "elementalist.water-magic",
   "mesmer.inspiration-magic",
   "monk.divine-favor",
 ];
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A body that neither regenerates energy nor dies, at `rank` in every attribute here. */
 function spec(
@@ -66,22 +56,6 @@ function spec(
 
 function simOf(participants: readonly ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "block-attacking", ruleset: RULES, participants });
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` uses its skill in `slot` on `targetId`, and the activation runs out. */

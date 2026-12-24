@@ -5,14 +5,13 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { effectiveMaxEnergy } from "./overcast.js";
 import { resolveTargets, type TargetCandidate } from "./targeting.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { moveSpeedMultiplier } from "./tick.js";
-import { KNOCKDOWN_SECONDS, type Combatant, type Skill } from "./types.js";
+import { KNOCKDOWN_SECONDS, type Combatant } from "./types.js";
 import { attackDurationSeconds } from "./weapon-attack.js";
 import { NO_RANKS } from "./status.js";
 
@@ -28,14 +27,6 @@ const RANKS = new Map([
   ["elementalist.water-magic", 12],
   ["necromancer.curses", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function caster(overrides: Partial<Combatant> = {}): Combatant {
   return makeCombatant({ id: "caster", attributeRanks: RANKS, energy: 30, ...overrides });

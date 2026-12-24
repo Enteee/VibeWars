@@ -4,11 +4,10 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Discord, Accumulated Pain, Lyssa's Balance and Signets of Twilight,
@@ -23,14 +22,6 @@ const RANK_0 = new Map(ATTRIBUTES.map((id) => [id, 0]));
 const HEXES = ["mark-of-death", "shroud-of-silence", "expose-defenses"] as const;
 const ENCHANTMENTS = ["way-of-perfection", "critical-defenses", "mystic-regeneration"] as const;
 const CONDITIONS = ["bleeding", "poison", "blind", "crippled", "dazed", "weakness"] as const;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function bearing(
   id: string,

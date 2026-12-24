@@ -6,14 +6,13 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { moveSpeedMultiplier, statusMoveSpeed } from "./tick.js";
 import { fireTriggers, type FiredTrigger } from "./triggers.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { attackHitRiders, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -31,14 +30,6 @@ const RANKS = new Map([
   ["dervish.mysticism", 12],
 ]);
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {

@@ -43,6 +43,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import { STAG_GOLD } from "./stack-spirits.js";
 import { ageOf, under } from "./steel-arrows.js";
@@ -818,3 +819,16 @@ export const LACERATE = ritualSignature(
   { patch: clawRakes, token: rakeToken, earth: GASH },
   RAKE_PAYOFF,
 );
+
+export const STEEL_SEASONS_SIGNATURES: SignatureTable = {
+  // Beast Mastery, the seasons and the costs: the fertile turf, the knot, the horseshoe and the seal-stone (#5631).
+  "ranger.fertile-season": FERTILE_SEASON,
+  "ranger.symbiosis": SYMBIOSIS,
+  "ranger.energizing-wind": ENERGIZING_WIND,
+  "ranger.primal-echoes": PRIMAL_ECHOES,
+  // Beast Mastery, the predators: the toadstools, the paw, the long bone and the claw rakes (#5632).
+  "ranger.toxicity": TOXICITY,
+  "ranger.predatory-season": PREDATORY_SEASON,
+  "ranger.edge-of-extinction": EDGE_OF_EXTINCTION,
+  "ranger.lacerate": LACERATE,
+};

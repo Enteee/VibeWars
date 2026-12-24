@@ -40,6 +40,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 import {
   chevronAlpha,
@@ -1009,4 +1010,20 @@ export const BREATH: ImpactArt = {
     const reach = radius + BREATH_FAR + 2;
     return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
   },
+};
+
+export const STEEL_SIGNETS_SIGNATURES: SignatureTable = {
+  // Strength: the worn steel and the charges (#5502).
+  "warrior.dolyak-signet": { onBody: wornSteel("dolyak") },
+  "warrior.endure-pain": { onBody: wornSteel("endure") },
+  "warrior.rage-of-the-ntouka": { onBody: wornSteel("ntouka"), impact: RAGE_FLICK },
+  "warrior.signet-of-strength": { cast: gather("tip"), onBody: heldSignet("tip") },
+  "warrior.signet-of-stamina": { cast: gather("hilt"), onBody: heldSignet("hilt") },
+  "warrior.warriors-cunning": { onBody: wornSteel("cunning") },
+  // Strength: the shouts and the breath (#5503).
+  "warrior.you-will-die": { impact: bark("die") },
+  "warrior.i-will-survive": { impact: bark("survive"), onBody: shoutWorn("stitches") },
+  "warrior.i-will-avenge-you": { impact: bark("avenge"), onBody: shoutWorn("pennant") },
+  "warrior.i-meant-to-do-that": { impact: bark("meant") },
+  "warrior.lions-comfort": { impact: BREATH },
 };

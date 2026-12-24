@@ -14,6 +14,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -462,3 +463,15 @@ export function riderSpell(kind: Rider): SkillSignature {
     impact: workOf(kind),
   };
 }
+
+export const SPIRIT_RIDERS_SIGNATURES: SignatureTable = {
+  // Channeling board F, the weapon spells (#5636): board B's lay (Aggression's wrap round its own
+  // wrist), one plain band, the two-link cuff and the tag; Splinter's shards, the two cuts and the
+  // nightmare steal read the riders' messages.
+  "ritualist.weapon-of-aggression": riderSpell("aggression"),
+  "ritualist.splinter-weapon": riderSpell("splinter"),
+  "ritualist.warmongers-weapon": riderSpell("warmongers"),
+  "ritualist.wailing-weapon": riderSpell("wailing"),
+  "ritualist.nightmare-weapon": riderSpell("nightmare"),
+  "ritualist.weapon-of-fury": riderSpell("fury"),
+};

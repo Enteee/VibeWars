@@ -8,7 +8,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { getSkill } from "./catalog.js";
 import type { CombatEvent } from "./effects.js";
-import { makeCombatant } from "./testing.js";
+import { damageTo, makeCombatant } from "./testing.js";
 import type { Combatant, Surroundings } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 import { NO_RANKS } from "./status.js";
@@ -69,11 +69,6 @@ const standing = (...placed: [Combatant, Vec2][]): Surroundings =>
       combatant.id,
       { combatant, position, floors: 1, layer: 0, creature: undefined, corpseExploited: false },
     ]),
-  );
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
   );
 
 const crippled = (target: Combatant): Combatant => {

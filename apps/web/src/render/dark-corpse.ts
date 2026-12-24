@@ -43,6 +43,7 @@ import type {
   ImpactFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -470,3 +471,14 @@ const FLESH: ImpactArt = {
  * clinging to each flank as the ochre clot.
  */
 export const PUTRID_FLESH: SkillSignature = capped({ cast: DARK_CAST, impact: FLESH });
+
+export const DARK_CORPSE_SIGNATURES: SignatureTable = {
+  // Death Magic: the corpse spent (#5411).
+  "necromancer.soul-feast": SOUL_FEAST,
+  "necromancer.consume-corpse": CONSUME_CORPSE,
+  "necromancer.necrotic-traversal": NECROTIC_TRAVERSAL,
+  "necromancer.putrid-explosion": PUTRID_EXPLOSION,
+  "necromancer.well-of-suffering": WELL_OF_SUFFERING,
+  "necromancer.well-of-the-profane": WELL_OF_THE_PROFANE,
+  "necromancer.putrid-flesh": PUTRID_FLESH,
+};

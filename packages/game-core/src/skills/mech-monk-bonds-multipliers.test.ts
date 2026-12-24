@@ -4,12 +4,11 @@ import { AREA_ADJACENT } from "../distances.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { applyAttackDamage, applyDamage, applyEffects, type CombatEvent } from "./effects.js";
 import { aggregateModifiers, getStatusDefinition, ownSkillBoost, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { healingMultiplierOf } from "./tick.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 
 /**
  * Life Bond, Life Attunement, Aura of Faith, Enchanter's Conundrum and
@@ -29,14 +28,6 @@ const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
 
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function placed(...entries: readonly (readonly [Combatant, Vec2])[]): Surroundings {
   return new Map(

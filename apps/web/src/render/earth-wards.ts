@@ -33,6 +33,7 @@ import type {
   GroundAuraFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
 } from "./skill-signatures.js";
 
 /** The shaded right third of every upright, and the kerb's inner line. */
@@ -839,3 +840,12 @@ export const WARD_OF_WEAKNESS: GroundAuraArt = kerbWard({
   dustStep: 3,
   rise: TOOTH_TALL + 2,
 });
+
+export const EARTH_WARDS_SIGNATURES: SignatureTable = {
+  // Earth Magic wards (#5320).
+  "elementalist.ward-against-melee": { groundAura: WARD_AGAINST_MELEE },
+  "elementalist.ward-against-elements": { groundAura: WARD_AGAINST_ELEMENTS },
+  "elementalist.ward-against-foes": { groundAura: WARD_AGAINST_FOES },
+  "elementalist.ward-of-stability": { groundAura: WARD_OF_STABILITY },
+  "elementalist.ward-of-weakness": { groundAura: WARD_OF_WEAKNESS },
+};

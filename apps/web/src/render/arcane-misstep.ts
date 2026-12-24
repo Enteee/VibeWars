@@ -83,6 +83,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -867,3 +868,19 @@ export const AIR_OF_DISENCHANTMENT = misstep("air-of-disenchantment");
 
 /** Signet of Clumsiness (#5425): a seal in the hand, the strike pane at each head it names. */
 export const SIGNET_OF_CLUMSINESS: SkillSignature = { cast: castOf("seal"), impact: SIGNET };
+
+export const ARCANE_MISSTEP_SIGNATURES: SignatureTable = {
+  // Illusion Magic: the images the foe strikes (#5425).
+  "mesmer.clumsiness": CLUMSINESS,
+  "mesmer.ineptitude": INEPTITUDE,
+  "mesmer.wandering-eye": WANDERING_EYE,
+  "mesmer.frustration": FRUSTRATION,
+  "mesmer.fragility": FRAGILITY,
+  "mesmer.arcane-conundrum": ARCANE_CONUNDRUM,
+  "mesmer.confusing-images": CONFUSING_IMAGES,
+  "mesmer.fevered-dreams": FEVERED_DREAMS,
+  "mesmer.sum-of-all-fears": SUM_OF_ALL_FEARS,
+  "mesmer.calculated-risk": CALCULATED_RISK,
+  "mesmer.air-of-disenchantment": AIR_OF_DISENCHANTMENT,
+  "mesmer.signet-of-clumsiness": SIGNET_OF_CLUMSINESS,
+};

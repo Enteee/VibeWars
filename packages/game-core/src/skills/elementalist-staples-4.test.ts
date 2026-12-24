@@ -3,17 +3,15 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { removedCategories } from "../match/bot/skill-intent.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { armorMultiplier } from "./damage.js";
 import { applySkillEffects } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Skill } from "./types.js";
+import { DT, makeCombatant, participantOf as get, skill } from "./testing.js";
 
 /**
  * Elementalist staples 4 (#2232), at rank 12: Obsidian Flame (its PvP
@@ -21,7 +19,6 @@ import type { Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const OBSIDIAN_FLAME = "elementalist.obsidian-flame";
 const INVOKE_LIGHTNING = "elementalist.invoke-lightning";
@@ -32,14 +29,6 @@ const ENERGY_BLAST = "elementalist.energy-blast";
 /** A 25% armor-penetrating packet against the 60-armor reference. */
 const lightning = (amount: number): number =>
   Math.round(amount * armorMultiplier(RULES.combat.armorReferenceLevel * 0.75, RULES.combat));
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function spec(id: string, team: number, x: number, skillBar: readonly string[]): ParticipantSpec {
   return {
@@ -75,14 +64,6 @@ function match(
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `c` uses slot `slot` at `targetId`; the log until its cast and aftercast are done. */

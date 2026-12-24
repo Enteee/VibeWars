@@ -5,11 +5,10 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { createRng } from "../rng.js";
 import { vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { aggregateModifiers, NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Mesmer staples 5 (#2231): Energy Drain, Signet of Weariness, Conjure
@@ -23,14 +22,6 @@ const RANKS = new Map([
   ["mesmer.domination-magic", 12],
   ["mesmer.inspiration-magic", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function mesmer(): Combatant {
   return makeCombatant({ id: "m", attributeRanks: RANKS, energy: 20 });

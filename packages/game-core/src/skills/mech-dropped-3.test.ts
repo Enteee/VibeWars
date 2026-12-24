@@ -8,11 +8,9 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { NO_RANKS, aggregateModifiers, ownSkillBoost, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Skill } from "./types.js";
+import { DT, makeCombatant, participantOf as get, skill, stepFor } from "./testing.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -25,7 +23,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MATCH: MatchRules = {
   victory: "kill-count",
   scoreToWin: 15,
@@ -47,14 +44,6 @@ const CELERITY = "mesmer.symbolic-celerity";
 const DJINN = "elementalist.storm-djinns-haste";
 const ORISON = "monk.orison-of-healing";
 const HEALING_SIGNET = "warrior.healing-signet";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 const daggers: ResolvedEquipment = {
   ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
@@ -87,22 +76,6 @@ function spec(
     spawn,
     facing: 0,
   };
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `caster` uses the skill in `slot` on `target`, and the steps until it has landed. */

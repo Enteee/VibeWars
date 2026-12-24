@@ -114,7 +114,7 @@ Cracked Armor's.
 - **`attributeDelta`** on `StatusDefinition` applies to every attribute.
   `aggregateModifiers` sums it. One weakness is −1, never −2, because
   a status is applied once however many sources it has.
-- **`rankOf(holder, attributeId)`** in `skills/tick.ts` is the one
+- **`rankOf(holder, attributeId)`** in `skills/rank.ts` is the one
   match-time reader of `attributeRanks`. Magnitudes, the weapon's
   rank, Critical Strikes, Expertise, Fast Casting, Divine Favor,
   Leadership and Soul Reaping all go through it. A source scan keeps it

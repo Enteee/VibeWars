@@ -6,15 +6,14 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { applyEffects, stateHolds } from "./effects.js";
 import { resolveMagnitudeAtRanks } from "./scaling.js";
 import { NO_RANKS, HEALTH_PER_PIP, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { combatantOf as get, DT, makeCombatant, skill, stepFor } from "./testing.js";
 import { effectiveActivationSeconds } from "./tick.js";
 import { fireTriggers } from "./triggers.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -26,7 +25,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RANKS = new Map([
   ["mesmer.domination-magic", 12],
   ["mesmer.illusion-magic", 12],
@@ -39,14 +37,6 @@ const HEALING_SIGNET = 1;
 const GLADIATORS_DEFENSE = 2;
 const SPRINT = 3;
 const FOE_HEALTH = 1e4;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** The Mesmer, at the origin, with `bar`. */
 function mesmer(bar: readonly string[], energy = 1000): ParticipantSpec {
@@ -94,22 +84,6 @@ function match(bar: readonly string[], foeEnergy = 1000): MatchSimulation {
       foe("c", vec2(200, 200), foeEnergy),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /**

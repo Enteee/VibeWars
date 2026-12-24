@@ -51,6 +51,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1006,4 +1007,17 @@ export const STONE_STRIKER: SkillSignature = {
       },
     },
   },
+};
+
+export const EARTH_STATUSES_SIGNATURES: SignatureTable = {
+  // Earth Magic enchantments (#5327).
+  "elementalist.armor-of-earth": ARMOR_OF_EARTH,
+  "elementalist.obsidian-flesh": OBSIDIAN_FLESH,
+  "elementalist.kinetic-armor": KINETIC_ARMOR,
+  "elementalist.magnetic-aura": MAGNETIC_AURA,
+  "elementalist.sliver-armor": SLIVER_ARMOR,
+  "elementalist.iron-mist": IRON_MIST,
+  "elementalist.stone-sheath": STONE_SHEATH,
+  "elementalist.stoneflesh-aura": STONEFLESH_AURA,
+  "elementalist.stone-striker": STONE_STRIKER,
 };

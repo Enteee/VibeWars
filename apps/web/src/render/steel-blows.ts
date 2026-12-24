@@ -41,6 +41,7 @@ import type {
   OnBodyArt,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -771,3 +772,20 @@ export const HEADBUTT: SkillSignature = capped({
   cast: BROW_CAST,
   impact: blowImpact({ edge: undefined, bite: 1, stamp: HEAVY, at: "head" }, butt),
 });
+
+export const STEEL_BLOWS_SIGNATURES: SignatureTable = {
+  // Strength: the blows (#5451).
+  "warrior.power-attack": POWER_ATTACK,
+  "warrior.bulls-strike": BULLS_STRIKE,
+  "warrior.protectors-strike": PROTECTORS_STRIKE,
+  "warrior.griffons-sweep": GRIFFONS_SWEEP,
+  "warrior.magehunter-strike": MAGEHUNTER_STRIKE,
+  "warrior.body-blow": BODY_BLOW,
+  "warrior.leviathans-sweep": LEVIATHANS_SWEEP,
+  "warrior.disarm": DISARM,
+  "warrior.counterattack": COUNTERATTACK,
+  "warrior.shield-bash": SHIELD_BASH,
+  "warrior.headbutt": HEADBUTT,
+  // Strength: the shouts and the breath (#5503).
+  "warrior.flourish": { impact: TRIGGER_GLINT },
+};

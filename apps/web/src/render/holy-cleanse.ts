@@ -49,6 +49,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -655,4 +656,20 @@ export const AMITY: SkillSignature = { cast: HOLY_CAST, impact: ADJACENT_RING, o
 export const REBIRTH: SkillSignature = {
   cast: VIGIL_CAST,
   impact: rising({ paintGround: none, paintAir: casterHollow }, REBIRTH_REACH, REBIRTH_COLUMN),
+};
+
+export const HOLY_CLEANSE_SIGNATURES: SignatureTable = {
+  // Protection Prayers: cleanses, pacts and Rebirth (#5395).
+  "monk.mend-condition": MEND_CONDITION,
+  "monk.mend-ailment": MEND_AILMENT,
+  "monk.dismiss-condition": DISMISS_CONDITION,
+  "monk.mending-touch": MENDING_TOUCH,
+  "monk.restore-condition": RESTORE_CONDITION,
+  "monk.draw-conditions": DRAW_CONDITIONS,
+  "monk.extinguish": EXTINGUISH,
+  "monk.convert-hexes": CONVERT_HEXES,
+  "monk.divert-hexes": DIVERT_HEXES,
+  "monk.pacifism": PACIFISM,
+  "monk.amity": AMITY,
+  "monk.rebirth": REBIRTH,
 };

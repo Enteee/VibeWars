@@ -79,6 +79,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -704,4 +705,20 @@ export const UNYIELDING_AURA: SkillSignature = {
   cast: VIGIL_CAST,
   impact: rising(),
   onBody: wear(eye(), watchEnd()),
+};
+
+export const HOLY_FAVOR_SIGNATURES: SignatureTable = {
+  // Divine Favor: the heals, the boons and the watches (#5433).
+  "monk.signet-of-devotion": SIGNET_OF_DEVOTION,
+  "monk.divine-healing": DIVINE_HEALING,
+  "monk.heavens-delight": HEAVENS_DELIGHT,
+  "monk.blessed-light": BLESSED_LIGHT,
+  "monk.boon-signet": BOON_SIGNET,
+  "monk.divine-boon": DIVINE_BOON,
+  "monk.healers-boon": HEALERS_BOON,
+  "monk.smiters-boon": SMITERS_BOON,
+  "monk.watchful-healing": WATCHFUL_HEALING,
+  "monk.watchful-spirit": WATCHFUL_SPIRIT,
+  "monk.divine-intervention": DIVINE_INTERVENTION,
+  "monk.unyielding-aura": UNYIELDING_AURA,
 };

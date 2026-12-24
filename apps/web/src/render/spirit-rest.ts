@@ -9,11 +9,13 @@ import type {
   OnBodyArt,
   OnBodyFrame,
   Point,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { gatherBounds, gatherCasterBounds, SPIRIT_GATHER } from "./spirit-channel.js";
 import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
 import { castHand } from "./spirit-heal-vocab.js";
+import { HAND_CAST } from "./spirit-heals.js";
 import { bearerArt, BITE_STILL_SECONDS, GROUND_LAY } from "./spirit-hexes.js";
 import { mend } from "./spirit-mend-vocab.js";
 import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
@@ -369,4 +371,15 @@ export const RENEWING_SURGE: SkillSignature = {
   cast: GROUND_LAY,
   onBody: seatArt("surge", TAP_REACH, TAP_BELOW),
   impact: SURGE_TAP,
+};
+
+export const SPIRIT_REST_SIGNATURES: SignatureTable = {
+  // Channeling board H, the hexes and the hand strikes (#5660): board B's pin at a seat each, the
+  // yoke, the drag and the tap, each hex's payoff on its own iron; Clamor's spread out of the struck
+  // foe and Caretaker's climb at the caster on board G's hand strike.
+  "ritualist.painful-bond": PAINFUL_BOND,
+  "ritualist.lamentation": LAMENTATION,
+  "ritualist.renewing-surge": RENEWING_SURGE,
+  "ritualist.clamor-of-souls": { cast: HAND_CAST, impact: CLAMOR_SPREAD },
+  "ritualist.caretakers-charge": { cast: HAND_CAST, impact: CARETAKER_STRIKE },
 };

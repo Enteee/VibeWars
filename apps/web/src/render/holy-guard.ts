@@ -35,6 +35,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -507,3 +508,19 @@ export const SHIELD_OF_REGENERATION = shield(worn(GUARDS["shield-of-regeneration
 export const AURA_OF_STABILITY = shield(worn(GUARDS["aura-of-stability"]));
 /** Aura of Faith (elite): the guard, a mote-gold inner arc and a lit lamp. */
 export const AURA_OF_FAITH = shield(worn(GUARDS["aura-of-faith"]));
+
+export const HOLY_GUARD_SIGNATURES: SignatureTable = {
+  // Protection Prayers: shields and caps (#5392).
+  "monk.guardian": GUARDIAN,
+  "monk.pensive-guardian": PENSIVE_GUARDIAN,
+  "monk.shield-of-deflection": SHIELD_OF_DEFLECTION,
+  "monk.aegis": AEGIS,
+  "monk.shield-guardian": SHIELD_GUARDIAN,
+  "monk.protective-spirit": PROTECTIVE_SPIRIT,
+  "monk.protective-bond": PROTECTIVE_BOND,
+  "monk.shield-of-absorption": SHIELD_OF_ABSORPTION,
+  "monk.shielding-hands": SHIELDING_HANDS,
+  "monk.shield-of-regeneration": SHIELD_OF_REGENERATION,
+  "monk.aura-of-stability": AURA_OF_STABILITY,
+  "monk.aura-of-faith": AURA_OF_FAITH,
+};

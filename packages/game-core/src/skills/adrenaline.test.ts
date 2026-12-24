@@ -11,10 +11,8 @@ import {
   gainUnits,
   spendAdrenaline,
 } from "./adrenaline.js";
-import { getSkill } from "./catalog.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
 
 /** Per-skill adrenaline (#463): Backbreaker 9 strikes, Sever Artery 3, "Watch Yourself!" 4. */
 
@@ -22,14 +20,6 @@ const BACKBREAKER = "warrior.backbreaker";
 const SEVER_ARTERY = "warrior.sever-artery";
 const WATCH_YOURSELF = "warrior.watch-yourself";
 const HAMMER_BASH = "warrior.hammer-bash";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
-}
 
 /** A warrior with these units in each of the three. */
 function warrior(backbreaker: number, severArtery: number, watchYourself: number) {

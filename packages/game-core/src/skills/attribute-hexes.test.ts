@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
-import { createRng } from "../rng.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { IMPLEMENTED_SKILLS, getSkill } from "./catalog.js";
+import { IMPLEMENTED_SKILLS } from "./catalog.js";
 import { describeSkill } from "./describe.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
+import { type CombatEvent } from "./effects.js";
 import { NO_RANKS, STATUS_DEFINITIONS, getStatusDefinition, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, SkillEffect, SurroundingBody, Surroundings } from "./types.js";
+import { makeCombatant, skill, useSkill as use } from "./testing.js";
+import type { Combatant, SkillEffect, SurroundingBody, Surroundings } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -18,8 +15,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  * hex", "remove one Mesmer hex". Shatter Delusions, Icy Prism, Teinai's
  * Crystals and Freezing Gust, each on foes with and without the hex.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const RANKS = new Map([
   ["mesmer.domination-magic", 12],
   ["elementalist.water-magic", 12],
@@ -31,14 +26,6 @@ const MESMER_HEX = Object.values(STATUS_DEFINITIONS).find(
 )?.id;
 const WATER_HEX: StatusId = "ice-spikes";
 const FIRE_HEX: StatusId = "mark-of-rodgort";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function caster(): Combatant {
   return makeCombatant({ id: "caster", attributeRanks: RANKS, energy: 30 });
@@ -67,23 +54,6 @@ function crowd(radius: number, ...hexes: StatusId[]) {
     ["far", at(far, vec2(radius + 1, 0))],
   ]);
   return { target, near, far, surroundings };
-}
-
-function use(
-  user: Combatant,
-  skillId: string,
-  target: Combatant,
-  surroundings: Surroundings = new Map(),
-): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings,
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES,
-  });
 }
 
 function damageTo(events: readonly CombatEvent[], targetId: string): number {

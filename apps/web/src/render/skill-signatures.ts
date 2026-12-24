@@ -705,8 +705,8 @@ export type SignatureTable = Readonly<Partial<Record<string, SkillSignature>>>;
 
 /**
  * Each profession's table, `common` for skills with none (#5330). A slice
- * adds its entries to `signatures/<profession>.ts`, never here, so slices
- * of different professions run in parallel.
+ * adds its entries to its art module's own table (#5775), never here, so
+ * slices of different modules run in parallel.
  */
 export const SIGNATURE_TABLES: Readonly<Record<SkillProfession, SignatureTable>> = {
   elementalist: ELEMENTALIST_SIGNATURES,

@@ -62,6 +62,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
@@ -1198,4 +1199,21 @@ export const HEALING_TOUCH: SkillSignature = {
     },
     empty: emptyPour,
   }),
+};
+
+export const HOLY_MEND_SIGNATURES: SignatureTable = {
+  // Healing Prayers: direct heals (#5368).
+  "monk.orison-of-healing": ORISON_OF_HEALING,
+  "monk.word-of-healing": WORD_OF_HEALING,
+  "monk.dwaynas-kiss": DWAYNAS_KISS,
+  "monk.heal-other": HEAL_OTHER,
+  "monk.cure-hex": CURE_HEX,
+  "monk.words-of-comfort": WORDS_OF_COMFORT,
+  "monk.healing-whisper": HEALING_WHISPER,
+  "monk.jameis-gaze": JAMEIS_GAZE,
+  "monk.glimmer-of-light": GLIMMER_OF_LIGHT,
+  "monk.healing-light": HEALING_LIGHT,
+  "monk.ethereal-light": ETHEREAL_LIGHT,
+  "monk.gift-of-health": GIFT_OF_HEALTH,
+  "monk.healing-touch": HEALING_TOUCH,
 };

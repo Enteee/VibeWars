@@ -6,13 +6,12 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, type DamagePacket } from "./damage.js";
 import type { CombatEvent } from "./effects.js";
 import { resolveSkillEffects } from "./effects.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { fireChangeTriggers, type SpreadGainedCondition } from "./triggers.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { resolveSwing } from "./weapon-attack.js";
 
 /**
@@ -41,14 +40,6 @@ const SWORD: ResolvedEquipment = {
     creatureDamageScale: undefined,
   },
 };
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** `a`, the team-0 Assassin at 0; `w`, a team-1 swordsman adjacent; `f`, a foe just beyond. */
 function scene(rank = 12) {

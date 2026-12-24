@@ -5,10 +5,9 @@ import type { MatchRules } from "../match-rules.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { DT, skill, stepFor } from "./testing.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
-import type { Skill } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -18,7 +17,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ID = "monk.unyielding-aura";
 const DP: MatchRules = {
   victory: "kill-count",
@@ -29,14 +27,6 @@ const DP: MatchRules = {
   respawnOnWave: false,
   deathPenalty: true,
 };
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function spec(id: string, team: number, spawn: Vec2, skillBar: readonly string[], favor: number) {
   const participant: ParticipantSpec = {
@@ -59,12 +49,6 @@ function record(sim: MatchSimulation, id: string) {
     throw new Error(`no participant ${id}`);
   }
   return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `id` burns to death this tick. */

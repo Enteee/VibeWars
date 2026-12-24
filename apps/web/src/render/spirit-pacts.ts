@@ -11,6 +11,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { weaponHandOf } from "./spirit-ash-vocab.js";
@@ -546,4 +547,10 @@ export const SPIRITLEECH: SkillSignature = {
   cast: HANDS_GATHER,
   impact: LEECH_STEAL,
   onBody: HOOK_WORN,
+};
+
+export const SPIRIT_PACTS_SIGNATURES: SignatureTable = {
+  // Restoration board D, the held ashes and the odd two (#5604).
+  "ritualist.death-pact-signet": DEATH_PACT,
+  "ritualist.spiritleech-aura": SPIRITLEECH,
 };

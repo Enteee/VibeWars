@@ -79,6 +79,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -687,4 +688,21 @@ export const ARCANE_MIMICRY: SkillSignature = { cast: HAND_CAST };
 export const SYMBOLS_OF_INSPIRATION: SkillSignature = {
   cast: HAND_CAST,
   onBody: charmed({ charm: "crown", stance: false }),
+};
+
+export const ARCANE_TEMPO_SIGNATURES: SignatureTable = {
+  // Fast Casting: the tempo charms, the shock and the copies (#5476).
+  "mesmer.mantra-of-recovery": MANTRA_OF_RECOVERY,
+  "mesmer.symbolic-posture": SYMBOLIC_POSTURE,
+  "mesmer.symbolic-celerity": SYMBOLIC_CELERITY,
+  "mesmer.persistence-of-memory": PERSISTENCE_OF_MEMORY,
+  "mesmer.keystone-signet": KEYSTONE_SIGNET,
+  "mesmer.psychic-instability": PSYCHIC_INSTABILITY,
+  "mesmer.power-return": POWER_RETURN,
+  "mesmer.stolen-speed": STOLEN_SPEED,
+  "mesmer.arcane-languor": ARCANE_LANGUOR,
+  "mesmer.echo": ECHO,
+  "mesmer.arcane-echo": ARCANE_ECHO,
+  "mesmer.arcane-mimicry": ARCANE_MIMICRY,
+  "mesmer.symbols-of-inspiration": SYMBOLS_OF_INSPIRATION,
 };

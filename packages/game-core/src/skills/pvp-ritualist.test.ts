@@ -1,16 +1,11 @@
 import { createRng } from "../rng.js";
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import {
-  MatchSimulation,
-  type CreatureKind,
-  type Participant,
-  type ParticipantSpec,
-} from "../match/simulation.js";
+import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith } from "./testing.js";
 import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { describeSkill, describeStatus } from "./describe.js";
@@ -26,28 +21,20 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARMOR = "ritualist.armor-of-unfeeling";
 const SIGNET = "ritualist.signet-of-ghostly-might";
 const ANGUISH = "ritualist.anguish";
 const BOON = "ritualist.boon-of-creation";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [ARMOR, SIGNET, ANGUISH, BOON],
-    attributeRanks: new Map([
-      ["ritualist.communing", 12],
-      ["ritualist.channeling-magic", 12],
-      ["ritualist.spawning-power", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [ARMOR, SIGNET, ANGUISH, BOON],
+  attributeRanks: new Map([
+    ["ritualist.communing", 12],
+    ["ritualist.channeling-magic", 12],
+    ["ritualist.spawning-power", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** A creature of `ownerId`'s already standing, that attacks nothing. */
 function creature(
@@ -92,14 +79,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "pvp-ritualist",
     participants: [spec("r", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `r` uses `skillId` at `targetId`, and steps until it has landed. */

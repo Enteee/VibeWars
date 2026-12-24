@@ -6,14 +6,13 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { applyDamage, applyEffect, applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, StatusSet } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { advanceStatuses } from "./tick.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -30,14 +29,6 @@ const RANKS = new Map([
   ["monk.smiting-prayers", 12],
   ["necromancer.blood-magic", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function monk(): Combatant {
   return makeCombatant({ id: "monk", attributeRanks: RANKS });

@@ -6,7 +6,7 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill } from "../skills/describe.js";
 import { interruptOnHit, type CombatEvent } from "../skills/effects.js";
-import { rankOf } from "../skills/tick.js";
+import { rankOf } from "../skills/rank.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";

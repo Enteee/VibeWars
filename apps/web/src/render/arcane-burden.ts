@@ -86,6 +86,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 
@@ -1255,3 +1256,19 @@ export const DISTORTION: SkillSignature = {
 };
 /** Signet of Illusions (#5426, elite): the seal at the chest with three lit pips, to dust at its end. */
 export const SIGNET_OF_ILLUSIONS: SkillSignature = { cast: castOf("seal"), onBody: SIGNET_WORN };
+
+export const ARCANE_BURDEN_SIGNATURES: SignatureTable = {
+  // Illusion Magic: the images the foe strikes (#5425).
+  "mesmer.imagined-burden": IMAGINED_BURDEN,
+  "mesmer.ethereal-burden": ETHEREAL_BURDEN,
+  "mesmer.kitahs-burden": KITAHS_BURDEN,
+  "mesmer.shared-burden": SHARED_BURDEN,
+  "mesmer.soothing-images": SOOTHING_IMAGES,
+  "mesmer.sympathetic-visage": SYMPATHETIC_VISAGE,
+  "mesmer.ancestors-visage": ANCESTORS_VISAGE,
+  "mesmer.illusion-of-haste": ILLUSION_OF_HASTE,
+  "mesmer.illusion-of-weakness": ILLUSION_OF_WEAKNESS,
+  "mesmer.illusionary-weaponry": ILLUSIONARY_WEAPONRY,
+  "mesmer.distortion": DISTORTION,
+  "mesmer.signet-of-illusions": SIGNET_OF_ILLUSIONS,
+};

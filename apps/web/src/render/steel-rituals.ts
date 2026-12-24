@@ -57,6 +57,7 @@ import type {
   ImpactHit,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
   SpiritBodyArt,
   SpiritBodyFrame,
@@ -998,3 +999,18 @@ export const NATURES_RENEWAL = ritualSignature({
   earth: SPROUT,
 });
 export const EQUINOX = ritualSignature({ patch: balance, token: balanceToken, earth: DAY });
+
+export const STEEL_RITUALS_SIGNATURES: SignatureTable = {
+  // Wilderness Survival, the ground that grips: the rime, the mud, the sand, the thorns and the still water (#5607).
+  "ranger.frozen-soil": FROZEN_SOIL,
+  "ranger.muddy-terrain": MUDDY_TERRAIN,
+  "ranger.quicksand": QUICKSAND,
+  "ranger.brambles": BRAMBLES,
+  "ranger.tranquility": TRANQUILITY,
+  // Wilderness Survival, the elements and seasons: the embers, the greater embers, the frost, the sprouts and the balance (#5609).
+  "ranger.conflagration": CONFLAGRATION,
+  "ranger.greater-conflagration": GREATER_CONFLAGRATION,
+  "ranger.winter": WINTER,
+  "ranger.natures-renewal": NATURES_RENEWAL,
+  "ranger.equinox": EQUINOX,
+};

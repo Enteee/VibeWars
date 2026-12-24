@@ -48,6 +48,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -678,3 +679,17 @@ export const PRACTICED_STANCE = stanceSignature({ bundle: true, elite: true });
 export const EXPERTS_DEXTERITY = stanceSignature({ nock: true, elite: true });
 /** Throw Dirt: the grit in the hand, and a puff per foe blinded. */
 export const THROW_DIRT = capped({ cast: THROW, impact: PUFFS });
+
+export const STEEL_FOOTWORK_SIGNATURES: SignatureTable = {
+  // Expertise, the stances: the vane kit and the shed (#5532).
+  "ranger.lightning-reflexes": LIGHTNING_REFLEXES,
+  "ranger.escape": ESCAPE,
+  "ranger.dodge": DODGE,
+  "ranger.zojuns-haste": ZOJUNS_HASTE,
+  "ranger.trappers-speed": TRAPPERS_SPEED,
+  // Expertise, the whirl, the worn and the dirt (#5533).
+  "ranger.whirling-defense": WHIRLING_DEFENSE,
+  "ranger.practiced-stance": PRACTICED_STANCE,
+  "ranger.experts-dexterity": EXPERTS_DEXTERITY,
+  "ranger.throw-dirt": THROW_DIRT,
+};

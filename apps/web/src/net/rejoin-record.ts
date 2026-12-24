@@ -1,5 +1,3 @@
-import { RECONNECT_WINDOW_SECONDS } from "@vibewars/game-session";
-
 import { STORAGE_NAMESPACE } from "../storage/namespace.js";
 
 /**
@@ -19,12 +17,14 @@ export interface RejoinRecord {
   readonly playerId: string;
   readonly lobbyToken: string;
   readonly matchToken: string;
-  /** Ms epoch: the page went, plus `RECONNECT_WINDOW_SECONDS`. */
+  /** Ms epoch: the page first went, plus `RECONNECT_WINDOW_SECONDS`. */
   readonly expiresAt: number;
 }
 
 /** As stored: `expiresAt` is `null` while its page is still in the match (#4329). */
-type StoredRejoinRecord = Omit<RejoinRecord, "expiresAt"> & { readonly expiresAt: number | null };
+export type StoredRejoinRecord = Omit<RejoinRecord, "expiresAt"> & {
+  readonly expiresAt: number | null;
+};
 
 /** Where the record is kept: `localStorage`, but for tests. */
 type RecordStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -60,22 +60,13 @@ function parseRejoinRecord(value: unknown): StoredRejoinRecord | undefined {
   return { code, hostId, matchId, playerId, lobbyToken, matchToken, expiresAt };
 }
 
-/**
- * Leave `record` for the next page, its hold counted from `goneMs`, the
- * moment the page went; `null` while it is still in the match (#4329).
- * Best effort.
- */
+/** Leave `record` for the next page. Best effort. */
 export function writeRejoinRecord(
-  record: Omit<RejoinRecord, "expiresAt">,
-  goneMs: number | null,
+  record: StoredRejoinRecord,
   storage: RecordStorage = localStorage,
 ): void {
-  const stored: StoredRejoinRecord = {
-    ...record,
-    expiresAt: goneMs === null ? null : goneMs + RECONNECT_WINDOW_SECONDS * 1000,
-  };
   try {
-    storage.setItem(REJOIN_KEY, JSON.stringify(stored));
+    storage.setItem(REJOIN_KEY, JSON.stringify(record));
   } catch {
     // Storage refused: this page's seat is held all the same, unclaimed.
   }
@@ -89,9 +80,35 @@ export function clearRejoinRecord(storage: RecordStorage = localStorage): void {
   }
 }
 
+/** Ends the guard on the record this page took, while there is one. */
+let endGuard: (() => void) | undefined;
+
+/**
+ * From here a page going away writes `record`, just taken, back as it was
+ * (#5874): the page still has to load before its lobby join, which writes
+ * a newer one, can take over.
+ */
+export function guardRejoinRecord(record: RejoinRecord): void {
+  releaseRejoinRecord();
+  const onPageHide = (): void => {
+    writeRejoinRecord(record);
+  };
+  window.addEventListener("pagehide", onPageHide);
+  endGuard = () => {
+    window.removeEventListener("pagehide", onPageHide);
+  };
+}
+
+/** The guard goes: the lobby join has the record now, or the rejoin was given up. */
+export function releaseRejoinRecord(): void {
+  endGuard?.();
+  endGuard = undefined;
+}
+
 /**
  * The record a page left, taken: it is deleted as it is read, so only one
- * page tries. One whose hold is over, or malformed, is `"failed"`, for
+ * page tries at a time; one that goes before it is back in writes it back
+ * (#5874). One whose hold is over, or malformed, is `"failed"`, for
  * the player to be told once (#4329). One with no hold yet is another
  * tab's, still in its match: left alone, and no record here.
  */

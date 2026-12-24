@@ -11,7 +11,7 @@ import { vec2, type Vec2 } from "../vec2.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
 import { getSkill } from "./catalog.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, stepFor } from "./testing.js";
 import type { FiredTrigger } from "./triggers.js";
 import { attackHitRiders, weaponSnapshotOf } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -23,7 +23,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const HEART_OF_FURY = "dervish.heart-of-fury";
 
 const SCYTHE: ResolvedEquipment = {
@@ -62,14 +61,6 @@ function sim(skillBar: string[], foes: readonly Vec2[]): MatchSimulation {
       ...foes.map((at, i) => spec(`f${String(i)}`, 1, at, [])),
     ],
   });
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 function use(match: MatchSimulation, slot: number): CombatLogEntry[] {

@@ -59,6 +59,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -820,3 +821,20 @@ export const DEADLY_RIPOSTE = capped({
 });
 /** Protector's Defense (#5601): the bracket under the Warrior and each ally in its aura. */
 export const PROTECTORS_DEFENSE: SkillSignature = { onBody: SHARED_GUARD };
+
+export const STEEL_BLOCKS_SIGNATURES: SignatureTable = {
+  // Tactics: the worn guards (#5600).
+  "warrior.disciplined-stance": DISCIPLINED_STANCE,
+  "warrior.defensive-stance": DEFENSIVE_STANCE,
+  "warrior.shield-stance": SHIELD_STANCE,
+  "warrior.soldiers-defense": SOLDIERS_DEFENSE,
+  "warrior.bonettis-defense": BONETTIS_DEFENSE,
+  "warrior.wary-stance": WARY_STANCE,
+  // Tactics: the guards that answer (#5601).
+  "warrior.gladiators-defense": GLADIATORS_DEFENSE,
+  "warrior.deflect-arrows": DEFLECT_ARROWS,
+  "warrior.auspicious-parry": AUSPICIOUS_PARRY,
+  "warrior.riposte": RIPOSTE,
+  "warrior.deadly-riposte": DEADLY_RIPOSTE,
+  "warrior.protectors-defense": PROTECTORS_DEFENSE,
+};

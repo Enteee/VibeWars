@@ -10,6 +10,7 @@ import type {
   OnBodyFrame,
   Point,
   SignaturePainter,
+  SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
@@ -754,3 +755,17 @@ export const MELANDRUS_ARROWS = riderSignature(
   { token: fletchToken(barbHead, { elite: true, leaves: true }), elite: true },
   riderLand({ ...NO_LANDS, id: "ranger.melandrus-arrows", hooks: true, leafFall: true }),
 );
+
+export const STEEL_PREPARATIONS_SIGNATURES: SignatureTable = {
+  // The preparations, the take and the worn (#5516).
+  "ranger.seeking-arrows": SEEKING_ARROWS,
+  "ranger.read-the-wind": READ_THE_WIND,
+  "ranger.rapid-fire": RAPID_FIRE,
+  "ranger.trappers-focus": TRAPPERS_FOCUS,
+  // The preparations, the riders (#5517).
+  "ranger.glass-arrows": GLASS_ARROWS,
+  "ranger.marksmans-wager": MARKSMANS_WAGER,
+  "ranger.expert-focus": EXPERT_FOCUS,
+  "ranger.barbed-arrows": BARBED_ARROWS,
+  "ranger.melandrus-arrows": MELANDRUS_ARROWS,
+};

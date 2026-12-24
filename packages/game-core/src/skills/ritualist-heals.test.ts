@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, RANGE_NATURE_RITUAL } from "../distances.js";
-import { createRng } from "../rng.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, SurroundingBody, Surroundings } from "./types.js";
+import { makeCombatant, skill, useSkill as use } from "./testing.js";
+import type { Combatant, SurroundingBody, Surroundings } from "./types.js";
 import { NO_RANKS } from "./status.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -18,17 +13,7 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  * Wielder's Boon, at Restoration Magic 12. Mend Body and Soul's and
  * Spirit Light's spirit clauses (#1064) count spirits of any team.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const RANKS = new Map([["ritualist.restoration-magic", 12]]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function ritualist(): Combatant {
   return makeCombatant({
@@ -113,24 +98,6 @@ function around(
       return [id, candidate] as const;
     }),
   ]);
-}
-
-/** `user` pays for `skillId` and it lands on `target`. */
-function use(
-  user: Combatant,
-  skillId: string,
-  target: Combatant,
-  surroundings: Surroundings = new Map(),
-): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings,
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES,
-  });
 }
 
 describe("Mend Body and Soul (#955)", () => {

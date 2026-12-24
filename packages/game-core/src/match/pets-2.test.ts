@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-// Before status.js: loaded first, its import cycle leaves cast-state.ts's NO_CAST_RULE without `own`.
-import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant } from "./simulation.js";

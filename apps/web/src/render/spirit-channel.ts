@@ -4,14 +4,21 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
 import type { Box } from "./graphics-cull.js";
 import { CASTER_HAND, clamp01 } from "./signature-kit.js";
-import type { ImpactArt, ImpactFrame, Point, SignaturePainter } from "./skill-signatures.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
 import {
-  chestOf,
-  paintSpiritGround,
-  spiritBounds,
+  SPIRIT_BIND,
   type SpiritFrame,
   WIND_FADE_SECONDS,
   WIND_SECONDS,
+  chestOf,
+  paintSpiritGround,
+  spiritBounds,
 } from "./spirit-bindings.js";
 import {
   type ChannelBody,
@@ -418,3 +425,11 @@ export function turnBounds(x: number, y: number, tall: number, bob = 0): Box {
     bottom: y + STANCE_BELOW + 4,
   });
 }
+
+export const SPIRIT_CHANNEL_SIGNATURES: SignatureTable = {
+  // Channeling board F, the spirits (#5635).
+  "ritualist.agony": { cast: SPIRIT_BIND, impact: AGONY_PINCH },
+  "ritualist.signet-of-spirits": { impact: SPIRIT_GATHER },
+  // Spawning Power board J, the signets and the lords (#5678).
+  "ritualist.signet-of-creation": { impact: SPIRIT_GATHER },
+};
