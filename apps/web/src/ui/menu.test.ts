@@ -138,6 +138,7 @@ class FakeElement {
   readonly children: FakeElement[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, () => void>();
+  readonly style = { setProperty: (): void => undefined };
   readonly classList = { add: () => undefined, toggle: () => undefined };
 
   readonly tagName: string;

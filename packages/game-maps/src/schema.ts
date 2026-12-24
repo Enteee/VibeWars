@@ -43,6 +43,10 @@ import {
  * (see `wallToSegments` in `./geometry.js`).
  */
 
+// Before the first schema: zod else tries `Function("")` to see whether it may
+// compile them, which the game page's Content-Security-Policy blocks and reports (#5805).
+z.config({ jitless: true });
+
 const vec2Schema = z.object({ x: z.number(), y: z.number() });
 
 const rectWallSchema = z.object({

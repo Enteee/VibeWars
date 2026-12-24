@@ -261,6 +261,11 @@ export default defineConfig([
             "MemberExpression[property.name='name'] > MemberExpression.object[object.name=/^(PROFESSIONS|STATUS_DEFINITIONS|WEAPONS|OFFHANDS|INSIGNIAS|UNIVERSAL_RUNES)$/]",
           message: "Draw game data through i18n/game-names.ts: skillName(id), mapName(id)...",
         },
+        {
+          selector:
+            "CallExpression[callee.property.name='setAttribute'][arguments.0.value='style']",
+          message: "Use style.setProperty: the CSP forbids inline style attributes.",
+        },
       ],
     },
   },
