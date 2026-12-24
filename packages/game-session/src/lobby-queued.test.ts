@@ -118,6 +118,9 @@ const PARTIES_GROUP: FormedGroup = {
 
 const COUNTDOWN_SECONDS = 5;
 const TIMEOUT_SECONDS = 20;
+// A join expected to be answered: generous for a loaded runner (#5911), yet under
+// vitest's 20 s testTimeout, so a silent host still fails as LobbyNoAnswerError.
+const JOIN_TIMEOUT_MS = 10_000;
 const STAY_TOGETHER_SECONDS = 15;
 
 /** A match the test ends by hand, with the winner it is given. */
@@ -217,7 +220,7 @@ function spied(
 function joinQueued(
   transport: Transport,
   ticketId: string,
-  timeoutMs = 1000,
+  timeoutMs = JOIN_TIMEOUT_MS,
   group = GROUP,
   ascentMorale = 0,
 ) {
@@ -298,7 +301,7 @@ async function openQueued(options: OpenQueuedOptions = {}): Promise<QueuedLobby>
       },
     },
   });
-  const host = await joinQueued(lobby.local, hostTicket, 1000, group);
+  const host = await joinQueued(lobby.local, hostTicket, JOIN_TIMEOUT_MS, group);
   return {
     network,
     lobby,
@@ -309,7 +312,7 @@ async function openQueued(options: OpenQueuedOptions = {}): Promise<QueuedLobby>
     sent,
     proposals,
     join: (ticketId, transport = network.join(), ascentMorale = 0) =>
-      joinQueued(transport, ticketId, 1000, group, ascentMorale),
+      joinQueued(transport, ticketId, JOIN_TIMEOUT_MS, group, ascentMorale),
     async step(seconds) {
       const ticks = Math.round(seconds / TICK_SECONDS);
       for (let i = 0; i < ticks; i += 1) {
