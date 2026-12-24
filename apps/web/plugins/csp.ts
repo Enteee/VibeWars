@@ -17,7 +17,7 @@ import relays from "../src/net/transport/relays.json" with { type: "json" };
  * the editor's colours and CodeMirror's version: `e2e/music.spec.ts` names
  * the new one.
  */
-export const EDITOR_STYLE_HASH = "sha256-TODO";
+export const EDITOR_STYLE_HASH = "sha256-aAUnvLurNi/TBvfyX7iPzEXvSYVYWn6Ds8DKypI0ueg=";
 
 /** Every directive but `connect-src`, which `cspPolicy` adds the relays to. */
 export const GAME_CSP_DIRECTIVES: Readonly<Record<string, string>> = {

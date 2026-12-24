@@ -260,8 +260,9 @@ test("the beat editor plays a change, keeps it across a reload, and an error lea
   const code = editor.locator(".cm-content");
   await expect(code).toContainText("ember-deep");
   // CodeMirror's theme, the page's one <style>, is the text the policy lets through (#5805).
-  const styles = await page.locator("style").allTextContents();
-  expect(styles.map(styleHash)).toEqual([EDITOR_STYLE_HASH]);
+  const styleHashes = async (): Promise<string[]> =>
+    (await page.locator("style").allTextContents()).map(styleHash);
+  expect(await styleHashes()).toEqual([EDITOR_STYLE_HASH]);
   // The shortcuts are on the buttons (#2643), not in a line under the code.
   await expect(editor.getByRole("button", { name: "Play change", exact: true })).toHaveAttribute(
     "title",
@@ -337,6 +338,11 @@ test("the beat editor plays a change, keeps it across a reload, and an error lea
   await expect(editor).toHaveCount(0);
   await openJukebox(page);
   await expect(row).not.toHaveClass(/is-edited/);
+
+  // A second editor on the same page shares that <style>, as it was.
+  await row.getByRole("button", { name: "Open Ember Deep in the beat editor" }).click();
+  await expect(code).toContainText("ember-deep");
+  expect(await styleHashes()).toEqual([EDITOR_STYLE_HASH]);
   expect(violations()).toEqual([]);
 });
 
