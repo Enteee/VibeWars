@@ -10,8 +10,8 @@ import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects, type CombatEvent, type SkillOutcome } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import { damageTo, DT, makeCombatant, skill } from "./testing.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -21,7 +21,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "elementalist.fire-magic",
   "elementalist.air-magic",
@@ -38,14 +37,6 @@ const MIRROR = "elementalist.mirror-of-ice";
 
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function placed(...entries: readonly (readonly [Combatant, Vec2])[]): Surroundings {
   return new Map(
@@ -79,12 +70,6 @@ function elementalist(rank: number): Combatant {
 
 function foe(id: string): Combatant {
   return makeCombatant({ id, team: 1, maxHealth: 1e4, health: 1e4 });
-}
-
-function damageTo(events: readonly CombatEvent[], id: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === id ? [event.amount] : [],
-  );
 }
 
 describe("the six are the corpus's (#2288)", () => {

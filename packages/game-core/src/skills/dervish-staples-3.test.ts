@@ -8,11 +8,10 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { DT, makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -24,7 +23,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RANKS = new Map([
   ["dervish.scythe-mastery", 12],
   ["dervish.wind-prayers", 12],
@@ -52,14 +50,6 @@ const SWORD: ResolvedEquipment = {
     creatureDamageScale: undefined,
   },
 };
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function damageIn(events: readonly CombatEvent[], id: string): number {
   return events.reduce(

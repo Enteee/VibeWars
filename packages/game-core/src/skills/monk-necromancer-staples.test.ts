@@ -5,14 +5,13 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { getSkill, IMPLEMENTED_SKILLS } from "./catalog.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
+import { IMPLEMENTED_SKILLS } from "./catalog.js";
+import { type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, skill, useSkill as use } from "./testing.js";
 import { effectiveActivationSeconds } from "./tick.js";
 import { fireChangeTriggers, type TriggerContext } from "./triggers.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 
 /**
  * The Monk and Necromancer staples (#944): Patient Spirit heals only when
@@ -22,19 +21,10 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const RANKS = new Map([
   ["monk.healing-prayers", 12],
   ["necromancer.curses", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function caster(health = 500): Combatant {
   return makeCombatant({ id: "caster", attributeRanks: RANKS, energy: 30, health });
@@ -42,19 +32,6 @@ function caster(health = 500): Combatant {
 
 function foe(id = "foe"): Combatant {
   return makeCombatant({ id, team: 1, maxHealth: 1000, health: 1000 });
-}
-
-/** `user` pays for `skillId` and it lands on `target`. */
-function use(user: Combatant, skillId: string, target: Combatant): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings: new Map(),
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES,
-  });
 }
 
 /** What every change recorded on `bearer` sets off, `source` its statuses' caster. */

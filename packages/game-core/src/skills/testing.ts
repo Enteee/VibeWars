@@ -3,10 +3,12 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import type { CombatLogEntry } from "../match/combat-log.js";
 import type { MatchSimulation, Participant, ParticipantSpec } from "../match/simulation.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
+import { createRng } from "../rng.js";
 import type { Vec2 } from "../vec2.js";
+import { payCost } from "./activation.js";
 import { CastState } from "./cast-state.js";
 import { getSkill } from "./catalog.js";
-import type { CombatEvent } from "./effects.js";
+import { applySkillEffects, type CombatEvent } from "./effects.js";
 import {
   STATUS_DEFINITIONS,
   StatusSet,
@@ -15,7 +17,7 @@ import {
   type StatusDefinition,
   type StatusId,
 } from "./status.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant, Skill, Surroundings } from "./types.js";
 
 /**
  * Test/benchmark helper for building combatants. Lives in `src/` rather
@@ -137,6 +139,24 @@ export function skill(id: string): Skill {
     throw new Error(`unknown skill ${id}`);
   }
   return found;
+}
+
+/** `user` pays for `skillId` and its effects land on `target`; returns the events. */
+export function useSkill(
+  user: Combatant,
+  skillId: string,
+  target: Combatant,
+  surroundings: Surroundings = new Map(),
+): CombatEvent[] {
+  payCost(skill(skillId), user);
+  return applySkillEffects({
+    surroundings,
+    skill: skill(skillId),
+    caster: user,
+    targets: [target],
+    rng: createRng(1),
+    rules: MINIMAL_GW_INSPIRED_PVP_V1.combat,
+  });
 }
 
 /** The participant `id` of `sim`; throws when it is not in the match. */

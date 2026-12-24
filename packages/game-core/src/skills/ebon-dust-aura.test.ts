@@ -10,8 +10,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { describeStatus } from "./describe.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant } from "./types.js";
+import { combatantOf as get, makeCombatant, stepFor } from "./testing.js";
 import { attackHitRiders } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -50,20 +49,6 @@ function spec(id: string, team: number, spawn: Vec2, rank = 12): ParticipantSpec
     spawn,
     facing: team === 0 ? 0 : Math.PI,
   };
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `d` at `rank` casts the aura with two foes nearby and one beyond. */

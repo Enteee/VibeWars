@@ -7,10 +7,10 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { DT, skill } from "./testing.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { NO_RANKS } from "./status.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -21,7 +21,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RANKS = new Map([
   ["dervish.scythe-mastery", 12],
   ["dervish.wind-prayers", 12],
@@ -29,14 +28,6 @@ const RANKS = new Map([
   ["dervish.mysticism", 12],
   ["assassin.deadly-arts", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function damageIn(events: readonly CombatEvent[], id: string): number {
   return events.reduce(

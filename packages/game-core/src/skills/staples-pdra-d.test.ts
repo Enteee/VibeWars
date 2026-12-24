@@ -1,18 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, AREA_NEARBY, RANGE_MELEE, RANGE_NATURE_RITUAL } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { type ResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, SurroundingBody, Surroundings } from "./types.js";
+import {
+  damageTo,
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "./testing.js";
+import type { Combatant, SurroundingBody, Surroundings } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -24,7 +32,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["paragon.motivation", rank],
@@ -47,19 +54,6 @@ const WIELDERS = "ritualist.wielders-strike";
 const OFFERING = "ritualist.offering-of-spirit";
 const BINDING = "ritualist.binding-chains";
 
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
 const DAGGERS = wielding(WEAPONS.daggers, "assassin.dagger-mastery");
 const SWORD = wielding(WEAPONS.sword, "warrior.swordsmanship");
 const SCYTHE = wielding(WEAPONS.scythe, "dervish.scythe-mastery");
@@ -72,14 +66,6 @@ const steady = (): SimulationRng =>
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.3 });
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
 describe("the seven are the corpus's (#2413)", () => {
   it("Inspirational Speech and Meditation lose all adrenaline", () => {
     expect(skill(SPEECH).losesAllAdrenaline).toBe(true);
@@ -88,24 +74,7 @@ describe("the seven are the corpus's (#2413)", () => {
 });
 
 /** A participant at `spawn`; `r` is team 0 at the origin. */
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxEnergy: 100 });
 
 function match(
   bar: readonly string[],
@@ -127,22 +96,6 @@ function match(
     participant.combatant.energy = 50;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` uses `skillId` on `targetId`, and steps until it has landed. */
@@ -168,11 +121,6 @@ function lasts(remaining: number | undefined, seconds: number): void {
 /** The events `skillId` caused in `log`. */
 const of = (log: readonly CombatLogEntry[], skillId: string): CombatEvent[] =>
   log.filter((entry) => entry.skillId === skillId).flatMap((entry) => entry.events);
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 const energyTo = (events: readonly CombatEvent[], targetId = "r"): number[] =>
   events.flatMap((event) =>

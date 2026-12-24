@@ -8,7 +8,6 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { energyCostOf } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects, type CombatEvent } from "./effects.js";
 import {
@@ -18,7 +17,7 @@ import {
   scaledStatAttributes,
   type StatusId,
 } from "./status.js";
-import { makeCombatant, withStatusDefinitions } from "./testing.js";
+import { DT, makeCombatant, skill, withStatusDefinitions } from "./testing.js";
 import { effectiveActivationSeconds } from "./tick.js";
 import type { Combatant, Skill } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -31,19 +30,10 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ORISON = "monk.orison-of-healing";
 const GUARDIAN = "monk.guardian";
 const VOW = "dervish.vow-of-strength";
 const APPLY_POISON = "ranger.apply-poison";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /**
  * A caster with Protection Prayers 12, for Guardian's 6 s (#2041), and no

@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng } from "../rng.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { vec2 } from "../vec2.js";
 import { describeSkill } from "./describe.js";
 import { mitigate, unmitigatedDamage } from "./damage.js";
 import { applyDamage, applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import {
+  damageTo,
+  DT,
+  makeCombatant,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  wielding,
+} from "./testing.js";
 import { fireChangeTriggers, type SpreadGainedCondition } from "./triggers.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -25,9 +32,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const DISRUPTING = "ranger.disrupting-shot";
 const INCENDIARY = "ranger.incendiary-arrows";
@@ -47,14 +51,6 @@ const MONK_RANKS = new Map([
   ["monk.smiting-prayers", 12],
 ]);
 const noSpread: SpreadGainedCondition = () => [];
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /* ------------------------------------------------------------------------ */
 /* Monk                                                                     */
@@ -194,33 +190,7 @@ describe("Shield of Judgment (#2190)", () => {
 /* Ranger                                                                   */
 /* ------------------------------------------------------------------------ */
 
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `r`, a rank-12 Ranger with a longbow, at the origin; `f`, its foe, 200 east unless `more` places it. */
 function match(more: readonly ParticipantSpec[] = [], seed = "monk-ranger-staples") {
@@ -242,14 +212,6 @@ function match(more: readonly ParticipantSpec[] = [], seed = "monk-ranger-staple
   return new MatchSimulation({ seed, ruleset: NO_CRIT, participants });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 /** `r` uses `skillId` on `f`: its events until it landed, and how fast it flew. */
 function shot(sim: MatchSimulation, skillId: string) {
   sim.setTarget("r", "f");
@@ -268,12 +230,6 @@ function shot(sim: MatchSimulation, skillId: string) {
     }
   }
   throw new Error(`${skillId} never landed`);
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 function disabled(events: readonly CombatEvent[]): string[] {

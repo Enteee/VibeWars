@@ -7,12 +7,11 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { applyDamage, applyEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, ownSkillBoost, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import { combatantOf as get, DT, makeCombatant, skill, stepFor } from "./testing.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -23,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = [
   "monk.healing-prayers",
   "monk.divine-favor",
@@ -44,14 +42,6 @@ const DP: MatchRules = {
 
 const steady = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.9 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function placed(...entries: readonly (readonly [Combatant, Vec2])[]): Surroundings {
   return new Map(
@@ -80,20 +70,6 @@ function spec(
     spawn,
     facing: 0,
   };
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `id` uses its skill in `slot` on `targetId`, and the activation runs out. */

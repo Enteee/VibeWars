@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType, type Weapon } from "../equipment/weapons.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatEvent } from "./effects.js";
 import type { StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, participantOf as get, stepFor } from "./testing.js";
 import { netPips } from "./tick.js";
 import { resolveSwing } from "./weapon-attack.js";
 
@@ -20,7 +20,6 @@ import { resolveSwing } from "./weapon-attack.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const DEATH = "necromancer.death-magic";
 const SOUL = "necromancer.soul-reaping";
 const BLOOD = "necromancer.blood-magic";
@@ -58,20 +57,6 @@ function spec(
     spawn,
     facing: 0,
   };
-}
-
-function get(match: MatchSimulation, id: string): Participant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 /** `caster` uses its `slot`th skill on `target`, and the use resolves. */

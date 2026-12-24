@@ -8,12 +8,11 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { canActivate, payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, clampPips, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, skill } from "./testing.js";
 import { netPips } from "./tick.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Monk staples 5 (#1650): Healing Whisper, Jamei's Gaze, Glimmer of Light,
@@ -24,20 +23,11 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const RANKS = new Map([
   ["monk.healing-prayers", 12],
   ["monk.protection-prayers", 12],
   ["monk.smiting-prayers", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function monk(overrides: Partial<Combatant> = {}): Combatant {
   return makeCombatant({ id: "monk", attributeRanks: RANKS, ...overrides });

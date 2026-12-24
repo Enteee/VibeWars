@@ -8,13 +8,13 @@ import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { canActivate, payCost } from "./activation.js";
-import { IMPLEMENTED_SKILLS, getSkill } from "./catalog.js";
+import { IMPLEMENTED_SKILLS } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, STATUS_DEFINITIONS, aggregateModifiers, type StatusId } from "./status.js";
-import { chargeAdrenaline, makeCombatant, strikesOf } from "./testing.js";
+import { chargeAdrenaline, makeCombatant, skill, strikesOf } from "./testing.js";
 import { attackDurationSeconds, resolveAttackSkill } from "./weapon-attack.js";
-import type { Combatant, Skill, SkillEffect } from "./types.js";
+import type { Combatant, SkillEffect } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -25,14 +25,6 @@ import { statusMoveSpeed } from "./tick.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A stream that rolls `roll` and floats `float`: 0.95 never blocks, 0.1 always does. */
 const steady = (roll = 10, float = 0.95): SimulationRng =>

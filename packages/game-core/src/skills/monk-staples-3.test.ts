@@ -2,16 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT, AREA_IN_THE_AREA } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { createRng } from "../rng.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
+import { type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import { makeCombatant, skill, useSkill as use } from "./testing.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -20,21 +16,11 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  * conditions and heals for each, Vigorous Spirit heals on each attack or
  * spell. Vigorous Spirit in a match: `match/monk-staples-3.test.ts`.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const RANKS = new Map([
   ["monk.healing-prayers", 12],
   ["monk.protection-prayers", 12],
   ["monk.smiting-prayers", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function monk(): Combatant {
   return makeCombatant({ id: "monk", attributeRanks: RANKS });
@@ -42,24 +28,6 @@ function monk(): Combatant {
 
 function ally(overrides: Partial<Combatant> = {}): Combatant {
   return makeCombatant({ id: "ally", health: 100, maxHealth: 500, ...overrides });
-}
-
-/** `user` pays for `skillId` and it lands on `target`, among `surroundings`. */
-function use(
-  user: Combatant,
-  skillId: string,
-  target: Combatant,
-  surroundings: Surroundings = new Map(),
-): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings,
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES,
-  });
 }
 
 /** What `events` healed `id` for. */

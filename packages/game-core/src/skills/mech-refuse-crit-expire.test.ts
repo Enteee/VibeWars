@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -11,7 +11,7 @@ import { effectiveArmor, type DamagePacket } from "./damage.js";
 import { describeSkill } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, participantOf as get } from "./testing.js";
 import type { Combatant, Skill } from "./types.js";
 import {
   landBlow,
@@ -30,7 +30,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FRIGID = "elementalist.frigid-armor";
 const SHEATH = "elementalist.stone-sheath";
 const AIR = "mesmer.air-of-disenchantment";
@@ -75,14 +74,6 @@ function match(more: readonly ParticipantSpec[], ranks = RANK_12): MatchSimulati
     seed: "refuse-crit-expire",
     participants: [spec("c", 0, vec2(0, 0), ranks), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `c` casts `skillId` at `targetId`, and steps until it has landed. */

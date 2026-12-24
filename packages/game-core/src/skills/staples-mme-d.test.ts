@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { combatantOf as get, DT, skill, specWith, stepFor, wielding } from "./testing.js";
 import { describeSkill } from "./describe.js";
-import type { Combatant, Skill } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -19,7 +17,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["mesmer.illusion-magic", rank],
@@ -44,49 +41,10 @@ const LEECH = "mesmer.leech-signet";
 const FRENZY = "warrior.frenzy";
 const SEVER = "warrior.sever-artery";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
 const SWORD = wielding(WEAPONS.sword, "warrior.swordsmanship");
 const BOW = wielding(WEAPONS.longbow, "ranger.marksmanship");
 
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e5,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxHealth: 1e5, maxEnergy: 100 });
 
 /** `c` of team 0 at the origin with `bar` at `ranks`; `others` as given. */
 function arena(
@@ -103,22 +61,6 @@ function arena(
     participant.combatant.energy = 50;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `c` uses `skillId` on `targetId`, and steps until it has landed. */

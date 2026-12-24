@@ -6,12 +6,11 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { applySkillEffects } from "./effects.js";
 import { NO_RANKS, aggregateModifiers, reducedRecharge, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, skill } from "./testing.js";
 import { advanceStatuses } from "./tick.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 
 /**
  * The Ritualist's weapon spells (#975): Spirit Light Weapon heals every
@@ -21,7 +20,6 @@ import type { Combatant, Skill } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 /** Rank 12 of what Weapon of Aggression and of Quickening last by (#2041). */
 const CHANNELING_12 = new Map([["ritualist.channeling-magic", 12]]);
 const COMMUNING_12 = new Map([["ritualist.communing", 12]]);
@@ -30,14 +28,6 @@ const WEAPON_SPELLS: readonly StatusId[] = [
   "weapon-of-quickening",
   "weapon-of-aggression",
 ];
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** An ally well below its maximum, so no heal is cut short. */
 function ally(): Combatant {

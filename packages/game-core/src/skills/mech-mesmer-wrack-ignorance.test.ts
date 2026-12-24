@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation } from "../match/simulation.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import { copyKey, slotSkill } from "./cast-state.js";
-import { getSkill } from "./catalog.js";
 import { applyEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill, SkillEffect } from "./types.js";
+import { combatantOf as get, DT, makeCombatant, skill, specWith } from "./testing.js";
+import type { Combatant, SkillEffect } from "./types.js";
 
 /**
  * Mind Wrack, Ignorance, Simple Thievery and Churning Earth (#2290): a
@@ -20,7 +18,6 @@ import type { Combatant, Skill, SkillEffect } from "./types.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ATTRIBUTES = ["mesmer.domination-magic", "elementalist.earth-magic"];
 const ranked = (rank: number) => new Map(ATTRIBUTES.map((id) => [id, rank]));
 
@@ -36,36 +33,7 @@ const HEALING_SIGNET = "warrior.healing-signet";
 const FIREBALL = "elementalist.fireball";
 const FLARE = "elementalist.flare";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
+const spec = specWith({ maxHealth: 1000, maxEnergy: 100 });
 
 interface Logged {
   readonly skillId: string;

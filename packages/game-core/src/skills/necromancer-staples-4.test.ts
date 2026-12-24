@@ -4,11 +4,10 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects, type CombatEvent, type SkillOutcome } from "./effects.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { statAt } from "./scaling.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -25,14 +24,6 @@ const RANKS = new Map([
   ["necromancer.death-magic", 12],
   ["necromancer.curses", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function necro(overrides: Partial<Combatant> = {}): Combatant {
   return makeCombatant({ id: "n", attributeRanks: RANKS, health: 300, ...overrides });

@@ -7,12 +7,12 @@ import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { canActivate, payCost } from "./activation.js";
-import { IMPLEMENTED_SKILLS, getSkill } from "./catalog.js";
+import { IMPLEMENTED_SKILLS } from "./catalog.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { resolveTargets, type TargetCandidate } from "./targeting.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { NO_RANKS } from "./status.js";
 
 /**
@@ -24,14 +24,6 @@ import { NO_RANKS } from "./status.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A stream that never misses blind, never blocks and rolls `roll`. */
 const steady = (roll = 10, float = 0.95): SimulationRng =>

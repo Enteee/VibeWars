@@ -7,11 +7,10 @@ import { MatchSimulation } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { applyEffects, resolveSkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, StatusSet, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { damageTo, DT, makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { statusMoveSpeed } from "./tick.js";
 
@@ -22,7 +21,6 @@ import { statusMoveSpeed } from "./tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
-const DT = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
 const rankAll = (rank: number): ReadonlyMap<string, number> =>
   new Map([
     ["warrior.strength", rank],
@@ -49,14 +47,6 @@ const steady = (): SimulationRng =>
 /** A float stream of 0.5: a blind attacker misses. */
 const missing = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.5 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A sword Warrior at `ranks`, with `bar`'s adrenaline pools empty. */
 function warrior(ranks = RANK_12, bar: readonly string[] = []): Combatant {
@@ -116,11 +106,6 @@ function cast(skillId: string, caster: Combatant, target = caster) {
     surroundings: new Map(),
   });
 }
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 /** A plain sword swing's damage at `ranks` under `steady`. */
 function plainSwing(ranks: ReadonlyMap<string, number>): number {

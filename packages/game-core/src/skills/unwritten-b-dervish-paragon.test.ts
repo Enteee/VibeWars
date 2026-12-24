@@ -7,7 +7,7 @@ import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
+import { combatantOf as get, DT, skill, stepFor } from "./testing.js";
 import { describeStatus } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import {
@@ -16,7 +16,7 @@ import {
   type StatusTrigger,
   type TriggerEffect,
 } from "./status.js";
-import type { Combatant, Skill, SkillEffect } from "./types.js";
+import type { Combatant, SkillEffect } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -33,20 +33,11 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 
 const INSIGHT = "dervish.attackers-insight";
 const FORCE = "dervish.shield-of-force";
 const BURNING = "paragon.burning-shield";
 const HAMSTRING = "warrior.hamstring";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function wielding(
   weapon: Weapon,
@@ -93,22 +84,6 @@ function simOf(participants: readonly ParticipantSpec[]): MatchSimulation {
     participant.combatant.energy = participant.combatant.maxEnergy;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Combatant {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` uses its skill in `slot` on itself, and a tick passes. */

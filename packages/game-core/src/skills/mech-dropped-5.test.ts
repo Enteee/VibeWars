@@ -7,13 +7,12 @@ import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { DT, makeCombatant, participantOf as get, skill, stepFor } from "./testing.js";
 import { effectiveActivationSeconds } from "./tick.js";
-import type { Combatant, Skill, Surroundings } from "./types.js";
+import type { Combatant, Surroundings } from "./types.js";
 import { resolveAttackSkill } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -26,7 +25,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SCYTHE_MASTERY = "dervish.scythe-mastery";
 const SMITING = "monk.smiting-prayers";
 const FAST = "mesmer.fast-casting";
@@ -35,14 +33,6 @@ const SWEEP = "dervish.twin-moon-sweep";
 const RAGE = "monk.signet-of-rage";
 const STOLEN = "mesmer.stolen-speed";
 const SAVANNAH = "elementalist.savannah-heat";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A stream that rolls `roll` and floats `float`: 0.95 never blocks, 0.1 does at Guardian's 50%. */
 const steady = (roll = 10, float = 0.95): SimulationRng =>
@@ -78,22 +68,6 @@ function spec(
     spawn,
     facing: 0,
   };
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Each damage `skillId` dealt `targetId` in `log`, in order. */

@@ -10,8 +10,8 @@ import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant, strikesOf } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { damageTo, makeCombatant, skill, strikesOf } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -61,14 +61,6 @@ const pickingLast = (): SimulationRng =>
 /** A float stream of 0.5: a 75% block blocks. */
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.5 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A Warrior at `rank` in every attribute here, wielding `weapon`. */
 function warrior(
@@ -125,11 +117,6 @@ function plainBlow(caster: Combatant): number {
   });
   return 1e6 - target.health;
 }
-
-const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
-  events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 
 describe("Drunken Blow (#2500)", () => {
   it.each([

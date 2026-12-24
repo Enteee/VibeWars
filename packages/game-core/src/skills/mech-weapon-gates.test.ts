@@ -5,13 +5,12 @@ import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { effectiveArmor, type DamagePacket } from "./damage.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects } from "./effects.js";
 import { NO_RANKS } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { makeCombatant, skill } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { attackDurationSeconds, resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
@@ -52,14 +51,6 @@ const SPEAR = holding(WEAPONS.spear, "warrior.strength");
 /** A float stream of 0.3: no crit, and a 75% block holds. */
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.3 });
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function warrior(equipment: ResolvedEquipment, ranks = RANK_12): Combatant {
   return makeCombatant({

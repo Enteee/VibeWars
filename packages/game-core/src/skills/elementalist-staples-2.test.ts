@@ -5,16 +5,13 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
-import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
-import { applySkillEffects, type CombatEvent } from "./effects.js";
+import { type CombatEvent } from "./effects.js";
 import { NO_RANKS, getStatusDefinition } from "./status.js";
-import { makeCombatant } from "./testing.js";
-import type { Combatant, Skill } from "./types.js";
+import { DT, makeCombatant, skill, useSkill as use } from "./testing.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -25,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RANKS = new Map([
   ["elementalist.air-magic", 12],
   ["elementalist.earth-magic", 12],
@@ -33,27 +29,6 @@ const RANKS = new Map([
   ["elementalist.energy-storage", 12],
   ["warrior.axe-mastery", 12],
 ]);
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
-/** `user` pays for `skillId` and it lands on `target`. */
-function use(user: Combatant, skillId: string, target: Combatant): CombatEvent[] {
-  payCost(skill(skillId), user);
-  return applySkillEffects({
-    surroundings: new Map(),
-    skill: skill(skillId),
-    caster: user,
-    targets: [target],
-    rng: createRng(1),
-    rules: RULES.combat,
-  });
-}
 
 function damageIn(events: readonly CombatEvent[], id: string): number {
   return events.reduce(

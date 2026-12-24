@@ -4,14 +4,13 @@ import { divineFavorHeal } from "../primary-attributes.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { payCost } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { mitigate, skillDamage } from "./damage.js";
 import { describeSkill, describeStatus } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, aggregateModifiers } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { advanceStatuses, effectiveMaxHealth } from "./tick.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -22,14 +21,6 @@ import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.combat;
 const INFUSE = "monk.infuse-health";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** A bearer of 480 max health, at full, under Protective Spirit. */
 function spirited(overrides: Partial<Combatant> = {}): Combatant {

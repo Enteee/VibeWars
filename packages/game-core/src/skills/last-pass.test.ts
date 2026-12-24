@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { AREA_NEARBY } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
+import { vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith, stepFor } from "./testing.js";
 import type * as Status from "./status.js";
 import type { StatusDefinition, StatusId } from "./status.js";
 import { NO_RANKS } from "./status.js";
@@ -54,39 +52,7 @@ vi.mock("./status.js", async (importOriginal) => {
   };
 });
 
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-
-function spec(id: string, team: number, spawn: Vec2) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 50,
-    startHealthFraction: 1,
-    spawn,
-    facing: 0,
-  } satisfies ParticipantSpec;
-}
-
-function get(match: MatchSimulation, id: string): Participant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
+const spec = specWith({ maxHealth: 500, maxEnergy: 50, startHealthFraction: 1 });
 
 describe("the last settle pass (#1837)", () => {
   // The breaker `g` settles its broke-hex; the caster `n`, killed by it, is drained

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { RANGE_SPELL } from "../distances.js";
 import { energyCostOf } from "./activation.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import {
   aggregateModifiers,
@@ -12,20 +11,12 @@ import {
   StatusSet,
   type StatusId,
 } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, skill } from "./testing.js";
 import { attackDamageDeltaOf, effectiveActivationSeconds, statusMoveSpeed } from "./tick.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 const SOLDIERS = "warrior.soldiers-speed";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 /** `id`'s scaled numbers name one attribute: its ranks at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {

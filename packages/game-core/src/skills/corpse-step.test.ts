@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY, RANGE_SPELL } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
+import { MatchSimulation } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
+import { DT, participantOf as get, specWith, stepFor } from "./testing.js";
 import { getSkill, IMPLEMENTED_SKILLS } from "./catalog.js";
 import type { CombatEvent } from "./effects.js";
 import { NO_RANKS } from "./status.js";
@@ -16,7 +16,6 @@ import { NO_RANKS } from "./status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CONSUME = "necromancer.consume-corpse";
 const TRAVERSAL = "necromancer.necrotic-traversal";
 const DEATH_MAGIC = "necromancer.death-magic";
@@ -26,20 +25,7 @@ const FOE = vec2(600, 0);
 /** Corpses to be, all in Consume Corpse's reach of the origin. */
 const CORPSES: readonly Vec2[] = [vec2(0, 300), vec2(0, -300), vec2(-300, 0), vec2(-200, 200)];
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({ maxEnergy: 100 });
 
 /**
  * Necromancer `n` at the origin; foe `f` at `FOE`, foe `g` beside it, foe
@@ -67,22 +53,6 @@ function match(options: { rank?: number; corpses?: number; seed?: string } = {})
   }
   stepFor(sim, DT);
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses `skillId` on `targetId` through to its log entry; its events. */
