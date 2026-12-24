@@ -91,7 +91,7 @@ Rows 1 to 13 of the board, in slice order.
 6. **Never Surrender!** (`paragon.never-surrender`, `:1342`; 5 energy,
    20 s). Allies below 75% Health regenerate, 10 s. Order; life on those
    that qualified only. Healed past 75%, the bearer keeps it. With nobody
-   hurt, the bark alone.
+   hurt, the bark and no plate.
 7. **Go for the Eyes!** (`paragon.go-for-the-eyes`, `:1961`; 4 adrenaline,
    4 s). The next attack has +66% critical chance, 10 s. Order, strike. The
    next attack breaks the plate, critical or not, if this shout owns it.
@@ -123,7 +123,8 @@ the code:
   the bearer lands one. It is never "is hit".
 - Never Surrender! is +4 regeneration at rank 12; +5 is past it.
 - Can't Touch This! does get one chevron, over the shouter: the renderer
-  marks every same-team target of a shout.
+  marks every same-team target of a shout, and a use names its own target,
+  so the shouter wears one on every self or earshot shout.
 - The worn statuses are twelve, not eleven: thirteen less Never Give Up!.
 
 ## Decisions on the open points
@@ -133,9 +134,11 @@ the code:
    directed shouts share the plate and differ in the bark; the self shout
    has the plate and no bark. A second plate shape for "directed" would be
    lost at game zoom; who wears it already says who was named.
-2. **Conditional reach: only who got it is marked.** The bark goes out to
+2. **Conditional reach: ours marks only who got it.** The bark goes out to
    all; the plate or the glint lands on the allies below 75%. No "refused"
-   mark on the others. Row 6, panel 1 shows both.
+   mark on the others. The renderer's chevron also sits on the shouter,
+   whoever was hurt: the use itself (`skill-used`) names it. Rows 6 and 8,
+   panels 1 and 3.
 3. **The worn look: L's plate, one a body.** The owner is the first id,
    sorted, among the Warrior's and the Paragon's worn shouts. The break
    plays only when the shout that ended owned the plate: Go for the Eyes!
@@ -212,14 +215,23 @@ Checked against `origin/main` `95e6be6386` on 2026-12-24.
   Never Give Up!. Once a status has an `onBody`, each hearer is a `marked`
   hit, the shouter included (L's finding). The impact paints the bark once,
   at `shoutedFrom`, never per hit.
-- **The bark must tell the cast from a later trigger.** Both riders log
-  through `#logFired` (`simulation.ts:7086`) as `cause: "skill"` under the
-  shout's own `skillId`, so `shoutMarksFor` replays its ring and the
-  impact runs again. On these two alone, paint the bark only when a hit is `targeted` or `casterApplied` holds the shout's status, which only the cast has. The other eleven never fire later and need no test; on the conditional ones it would drop the bark when the Paragon itself is unhurt. The
-  replayed ring is today's behaviour and stays: at the bearer for Find
-  Their Weakness! (`sourceId` is the attacker, `weapon-attack.ts`), at the
-  Paragon for Brace Yourself! (`sourceId` is who applied the status,
-  `triggers.ts`, `fire`).
+- **The bark must tell the cast from a later trigger.** Three shouts fire
+  later: Brace Yourself!, Find Their Weakness! and Can't Touch This!. Each
+  logs through `#logFired` (`simulation.ts:7086`) as `cause: "skill"` under
+  the shout's own `skillId`, so `shoutMarksFor` replays its ring and the
+  impact runs again.
+  - **Brace Yourself! and Find Their Weakness! need a cast test**: paint the
+    bark only when a hit is `targeted` or `casterApplied` holds the shout's
+    status, which only the cast has.
+  - **Can't Touch This! needs none**, only because it has no bark. Each
+    failed touch (`#failsTouch`) still replays its ring.
+  - The other ten never fire later and need no test; on the conditional ones
+    it would drop the bark when the Paragon itself is unhurt.
+- **The replayed ring is today's behaviour and stays**: at the bearer for
+  Find Their Weakness! (`sourceId` is the attacker, `weapon-attack.ts`),
+  with a chevron on it, as the rider's `status-expired` names the bearer; at
+  the Paragon for Brace Yourself! (`sourceId` is who applied the status,
+  `triggers.ts`, `fire`) and for Can't Touch This!.
 - **Never Give Up! and Never Surrender! with nobody hurt**: no hits. The
   bark plays at the caster through `onCaster`, as "Retreat!"'s does.
 - **The plate** is `onBody`, keyed on `worn`; the moving edge on
@@ -291,8 +303,9 @@ for any directed shout, one plate a body, and the doubled mark for chants.
 1. **The spine on the plate at 1 px/u** is 1.1 px. If the developer finds
    it lost in the browser, it can widen to 1.5 u; it does not move to the
    edge, which is the elite's.
-2. **The replayed ring** at a later trigger says "a shout" when nobody
-   shouts. It is not new and not C's; if it reads wrong in play, the fix is
+2. **The replayed ring** at a later trigger (Brace Yourself!, Find Their
+   Weakness!, each failed touch on Can't Touch This!) says "a shout" when
+   nobody shouts. It is not new and not C's; if it reads wrong in play, the fix is
    in `shoutMarksFor`, on its own card.
 3. **Brace Yourself!'s save** would read better as a break. That needs
    the removal told apart from a strip, on its own card.

@@ -385,7 +385,7 @@ rows.push({
         ally(A1, L.command(A1, dir(A1, SH), "life"), { health: 0.4 }),
         ally(A2, "", { health: 0.9 }),
       ],
-      air: chevrons([A1]),
+      air: chevrons([SH, A1]),
     }),
     alone(L.command(MID, RIGHT, "life"), "above 75% again: it stays", { health: 0.85 }),
     scene({
@@ -395,14 +395,14 @@ rows.push({
         ally(A1, "", { health: 0.9 }),
         ally(A2, "", { health: 0.8 }),
       ],
-      air: note(120, 18, "nobody below 75%"),
+      air: chevrons([SH]) + note(120, 18, "nobody below 75%"),
     }),
     alone(fading(L.command(MID, RIGHT, "life")), "run out, 10 s"),
   ],
   captions: [
-    "The order goes out to all; the gift lands on some. The hurt ally wears the plate and the renderer's chevron, the healthy one nothing: no 'refused' mark.",
+    "The order goes out to all; the gift lands on some. The hurt ally wears the plate, the healthy one nothing: no 'refused' mark. The renderer's chevron sits on the hurt ally, and on the shouter, hurt or not.",
     "The 75% is tested once, at the cast. Healed past it, the bearer keeps the plate to the end.",
-    "Nobody qualified: the ring and the bark, and no plate. The shout was still spent, so the bark is still true.",
+    "Nobody qualified: the ring, the bark and the shouter's own chevron, and no plate. The shout was still spent, so the bark is still true.",
     "Run out: the fade. The regeneration is the bar filling; its amount never scales the plate.",
   ],
 });
@@ -441,7 +441,7 @@ rows.push({
         ally(A1, L.glint(A1, add(A1, dir(A1, SH), 60)), { health: 0.4 }),
         ally(A2, "", { health: 0.9 }),
       ],
-      air: chevrons([A1]),
+      air: chevrons([SH, A1]),
     }),
     scene({
       ground: order(SH, SHF),
@@ -459,7 +459,7 @@ rows.push({
         ally(A1, "", { health: 0.9 }),
         ally(A2, "", { health: 0.8 }),
       ],
-      air: note(120, 18, "nobody below 75%"),
+      air: chevrons([SH]) + note(120, 18, "nobody below 75%"),
     }),
     scene({
       actors: [
@@ -467,14 +467,14 @@ rows.push({
         ally(A1, "", { health: 0.4 }),
         ally(A2, "", { health: 0.9 }),
       ],
-      air: note(110, 18, "400 ms on: nothing is worn"),
+      air: chevrons([SH, A1]) + note(110, 18, "400 ms on: nothing is worn"),
     }),
   ],
   captions: [
-    "The bark, and A's energy glint in the hand of each ally that got Energy. An ally's `energy-gain` makes no hit today: the slice adds one flag, `energyGainHits`, beside `energyLossHits`.",
+    "The bark, and A's energy glint in the hand of each ally that got Energy. An ally's `energy-gain` makes no hit today: the slice adds one flag, `energyGainHits`, beside `energyLossHits`. The shouter's chevron is the renderer's, hurt or not.",
     "The shouter counts too, below 75%: its own gain is on the frame already (`energy`). The glint is one size at every amount.",
-    "Nobody below 75%: the bark alone, as Never Surrender!.",
-    "Then nothing. No status, so no plate: the one shout of the thirteen with nothing worn after it.",
+    "Nobody below 75%: the bark, and the renderer's ring and chevron on the shouter, as Never Surrender!. No glint.",
+    "Then nothing of ours; the renderer's chevrons run out at 1 s. No status, so no plate: the one shout of the thirteen with nothing worn after it.",
   ],
 });
 
@@ -579,7 +579,7 @@ rows.push({
         warrior(ME, FOE, "strike", L.commandBreak(ME, FACE, 0.35)),
         foe(FOE, { over: L.gash(FOE, ME), health: 0.55 }),
       ],
-      air: blow(ME, FOE) + note(18, 18, "the critical: spent"),
+      air: chevrons([ME]) + blow(ME, FOE) + note(18, 18, "the critical: spent"),
     }),
     scene({
       actors: [warrior(ME, FOE, "strike", L.command(ME, FACE, "strike")), foe(FOE)],
@@ -589,7 +589,7 @@ rows.push({
   ],
   captions: [
     "The call: the strike plate on the ally named. The Paragon may name itself; then the bark keeps the facing.",
-    "The critical spends it: the break on the bearer. The Deep Wound is the condition's own cue on the foe. The rider's message carries the shout's id, so the renderer's ring plays again; the bark does not.",
+    "The critical spends it: the break on the bearer. The Deep Wound is the condition's own cue on the foe. The rider's message carries the shout's id, so the renderer's ring and a chevron play again on the bearer; the bark does not.",
     "A hit that is not critical leaves the plate whole. On Go for the Eyes! any attack breaks it: same plate, other price.",
     "Run out: the fade.",
   ],
@@ -612,14 +612,15 @@ rows.push({
         air: note(18, 18, "touch 1, 2 or 3 of 4 fails"),
       }),
       scene({
+        ground: L.shoutRing(ME, 0.35),
         actors: [paragon(ME, near, fading(L.command(ME, dir(ME, near), "guard"))), foe(near)],
-        air: note(18, 206, "the fourth: the plate leaves"),
+        air: note(18, 18, "the fourth: the plate leaves"),
       }),
       alone(fading(L.command(MID, RIGHT, "guard")), "run out, 20 s"),
     ],
     captions: [
       "The taunt: the guard plate on the shouter and no bark, for the word reaches no ally. The renderer's ring and its one chevron stay under it.",
-      "A failed touch makes no hit, so nothing of ours plays: the plate standing and the foe's touch doing nothing is the read. The count left is on no frame field and is not drawn.",
+      "A failed touch makes no hit, so nothing of ours plays; the renderer's ring does, at every failed touch. The plate standing and the foe's touch doing nothing is the read. The count left is on no frame field and is not drawn.",
       "The fourth failed touch takes the status. No use of the bearer's own ended it, so it is the fade, not the break.",
       "Run out: the same fade.",
     ],
