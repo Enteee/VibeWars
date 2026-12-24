@@ -1771,8 +1771,8 @@ describe("signature strikes (#5279)", () => {
       );
       expect(draw?.hits).toMatchObject([{ id: "spirit", targeted: true, damage: 0 }]);
       const cautery = signatureStrikeOf(
-        heal("ritualist.cautery-signet", [
-          used("ritualist.cautery-signet", "me"),
+        heal("paragon.cautery-signet", [
+          used("paragon.cautery-signet", "me"),
           { kind: "status-removed", targetId: "me", statusId: "bleeding" },
           { kind: "status-removed", targetId: "ally", statusId: "poison" },
           { kind: "status-removed", targetId: "far", statusId: "blind" },

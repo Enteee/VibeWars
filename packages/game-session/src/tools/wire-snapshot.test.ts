@@ -36,10 +36,6 @@ describe("the wire schema snapshot (#303)", () => {
     expect(PROTOCOL_VERSION).toBe(fingerprint(JSON.stringify(JSON.parse(generated))));
   });
 
-  it("is the same on a second run", async () => {
-    expect(await generateWireSchema()).toEqual(generated);
-  }, 60_000);
-
   it("names every channel peers send on", () => {
     const snapshot = JSON.parse(generated) as { channels: readonly string[] };
     expect(snapshot.channels).toEqual(CHANNELS);

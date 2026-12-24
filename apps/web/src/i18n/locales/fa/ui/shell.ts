@@ -206,7 +206,12 @@ export default {
     one: ". {count} مهارت هنوز در VibeWars نیست: مهارت GW1 {skills}.",
     other: ". {count} مهارت هنوز در VibeWars نیستند: مهارت GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "و {count} مشکل دیگر",
+    other: "و {count} مشکل دیگر",
+  },
   "storage.notAList": "{field} باید فهرست باشد",
+  "storage.pasteTooLong": "این متن برای کد بیلد یا تیم بیش از حد طولانی است. کد را دوباره کپی کن.",
   "storage.schemaMismatch": "بیلد واردشده با طرح ذخیره‌سازی نمی‌خواند.",
   "storage.skillBarSlots": "skillBar باید دقیقاً {slots} جایگاه داشته باشد",
   "storage.skillSlotInvalid": "هر جایگاه مهارت باید id مهارت یا null باشد",

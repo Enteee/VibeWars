@@ -200,7 +200,11 @@ export default {
     other: "ทีมที่บันทึกไว้ {count} ทีมจากเกมบิลด์เก่าอ่านไม่ได้และถูกทิ้งแล้ว",
   },
   "storage.missingSkills": { other: ". ยังไม่มี {count} สกิลใน VibeWars: สกิล GW1 {skills}" },
+  "storage.moreProblems": {
+    other: "และปัญหาอีก {count} ข้อ",
+  },
   "storage.notAList": "{field} ต้องเป็นรายการ",
+  "storage.pasteTooLong": "ข้อความที่วางยาวเกินไปสำหรับโค้ดบิลด์หรือโค้ดทีม คัดลอกโค้ดอีกครั้ง",
   "storage.schemaMismatch": "บิลด์ที่นำเข้าไม่ตรงกับสคีมาที่บันทึก",
   "storage.skillBarSlots": "skillBar ต้องมี {slots} ช่องพอดี",
   "storage.skillSlotInvalid": "ทุกช่องสกิลต้องเป็น ID สกิลหรือ null",

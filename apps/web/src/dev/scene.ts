@@ -444,6 +444,16 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // `?firetarget=i` strikes actor i every time, rather than each in turn.
   const fireTarget = query.has("firetarget") ? Number(query.get("firetarget")) : undefined;
   const fireRemoved = Number(query.get("fireremoved") ?? 0);
+  // `?firestance` takes a stance off each struck body every other strike; `?firedamage=n` lands n blows on the target.
+  const fireStance = query.has("firestance");
+  const fireDamage = query.has("firedamage") ? Number(query.get("firedamage")) : undefined;
+  // `?firebeside=n[,m]` splashes the actors n (then m) after the target, in place of the next in the row.
+  const fireBeside = (query.get("firebeside") ?? "")
+    .split(",")
+    .filter((n) => n !== "")
+    .map(Number);
+  // `?fireout` misses every other strike, out of its chain's sequence, through the match's feedback path.
+  const fireOut = query.has("fireout");
   const fireEvery = Number(query.get("fireevery") ?? 0) * 1000;
   let firedAt = -Infinity;
   const fireApplied = query
@@ -604,21 +614,45 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
         const target = fireTarget ?? hits % count;
         const at = scene.actors[target];
         const from = fireFrom[hits % Math.max(1, fireFrom.length)] ?? count / 2;
+        const skillId = fireSkills[hits % fireSkills.length] ?? "elementalist.fireball";
+        const casterId = `scene-${String((target + from) % count)}`;
+        const out = fireOut && hits % 2 === 0;
+        if (out) {
+          const missed: LockEvent = {
+            kind: "attack-missed",
+            targetId: `scene-${String(target)}`,
+            reason: "out-of-sequence",
+          };
+          const match = connection.getSnapshot();
+          showCombatFeedback(viewport.scene, message(casterId, skillId, [missed]), match, ground, {
+            floatingText: true,
+          });
+        }
         viewport.scene.addSignatureStrike({
-          skillId: fireSkills[hits % fireSkills.length] ?? "elementalist.fireball",
-          casterId: `scene-${String((target + from) % count)}`,
+          skillId,
+          casterId,
           area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
           onCaster: false,
-          hits: Array.from({ length: fireHits }, (_, index) => target + index).map((index) => ({
+          hits: (out
+            ? []
+            : fireBeside.length > 0
+              ? [target, ...fireBeside.map((n) => target + n)]
+              : Array.from({ length: fireHits }, (_, index) => target + index)
+          ).map((index) => ({
             id: `scene-${String(index % count)}`,
-            damage: index === target + 1 ? 2 : 1,
+            damage:
+              index === target
+                ? (fireDamage ?? 1)
+                : index === target + 1 && fireDamage === undefined
+                  ? 2
+                  : 1,
             burned: true,
             healed: fireHealed,
             healedFor: fireHealed,
             removed: fireRemoved,
             removedHexes: 0,
             removedEnchantments: 0,
-            removedIds: [],
+            removedIds: fireStance && hits % 2 === 0 ? ["frenzy"] : [],
             healthLost: 0,
             energyLost: 0,
             energyGained: false,
@@ -630,7 +664,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             marked: false,
             interrupted: fireInterrupted,
             raised: false,
-            targeted: index === target && query.has("firehits"),
+            targeted: index === target && (query.has("firehits") || fireBeside.length > 0),
             blocked: false,
             critical: fireCritical,
           })),

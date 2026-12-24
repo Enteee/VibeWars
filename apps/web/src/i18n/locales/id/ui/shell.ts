@@ -206,7 +206,11 @@ export default {
   "storage.missingSkills": {
     other: ". {count} skill belum ada di VibeWars: skill GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "dan {count} masalah lagi",
+  },
   "storage.notAList": "{field} harus berupa daftar",
+  "storage.pasteTooLong": "Teks itu terlalu panjang untuk kode build atau tim. Salin kodenya lagi.",
   "storage.schemaMismatch": "Build yang diimpor tidak cocok dengan skema penyimpanan.",
   "storage.skillBarSlots": "skillBar harus punya tepat {slots} slot",
   "storage.skillSlotInvalid": "setiap slot skill harus berupa id skill atau null",

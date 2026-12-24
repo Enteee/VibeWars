@@ -214,7 +214,13 @@ export default {
     one: ". {count} ικανότητα δεν υπάρχει ακόμη στο VibeWars: ικανότητα GW1 {skills}.",
     other: ". {count} ικανότητες δεν υπάρχουν ακόμη στο VibeWars: ικανότητες GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "και {count} ακόμη πρόβλημα",
+    other: "και {count} ακόμη προβλήματα",
+  },
   "storage.notAList": "{field}: πρέπει να είναι λίστα",
+  "storage.pasteTooLong":
+    "Το κείμενο είναι πολύ μεγάλο για κώδικα σύνθεσης ή ομάδας. Αντίγραψε ξανά τον κώδικα.",
   "storage.schemaMismatch": "Η εισαγόμενη σύνθεση δεν ταιριάζει με το σχήμα αποθήκευσης.",
   "storage.skillBarSlots": "το skillBar πρέπει να έχει ακριβώς {slots} θέσεις",
   "storage.skillSlotInvalid": "κάθε θέση ικανότητας πρέπει να είναι skill id ή null",

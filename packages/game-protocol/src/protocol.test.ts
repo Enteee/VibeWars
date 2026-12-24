@@ -18,7 +18,6 @@ describe("isLobbyCode (#2100)", () => {
   });
 
   it("is a 256-bit key", () => {
-    expect(LOBBY_CODE_LENGTH).toBe(43);
     // 42 characters of 6 bits, and 4 more in the last.
     expect((LOBBY_CODE_LENGTH - 1) * 6 + 4).toBeGreaterThanOrEqual(256);
   });

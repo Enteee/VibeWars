@@ -220,7 +220,14 @@ export default {
     many: ". {count} habilidades aún no están en VibeWars: habilidad de GW1 {skills}.",
     other: ". {count} habilidades aún no están en VibeWars: habilidad de GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "y {count} problema más",
+    many: "y {count} problemas más",
+    other: "y {count} problemas más",
+  },
   "storage.notAList": "{field} debe ser una lista",
+  "storage.pasteTooLong":
+    "Eso es demasiado largo para un código de build o de equipo. Copia el código otra vez.",
   "storage.schemaMismatch": "La build importada no coincide con el esquema de almacenamiento.",
   "storage.skillBarSlots": "skillBar debe tener exactamente {slots} huecos",
   "storage.skillSlotInvalid": "cada hueco de habilidad debe ser un id de habilidad o null",

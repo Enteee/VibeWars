@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
 import {
+  BUILD_FORMAT,
+  BUILD_FORMAT_VERSION,
+  MAX_PROBLEMS,
+  importBuild,
+} from "../storage/build-transfer.js";
+import {
   TOAST_SECONDS,
   chipLabel,
   dismissToast,
@@ -288,6 +294,18 @@ describe("toast (#566)", () => {
     expect(body.children).toHaveLength(1);
     vi.advanceTimersByTime(TOAST_SECONDS * 1000);
     expect(body.children).toHaveLength(0);
+  });
+
+  it("shows a hostile build's problems in a bounded list (#5800)", () => {
+    const text = JSON.stringify({
+      format: BUILD_FORMAT,
+      formatVersion: BUILD_FORMAT_VERSION,
+      attributes: Array.from({ length: 10_000 }, () => 0),
+    });
+    const loaded = importBuild(text, "c1", 1);
+    toast("Could not import", { problems: loaded.ok ? [] : loaded.problems });
+
+    expect(body.children[0]?.children[1]?.children).toHaveLength(MAX_PROBLEMS + 1);
   });
 
   it("offers Undo when asked, which undoes once and takes the toast down", () => {

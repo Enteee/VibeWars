@@ -198,7 +198,11 @@ export default {
   },
   "storage.discardedTeams": { other: "{count} 支已保存的队伍来自旧版游戏，无法读取，已被丢弃。" },
   "storage.missingSkills": { other: "。{count} 个技能尚未加入 VibeWars：GW1 技能 {skills}。" },
+  "storage.moreProblems": {
+    other: "还有 {count} 个问题",
+  },
   "storage.notAList": "{field} 必须是列表",
+  "storage.pasteTooLong": "粘贴的内容过长，不是配置或队伍代码。请重新复制代码。",
   "storage.schemaMismatch": "导入的配置与存储架构不匹配。",
   "storage.skillBarSlots": "skillBar 必须正好有 {slots} 个栏位",
   "storage.skillSlotInvalid": "每个技能栏位必须是技能 ID 或 null",

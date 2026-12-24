@@ -2657,7 +2657,7 @@ describe("the key gate (#1681, ADR-0043)", () => {
   });
 
   it("drops a peer with no proof in KEY_PROOF_TIMEOUT_MS", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     try {
       const lobby = await openLobby();
       const late = lobby.network.join();
@@ -2665,7 +2665,8 @@ describe("the key gate (#1681, ADR-0043)", () => {
       await settle();
       vi.advanceTimersByTime(KEY_PROOF_TIMEOUT_MS);
       await prove(late, got);
-      expect(channels(got)).toEqual(["key-challenge"]);
+      // Not proven by it, but heard again as long after its challenge: challenged anew.
+      expect(channels(got)).toEqual(["key-challenge", "key-challenge"]);
     } finally {
       vi.useRealTimers();
     }

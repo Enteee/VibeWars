@@ -203,7 +203,11 @@ export default {
   "storage.missingSkills": {
     other: ". {count} kỹ năng chưa có trong VibeWars: kỹ năng GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "và {count} vấn đề khác",
+  },
   "storage.notAList": "{field} phải là một danh sách",
+  "storage.pasteTooLong": "Nội dung dán quá dài so với mã build hoặc mã đội. Hãy sao chép lại mã.",
   "storage.schemaMismatch": "Build đã nhập không khớp schema lưu trữ.",
   "storage.skillBarSlots": "skillBar phải có đúng {slots} ô",
   "storage.skillSlotInvalid": "mỗi ô kỹ năng phải là id kỹ năng hoặc null",

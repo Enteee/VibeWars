@@ -209,7 +209,12 @@ export default {
     one: ". {count} skill is not in VibeWars yet: GW1 skill {skills}.",
     other: ". {count} skills are not in VibeWars yet: GW1 skill {skills}.",
   },
+  "storage.moreProblems": {
+    one: "and {count} more problem",
+    other: "and {count} more problems",
+  },
   "storage.notAList": "{field} must be a list",
+  "storage.pasteTooLong": "That paste is too long for a build or team code. Copy the code again.",
   "storage.schemaMismatch": "Imported build does not match the storage schema.",
   "storage.skillBarSlots": "skillBar must have exactly {slots} slots",
   "storage.skillSlotInvalid": "every skill slot must be a skill id or null",

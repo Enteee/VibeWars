@@ -14,6 +14,7 @@ import { ENGLISH_NAMES, setGameNames, type GameNames } from "./game-names.js";
 import { GROUPS, type Group } from "./groups.js";
 import { LANGUAGES, LOCALES } from "./languages.js";
 import type { Message } from "./message.js";
+import { MAX_PROBLEM_CHARS } from "../storage/build-transfer.js";
 
 /*
  * Every test that reads all the locales' tables is in this one file, so
@@ -77,6 +78,18 @@ describe("the catalogs and game-name tables", () => {
           texts.every((text) => text.trim() !== ""),
           key,
         ).toBe(true);
+      }
+    });
+
+    it("has no import problem the cap would cut, a 40-letter member name in front (#5800)", () => {
+      const longest = (key: MessageKey): number => {
+        const message = catalog[key];
+        const texts = typeof message === "string" ? [message] : Object.values(message);
+        return Math.max(...texts.map((text) => text.length));
+      };
+      const member = longest("storage.teamMember") + 40;
+      for (const key of keys.filter((key) => key.startsWith("storage."))) {
+        expect(member + longest(key), key).toBeLessThanOrEqual(MAX_PROBLEM_CHARS);
       }
     });
 
