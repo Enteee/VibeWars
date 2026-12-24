@@ -502,6 +502,7 @@ describe("the six answers' hooks (#5851)", () => {
   it.each(SIX)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
     expect(air(id, lead(AIR_CAP - 0.01))).not.toEqual([]);
     expect(air(id, lead(AIR_CAP))).toEqual([]);
+    expect(painted(id, lead(AIR_CAP + 0.01))).toEqual([]);
     expect(air(id, lead(STILL_FLASH - 0.01, {}, { reducedMotion: true }))).not.toEqual([]);
     expect(air(id, lead(STILL_FLASH, {}, { reducedMotion: true }))).toEqual([]);
   });
