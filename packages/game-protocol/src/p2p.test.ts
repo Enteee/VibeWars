@@ -3663,11 +3663,11 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireLobbyNote,
     { kind: "start-rejected", reason: "team-too-big", detail },
   ]),
-  [
-    "a notice with team -1 (#5849)",
+  ...[0, 3].map((team): [string, (value: unknown) => unknown, unknown] => [
+    `a notice with team ${String(team)} (#5849)`,
     parseWireLobbyNote,
-    { kind: "notice", reason: "team-full", team: -1 },
-  ],
+    { kind: "notice", reason: "team-full", team },
+  ]),
   ["match-start without a match", parseWireMatchStart, { mapId: "isle" }],
   [
     "match-start without teamPlanRejected",

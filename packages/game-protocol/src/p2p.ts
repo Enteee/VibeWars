@@ -161,7 +161,7 @@ export const MAX_WIRE_TEXT = 256;
  */
 export const MAX_TEAM_BUILD_NAME_WIRE = 40;
 
-/** The highest number a `WireLobbyNote` carries: a size, a count or a team. */
+/** The highest number a `WireLobbyNote` carries as its `detail`: a size or a count. */
 const MAX_NOTE_NUMBER = 99;
 
 /** The highest hero rank (#2702). */
@@ -4448,7 +4448,7 @@ export function parseWireLobbyNote(value: unknown): WireLobbyNote | undefined {
         ? { kind, reason, ...(detail === undefined ? {} : { detail }) }
         : undefined;
     case "notice":
-      return isOneOf(reason, LOBBY_NOTICES) && isNoteNumber(detail) && isNoteNumber(team)
+      return isOneOf(reason, LOBBY_NOTICES) && isNoteNumber(detail) && isNoteTeam(team)
         ? {
             kind,
             reason,
@@ -4465,12 +4465,17 @@ export function parseWireLobbyNote(value: unknown): WireLobbyNote | undefined {
   }
 }
 
-/** A number of a `WireLobbyNote`: none, or a whole one from 0 to `MAX_NOTE_NUMBER`. */
+/** The `detail` of a `WireLobbyNote`: none, or a whole one from 0 to `MAX_NOTE_NUMBER`. */
 function isNoteNumber(value: unknown): value is number | undefined {
   return (
     value === undefined ||
     (isNumber(value) && Number.isInteger(value) && value >= 0 && value <= MAX_NOTE_NUMBER)
   );
+}
+
+/** The `team` of a `WireLobbyNote`: none, or one of the two teams, counted from 1. */
+function isNoteTeam(value: unknown): value is 1 | 2 | undefined {
+  return value === undefined || value === 1 || value === 2;
 }
 
 function parseProposalBuild(value: unknown): WireProposalBuild | undefined {
