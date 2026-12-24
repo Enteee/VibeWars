@@ -172,7 +172,8 @@ function bound(actor: RenderableActor, kinds: readonly string[]): RenderableActo
 /**
  * `scene` on another floor (#5607): `&map=id&cx=x&cy=y` moves its camera there,
  * `&zoom=z` sets its zoom, and every body moves with the camera; `&lift=px` raises the camera
- * alone, for bodies a deck lifts.
+ * alone, for bodies a deck lifts. `&tight=k` draws the actors' columns together to `k` of their
+ * spacing, down to a blow's reach (#5852).
  */
 function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
   const map = query.get("map");
@@ -183,6 +184,7 @@ function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
   const y = Number(query.get("cy") ?? scene.camera.y);
   const dx = x - scene.camera.x;
   const dy = y - scene.camera.y;
+  const tight = Number(query.get("tight") ?? 1);
   return {
     ...scene,
     map,
@@ -192,7 +194,11 @@ function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
       y: y + Number(query.get("lift") ?? 0),
       zoom: Number(query.get("zoom") ?? scene.camera.zoom),
     },
-    actors: scene.actors.map((actor) => ({ ...actor, x: actor.x + dx, y: actor.y + dy })),
+    actors: scene.actors.map((actor) => ({
+      ...actor,
+      x: x + (actor.x - scene.camera.x) * tight,
+      y: actor.y + dy,
+    })),
     creatures: scene.creatures.map((creature) => ({
       ...creature,
       x: creature.x + dx,
@@ -444,9 +450,11 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // `?firetarget=i` strikes actor i every time, rather than each in turn.
   const fireTarget = query.has("firetarget") ? Number(query.get("firetarget")) : undefined;
   const fireRemoved = Number(query.get("fireremoved") ?? 0);
-  // `?firestance` takes a stance off each struck body every other strike; `?firedamage=n` lands n blows on the target.
+  // `?firestance` takes a stance off each struck body every other strike; `?firedamage=n` lands n blows on the target,
+  // `?firesplash=n` n on each body beside it.
   const fireStance = query.has("firestance");
   const fireDamage = query.has("firedamage") ? Number(query.get("firedamage")) : undefined;
+  const fireSplash = query.has("firesplash") ? Number(query.get("firesplash")) : undefined;
   // `?firebeside=n[,m]` splashes the actors n (then m) after the target, in place of the next in the row.
   const fireBeside = (query.get("firebeside") ?? "")
     .split(",")
@@ -643,9 +651,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             damage:
               index === target
                 ? (fireDamage ?? 1)
-                : index === target + 1 && fireDamage === undefined
-                  ? 2
-                  : 1,
+                : (fireSplash ?? (index === target + 1 && fireDamage === undefined ? 2 : 1)),
             burned: true,
             healed: fireHealed,
             healedFor: fireHealed,

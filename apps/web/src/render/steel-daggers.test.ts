@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { STANCE_COLOUR } from "./body-rings.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
 import type { Box } from "./graphics-cull.js";
@@ -16,17 +17,20 @@ import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { CRIT_FLASH, OPENER } from "./steel-axe.js";
 import {
   handOf,
+  handsOf,
   inBands,
   landingOf,
   landingTurn,
   latchOf,
   MAIN_HAND,
   OFF_HAND,
+  secondStarAt,
   SHADOW,
-  sideOf,
+  smallStarAt,
   spokeOf,
   WHOLE_SECONDS,
 } from "./steel-daggers.js";
+import { FALL_SECONDS } from "./steel-blows.js";
 import { bandsOf } from "./steel-hammers.js";
 import {
   along,
@@ -145,9 +149,9 @@ const BESIDE = Array.from({ length: 8 }, (_, index) => {
  * Every age by every side: the Assassin round the foe, a second body round it,
  * the Assassin gone, the foe wearing `riders`.
  */
-function frames(riders = RIDERS): ImpactFrame[] {
+function frames(riders = RIDERS, ages: readonly number[] = AGES): ImpactFrame[] {
   const out: ImpactFrame[] = [];
-  for (const age of AGES) {
+  for (const age of ages) {
     for (let degrees = 0; degrees < 360; degrees += 15) {
       for (const distance of [30, 35, 40]) {
         out.push(lead(age, riders, { ...standing(degrees, distance), energy: true }));
@@ -177,16 +181,15 @@ function frames(riders = RIDERS): ImpactFrame[] {
 /** No painted point over the bar line of any body on `frame`, within its column. */
 function expectUnderBars(id: string, frame: ImpactFrame): void {
   const bodies = bodiesOf(frame);
-  for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
-    for (const body of bodies) {
-      if (Math.abs(point.x - body.at.x) <= ACTOR_RADIUS + 8) {
-        expect(
-          point.y,
-          `${id} at ${JSON.stringify(point)} over ${JSON.stringify(body.at)}, age ${String(frame.age)}`,
-        ).toBeGreaterThanOrEqual(lineY(body));
-      }
-    }
-  }
+  // One `expect` a frame, not one a point: a frame paints hundreds.
+  const over = painted(id, frame)
+    .flatMap((mark) => mark.points)
+    .filter((point) =>
+      bodies.some(
+        (body) => Math.abs(point.x - body.at.x) <= ACTOR_RADIUS + 8 && point.y < lineY(body),
+      ),
+    );
+  expect(over, `${id} over ${JSON.stringify(bodies)}, age ${String(frame.age)}`).toEqual([]);
 }
 
 /** Every painted point inside the culling box of the strike, of a body it struck, or of the Assassin. */
@@ -195,14 +198,13 @@ function expectInBounds(id: string, frame: ImpactFrame): void {
   const boxes = [
     impact.bounds(frame.at.x, frame.at.y, frame.radius),
     ...frame.hits.map((h) => impact.bounds(h.at.x, h.at.y, frame.radius)),
+    ...frame.hits.map((h) => impact.hitBounds?.(h.at)),
     frame.caster === undefined ? undefined : impact.casterBounds?.(frame.caster),
   ].filter((box): box is Box => box !== undefined);
-  for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
-    expect(
-      boxes.some((box) => inside(box, point)),
-      `${id} at ${JSON.stringify(point)}`,
-    ).toBe(true);
-  }
+  const outside = painted(id, frame)
+    .flatMap((mark) => mark.points)
+    .filter((point) => !boxes.some((box) => inside(box, point)));
+  expect(outside, id).toEqual([]);
 }
 
 describe("the seven leads' hooks (#5691)", () => {
@@ -214,7 +216,7 @@ describe("the seven leads' hooks (#5691)", () => {
     expect("hitBounds" in impact).toBe(false);
     expect(impact.emptyTarget).toBeUndefined();
     expect(getSkill(id)?.attack?.chain?.role).toBe("lead");
-    expect(sideOf(id)).toBe(MAIN_HAND);
+    expect(handsOf(id)).toEqual([MAIN_HAND]);
   });
 
   it.each(SEVEN)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
@@ -453,13 +455,14 @@ const LOTUS_ANSWER = "assassin.lotus-strike";
 const TEMPLE = "assassin.temple-strike";
 const SIX = [FANGS, WILD, JUNGLE, GOLDEN_FANG, LOTUS_ANSWER, TEMPLE] as const;
 
-/** The latches' steel, by its width; the blade's is wider. */
+/** The latches' steel and the blades', by their widths; the parry's is another. */
 const LATCH_WIDE = 1.3;
+const BLADE_WIDE = 1.7;
 function latches(drawn: readonly Mark[]): Mark[] {
   return coloured(drawn, STEEL).filter((mark) => mark.width === LATCH_WIDE);
 }
 function blades(drawn: readonly Mark[]): Mark[] {
-  return coloured(drawn, STEEL).filter((mark) => mark.width !== LATCH_WIDE);
+  return coloured(drawn, STEEL).filter((mark) => mark.width === BLADE_WIDE);
 }
 
 /** Jungle Strike on a Crippled foe, two damage events, splashing whoever stands at `beside`. */
@@ -495,7 +498,7 @@ describe("the six answers' hooks (#5851)", () => {
       const skill = getSkill(id);
       expect(skill?.attack?.chain).toMatchObject({ role: "off-hand", follows: "lead" });
       expect(skill?.elite === true).toBe(id === TEMPLE);
-      expect(sideOf(id)).toBe(OFF_HAND);
+      expect(handsOf(id)).toEqual([OFF_HAND]);
     },
   );
 
@@ -739,5 +742,296 @@ describe("the answers' bars, bounds and reduced motion (#5851)", () => {
     for (const age of [0.05, 0.1, 0.14]) {
       expect(still(age)).toEqual(first);
     }
+  });
+});
+
+const BLOSSOM = "assassin.death-blossom";
+const HORNS = "assassin.horns-of-the-ox";
+const TRAMPLING = "assassin.trampling-ox";
+const EXHAUSTING = "assassin.exhausting-assault";
+const NINE = "assassin.nine-tail-strike";
+const BLADES = "assassin.blades-of-steel";
+const DUALS = [BLOSSOM, HORNS, TRAMPLING, EXHAUSTING, NINE, BLADES] as const;
+/** The two the server may knock down with. */
+const OXEN: readonly string[] = [HORNS, TRAMPLING];
+
+/** Our gold stars, each by its centre: its corners' mean. */
+function stars(drawn: readonly Mark[]): Point[] {
+  return coloured(drawn, ATTACK_STAR_COLOUR).map((mark) => ({
+    x: mark.points.reduce((sum, p) => sum + p.x, 0) / mark.points.length,
+    y: mark.points.reduce((sum, p) => sum + p.y, 0) / mark.points.length,
+  }));
+}
+function ground(id: string, frame: ImpactFrame): Mark[] {
+  return marks((painter) => {
+    art(id).paintGround(painter, frame);
+  });
+}
+function landOn(frame: ImpactFrame): { at: Point; angle: number } {
+  const land = landingOf(frame, frame.hits[0] ?? hit());
+  if (land === undefined) {
+    throw new Error("no landing");
+  }
+  return land;
+}
+/** Both blades landed on the foe; each of `beside` splashed `times` times. */
+function blossomed(
+  age: number,
+  beside: readonly Point[],
+  times = 1,
+  at: Partial<ImpactFrame> = {},
+): ImpactFrame {
+  const foe = hit({ at: FOE_AT, targeted: true, damage: 2 });
+  const others = beside.map((p) => hit({ at: p, targeted: false, damage: times }));
+  return lead(age, {}, { hits: [foe, ...others], ...at });
+}
+
+describe("the six duals' hooks (#5852)", () => {
+  it.each(DUALS)("%s: an impact with casterBounds and nothing else, a dual", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["impact"]);
+    const impact = art(id);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(id === BLOSSOM);
+    expect(impact.emptyTarget).toBeUndefined();
+    const skill = getSkill(id);
+    const follows = id === EXHAUSTING ? "lead" : "off-hand";
+    expect(skill?.attack?.chain).toMatchObject({ role: "dual", follows });
+    expect(skill?.elite).not.toBe(true);
+    expect(handsOf(id)).toEqual([MAIN_HAND, OFF_HAND]);
+  });
+
+  it.each(DUALS)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
+    expect(air(id, lead(AIR_CAP - 0.01))).not.toEqual([]);
+    expect(air(id, lead(AIR_CAP))).toEqual([]);
+    expect(painted(id, lead(AIR_CAP + 0.01))).toEqual([]);
+    expect(air(id, lead(STILL_FLASH - 0.01, {}, { reducedMotion: true }))).not.toEqual([]);
+    expect(air(id, lead(STILL_FLASH, {}, { reducedMotion: true }))).toEqual([]);
+  });
+});
+
+describe("the dual (#5852)", () => {
+  it.each(DUALS)("%s: a thrust from each hand to one landing, no notch and no latch", (id) => {
+    for (const at of [WEST, EAST]) {
+      const frame = lead(0.1, {}, at);
+      const drawn = painted(id, frame);
+      expect(charcoal(drawn)).toHaveLength(2);
+      expect(charcoal(air(id, frame))).toEqual([]);
+      expect(latches(drawn)).toEqual([]);
+      const land = landOn(frame);
+      const both = blades(drawn);
+      expect(both).toHaveLength(2);
+      for (const [index, side] of [MAIN_HAND, OFF_HAND].entries()) {
+        const [hilt, tip] = both[index]?.points ?? [];
+        if (!hilt || !tip || frame.caster === undefined || frame.casterFeet === undefined) {
+          throw new Error("no blade");
+        }
+        expect(tip).toEqual(land.at);
+        const hand = handOf(frame.caster, along(frame.casterFeet, FOE_AT), side);
+        expect(along(hilt, tip).x).toBeCloseTo(along(hand, tip).x, 6);
+        expect(along(hilt, tip).y).toBeCloseTo(along(hand, tip).y, 6);
+      }
+    }
+  });
+
+  it.each(DUALS)("%s: the second star only when both blades landed, both blades always", (id) => {
+    const both = lead(0.1, { damage: 2 });
+    const [second, ...more] = stars(painted(id, both));
+    expect(more).toEqual([]);
+    const land = landOn(both);
+    expect(second?.x).toBeCloseTo(land.at.x + Math.cos(land.angle) * 9.2, 6);
+    expect(second?.y).toBeCloseTo(land.at.y + Math.sin(land.angle) * 9.2, 6);
+    for (const foe of [{}, { blocked: true }, { interrupted: true }]) {
+      const once = painted(id, lead(0.1, foe));
+      expect(stars(once)).toEqual([]);
+      expect(blades(once)).toHaveLength(2);
+    }
+  });
+
+  it("the second star is left out where a bar's band reaches it, and never drawn in one", () => {
+    let left = 0;
+    for (let degrees = 0; degrees < 360; degrees += 5) {
+      const frame = lead(0.1, { damage: 2 }, standing(degrees));
+      const land = landingOf(frame, frame.hits[0] ?? hit());
+      if (land === undefined) {
+        continue;
+      }
+      const drawn = stars(painted(NINE, frame)).length;
+      const over = inBands(secondStarAt(land), bandsOf(frame), 2.6);
+      expect(over && drawn > 0, `${String(degrees)}°`).toBe(false);
+      left += drawn === 0 ? 1 : 0;
+    }
+    expect(left).toBeGreaterThan(0);
+  });
+
+  it.each(DUALS)("%s: nothing with no blade landed", (id) => {
+    expect(painted(id, lead(0.1, { damage: 0 }))).toEqual([]);
+    expect(painted(id, lead(0.1, { damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(id, lead(0.1, {}, { hits: [] }))).toEqual([]);
+  });
+
+  it.each(DUALS)("%s: with the Assassin gone, the second star alone", (id) => {
+    const drawn = painted(id, lead(0.1, { damage: 2 }, GONE));
+    expect(drawn).toHaveLength(1);
+    expect(stars(drawn)).toHaveLength(1);
+  });
+
+  it.each(DUALS)("%s: with the foe due north of the Assassin, nothing of ours", (id) => {
+    const foe = { damage: 2, critical: true, knocked: true, interrupted: true };
+    expect(painted(id, lead(0.1, foe, FOE_NORTH))).toEqual([]);
+  });
+
+  it.each(DUALS)("%s: a stray untargeted hit takes no thrust", (id) => {
+    expect(blades(painted(id, blossomed(0.1, [EASTWARD])))).toHaveLength(2);
+  });
+});
+
+describe("Death Blossom's spokes (#5852)", () => {
+  it("one to each splashed neighbour, however many blades landed, only on Death Blossom", () => {
+    for (const id of DUALS) {
+      const spokes = (frame: ImpactFrame): number => charcoal(ground(id, frame)).length - 2;
+      const own = id === BLOSSOM ? 1 : 0;
+      expect(spokes(blossomed(0.1, [EASTWARD, NORTH_EAST])), id).toBe(2 * own);
+      expect(spokes(blossomed(0.1, [])), id).toBe(0);
+      const once = [hit({ at: FOE_AT, targeted: true }), hit({ at: EASTWARD, targeted: false })];
+      expect(spokes(lead(0.1, {}, { hits: once })), id).toBe(own);
+    }
+  });
+
+  it("a small star of ours only on a neighbour splashed twice, beside the renderer's", () => {
+    const at = { ...WEST, seed: 83 };
+    expect(stars(painted(BLOSSOM, blossomed(0.1, [EASTWARD], 1, at)))).toHaveLength(1);
+    const twice = stars(painted(BLOSSOM, blossomed(0.1, [EASTWARD], 2, at)));
+    expect(twice).toHaveLength(2);
+    const small = smallStarAt(FOE_AT, EASTWARD);
+    expect(twice.some((p) => Math.hypot(p.x - small.x, p.y - small.y) < 1e-6)).toBe(true);
+    expect(small.x).toBeCloseTo(EASTWARD.x - ACTOR_RADIUS + 2, 6);
+    expect(Math.abs(small.y - (EASTWARD.y - 2))).toBeCloseTo(4.2, 6);
+    for (const id of DUALS.filter((each) => each !== BLOSSOM)) {
+      expect(stars(painted(id, blossomed(0.1, [EASTWARD], 2, at))), id).toHaveLength(1);
+    }
+  });
+
+  it("the spokes and the small stars stand with no landing, and with the Assassin gone", () => {
+    const gone = painted(BLOSSOM, blossomed(0.1, [EASTWARD], 2, GONE));
+    expect(charcoal(gone)).toHaveLength(1);
+    expect(blades(gone)).toEqual([]);
+    expect(stars(gone)).toHaveLength(2);
+    const lone = blossomed(0.1, [EASTWARD], 1, FOE_NORTH);
+    expect(landingOf(lone, lone.hits[0] ?? hit())).toBeUndefined();
+    expect(charcoal(painted(BLOSSOM, lone))).toHaveLength(1);
+  });
+
+  it("has a box round every body it struck", () => {
+    const box = art(BLOSSOM).hitBounds?.(EASTWARD);
+    expect(box !== undefined && inside(box, EASTWARD)).toBe(true);
+  });
+});
+
+describe("the duals' payoffs (#5852)", () => {
+  it("the fall only on the two Oxen, and only on a knocked foe, to the end of its life", () => {
+    for (const id of DUALS) {
+      const at = { ...WEST, seed: 84 };
+      const plain = ground(id, lead(0.2, {}, at));
+      const down = ground(id, lead(0.2, { knocked: true }, at));
+      expect(down.length > plain.length, id).toBe(OXEN.includes(id));
+      const late = lead(FALL_SECONDS - 0.1, { knocked: true }, at);
+      expect(painted(id, late).length > 0, id).toBe(OXEN.includes(id));
+      expect(art(id).life(late), id).toBe(OXEN.includes(id) ? FALL_SECONDS : AIR_CAP);
+      expect(art(id).life(lead(0.1)), id).toBe(AIR_CAP);
+    }
+  });
+
+  it("the fall stays when a body walks in under the landing", () => {
+    const at = { ...standing(120), seed: 85 };
+    const first = lead(0.01, { knocked: true }, at);
+    const land = landOn(first);
+    const under = [10, 20, 30, 40, 50, 60]
+      .map((dy) =>
+        lead(
+          0.7,
+          {},
+          {
+            ...at,
+            hits: [
+              hit({ at: FOE_AT, targeted: true, knocked: true }),
+              hit({ at: { x: land.at.x, y: land.at.y + dy }, damage: 0 }),
+            ],
+          },
+        ),
+      )
+      .find((frame) => landingOf(frame, frame.hits[0] ?? hit()) === undefined);
+    if (under === undefined) {
+      throw new Error("nothing covers the landing");
+    }
+    expect(ground(HORNS, under)).not.toEqual([]);
+  });
+
+  it("the parry only on Exhausting Assault, and only when it interrupted", () => {
+    for (const id of DUALS) {
+      const plain = painted(id, lead(0.1));
+      const cut = painted(id, lead(0.1, { interrupted: true }));
+      expect(cut.length > plain.length, id).toBe(id === EXHAUSTING);
+    }
+  });
+
+  it.each(DUALS)("%s: the crit flash only on a critted hit, once", (id) => {
+    expect(coloured(painted(id, lead(0.1)), CRIT_FLASH)).toEqual([]);
+    const crit = painted(id, lead(0.1, { critical: true, damage: 2 }));
+    expect(coloured(crit, CRIT_FLASH)).toHaveLength(1);
+  });
+
+  it.each(DUALS)("%s: nothing changes with a condition applied or any amount", (id) => {
+    const plain = painted(id, lead(0.1));
+    expect(painted(id, lead(0.1, { applied: ["crippled"] }))).toEqual(plain);
+    expect(painted(id, lead(0.1, { healthLost: 40 }))).toEqual(plain);
+    const twice = painted(id, lead(0.1, { damage: 2 }));
+    expect(painted(id, lead(0.1, { damage: 3 }))).toEqual(twice);
+  });
+});
+
+describe("the duals' bars, bounds and reduced motion (#5852)", () => {
+  const FULL: Partial<ImpactHit> = {
+    targeted: true,
+    damage: 2,
+    critical: true,
+    interrupted: true,
+    knocked: true,
+  };
+  /** `frames`, its neighbours splashed twice, and three neighbours at once. */
+  const all = (): ImpactFrame[] => [
+    ...frames(FULL, [...AGES, FALL_SECONDS - 0.01]).map((frame) => ({
+      ...frame,
+      hits: frame.hits.map((h) => (h.targeted ? h : { ...h, damage: 2 })),
+    })),
+    ...AGES.map((age) => blossomed(age, [EASTWARD, NORTH_EAST, { x: 274, y: 265 }], 2)),
+  ];
+
+  it.each(DUALS)("%s: nothing reaches r+8 over any body, on any frame", (id) => {
+    for (const frame of all()) {
+      expectUnderBars(id, frame);
+    }
+  });
+
+  it.each(DUALS)("%s: every painted point inside its bounds", (id) => {
+    for (const frame of all()) {
+      expectInBounds(id, frame);
+    }
+  });
+
+  it.each(DUALS)("%s: the same still at every age within the still flash", (id) => {
+    const still = (age: number): Mark[] =>
+      painted(id, blossomed(age, [EASTWARD], 2, { reducedMotion: true, seed: 86 }));
+    const first = still(0.01);
+    expect(first).not.toEqual([]);
+    for (const age of [0.05, 0.1, 0.14]) {
+      expect(still(age)).toEqual(first);
+    }
+  });
+
+  it.each(OXEN)("%s: the fall is one still for its life", (id) => {
+    const still = (age: number): Mark[] =>
+      ground(id, lead(age, { knocked: true }, { reducedMotion: true, seed: 87 }));
+    expect(still(0.3)).toEqual(still(0.01));
+    expect(still(0.7)).not.toEqual([]);
   });
 });

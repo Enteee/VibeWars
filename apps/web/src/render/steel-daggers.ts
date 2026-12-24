@@ -4,7 +4,10 @@
  * Thrust, Golden Fox Strike, Disrupting Stab and Desperate Strike, as the
  * asset-designer's study draws them (docs/art/5273-steel-daggers-study.md,
  * #5680), and the six answers (#5851), Fox Fangs, Wild Strike, Jungle
- * Strike, Golden Fang Strike, Lotus Strike and Temple Strike.
+ * Strike, Golden Fang Strike, Lotus Strike and Temple Strike; then board
+ * B's six duals (#5852), Death Blossom, Horns of the Ox, Trampling Ox,
+ * Exhausting Assault, Nine Tail Strike and Blades of Steel
+ * (docs/art/5273-steel-duals-study.md, #5690).
  *
  * One idea across the board: a lead reads as an opening, an off-hand as
  * the answer to it. A short straight
@@ -20,16 +23,23 @@
  * Strike throws the shadow wide, a spoke to each foe it splashed; Temple
  * Strike, the elite, wears A's gold along the blade's back and the latch.
  *
+ * A dual spends what the answer closed: both blades at once, one from each
+ * hand, meeting at that one landing, with no notch and no latch. The skill
+ * throws both, so both are always drawn; a second gold star past the
+ * renderer's says both landed. Death Blossom throws the spokes to every foe
+ * it splashed, the two Oxen's knockdown is A's fall under the lying foe.
+ *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
  * ours is drawn. The blade swings about the landing to keep its hilt and
  * blur out of the bands, and what still enters one is cut where it would.
- * The payoffs are borrowed: A's glint, 1M1's clamped parry, E's crit flash
- * and breaker, and D's opener. Keyed on `skillId` only; no amount drives a look.
+ * The payoffs are borrowed: A's glint and fall, K's clamp on it, 1M1's
+ * clamped parry, E's crit flash and breaker, and D's opener. Keyed on `skillId` only; no amount drives a look.
  */
 
 import { getSkill } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { AIR_CAP, capped, clamp01 } from "./signature-kit.js";
@@ -42,9 +52,19 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
-import { blowAlpha, handBounds, level, paintGlint, strikeBounds, swingOf } from "./steel-blows.js";
+import {
+  blowAlpha,
+  FALL_SECONDS,
+  handBounds,
+  level,
+  paintGlint,
+  strikeBounds,
+  swingOf,
+} from "./steel-blows.js";
 import { clampedParry } from "./steel-brawl.js";
+import { paintClampedFall } from "./steel-footing.js";
 import { bandsOf } from "./steel-hammers.js";
+import { STAR_STEP } from "./steel-scythes.js";
 import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import { MOTION, OPENER_DROPS, OPENER_REACH } from "./steel-swords.js";
 import {
@@ -56,6 +76,7 @@ import {
   IRON,
   lerpPoint,
   overBandAt,
+  star,
   STEEL,
   STEEL_EDGE,
   step,
@@ -130,21 +151,36 @@ const SPOKE_NEAR = 3;
 const SPOKE_FAR = 1.5;
 const SPOKE_REACH = 1;
 const SPOKE_LEAST = 2;
+/** The renderer's star out along the landing's normal, the second star's radius, and how far round one the bands are kept off, u. */
+const STAR_AT = 4.2;
+const STAR_RADIUS = 2.6;
+const STAR_REACH = 1;
+/** A splashed neighbour's star: in from its rim toward the foe, up, and its radius, u. */
+const SMALL_IN = 2;
+const SMALL_UP = 2;
+const SMALL_RADIUS = 1.8;
 
 // --- The hand and the landing -----------------------------------------------------------
 
 /**
  * A hand of the Assassin at `caster` (the frame's hand-height point) toward
  * `way`, A's hand rule: `side` rad off the line, flattened as the floor is,
- * on the rim, r+1 off. `MAIN_HAND` for a lead, `OFF_HAND` for an answer.
+ * on the rim, r+1 off. `MAIN_HAND` for a lead, `OFF_HAND` for an answer, both for a dual.
  */
 export function handOf(caster: Point, way: Point, side: number): Point {
   return step(caster, level(turn(way, side)), ACTOR_RADIUS + 1);
 }
 
-/** The hand a skill's thrust comes from, by its chain role: the role, not the pose, picks the hand. */
-export function sideOf(skillId: string): number {
-  return getSkill(skillId)?.attack?.chain?.role === "off-hand" ? OFF_HAND : MAIN_HAND;
+/** The hands a skill's thrusts come from, by its chain role: the role, not the pose, picks them. */
+export function handsOf(skillId: string): readonly number[] {
+  switch (getSkill(skillId)?.attack?.chain?.role) {
+    case "dual":
+      return [MAIN_HAND, OFF_HAND];
+    case "off-hand":
+      return [OFF_HAND];
+    default:
+      return [MAIN_HAND];
+  }
 }
 
 /** Whether `p`, grown by `reach`, lies over any of `bodies`' r+8 line within its column. */
@@ -229,16 +265,14 @@ const TURNS_KEPT = 128;
 const turns = new Map<string, KeptTurn>();
 
 /**
- * The landing on `hit`, its turn chosen once, on the strike's first painted
- * frame, and kept for its life, applied to each frame's live bodies. A frame
- * of the same strike at the same age or earlier, or past its life, is a
- * fresh strike and chooses again. None when no turn clears, nor when the
- * kept one lies in a band of bodies that moved since it was chosen.
+ * `hit`'s turn, chosen once, on the strike's first painted frame, and kept
+ * for its life, the fall's. A frame of the same strike at the same age or
+ * earlier, or past its life, is a fresh strike and chooses again.
  */
-export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefined {
+function turnOf(frame: ImpactFrame, hit: ImpactHit): number | undefined {
   const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
   const kept = turns.get(key);
-  const fresh = kept === undefined || frame.age <= kept.age || frame.age - kept.age > AIR_CAP;
+  const fresh = kept === undefined || frame.age <= kept.age || frame.age - kept.age > FALL_SECONDS;
   let chosen = kept?.turn;
   if (fresh) {
     chosen = landingTurn(frame, hit);
@@ -247,6 +281,16 @@ export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefin
     }
     turns.set(key, { age: frame.age, turn: chosen });
   }
+  return chosen;
+}
+
+/**
+ * The landing on `hit`: its kept turn, applied to each frame's live bodies.
+ * None when no turn clears, nor when the kept one lies in a band of bodies
+ * that moved since it was chosen.
+ */
+export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefined {
+  const chosen = turnOf(frame, hit);
   if (chosen === undefined) {
     return undefined;
   }
@@ -517,7 +561,7 @@ export function paintLatch(
 // --- The spokes -------------------------------------------------------------------------
 
 /**
- * Jungle Strike's spoke from the `foe`'s feet to a splashed `neighbour`'s
+ * A splash's spoke from the `foe`'s feet to a splashed `neighbour`'s
  * near rim, a flat wedge narrowing toward it, cut where either edge, grown
  * 1 u, would enter a band; none under 2 u, as between two bodies that overlap.
  */
@@ -577,16 +621,7 @@ function paintSpokes(
   }
 }
 
-// --- The payoffs ------------------------------------------------------------------------
-
-/** What a strike adds over its opening or answer, on one struck hit; `thrust` while the Assassin is on the frame. */
-export type ChainPayoff = (
-  painter: SignaturePainter,
-  frame: ImpactFrame,
-  hit: ImpactHit,
-  land: Landing,
-  thrust: Thrust | undefined,
-) => void;
+// --- The stars --------------------------------------------------------------------------
 
 /** How many points round a mark are tried against the bands. */
 const MARK_POINTS = 12;
@@ -603,6 +638,58 @@ function discInBands(at: Point, radius: number, bodies: readonly BarBody[]): boo
   }
   return false;
 }
+
+/** A gold star of ours beside the renderer's, left out where it, grown 1 u, would reach a band. */
+function paintStar(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  bodies: readonly BarBody[],
+  alpha: number,
+): void {
+  if (!discInBands(at, radius + STAR_REACH, bodies)) {
+    star(painter, at, radius, ATTACK_STAR_COLOUR, alpha);
+  }
+}
+
+/** Where the second star sits: a step past the renderer's, along the landing's outward normal. */
+export function secondStarAt(land: Landing): Point {
+  const out = { x: Math.cos(land.angle), y: Math.sin(land.angle) };
+  return step(land.at, out, STAR_AT + STAR_STEP);
+}
+
+/** Where a `neighbour` splashed twice from `foe` wears its second small star: beside the first, along the spoke's tangent. */
+export function smallStarAt(foe: Point, neighbour: Point): Point {
+  const back = along(neighbour, foe);
+  const rim = step(neighbour, back, ACTOR_RADIUS - SMALL_IN);
+  return step({ x: rim.x, y: rim.y - SMALL_UP }, turn(back, Math.PI / 2), STAR_AT);
+}
+
+/** The second small star on every body the strike splashed twice, once for each blow that landed on `foe`. */
+function paintSplashStars(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  foe: ImpactHit,
+  alpha: number,
+): void {
+  const bodies = bandsOf(frame);
+  for (const hit of struckHits(frame)) {
+    if (!hit.targeted && hit.damage >= 2) {
+      paintStar(painter, smallStarAt(foe.at, hit.at), SMALL_RADIUS, bodies, alpha);
+    }
+  }
+}
+
+// --- The payoffs ------------------------------------------------------------------------
+
+/** What a strike adds over its thrusts and its mark, on one struck hit; `thrust` while the Assassin is on the frame. */
+export type ChainPayoff = (
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  land: Landing,
+  thrust: Thrust | undefined,
+) => void;
 
 /** E's crit flash at the landing, weight 1, on a critted hit; left out where its under-star would reach a band. */
 const critFlash: ChainPayoff = (painter, frame, hit, land) => {
@@ -681,46 +768,65 @@ function thrustOn(
   return thrustOf(hand, land, bandsOf(frame));
 }
 
-/** What a strike of the chain draws past its thrust. */
+/** What a strike of the chain draws past its thrusts. */
 interface ChainLook {
-  /** What it leaves at the landing: a lead's opening, or an off-hand's answer to one. */
-  readonly mark: "opening" | "answer";
+  /** What it leaves at the landing: a lead's opening, an off-hand's answer to one, or a dual's stars alone. */
+  readonly mark: "opening" | "answer" | "dual";
   readonly payoff?: ChainPayoff;
   /** A's glint at the hand, when it took Energy. */
   readonly glint?: boolean;
   /** A's gold hairline on the blade and the latch. */
   readonly elite?: boolean;
-  /** Jungle Strike's: only the body it was used on is stabbed, and a spoke runs to each one splashed. */
-  readonly spokes?: boolean;
+  /**
+   * A spoke to each body splashed: Jungle Strike's when its bonus splashed
+   * (`bonus`), Death Blossom's with every blow (`blow`). Only the body it was
+   * used on is stabbed.
+   */
+  readonly spokes?: "bonus" | "blow";
+  /** A's fall under a foe the strike knocked down, held under the bars as K's. */
+  readonly fall?: boolean;
 }
 
 /**
  * A strike's impact: on every struck hit whose landing clears, the shadow on
- * the floor, the thrust and the opening or the answer over it, then the crit
- * flash and the skill's own payoff; the glint once at the hand. With the
+ * the floor, a thrust from each of `hands` and the mark over them, then the
+ * crit flash and the skill's own payoff; the glint once at the hand. With the
  * Assassin gone, only what the hit gives: the mark and the payoffs.
  */
-function chainImpact(side: number, look: ChainLook): ImpactArt {
+function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
   const elite = look.elite === true;
-  const spokes = look.spokes === true;
+  const { mark, spokes } = look;
+  const targetedOnly = mark === "dual" || spokes !== undefined;
   const stabbed = (frame: ImpactFrame): ImpactHit[] =>
-    spokes ? struckHits(frame).filter((hit) => hit.targeted) : struckHits(frame);
+    targetedOnly ? struckHits(frame).filter((hit) => hit.targeted) : struckHits(frame);
+  const falls = (hit: ImpactHit): boolean => look.fall === true && hit.knocked;
   return {
-    life: () => AIR_CAP,
+    life: (frame) => (stabbed(frame).some(falls) ? FALL_SECONDS : AIR_CAP),
     paintGround(painter, frame) {
+      for (const hit of stabbed(frame)) {
+        if (falls(hit) && turnOf(frame, hit) !== undefined) {
+          paintClampedFall(painter, frame, hit.at, swingOf(frame, hit).from);
+        }
+      }
       const alpha = shadowAlpha(frame.age, frame.reducedMotion);
       if (alpha <= 0) {
         return;
       }
       for (const hit of stabbed(frame)) {
         const land = landingOf(frame, hit);
-        // Two damage events, the blow and its bonus: the foe was Crippled, and the strike splashed.
-        if (spokes && land !== undefined && hit.damage >= 2) {
+        // Jungle Strike's two damage events, the blow and its bonus: the foe was Crippled, and the strike splashed.
+        // Death Blossom's splash runs from the foe itself, so it needs no landing.
+        if (spokes === "blow" || (spokes === "bonus" && land !== undefined && hit.damage >= 2)) {
           paintSpokes(painter, frame, hit, alpha);
         }
-        const thrust = land === undefined ? undefined : thrustOn(frame, hit, land, side);
-        if (thrust !== undefined) {
-          paintShadow(painter, thrust, bandsOf(frame), alpha);
+        if (land === undefined) {
+          continue;
+        }
+        for (const side of hands) {
+          const thrust = thrustOn(frame, hit, land, side);
+          if (thrust !== undefined) {
+            paintShadow(painter, thrust, bandsOf(frame), alpha);
+          }
         }
       }
     },
@@ -732,20 +838,31 @@ function chainImpact(side: number, look: ChainLook): ImpactArt {
       const bodies = bandsOf(frame);
       const k = frame.reducedMotion ? 0 : clamp01(frame.age / WHOLE_SECONDS);
       for (const hit of stabbed(frame)) {
+        if (spokes === "blow") {
+          paintSplashStars(painter, frame, hit, alpha);
+        }
         const land = landingOf(frame, hit);
         if (land === undefined) {
           continue;
         }
-        const thrust = thrustOn(frame, hit, land, side);
-        if (thrust !== undefined) {
-          paintThrust(painter, thrust, bodies, k, alpha, elite);
+        const thrusts = hands.map((side) => thrustOn(frame, hit, land, side));
+        for (const thrust of thrusts) {
+          if (thrust !== undefined) {
+            paintThrust(painter, thrust, bodies, k, alpha, elite);
+          }
         }
-        paintOpening(painter, land, bodies, alpha);
-        if (look.mark === "answer") {
+        if (mark !== "dual") {
+          paintOpening(painter, land, bodies, alpha);
+        }
+        if (mark === "answer") {
           paintLatch(painter, land, bodies, alpha, elite);
         }
-        critFlash(painter, frame, hit, land, thrust);
-        look.payoff?.(painter, frame, hit, land, thrust);
+        // Two damage events on a dual, one a blade: both landed.
+        if (mark === "dual" && hit.damage >= 2) {
+          paintStar(painter, secondStarAt(land), STAR_RADIUS, bodies, alpha);
+        }
+        critFlash(painter, frame, hit, land, thrusts[0]);
+        look.payoff?.(painter, frame, hit, land, thrusts[0]);
       }
       if (look.glint === true && struckHits(frame).length > 0) {
         glintOn(painter, frame);
@@ -754,18 +871,23 @@ function chainImpact(side: number, look: ChainLook): ImpactArt {
     bounds: strikeBounds,
     casterBounds: handBounds,
     // A spoke to a neighbour on screen draws with the foe off it.
-    ...(spokes ? { hitBounds: (at: Point) => strikeBounds(at.x, at.y) } : {}),
+    ...(spokes !== undefined ? { hitBounds: (at: Point) => strikeBounds(at.x, at.y) } : {}),
   };
 }
 
 /** A lead's signature, its hand picked by `skillId`'s chain role. */
 function lead(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
-  return capped({ impact: chainImpact(sideOf(skillId), { ...look, mark: "opening" }) });
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "opening" }) });
 }
 
 /** An off-hand's signature, its hand picked the same way. */
 function answer(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
-  return capped({ impact: chainImpact(sideOf(skillId), { ...look, mark: "answer" }) });
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "answer" }) });
+}
+
+/** A dual's signature, a thrust from each hand. */
+function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "dual" }) });
 }
 
 // --- The seven leads --------------------------------------------------------------------
@@ -800,7 +922,7 @@ export const FOX_FANGS = answer("assassin.fox-fangs");
 export const WILD_STRIKE = answer("assassin.wild-strike", { payoff: breaker });
 
 /** Jungle Strike (#5851): the answer, and on a Crippled foe the spokes to each neighbour it splashed. */
-export const JUNGLE_STRIKE = answer("assassin.jungle-strike", { spokes: true });
+export const JUNGLE_STRIKE = answer("assassin.jungle-strike", { spokes: "bonus" });
 
 /** Golden Fang Strike (#5851): the answer, and D's opener when it opened a Deep Wound. */
 export const GOLDEN_FANG_STRIKE = answer("assassin.golden-fang-strike", { payoff: opener });
@@ -810,3 +932,23 @@ export const LOTUS_STRIKE = answer("assassin.lotus-strike", { glint: true });
 
 /** Temple Strike (#5851, elite): the answer in A's gold, and the clamped parry when it cut a spell; Dazed and Blind are the renderer's. */
 export const TEMPLE_STRIKE = answer("assassin.temple-strike", { payoff: parry, elite: true });
+
+// --- The six duals ----------------------------------------------------------------------
+
+/** Death Blossom (#5852): the dual, a spoke to each foe it splashed, and a second small star on one splashed twice. */
+export const DEATH_BLOSSOM = dual("assassin.death-blossom", { spokes: "blow" });
+
+/** Horns of the Ox (#5852): the dual, and A's fall when it knocked the lone foe down. */
+export const HORNS_OF_THE_OX = dual("assassin.horns-of-the-ox", { fall: true });
+
+/** Trampling Ox (#5852): the dual, and A's fall when it knocked the Crippled foe down. */
+export const TRAMPLING_OX = dual("assassin.trampling-ox", { fall: true });
+
+/** Exhausting Assault (#5852): the dual, and the clamped parry when it cut a skill; the Overcast has no tell. */
+export const EXHAUSTING_ASSAULT = dual("assassin.exhausting-assault", { payoff: parry });
+
+/** Nine Tail Strike (#5852): the dual; unblockable has no tell. */
+export const NINE_TAIL_STRIKE = dual("assassin.nine-tail-strike");
+
+/** Blades of Steel (#5852): the dual; the bonus and the recharging count have no tell. */
+export const BLADES_OF_STEEL = dual("assassin.blades-of-steel");
