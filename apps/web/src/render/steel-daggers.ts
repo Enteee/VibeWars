@@ -7,7 +7,8 @@
  * Strike, Golden Fang Strike, Lotus Strike and Temple Strike; then board
  * B's six duals (#5852), Death Blossom, Horns of the Ox, Trampling Ox,
  * Exhausting Assault, Nine Tail Strike and Blades of Steel
- * (docs/art/5273-steel-duals-study.md, #5690).
+ * (docs/art/5273-steel-duals-study.md, #5690), and its two elites (#5883),
+ * Fox's Promise and Flashing Blades.
  *
  * One idea across the board: a lead reads as an opening, an off-hand as
  * the answer to it. A short straight
@@ -29,6 +30,12 @@
  * renderer's says both landed. Death Blossom throws the spokes to every foe
  * it splashed, the two Oxen's knockdown is A's fall under the lying foe.
  *
+ * The elites are worn, and the gold goes on their marks. Fox's Promise is the
+ * pledge: the rest daggers' own shadows at the hips, cut in two when her own
+ * attack fails, plainly fading otherwise. Flashing Blades stands two blades up
+ * on the stance band, J's flare on a block, and its counter is a lead's thrust
+ * onto an attacker the blade reaches; past that, nothing of ours.
+ *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
  * ours is drawn. The blade swings about the landing to keep its hilt and
@@ -42,16 +49,21 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
-import { AIR_CAP, capped, clamp01 } from "./signature-kit.js";
+import type { Box } from "./graphics-cull.js";
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
+import { AIR_CAP, capped, clamp01, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
+import { paintFlare, PLACES, placeAt } from "./steel-blocks.js";
 import {
   blowAlpha,
   FALL_SECONDS,
@@ -65,6 +77,7 @@ import { clampedParry } from "./steel-brawl.js";
 import { paintClampedFall } from "./steel-footing.js";
 import { bandsOf } from "./steel-hammers.js";
 import { STAR_STEP } from "./steel-scythes.js";
+import { FADE_SECONDS } from "./steel-stances.js";
 import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import { MOTION, OPENER_DROPS, OPENER_REACH } from "./steel-swords.js";
 import {
@@ -76,6 +89,7 @@ import {
   IRON,
   lerpPoint,
   overBandAt,
+  SPARK,
   star,
   STEEL,
   STEEL_EDGE,
@@ -406,14 +420,34 @@ export function paintThrust(
   if (shown <= BLADE_SHOWN) {
     return;
   }
+  const guard =
+    shown > GUARD_SHOWN && !guardEnds(hilt, way).some((p) => inBands(p, bodies, GUARD_WIDE / 2));
+  paintBlade(painter, hilt, tip, way, alpha, { guard, elite });
+}
+
+/** The guard's two ends, across the blade just past its hilt. */
+function guardEnds(hilt: Point, way: Point): Point[] {
+  const side = turn(way, Math.PI / 2);
+  const guard = step(hilt, way, GUARD_IN);
+  return [step(guard, side, GUARD_HALF), step(guard, side, -GUARD_HALF)];
+}
+
+/** The blade itself, `hilt` to `tip`: iron, steel and A's edge line, with its guard and the elite's gold hairline. */
+function paintBlade(
+  painter: SignaturePainter,
+  hilt: Point,
+  tip: Point,
+  way: Point,
+  alpha: number,
+  { guard, elite }: { readonly guard: boolean; readonly elite: boolean },
+): void {
+  const side = turn(way, Math.PI / 2);
   stroke(painter, [hilt, tip], 3, IRON, alpha);
   stroke(painter, [hilt, tip], 1.7, STEEL, alpha);
   const back = [step(step(hilt, way, 1), side, -0.45), step(step(tip, way, -0.8), side, -0.3)];
   stroke(painter, back, 0.55, STEEL_EDGE, 0.95 * alpha);
-  const guard = step(hilt, way, GUARD_IN);
-  const ends = [step(guard, side, GUARD_HALF), step(guard, side, -GUARD_HALF)];
-  if (shown > GUARD_SHOWN && !ends.some((p) => inBands(p, bodies, GUARD_WIDE / 2))) {
-    stroke(painter, ends, GUARD_WIDE, IRON, alpha);
+  if (guard) {
+    stroke(painter, guardEnds(hilt, way), GUARD_WIDE, IRON, alpha);
   }
   if (elite) {
     const hair = [step(step(hilt, way, 1), side, 0.5), step(step(tip, way, -0.8), side, 0.35)];
@@ -451,10 +485,15 @@ export function paintShadow(
   if (wedge.some((p) => inBands(p, bodies))) {
     return;
   }
+  paintCloth(painter, wedge, alpha);
+}
+
+/** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim. */
+function paintCloth(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
   painter.fillStyle(SHADOW, 0.96 * alpha);
-  painter.fillPoints(wedge, true);
+  painter.fillPoints(points, true);
   painter.lineStyle(0.45, STEEL_EDGE, 0.85 * alpha);
-  painter.strokePoints(wedge, true);
+  painter.strokePoints(points, true);
 }
 
 // --- The opening ------------------------------------------------------------------------
@@ -875,6 +914,173 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
   };
 }
 
+// --- The elites' marks ------------------------------------------------------------------
+
+/** How a rest dagger lies along the forearm: this far off the way she faces, rad, the main hand's side positive. */
+const REST_TURN = 2.5;
+/** The rest shadow's half width at the hilt and at the point, u; the gold thread's stand off its long side. */
+const REST_WIDE = 1.9;
+const REST_POINT = 0.5;
+const THREAD_OFF = 0.2;
+/** The break: its share of the end, 250 ms of it; the halves' parting at its start and over it, u; the cut's spark, u. */
+const BREAK_SHARE = GUARD_BEAT_SECONDS / FADE_SECONDS;
+const PART_FROM = 1;
+const PART_BY = 5;
+const CUT_SPARK = 2.4;
+/** The blades up, on J's two flanks; the grip that far below the band's middle, so a neighbour due south keeps its bars. */
+const FLANKS = [PLACES[0], PLACES[2]].filter((angle) => angle !== undefined);
+const GRIP_SUNK = 1.2;
+const GRIP_KNOB = 1.3;
+const UP: Point = { x: 0, y: -1 };
+/** How far past the body's rim the worn elites reach, u: the flare's splinters, off the band. */
+const WORN_REACH = 13;
+/** How far from the landing the hand may be for the counter's thrust: the blade and its blur, u. */
+export const COUNTER_REACH = 24;
+
+/** A rest dagger's shadow on the floor, hilt to point. */
+interface RestShadow {
+  readonly hilt: Point;
+  readonly point: Point;
+}
+
+/** Both rest daggers' shadows: each reversed along its forearm, flattened about the hand and dropped as the thrust's. */
+export function restShadows(frame: OnBodyFrame): RestShadow[] {
+  return [MAIN_HAND, OFF_HAND].map((side) => {
+    const hand = handOf(frame.at, frame.facing, side);
+    const point = step(hand, turn(frame.facing, Math.sign(side) * REST_TURN), BLADE);
+    return {
+      hilt: { x: hand.x, y: hand.y + SHADOW_DROP },
+      point: { x: point.x, y: hand.y + (point.y - hand.y) * 0.5 + SHADOW_DROP },
+    };
+  });
+}
+
+/** A length of rest shadow, `wide` to `narrow` half across, the elite's gold thread along its long side. */
+function paintSliver(
+  painter: SignaturePainter,
+  from: Point,
+  to: Point,
+  wide: number,
+  narrow: number,
+  alpha: number,
+): void {
+  const side = turn(along(from, to), Math.PI / 2);
+  paintCloth(
+    painter,
+    [
+      step(from, side, wide),
+      step(to, side, narrow),
+      step(to, side, -narrow),
+      step(from, side, -wide),
+    ],
+    alpha,
+  );
+  const thread = [step(from, side, wide + THREAD_OFF), step(to, side, narrow + THREAD_OFF)];
+  stroke(painter, thread, 0.5, ELITE_GOLD, alpha);
+}
+
+/** The pledge: both rest shadows whole. */
+function paintPledge(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  for (const { hilt, point } of restShadows(frame)) {
+    paintSliver(painter, hilt, point, REST_WIDE, REST_POINT, alpha);
+  }
+}
+
+/** The break, `k` 0..1 through: each shadow cut across the middle, its halves parting along the blade, a spark at the cut. */
+function paintBreak(painter: SignaturePainter, frame: OnBodyFrame, k: number): void {
+  const gap = PART_FROM + PART_BY * k;
+  const middle = REST_WIDE / 2 + REST_POINT / 2;
+  const alpha = 1 - 0.8 * k;
+  for (const { hilt, point } of restShadows(frame)) {
+    const way = along(hilt, point);
+    const cut = lerpPoint(hilt, point, 0.5);
+    paintSliver(painter, step(hilt, way, -gap), step(cut, way, -gap), REST_WIDE, middle, alpha);
+    paintSliver(painter, step(cut, way, gap), step(point, way, gap), middle, REST_POINT, alpha);
+    star(painter, cut, CUT_SPARK * (1 - 0.5 * k), SPARK, 0.9 - 0.6 * k, 6);
+  }
+}
+
+/** Whether her own failed attack ended it: a removal's skill, a spell, is not one, and a run-out names none. */
+function brokenByMiss(frame: OnBodyFrame): boolean {
+  return (
+    frame.endedBySwing || (frame.spentBy !== null && getSkill(frame.spentBy)?.type === "attack")
+  );
+}
+
+/** Everything a worn elite may paint: about the feet, whatever the body's height. */
+function wornBounds(x: number, y: number, _tall: number, radius: number): Box {
+  const out = radius + WORN_REACH;
+  return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+}
+
+const PLEDGE: OnBodyArt = {
+  paintUnder(painter, frame) {
+    paintPledge(painter, frame, 1);
+  },
+  paintOver: none,
+  bounds: wornBounds,
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      if (!brokenByMiss(frame)) {
+        paintPledge(painter, frame, 1 - t);
+      } else if (t <= BREAK_SHARE) {
+        paintBreak(painter, frame, frame.reducedMotion ? 0.5 : t / BREAK_SHARE);
+      }
+    },
+  },
+};
+
+/** The blades up: never dimmed, as the frame does not say whether she attacks. */
+const BLADES_UP: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    for (const angle of FLANKS) {
+      const grip = step(placeAt(frame.at, frame.radius, angle), UP, -GRIP_SUNK);
+      paintBlade(painter, grip, step(grip, UP, BLADE), UP, 1, { guard: true, elite: true });
+      painter.fillStyle(IRON, 1);
+      painter.fillCircle(grip.x, grip.y, GRIP_KNOB);
+    }
+    paintFlare(painter, frame);
+  },
+  bounds: wornBounds,
+};
+
+/** The counter's thrusts: from the main hand to each struck attacker it reaches. */
+function counterThrusts(frame: ImpactFrame): Thrust[] {
+  return struckHits(frame).flatMap((hit) => {
+    const land = landingOf(frame, hit);
+    const thrust = land === undefined ? undefined : thrustOn(frame, hit, land, MAIN_HAND);
+    if (thrust === undefined) {
+      return [];
+    }
+    const { hand, tip } = thrust;
+    return Math.hypot(tip.x - hand.x, tip.y - hand.y) <= COUNTER_REACH ? [thrust] : [];
+  });
+}
+
+const COUNTER: ImpactArt = {
+  life: () => AIR_CAP,
+  paintGround(painter, frame) {
+    const alpha = shadowAlpha(frame.age, frame.reducedMotion);
+    if (alpha <= 0) {
+      return;
+    }
+    for (const thrust of counterThrusts(frame)) {
+      paintShadow(painter, thrust, bandsOf(frame), alpha);
+    }
+  },
+  paintAir(painter, frame) {
+    const k = frame.reducedMotion ? 0 : clamp01(frame.age / WHOLE_SECONDS);
+    const alpha = thrustAlpha(frame.age, frame.reducedMotion);
+    for (const thrust of counterThrusts(frame)) {
+      paintThrust(painter, thrust, bandsOf(frame), k, alpha);
+    }
+  },
+  bounds: strikeBounds,
+  casterBounds: handBounds,
+};
+
 /** A lead's signature, its hand picked by `skillId`'s chain role. */
 function lead(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
   return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "opening" }) });
@@ -952,3 +1158,11 @@ export const NINE_TAIL_STRIKE = dual("assassin.nine-tail-strike");
 
 /** Blades of Steel (#5852): the dual; the bonus and the recharging count have no tell. */
 export const BLADES_OF_STEEL = dual("assassin.blades-of-steel");
+
+// --- The two elites ---------------------------------------------------------------------
+
+/** Fox's Promise (#5883): the pledge, and its break on her own failed attack. */
+export const FOXS_PROMISE: SkillSignature = { onBody: PLEDGE };
+
+/** Flashing Blades (#5883): the blades up, J's flare on a block, and the counter. */
+export const FLASHING_BLADES = capped({ onBody: BLADES_UP, impact: COUNTER });

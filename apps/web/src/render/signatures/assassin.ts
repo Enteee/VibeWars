@@ -8,7 +8,9 @@ import {
   DESPERATE_STRIKE,
   DISRUPTING_STAB,
   EXHAUSTING_ASSAULT,
+  FLASHING_BLADES,
   FOX_FANGS,
+  FOXS_PROMISE,
   GOLDEN_FANG_STRIKE,
   GOLDEN_FOX_STRIKE,
   GOLDEN_LOTUS_STRIKE,
@@ -46,4 +48,7 @@ export const ASSASSIN_SIGNATURES: SignatureTable = {
   "assassin.exhausting-assault": EXHAUSTING_ASSAULT,
   "assassin.nine-tail-strike": NINE_TAIL_STRIKE,
   "assassin.blades-of-steel": BLADES_OF_STEEL,
+  // Dagger Mastery, the elites (#5883): the pledge and its break, the blades up and the counter.
+  "assassin.foxs-promise": FOXS_PROMISE,
+  "assassin.flashing-blades": FLASHING_BLADES,
 };

@@ -385,7 +385,7 @@ function flareAlpha(frame: OnBodyFrame): number | undefined {
 }
 
 /** The flare on a standing `blocked` beat, at the place `flarePlace` gives. */
-function paintFlare(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function paintFlare(painter: SignaturePainter, frame: OnBodyFrame): void {
   const alpha = flareAlpha(frame);
   const angle = flarePlace(frame);
   if (alpha === undefined || angle === undefined) {
