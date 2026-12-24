@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { bannerSpaceWriter } from "./build-ribbon.js";
+import { bannerSpaceWriter, buildBannerText } from "./build-ribbon.js";
+
+describe("buildBannerText", () => {
+  it("says a part did not download, not that a new version is out (#5848)", () => {
+    expect(buildBannerText({ kind: "chunk-lost" })).toBe(
+      "Part of the game did not download. Reload to try again.",
+    );
+  });
+});
 
 describe("bannerSpaceWriter (#1283)", () => {
   it("writes the banner's bottom edge while shown, and 0px once hidden", () => {

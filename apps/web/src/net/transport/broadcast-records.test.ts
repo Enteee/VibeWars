@@ -10,11 +10,9 @@ import {
   watchBroadcastRecords,
 } from "./broadcast-records.js";
 import { matchRecordEvent, type HeardMatchRecord, type MatchRecordWatch } from "./match-records.js";
+import { countBroadcasts, settleQuiet } from "./test-helpers.js";
 
-/** A real-timer wait long enough for every posted message to land. */
-async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 50));
-}
+countBroadcasts();
 
 const fail = (): never => {
   throw new Error("no such starter build");
@@ -82,7 +80,7 @@ describe("match records between tabs (#2585)", () => {
     const heard = watch();
     const published = record();
     publishBroadcastRecord(published);
-    await settle();
+    await settleQuiet(RECORDS_CHANNEL);
     expect(heard.map((one) => one.record)).toEqual([published]);
   });
 
@@ -93,7 +91,7 @@ describe("match records between tabs (#2585)", () => {
     post("not a relay message");
     post(recordMessage(event));
     post(recordMessage(event));
-    await settle();
+    await settleQuiet(RECORDS_CHANNEL);
     expect(heard).toHaveLength(1);
   });
 
@@ -103,7 +101,7 @@ describe("match records between tabs (#2585)", () => {
       one.close();
     });
     publishBroadcastRecord(record());
-    await settle();
+    await settleQuiet(RECORDS_CHANNEL);
     expect(heard).toEqual([]);
   });
 });

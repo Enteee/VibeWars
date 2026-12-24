@@ -11,6 +11,8 @@ export function buildBannerText(banner: BuildBanner): string {
       return t("buildBanner.waiting");
     case "manual":
       return t("buildBanner.newVersion");
+    case "chunk-lost":
+      return t("buildBanner.chunkLost");
   }
 }
 
@@ -41,7 +43,7 @@ export interface BuildBannerCallbacks {
 }
 
 /**
- * The newer-build banner (#1268), at the top over every screen and the
+ * The newer-build banner (#1268), or a failed download's (#5848), at the top over every screen and the
  * match, until *Not now* or the reload. Not a toast: a screen change
  * leaves it up. While up, it keeps `BUILD_BANNER_SPACE` at its bottom
  * edge, so what sits at the top makes room rather than hiding under it.

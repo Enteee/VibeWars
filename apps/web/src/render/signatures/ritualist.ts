@@ -21,7 +21,6 @@ import {
 } from "../spirit-gifts.js";
 import { guardSpell } from "../spirit-guards.js";
 import {
-  CAUTERY_SIGNET,
   DRAW_SPIRIT,
   FLESH_OF_MY_FLESH,
   HAND_CAST,
@@ -130,11 +129,10 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.mending-grip": handHeal("mending-grip"),
   "ritualist.soothing-memories": handHeal("soothing-memories"),
   "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
-  // Restoration board E, the costly hands (#5619): the raise, the drain, the arrival and the sear.
+  // Restoration board E, the costly hands (#5619): the raise, the drain and the arrival.
   "ritualist.flesh-of-my-flesh": FLESH_OF_MY_FLESH,
   "ritualist.spirit-transfer": SPIRIT_TRANSFER,
   "ritualist.draw-spirit": DRAW_SPIRIT,
-  "ritualist.cautery-signet": CAUTERY_SIGNET,
   // Channeling board F, the spirits (#5635): Gaze of Fury lays its chain along the facing to the
   // spirit it turns, the three binds; Agony pinches each foe a pulse hurt, the signet gathers ash
   // into its caster's hand on Energy. The shots, the burst and the turn read their messages.

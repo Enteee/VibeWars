@@ -5706,6 +5706,14 @@
         { "literal": "team-arena" }
       ]
     },
+    "LobbyNotice": {
+      "union": [
+        { "literal": "party-too-big" },
+        { "literal": "proposal-withdrawn" },
+        { "literal": "team-full" },
+        { "literal": "team-size-too-small" }
+      ]
+    },
     "LobbyPhase": {
       "union": [
         { "literal": "in-match" },
@@ -5735,6 +5743,16 @@
         { "literal": "slot-taken" },
         { "literal": "ticket-used" },
         { "literal": "unproven" }
+      ]
+    },
+    "LobbyStartRejection": {
+      "union": [
+        { "literal": "match-not-created" },
+        { "literal": "no-team" },
+        { "literal": "not-ready" },
+        { "literal": "side-too-big" },
+        { "literal": "team-mode-queues" },
+        { "literal": "team-too-big" }
       ]
     },
     "LobbyTeam": { "union": [{ "literal": 0 }, { "literal": 1 }] },
@@ -8346,21 +8364,62 @@
     },
     "WireLobbyMove": { "properties": [{ "name": "code", "optional": false, "type": "string" }] },
     "WireLobbyNote": {
-      "properties": [
+      "union": [
         {
-          "name": "kind",
-          "optional": false,
-          "type": {
-            "union": [
-              { "literal": "chat-throttled" },
-              { "literal": "notice" },
-              { "literal": "refused" },
-              { "literal": "share-throttled" },
-              { "literal": "start-rejected" }
-            ]
-          }
+          "properties": [
+            { "name": "detail", "optional": true, "type": "number" },
+            { "name": "kind", "optional": false, "type": { "literal": "notice" } },
+            {
+              "name": "reason",
+              "optional": false,
+              "type": {
+                "union": [
+                  { "literal": "party-too-big" },
+                  { "literal": "proposal-withdrawn" },
+                  { "literal": "team-full" },
+                  { "literal": "team-size-too-small" }
+                ]
+              }
+            },
+            { "name": "team", "optional": true, "type": "number" }
+          ]
         },
-        { "name": "reason", "optional": false, "type": "string" }
+        {
+          "properties": [
+            { "name": "detail", "optional": true, "type": "number" },
+            { "name": "kind", "optional": false, "type": { "literal": "start-rejected" } },
+            {
+              "name": "reason",
+              "optional": false,
+              "type": {
+                "union": [
+                  { "literal": "match-not-created" },
+                  { "literal": "no-team" },
+                  { "literal": "not-ready" },
+                  { "literal": "side-too-big" },
+                  { "literal": "team-mode-queues" },
+                  { "literal": "team-too-big" }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "properties": [
+            {
+              "name": "kind",
+              "optional": false,
+              "type": {
+                "union": [
+                  { "literal": "chat-throttled" },
+                  { "literal": "refused" },
+                  { "literal": "share-throttled" }
+                ]
+              }
+            },
+            { "name": "reason", "optional": false, "type": "string" }
+          ]
+        }
       ]
     },
     "WireLobbyPlayer": {

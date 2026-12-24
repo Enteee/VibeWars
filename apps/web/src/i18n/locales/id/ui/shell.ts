@@ -19,6 +19,7 @@ export default {
     "Arena butuh WebGL, tapi browser ini mematikannya. Nyalakan akselerasi perangkat keras, atau coba browser lain.",
   "arenaNotice.watching": "Menonton, tertinggal {seconds} s…",
 
+  "buildBanner.chunkLost": "Sebagian game gagal diunduh. Muat ulang untuk mencoba lagi.",
   "buildBanner.countdown": "Versi baru VibeWars sudah keluar. Memuat ulang dalam {seconds} s.",
   "buildBanner.newVersion": "Versi baru VibeWars sudah keluar. Muat ulang untuk main.",
   "buildBanner.notNow": "Nanti saja",
@@ -77,6 +78,7 @@ export default {
   "fullscreen.leave": "Keluar layar penuh",
   "fullscreen.escHint": "Peramban ini keluar dari layar penuh saat Esc. ⛶ mengembalikannya.",
 
+  "help.docsFailed": "Halaman bantuan gagal dimuat. Muat ulang halaman untuk mencoba lagi.",
   "help.label": "Bantuan",
   "help.licences": "Lisensi pihak ketiga",
   "help.pages": "halaman bantuan",
@@ -206,7 +208,11 @@ export default {
   "storage.missingSkills": {
     other: ". {count} skill belum ada di VibeWars: skill GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "dan {count} masalah lagi",
+  },
   "storage.notAList": "{field} harus berupa daftar",
+  "storage.pasteTooLong": "Teks itu terlalu panjang untuk kode build atau tim. Salin kodenya lagi.",
   "storage.schemaMismatch": "Build yang diimpor tidak cocok dengan skema penyimpanan.",
   "storage.skillBarSlots": "skillBar harus punya tepat {slots} slot",
   "storage.skillSlotInvalid": "setiap slot skill harus berupa id skill atau null",

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 
+import { watchCsp } from "./helpers/csp.js";
 import { lobbyWindow, openRail } from "./helpers/menu.js";
 
 /**
@@ -64,6 +65,7 @@ async function settled(traffic: Traffic): Promise<void> {
 }
 
 test("the menu loads under the sub-path, with every asset found", async ({ page }) => {
+  const violations = await watchCsp(page);
   const traffic = watchTraffic(page);
   await page.goto("./");
   await expect(page.locator(".screen-random-arena")).toBeVisible();
@@ -111,6 +113,7 @@ test("the menu loads under the sub-path, with every asset found", async ({ page 
 
   expect(traffic.failed).toEqual([]);
   expect(traffic.online).toEqual([]);
+  expect(violations()).toEqual([]);
 });
 
 test("Help links to the source, as the AGPL asks of a networked game (#1442)", async ({ page }) => {
@@ -127,6 +130,7 @@ test("online play is on, and hosting a lobby reaches nothing but our own origin"
   page,
   baseURL,
 }) => {
+  const violations = await watchCsp(page);
   const traffic = watchTraffic(page);
   const ours = new URL(baseURL ?? "").origin;
   const foreign: string[] = [];
@@ -151,6 +155,7 @@ test("online play is on, and hosting a lobby reaches nothing but our own origin"
   await settled(traffic);
   expect(traffic.online).toEqual([]);
   expect(foreign).toEqual([]);
+  expect(violations()).toEqual([]);
 });
 
 test("a disabled primary button looks as disabled as any other (#137)", async ({ page }) => {
@@ -189,6 +194,7 @@ test("music plays under the sub-path, every sample from our own files", async ({
   page,
   baseURL,
 }) => {
+  const violations = await watchCsp(page);
   const traffic = watchTraffic(page);
   const ours = new URL(baseURL ?? "").origin;
   const foreign: string[] = [];
@@ -220,4 +226,5 @@ test("music plays under the sub-path, every sample from our own files", async ({
   await expect.poll(() => said, { timeout: 5_000 }).toContain("playing");
   expect(traffic.failed).toEqual([]);
   expect(foreign).toEqual([]);
+  expect(violations()).toEqual([]);
 });

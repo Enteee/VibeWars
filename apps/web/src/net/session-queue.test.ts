@@ -68,6 +68,7 @@ describe("entering the Random Arena queue (#2090)", () => {
         onState: (state) => states.push(state),
         onLobby: () => undefined,
         onRefused: () => undefined,
+        onEnterFailed: () => undefined,
         onPartyGone: () => undefined,
         onRankedConfirming: () => undefined,
         onRankedCancelled: () => undefined,

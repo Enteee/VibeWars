@@ -23,7 +23,7 @@ test("the menu counts down to a reload; a match only says it is waiting", async 
   await expect(banner).not.toContainText("Reloading in");
 });
 
-test("a match chunk the deploy removed says a new version is out, not a lost connection", async ({
+test("a match chunk that does not load asks for a reload, not a lost connection (#5848)", async ({
   page,
 }) => {
   // What Pages answers for a chunk `rsync --delete` took away.
@@ -41,8 +41,9 @@ test("a match chunk the deploy removed says a new version is out, not a lost con
   await expect(page.locator(".team-lobby-stage")).toHaveText("Choose your character");
   await page.locator('.team-lobby-solo .play-card-open[aria-pressed="true"]').click();
 
-  // Back on the lobby, which says why.
-  await expect(page.locator(".screen-problem")).toHaveText(en["buildBanner.newVersion"]);
+  // Back on the lobby, which says why; the banner too, as the served build is this one.
+  await expect(page.locator(".screen-problem")).toHaveText(en["buildBanner.chunkLost"]);
+  await expect(page.locator(".build-banner-text")).toHaveText(en["buildBanner.chunkLost"]);
   await expect(page.getByText("Lost the connection to the match.")).toHaveCount(0);
 });
 

@@ -4794,6 +4794,11 @@ body:has(> .splash) #menu-background::after {
   overflow-y: auto;
 }
 
+.flyout-rail-note {
+  margin: 0 0 0.4rem;
+  color: var(--ink-dim);
+}
+
 .screen button.flyout-rail-entry {
   text-align: start;
   overflow-wrap: break-word;
@@ -4895,6 +4900,7 @@ body:has(> .splash) #menu-background::after {
   }
 
   /* Clear of the window's close button, as the back bar is. */
+  .flyout-rail-note,
   .screen button.flyout-rail-entry:first-child {
     margin-inline-end: 2.6rem;
   }
@@ -4924,17 +4930,19 @@ body:has(> .splash) #menu-background::after {
 /* A window just under the [?] that opened it (#3552), no backdrop: the
    screen or match goes on beside it. Fixed, so it sits over the tutorial's
    dim (`.coach`, z 55) from the bar and the HUD alike. Its rail and page
-   scroll inside (#4441). */
+   scroll inside (#4441). Under the build banner too, which can come up
+   once it is open (#5848). */
 .screen.help-screen.help-window {
+  --help-clear: max(var(--help-top, 3rem), var(--build-banner-space, 0px));
   position: fixed;
-  top: calc(var(--help-top, 3rem) + 0.3rem);
+  top: calc(var(--help-clear) + 0.3rem);
   inset-inline-end: 8px;
   z-index: 60;
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
   width: min(800px, calc(100vw - 16px));
-  max-height: calc(100vh - var(--help-top, 3rem) - 0.3rem - 8px);
+  max-height: calc(100vh - var(--help-clear) - 0.3rem - 8px);
   padding: 1rem;
   background: rgb(14 17 22 / 96%);
   border: 1px solid var(--line);

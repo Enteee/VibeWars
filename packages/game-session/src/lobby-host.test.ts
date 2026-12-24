@@ -242,7 +242,7 @@ describe("lobby host", () => {
     const rejected: string[] = [];
     lobby.host.connection.onStartRejected((reason) => rejected.push(reason));
     await start(lobby);
-    expect(rejected).toEqual(["nobody has joined a team"]);
+    expect(rejected).toEqual(["no-team"]);
     expect(lobby.host.connection.getSnapshot().phase).toBe("waiting");
   });
 
@@ -255,7 +255,7 @@ describe("lobby host", () => {
     lobby.host.connection.onStartRejected((reason) => told.host.push(reason));
     guest.connection.onStartRejected((reason) => told.guest.push(reason));
     await start(lobby);
-    expect(told).toEqual({ host: ["not everyone on a team is ready"], guest: [] });
+    expect(told).toEqual({ host: ["not-ready"], guest: [] });
     expect(lobby.matches).toHaveLength(0);
   });
 
@@ -647,17 +647,17 @@ describe("an open or closed lobby (#1682)", () => {
 
 describe("canStart", () => {
   it("wants somebody on a team, and everyone on a team ready; spectators do not count", () => {
-    expect(canStart([])).toEqual({ ok: false, reason: "nobody has joined a team" });
+    expect(canStart([])).toEqual({ ok: false, reason: "no-team" });
     expect(canStart([{ team: null, ready: false }])).toEqual({
       ok: false,
-      reason: "nobody has joined a team",
+      reason: "no-team",
     });
     expect(
       canStart([
         { team: 0, ready: true },
         { team: 1, ready: false },
       ]),
-    ).toEqual({ ok: false, reason: "not everyone on a team is ready" });
+    ).toEqual({ ok: false, reason: "not-ready" });
     expect(
       canStart([
         { team: 0, ready: true },
@@ -1196,11 +1196,11 @@ describe("a Team Lobby (#1458)", () => {
     );
     lobby.host.connection.selectMode("team-arena");
     await settle();
-    const rejected: string[] = [];
-    lobby.host.connection.onStartRejected((reason) => rejected.push(reason));
+    const rejected: unknown[] = [];
+    lobby.host.connection.onStartRejected((...why) => rejected.push(why));
     await start(lobby);
     expect(lobby.host.connection.getSnapshot().phase).toBe("waiting");
-    expect(rejected).toEqual(["a team plays at most 4"]);
+    expect(rejected).toEqual([["team-too-big", 4]]);
   });
 
   it("refuses a join to a side of as many players as it plays, telling the joiner (#2104)", async () => {
@@ -1216,11 +1216,11 @@ describe("a Team Lobby (#1458)", () => {
     if (bob === undefined) {
       throw new Error("three members");
     }
-    const told: string[] = [];
-    bob.connection.onNotice((text) => told.push(text));
+    const told: unknown[] = [];
+    bob.connection.onNotice((...notice) => told.push(notice));
     bob.connection.chooseTeam(0);
     await settle();
-    expect(told).toEqual(["Team 1 is full"]);
+    expect(told).toEqual([["team-full", undefined, 1]]);
     expect(playersOf(lobby.host).map(({ team }) => team)).toEqual([0, 0, 1]);
   });
 
@@ -1294,11 +1294,11 @@ describe("a Team Lobby (#1458)", () => {
     if (host === undefined || ann === undefined) {
       throw new Error("three members");
     }
-    const told: string[] = [];
-    host.connection.onNotice((text) => told.push(text));
+    const told: unknown[] = [];
+    host.connection.onNotice((...notice) => told.push(notice));
     host.connection.selectTeamSize(1);
     await settle();
-    expect(told).toEqual(["Team 2 has 2 players: team size can't go below 2"]);
+    expect(told).toEqual([["team-size-too-small", 2, 2]]);
     expect(lobby.host.connection.getSnapshot().teamSize).toBe(4);
     // Nobody is moved, and nobody needs to confirm again.
     expect(playersOf(ann).map(({ team, ready }) => [team, ready])).toEqual([
@@ -1347,11 +1347,11 @@ describe("a Team Lobby (#1458)", () => {
     if (host === undefined) {
       throw new Error("three members");
     }
-    const told: string[] = [];
-    host.connection.onNotice((text) => told.push(text));
+    const told: unknown[] = [];
+    host.connection.onNotice((...notice) => told.push(notice));
     host.connection.selectTeamSize(2);
     await settle();
-    expect(told).toEqual(["Your party has 3 players: pick 4v4 or 8v8"]);
+    expect(told).toEqual([["party-too-big", 3, undefined]]);
     expect(lobby.host.connection.getSnapshot().teamSize).toBe(4);
   });
 
@@ -1399,16 +1399,16 @@ describe("a Team Lobby (#1458)", () => {
     ann.connection.setReady(true);
     await settle();
     const told = members.map((who) => {
-      const got: string[] = [];
-      who.connection.onNotice((text) => got.push(text));
+      const got: unknown[] = [];
+      who.connection.onNotice((...notice) => got.push(notice));
       return got;
     });
     host.connection.selectTeamSize(4);
     await settle();
     expect(told).toEqual([
-      ["Team size is now 4: your proposal was withdrawn"],
+      [["proposal-withdrawn", 4, undefined]],
       [],
-      ["Team size is now 4: your proposal was withdrawn"],
+      [["proposal-withdrawn", 4, undefined]],
     ]);
     expect(sideOf(ann)).toMatchObject({ size: 4, proposals: [] });
     expect(sideOf(bob)).toMatchObject({ size: 4, proposals: [] });
@@ -2410,7 +2410,7 @@ describe("a Team Lobby (#1458)", () => {
     await toStart();
     const snapshot = host.connection.getSnapshot();
     expect(snapshot.phase).toBe("waiting");
-    expect(rejected).toEqual(["the match could not be created"]);
+    expect(rejected).toEqual(["match-not-created"]);
     expect(snapshot.players.map(({ name, bot, ready }) => [name, bot, ready])).toEqual([
       ["Host", false, false],
       ["Ann", false, false],
@@ -2657,7 +2657,7 @@ describe("the key gate (#1681, ADR-0043)", () => {
   });
 
   it("drops a peer with no proof in KEY_PROOF_TIMEOUT_MS", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     try {
       const lobby = await openLobby();
       const late = lobby.network.join();
@@ -2665,7 +2665,8 @@ describe("the key gate (#1681, ADR-0043)", () => {
       await settle();
       vi.advanceTimersByTime(KEY_PROOF_TIMEOUT_MS);
       await prove(late, got);
-      expect(channels(got)).toEqual(["key-challenge"]);
+      // Not proven by it, but heard again as long after its challenge: challenged anew.
+      expect(channels(got)).toEqual(["key-challenge", "key-challenge"]);
     } finally {
       vi.useRealTimers();
     }

@@ -457,7 +457,7 @@ function kindIcon(mode: LobbyMode, named = false): HTMLElement {
   } else {
     icon.setAttribute("aria-hidden", "true");
   }
-  icon.setAttribute("style", `--icon: url("${railIconUrl(mode)}")`);
+  icon.style.setProperty("--icon", `url("${railIconUrl(mode)}")`);
   return icon;
 }
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
 import { arenaAtlasPlugin } from "./plugins/arena-atlas.js";
+import { cspPlugin } from "./plugins/csp.js";
 import { licencesPlugin } from "./plugins/licences.js";
 import { siteMetaPlugin } from "./plugins/site-meta.js";
 
@@ -85,7 +86,7 @@ export default defineConfig({
   },
   // Every bundled npm package's licence, for Options (#1242, ADR-0039), and
   // the arena's icon sheet (#1671).
-  plugins: [licencesPlugin(), arenaAtlasPlugin(), siteMetaPlugin(), buildFile()],
+  plugins: [licencesPlugin(), arenaAtlasPlugin(), siteMetaPlugin(), cspPlugin(), buildFile()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

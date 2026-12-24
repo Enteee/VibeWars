@@ -176,10 +176,12 @@ export default {
   "session.notHost": "호스트만 할 수 있어요.",
   "session.notPickable": "호스트 게임에서만 호스트가 맵을 고를 수 있어요.",
   "session.partyFull": "파티가 가득 찼어요.",
+  "session.partyTooBig": "파티 인원이 {players}명이에요: {sizes} 중에서 고르세요",
   "session.peerUnreachable":
     "로비를 찾았지만 호스트에 연결하지 못했어요. 어느 한쪽 네트워크가 직접 연결을 막고 있어요.",
   "session.proposalRefused":
     "그 팀 빌드는 제안할 수 없어요: 우리 편 규모에 맞고 유효한 빌드여야 해요.",
+  "session.proposalWithdrawn": "팀 규모가 이제 {size}명이에요: 내 제안이 철회됐어요",
   "session.protocolMismatch":
     "이 탭은 오래된 버전의 VibeWars를 실행 중이에요. 페이지를 새로고침하세요.",
   "session.refused": "호스트가 거절했어요.",
@@ -187,7 +189,16 @@ export default {
   "session.removed": "호스트가 나를 로비에서 내보냈어요.",
   "session.seatRefused": "선택된 팀 빌드의 자리가 아니에요.",
   "session.seatTaken": "다른 사람이 먼저 그 자리를 차지했어요.",
+  "session.startMatchNotCreated": "매치를 만들 수 없었어요",
+  "session.startNoTeam": "아직 아무도 팀에 참가하지 않았어요",
+  "session.startNotReady": "팀원 모두가 준비를 마치지 않았어요",
+  "session.startSideTooBig": "한편은 {size}명이에요",
+  "session.startTeamModeQueues": "팀 모드에서는 대신 매치를 찾아요",
+  "session.startTeamTooBig": "한 팀은 최대 {size}명이에요",
+  "session.teamFull": "{team} 팀이 가득 찼어요",
   "session.teamPlanRejected": "파티의 팀 계획이 받아들여지지 않아 프리셋 팀으로 플레이해요.",
+  "session.teamSizeTooSmall":
+    "{team} 팀에 {players}명이 있어요: 팀 규모를 {players}명보다 줄일 수 없어요",
   "session.teamSplit": "팀이 해산됐어요",
   "session.ticketUsed": "이 티켓은 이미 다른 탭에서 매치에 있어요.",
   "session.turnRelayHint":

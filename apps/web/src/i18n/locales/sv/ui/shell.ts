@@ -18,6 +18,7 @@ export default {
     "Arenan behöver WebGL, och den här webbläsaren har det avstängt. Slå på hårdvaruacceleration eller prova en annan webbläsare.",
   "arenaNotice.watching": "Tittar, {seconds} s efter…",
 
+  "buildBanner.chunkLost": "En del av spelet laddades inte ner. Ladda om för att försöka igen.",
   "buildBanner.countdown": "En ny version av VibeWars är ute. Omladdning om {seconds} s.",
   "buildBanner.newVersion": "En ny version av VibeWars är ute. Ladda om för att spela.",
   "buildBanner.notNow": "Inte nu",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "Lämna helskärm",
   "fullscreen.escHint": "Den här webbläsaren lämnar helskärm med Esc. ⛶ tar tillbaka den.",
 
+  "help.docsFailed": "Hjälpsidorna laddades inte. Ladda om sidan för att försöka igen.",
   "help.label": "Hjälp",
   "help.licences": "Tredjepartslicenser",
   "help.pages": "hjälpsidor",
@@ -207,7 +209,12 @@ export default {
     one: ". {count} förmåga finns inte i VibeWars än: GW1-förmåga {skills}.",
     other: ". {count} förmågor finns inte i VibeWars än: GW1-förmågor {skills}.",
   },
+  "storage.moreProblems": {
+    one: "och {count} problem till",
+    other: "och {count} problem till",
+  },
   "storage.notAList": "{field} måste vara en lista",
+  "storage.pasteTooLong": "Det där är för långt för en build- eller lagkod. Kopiera koden igen.",
   "storage.schemaMismatch": "Den importerade builden stämmer inte med lagringsschemat.",
   "storage.skillBarSlots": "skillBar måste ha exakt {slots} platser",
   "storage.skillSlotInvalid": "varje förmågeplats måste vara ett förmåge-id eller null",

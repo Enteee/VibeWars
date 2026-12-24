@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
+import { watchCsp } from "./helpers/csp.js";
 import { hudCorner, hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { leaveVote, openRail } from "./helpers/menu.js";
 import {
@@ -245,6 +246,7 @@ test("a ranked 1v1 ends in a receipt both players published, which holds (#3680)
     await seedTicketKeys(page, seed);
   }
   try {
+    const violations = [await watchCsp(alice), await watchCsp(bob)];
     await makeCharacter(alice);
     await bob.goto("./");
     await queue1v1(alice, "Alice");
@@ -285,6 +287,7 @@ test("a ranked 1v1 ends in a receipt both players published, which holds (#3680)
     const teams = receipt.start.teams.map((team) => team.map((seat) => seat.name));
     expect(teams.flat().sort()).toEqual(["Alice", "Bob"]);
     expect(receipt.result.winningTeam).toBe(teams.findIndex((team) => team.includes("Alice")));
+    expect(violations.flatMap((seen) => seen())).toEqual([]);
   } finally {
     await context.close();
   }

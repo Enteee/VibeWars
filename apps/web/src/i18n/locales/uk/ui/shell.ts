@@ -20,6 +20,7 @@ export default {
     "Арені потрібен WebGL, а в цьому браузері його вимкнено. Увімкни апаратне прискорення або спробуй інший браузер.",
   "arenaNotice.watching": "Перегляд із затримкою {seconds} с…",
 
+  "buildBanner.chunkLost": "Частина гри не завантажилася. Перезавантаж, щоб спробувати ще раз.",
   "buildBanner.countdown": "Вийшла нова версія VibeWars. Перезавантаження за {seconds} с.",
   "buildBanner.newVersion": "Вийшла нова версія VibeWars. Перезавантаж, щоб грати.",
   "buildBanner.notNow": "Не зараз",
@@ -78,6 +79,8 @@ export default {
   "fullscreen.leave": "Вийти з повного екрана",
   "fullscreen.escHint": "Цей браузер виходить із повного екрана за Esc. ⛶ повертає його.",
 
+  "help.docsFailed":
+    "Сторінки довідки не завантажилися. Перезавантаж сторінку, щоб спробувати ще раз.",
   "help.label": "Довідка",
   "help.licences": "Ліцензії сторонніх розробників",
   "help.pages": "сторінки довідки",
@@ -223,7 +226,15 @@ export default {
     many: ". {count} вмінь ще немає у VibeWars: вміння GW1 {skills}.",
     other: ". {count} вміння ще немає у VibeWars: вміння GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "і ще {count} проблема",
+    few: "і ще {count} проблеми",
+    many: "і ще {count} проблем",
+    other: "і ще {count} проблеми",
+  },
   "storage.notAList": "{field} має бути списком",
+  "storage.pasteTooLong":
+    "Вставлений текст задовгий для коду білда чи команди. Скопіюй код ще раз.",
   "storage.schemaMismatch": "Імпортований білд не відповідає схемі сховища.",
   "storage.skillBarSlots": "skillBar має містити рівно {slots} комірок",
   "storage.skillSlotInvalid": "кожна комірка вміння має бути id вміння або null",

@@ -19,6 +19,8 @@ export default {
     "De arena heeft WebGL nodig, en dat staat uit in deze browser. Zet hardwareversnelling aan of probeer een andere browser.",
   "arenaNotice.watching": "Je kijkt mee, {seconds} s achter…",
 
+  "buildBanner.chunkLost":
+    "Een deel van het spel is niet gedownload. Herlaad om het opnieuw te proberen.",
   "buildBanner.countdown": "Er is een nieuwe versie van VibeWars. Herladen over {seconds} s.",
   "buildBanner.newVersion": "Er is een nieuwe versie van VibeWars. Herlaad om te spelen.",
   "buildBanner.notNow": "Niet nu",
@@ -79,6 +81,8 @@ export default {
   "fullscreen.leave": "Volledig scherm uit",
   "fullscreen.escHint": "Deze browser verlaat volledig scherm met Esc. ⛶ zet het terug.",
 
+  "help.docsFailed":
+    "De helppagina's zijn niet geladen. Herlaad de pagina om het opnieuw te proberen.",
   "help.label": "Help",
   "help.licences": "Licenties van derden",
   "help.pages": "helppagina's",
@@ -210,7 +214,12 @@ export default {
     one: ". {count} skill zit nog niet in VibeWars: GW1-skill {skills}.",
     other: ". {count} skills zitten nog niet in VibeWars: GW1-skill {skills}.",
   },
+  "storage.moreProblems": {
+    one: "en nog {count} probleem",
+    other: "en nog {count} problemen",
+  },
   "storage.notAList": "{field} moet een lijst zijn",
+  "storage.pasteTooLong": "Dat is te lang voor een build- of teamcode. Kopieer de code opnieuw.",
   "storage.schemaMismatch": "De geïmporteerde build past niet bij het opslagschema.",
   "storage.skillBarSlots": "skillBar moet precies {slots} vakken hebben",
   "storage.skillSlotInvalid": "elk skillvak moet een skill-id of null zijn",

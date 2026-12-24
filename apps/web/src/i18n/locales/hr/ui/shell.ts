@@ -19,6 +19,7 @@ export default {
     "Arena treba WebGL, a ovaj ga preglednik ima isključen. Uključi hardversko ubrzanje ili probaj drugi preglednik.",
   "arenaNotice.watching": "Gledaš, {seconds} s kašnjenja…",
 
+  "buildBanner.chunkLost": "Dio igre nije preuzet. Ponovno učitaj za novi pokušaj.",
   "buildBanner.countdown":
     "Izašla je nova verzija igre VibeWars. Ponovno učitavanje za {seconds} s.",
   "buildBanner.newVersion": "Izašla je nova verzija igre VibeWars. Ponovno učitaj za igru.",
@@ -79,6 +80,7 @@ export default {
   "fullscreen.leave": "Izađi iz cijelog zaslona",
   "fullscreen.escHint": "Ovaj preglednik izlazi iz cijelog zaslona tipkom Esc. ⛶ ga vraća.",
 
+  "help.docsFailed": "Stranice pomoći nisu učitane. Ponovno učitaj stranicu za novi pokušaj.",
   "help.label": "Pomoć",
   "help.licences": "Licence trećih strana",
   "help.pages": "stranice pomoći",
@@ -212,7 +214,14 @@ export default {
     few: ". {count} vještine još nisu u igri VibeWars: GW1 vještine {skills}.",
     other: ". {count} vještina još nije u igri VibeWars: GW1 vještine {skills}.",
   },
+  "storage.moreProblems": {
+    one: "i još {count} problem",
+    few: "i još {count} problema",
+    other: "i još {count} problema",
+  },
   "storage.notAList": "{field} mora biti popis",
+  "storage.pasteTooLong":
+    "Zalijepljeni tekst predug je za kôd sastava ili tima. Ponovno kopiraj kôd.",
   "storage.schemaMismatch": "Uvezeni sastav ne odgovara shemi pohrane.",
   "storage.skillBarSlots": "skillBar mora imati točno {slots} mjesta",
   "storage.skillSlotInvalid": "svako mjesto za vještinu mora biti id vještine ili null",

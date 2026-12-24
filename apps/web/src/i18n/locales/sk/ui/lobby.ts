@@ -196,18 +196,29 @@ export default {
   "session.notHost": "To môže urobiť len hostiteľ.",
   "session.notPickable": "Mapu môže hostiteľ vybrať len vo Vlastnej hre.",
   "session.partyFull": "Družina je plná.",
+  "session.partyTooBig": "Hráčov v tvojej družine: {players}. Vyber {sizes}",
   "session.peerUnreachable":
     "Lobby sa našlo, ale k jeho hostiteľovi sa nedá pripojiť. Jedna z vašich sietí blokuje priame pripojenia.",
   "session.proposalRefused":
     "Tento tímový build sa nedá navrhnúť: musí zodpovedať veľkosti tvojej strany a mať povolené buildy.",
+  "session.proposalWithdrawn": "Veľkosť tímu je teraz {size}: tvoj návrh bol stiahnutý",
   "session.protocolMismatch": "V tejto karte beží zastaraná verzia VibeWars. Obnov stránku.",
   "session.refused": "Hostiteľ to odmietol.",
   "session.removeInMatch": "Počas zápasu sa členovia nedajú odstrániť.",
   "session.removed": "Hostiteľ ťa odstránil z lobby.",
   "session.seatRefused": "Toto miesto nepatrí k vybranému tímovému buildu.",
   "session.seatTaken": "Toto miesto už niekto obsadil.",
+  "session.startMatchNotCreated": "Zápas sa nepodarilo vytvoriť",
+  "session.startNoTeam": "Nikto sa nepridal k tímu",
+  "session.startNotReady": "Nie všetci v tímoch sú pripravení",
+  "session.startSideTooBig": "Počet hráčov na strane: {size}",
+  "session.startTeamModeQueues": "Tímový režim namiesto toho hľadá zápas",
+  "session.startTeamTooBig": "Najvyšší počet hráčov v tíme: {size}",
+  "session.teamFull": "Tím {team} je plný",
   "session.teamPlanRejected":
     "Tímový plán tvojej družiny nebol prijatý; hrá za teba prednastavený tím.",
+  "session.teamSizeTooSmall":
+    "Hráčov v tíme {team}: {players}. Veľkosť tímu nemôže klesnúť pod {players}",
   "session.teamSplit": "Tím sa rozdelil",
   "session.ticketUsed": "Tento lístok už je v zápase, v inej karte.",
   "session.turnRelayHint":

@@ -6,6 +6,8 @@ import { en } from "../i18n/en.js";
 import { loadPlayerDocs } from "./player-docs.js";
 import { attachTopbarPopover, closeTopbarPopover } from "./topbar-popover.js";
 
+vi.mock("./player-docs.js", { spy: true });
+
 /** Loaded, as they are soon after the menu (#5798): Help opens at once. */
 const { pages: DOC_PAGES } = await loadPlayerDocs("en");
 
@@ -296,6 +298,32 @@ describe("Help as a window from [?] (#3552)", () => {
       expect(body.children).toHaveLength(1);
     } finally {
       setLocale("en", en);
+    }
+  });
+
+  it("says the guide did not load, and still opens on the rest (#5848)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const lost = new TypeError("Failed to fetch dynamically imported module: docs.js");
+    vi.mocked(loadPlayerDocs).mockRejectedValueOnce(lost);
+    const onDocsFailed = vi.fn();
+    setLocale("de", en);
+    try {
+      helpButton({ onDocsFailed });
+      // The HUD's [?] gives none of its own: the top bar's hears it.
+      const { trigger, window } = helpButton();
+      trigger.fire("click");
+      await vi.waitFor(() => {
+        expect(window()).toBeDefined();
+      });
+      expect(window()?.find("flyout-rail-note")?.textContent).toBe(
+        "The guide did not load. Reload the page to try again.",
+      );
+      expect(entry(window(), "licences")).toBeDefined();
+      expect(shownPage(window())).toBe("trailer");
+      expect(onDocsFailed.mock.calls).toEqual([[lost]]);
+    } finally {
+      setLocale("en", en);
+      warn.mockRestore();
     }
   });
 });

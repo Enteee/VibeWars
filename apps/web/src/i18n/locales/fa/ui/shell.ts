@@ -18,6 +18,7 @@ export default {
     "آرنا به WebGL نیاز دارد و این مرورگر آن را خاموش کرده است. شتاب سخت‌افزاری را روشن کن یا مرورگر دیگری را امتحان کن.",
   "arenaNotice.watching": "در حال تماشا، {seconds} ثانیه عقب‌تر…",
 
+  "buildBanner.chunkLost": "بخشی از بازی دانلود نشد. برای تلاش دوباره صفحه را بارگذاری کن.",
   "buildBanner.countdown": "نسخهٔ جدید VibeWars آمده است. بارگذاری دوباره تا {seconds} ثانیه دیگر.",
   "buildBanner.newVersion": "نسخهٔ جدید VibeWars آمده است. برای بازی صفحه را دوباره بارگذاری کن.",
   "buildBanner.notNow": "حالا نه",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "خروج از تمام‌صفحه",
   "fullscreen.escHint": "این مرورگر با Esc از تمام‌صفحه خارج می‌شود. ⛶ آن را برمی‌گرداند.",
 
+  "help.docsFailed": "صفحات راهنما بارگذاری نشد. برای تلاش دوباره صفحه را بارگذاری کن.",
   "help.label": "راهنما",
   "help.licences": "مجوزهای شخص ثالث",
   "help.pages": "صفحات راهنما",
@@ -206,7 +208,12 @@ export default {
     one: ". {count} مهارت هنوز در VibeWars نیست: مهارت GW1 {skills}.",
     other: ". {count} مهارت هنوز در VibeWars نیستند: مهارت GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "و {count} مشکل دیگر",
+    other: "و {count} مشکل دیگر",
+  },
   "storage.notAList": "{field} باید فهرست باشد",
+  "storage.pasteTooLong": "این متن برای کد بیلد یا تیم بیش از حد طولانی است. کد را دوباره کپی کن.",
   "storage.schemaMismatch": "بیلد واردشده با طرح ذخیره‌سازی نمی‌خواند.",
   "storage.skillBarSlots": "skillBar باید دقیقاً {slots} جایگاه داشته باشد",
   "storage.skillSlotInvalid": "هر جایگاه مهارت باید id مهارت یا null باشد",

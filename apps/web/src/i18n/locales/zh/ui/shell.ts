@@ -18,6 +18,7 @@ export default {
     "竞技场需要 WebGL，但此浏览器已将其关闭。请开启硬件加速，或换用其他浏览器。",
   "arenaNotice.watching": "观战中，延迟 {seconds} 秒…",
 
+  "buildBanner.chunkLost": "部分游戏内容未能下载。请重新加载后再试。",
   "buildBanner.countdown": "VibeWars 有新版本。{seconds} 秒后重新加载。",
   "buildBanner.newVersion": "VibeWars 有新版本。请重新加载以继续游戏。",
   "buildBanner.notNow": "稍后",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "退出全屏",
   "fullscreen.escHint": "此浏览器按 Esc 会退出全屏。⛶ 可恢复全屏。",
 
+  "help.docsFailed": "帮助页面未能加载。请重新加载页面后再试。",
   "help.label": "帮助",
   "help.licences": "第三方许可",
   "help.pages": "帮助页面",
@@ -198,7 +200,11 @@ export default {
   },
   "storage.discardedTeams": { other: "{count} 支已保存的队伍来自旧版游戏，无法读取，已被丢弃。" },
   "storage.missingSkills": { other: "。{count} 个技能尚未加入 VibeWars：GW1 技能 {skills}。" },
+  "storage.moreProblems": {
+    other: "还有 {count} 个问题",
+  },
   "storage.notAList": "{field} 必须是列表",
+  "storage.pasteTooLong": "粘贴的内容过长，不是配置或队伍代码。请重新复制代码。",
   "storage.schemaMismatch": "导入的配置与存储架构不匹配。",
   "storage.skillBarSlots": "skillBar 必须正好有 {slots} 个栏位",
   "storage.skillSlotInvalid": "每个技能栏位必须是技能 ID 或 null",

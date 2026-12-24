@@ -20,6 +20,8 @@ export default {
     "Η αρένα χρειάζεται WebGL, που είναι απενεργοποιημένο σε αυτόν τον browser. Ενεργοποίησε την επιτάχυνση υλικού ή δοκίμασε άλλον browser.",
   "arenaNotice.watching": "Παρακολούθηση, {seconds} δ πίσω…",
 
+  "buildBanner.chunkLost":
+    "Ένα μέρος του παιχνιδιού δεν κατέβηκε. Επαναφόρτωσε για να δοκιμάσεις ξανά.",
   "buildBanner.countdown": "Βγήκε νέα έκδοση του VibeWars. Επαναφόρτωση σε {seconds} δ.",
   "buildBanner.newVersion": "Βγήκε νέα έκδοση του VibeWars. Επαναφόρτωσε για να παίξεις.",
   "buildBanner.notNow": "Όχι τώρα",
@@ -80,6 +82,8 @@ export default {
   "fullscreen.escHint":
     "Αυτό το πρόγραμμα περιήγησης βγαίνει από την πλήρη οθόνη με Esc. Το ⛶ την επαναφέρει.",
 
+  "help.docsFailed":
+    "Οι σελίδες βοήθειας δεν φορτώθηκαν. Επαναφόρτωσε τη σελίδα για να δοκιμάσεις ξανά.",
   "help.label": "Βοήθεια",
   "help.licences": "Άδειες τρίτων",
   "help.pages": "σελίδες βοήθειας",
@@ -214,7 +218,13 @@ export default {
     one: ". {count} ικανότητα δεν υπάρχει ακόμη στο VibeWars: ικανότητα GW1 {skills}.",
     other: ". {count} ικανότητες δεν υπάρχουν ακόμη στο VibeWars: ικανότητες GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "και {count} ακόμη πρόβλημα",
+    other: "και {count} ακόμη προβλήματα",
+  },
   "storage.notAList": "{field}: πρέπει να είναι λίστα",
+  "storage.pasteTooLong":
+    "Το κείμενο είναι πολύ μεγάλο για κώδικα σύνθεσης ή ομάδας. Αντίγραψε ξανά τον κώδικα.",
   "storage.schemaMismatch": "Η εισαγόμενη σύνθεση δεν ταιριάζει με το σχήμα αποθήκευσης.",
   "storage.skillBarSlots": "το skillBar πρέπει να έχει ακριβώς {slots} θέσεις",
   "storage.skillSlotInvalid": "κάθε θέση ικανότητας πρέπει να είναι skill id ή null",

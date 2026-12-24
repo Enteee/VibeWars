@@ -1,6 +1,14 @@
+import { sanitizeCharacterName } from "@vibewars/game-session";
+
 import { t } from "../i18n/index.js";
 import { teamOf, teamCharacter } from "../ui/team-builder.js";
-import { buildPayload, readBuild, type ExportedBuild } from "./build-transfer.js";
+import {
+  MAX_PASTE_CHARS,
+  Problems,
+  buildPayload,
+  readBuild,
+  type ExportedBuild,
+} from "./build-transfer.js";
 import { decodeTeamCode, encodeTeamCode, looksLikeTeamCode } from "./team-code.js";
 import {
   isTeamBuildSize,
@@ -73,6 +81,9 @@ export function looksLikeTeam(text: string): boolean {
  * own, each with an id from `newId`. Nothing is stored here.
  */
 export function importTeam(text: string, newId: () => string, now: number): TeamImportResult {
+  if (text.length > MAX_PASTE_CHARS) {
+    return { ok: false, problems: [t("storage.pasteTooLong")] };
+  }
   const json = decodeTeamCode(text);
   if (json === undefined) {
     const problem = looksLikeTeamCode(text)
@@ -111,17 +122,20 @@ export function importTeam(text: string, newId: () => string, now: number): Team
     };
   }
 
-  const problems: string[] = [];
-  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const problems = new Problems();
+  const name = sanitizeCharacterName(record.name, "");
   if (name === "") {
     problems.push(t("storage.teamNeedsName"));
   }
   const size = record.size;
   if (!isTeamBuildSize(size)) {
-    return { ok: false, problems: [...problems, t("storage.teamSize")] };
+    return { ok: false, problems: [...problems.list(), t("storage.teamSize")] };
   }
   if (!Array.isArray(record.members)) {
-    return { ok: false, problems: [...problems, t("storage.notAList", { field: "members" })] };
+    return {
+      ok: false,
+      problems: [...problems.list(), t("storage.notAList", { field: "members" })],
+    };
   }
   const entries = record.members as readonly unknown[];
   if (entries.length !== size) {
@@ -130,29 +144,28 @@ export function importTeam(text: string, newId: () => string, now: number): Team
     // A team is always its size (#2225).
     return {
       ok: false,
-      problems: [...problems, t("storage.teamMemberCount", { size, found: entries.length })],
+      problems: [...problems.list(), t("storage.teamMemberCount", { size, found: entries.length })],
     };
   }
 
   const characters: TeamCharacter[] = [];
   entries.forEach((entry, index) => {
-    const result = readBuild(entry, newId(), now);
-    if (result.ok) {
-      characters.push(teamCharacter(result.character, result.character.id));
+    const refused = new Problems();
+    const character = readBuild(entry, newId(), now, refused);
+    if (character !== undefined) {
+      characters.push(teamCharacter(character, character.id));
       return;
     }
     const memberName =
-      typeof entry === "object" &&
-      entry !== null &&
-      typeof (entry as Record<string, unknown>).name === "string"
-        ? String((entry as Record<string, unknown>).name)
+      typeof entry === "object" && entry !== null
+        ? sanitizeCharacterName((entry as Record<string, unknown>).name, t("storage.unnamedMember"))
         : t("storage.unnamedMember");
-    for (const problem of result.problems) {
-      problems.push(t("storage.teamMember", { number: index + 1, name: memberName, problem }));
-    }
+    problems.pushAll(refused, (problem) =>
+      t("storage.teamMember", { number: index + 1, name: memberName, problem }),
+    );
   });
-  if (problems.length > 0) {
-    return { ok: false, problems };
+  if (!problems.empty) {
+    return { ok: false, problems: problems.list() };
   }
 
   const team: StoredTeam = { ...teamOf(newId(), size, characters), name, updatedAt: now };

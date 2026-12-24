@@ -4,11 +4,14 @@ import {
   FORMATION_TIMEOUT_MS,
   MAX_LOBBY_PLAYERS,
   PROTOCOL_VERSION,
+  TEAM_ARENA_SIZES,
   isLobbyCode,
   isTeamQueueMode,
   teamSizeOf,
   type JsonValue,
+  type LobbyNotice,
   type LobbyRefusal,
+  type LobbyStartRejection,
   type LobbyTeamSize,
   type PeerHello,
   type QueueMode,
@@ -61,7 +64,7 @@ import { publishMatchTick, type CaptureMatchTick } from "../capture-clock.js";
 import { keySignet } from "../identity/key-signet.js";
 import { TRACKS } from "../music/tracks/index.js";
 import { frameTiming } from "../render/frame-timing.js";
-import { t, type MessageKey } from "../i18n/index.js";
+import { formatList, t, type MessageKey } from "../i18n/index.js";
 import { leaderboard } from "./leaderboard.js";
 import { linkLobbyRoom, needsRoom } from "./lobby-room.js";
 import { holdBots } from "./hold-bots.js";
@@ -719,6 +722,8 @@ export interface RandomArenaEvents {
   readonly onLobby: (lobby: LobbyConnection, hosted: HostedLobby | undefined) => void;
   /** The group's lobby would not have this ticket: the queue is over, and this says why. */
   readonly onRefused: (notice: string) => void;
+  /** The group's lobby could not be entered; the queue goes on. */
+  readonly onEnterFailed: (error: unknown) => void;
   /** A party member's leader is gone from the queue (#882): this place is over. */
   readonly onPartyGone: () => void;
   /** This player signed its ranked match's start (#3680): the match waits on the other seats. */
@@ -985,6 +990,7 @@ export function enterQueue(
         events.onRefused(joinFailureNotice(error, location, loadRelay() !== undefined));
         return;
       }
+      events.onEnterFailed(error);
       // A host that never answered is skipped next time, as a no-show is.
       queueClient.fellThrough(error instanceof LobbyNoAnswerError ? [group.hostTicketId] : []);
       return;
@@ -1321,6 +1327,44 @@ export function lobbyRefusalNotice(reason: LobbyRefusal): string {
   }
 }
 
+/** What the lobby says when the host's own start did not happen (#5849); `detail` as `WireLobbyNote`'s. */
+export function startRejectionNotice(reason: LobbyStartRejection, detail = 0): string {
+  switch (reason) {
+    case "no-team":
+      return t("session.startNoTeam");
+    case "not-ready":
+      return t("session.startNotReady");
+    case "team-too-big":
+      return t("session.startTeamTooBig", { size: detail });
+    case "side-too-big":
+      return t("session.startSideTooBig", { size: detail });
+    case "team-mode-queues":
+      return t("session.startTeamModeQueues");
+    case "match-not-created":
+      return t("session.startMatchNotCreated");
+  }
+}
+
+/** What the lobby says of a host's notice (#5849); `detail` and `team` as `WireLobbyNote`'s. */
+export function lobbyNoticeText(notice: LobbyNotice, detail = 0, team = 0): string {
+  switch (notice) {
+    case "team-full":
+      return t("session.teamFull", { team });
+    case "party-too-big": {
+      const fits = TEAM_ARENA_SIZES.filter((size) => size >= detail);
+      const sizes = formatList(
+        fits.map((size) => t("matches.sizeChip", { size })),
+        "or",
+      );
+      return t("session.partyTooBig", { players: detail, sizes });
+    }
+    case "team-size-too-small":
+      return t("session.teamSizeTooSmall", { team, players: detail });
+    case "proposal-withdrawn":
+      return t("session.proposalWithdrawn", { size: detail });
+  }
+}
+
 /** What the menu says when the lobby closed for `reason`. */
 export function lobbyClosedNotice(reason: LobbyClosedReason): string {
   switch (reason) {
@@ -1360,16 +1404,17 @@ const MATCH_REFUSALS: Readonly<Record<MatchRefusedError["reason"], MessageKey>> 
 };
 
 /**
- * What the player is told when the match would not let them in. A
- * lazy import that failed is a newer deploy that removed this build's
- * chunks (#1268), not a lost connection.
+ * What the player is told when the match would not let them in. A lazy
+ * import that failed is a chunk a newer deploy removed (#1268) or the
+ * network dropped (#5848): a reload mends both, and the build banner says
+ * which.
  */
 export function matchFailureNotice(error: unknown): string | undefined {
   if (error instanceof MatchRefusedError) {
     return t(MATCH_REFUSALS[error.reason]);
   }
   if (isStaleChunkError(error)) {
-    return t("buildBanner.newVersion");
+    return t("buildBanner.chunkLost");
   }
   return undefined;
 }

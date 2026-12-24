@@ -19,6 +19,8 @@ export default {
     "Для арены нужен WebGL, а в этом браузере он выключен. Включи аппаратное ускорение или попробуй другой браузер.",
   "arenaNotice.watching": "Просмотр, задержка {seconds} с…",
 
+  "buildBanner.chunkLost":
+    "Часть игры не загрузилась. Перезагрузи страницу, чтобы попробовать снова.",
   "buildBanner.countdown": "Вышла новая версия VibeWars. Перезагрузка через {seconds} с.",
   "buildBanner.newVersion": "Вышла новая версия VibeWars. Перезагрузи страницу, чтобы играть.",
   "buildBanner.notNow": "Не сейчас",
@@ -77,6 +79,8 @@ export default {
   "fullscreen.leave": "Выйти из полноэкранного",
   "fullscreen.escHint": "Этот браузер выходит из полноэкранного режима по Esc. ⛶ возвращает его.",
 
+  "help.docsFailed":
+    "Страницы помощи не загрузились. Перезагрузи страницу, чтобы попробовать снова.",
   "help.label": "Помощь",
   "help.licences": "Сторонние лицензии",
   "help.pages": "страницы помощи",
@@ -222,7 +226,15 @@ export default {
     many: ". {count} навыков пока нет в VibeWars: навыки GW1 {skills}.",
     other: ". {count} навыка пока нет в VibeWars: навыки GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "и ещё {count} проблема",
+    few: "и ещё {count} проблемы",
+    many: "и ещё {count} проблем",
+    other: "и ещё {count} проблемы",
+  },
   "storage.notAList": "{field} должно быть списком",
+  "storage.pasteTooLong":
+    "Вставленный текст слишком длинный для кода билда или команды. Скопируй код ещё раз.",
   "storage.schemaMismatch": "Импортированный билд не соответствует схеме хранения.",
   "storage.skillBarSlots": "в skillBar должно быть ровно {slots} ячеек",
   "storage.skillSlotInvalid": "каждая ячейка навыка должна быть ID навыка или null",

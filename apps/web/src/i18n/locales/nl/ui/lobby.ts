@@ -188,10 +188,12 @@ export default {
   "session.notHost": "Alleen de host kan dat doen.",
   "session.notPickable": "Alleen bij een Gehost spel kiest de host de map.",
   "session.partyFull": "De groep is vol.",
+  "session.partyTooBig": "Je groep heeft {players} spelers: kies {sizes}",
   "session.peerUnreachable":
     "Lobby gevonden, maar geen verbinding met de host. Een van jullie netwerken blokkeert directe verbindingen.",
   "session.proposalRefused":
     "Die teambuild kan niet worden voorgesteld: de grootte moet bij jouw kant passen en de builds moeten geldig zijn.",
+  "session.proposalWithdrawn": "De teamgrootte is nu {size}: je voorstel is ingetrokken",
   "session.protocolMismatch":
     "Dit tabblad draait een verouderde versie van VibeWars. Herlaad de pagina.",
   "session.refused": "De host heeft dat geweigerd.",
@@ -199,8 +201,17 @@ export default {
   "session.removed": "De host heeft je uit de lobby verwijderd.",
   "session.seatRefused": "Die plek hoort niet bij de gekozen teambuild.",
   "session.seatTaken": "Iemand anders was je voor op die plek.",
+  "session.startMatchNotCreated": "De match kon niet worden gemaakt",
+  "session.startNoTeam": "Niemand zit in een team",
+  "session.startNotReady": "Niet iedereen in een team is klaar",
+  "session.startSideTooBig": "Een kant speelt met {size}",
+  "session.startTeamModeQueues": "Een teammodus zoekt in plaats daarvan een match",
+  "session.startTeamTooBig": "Een team speelt met hoogstens {size}",
+  "session.teamFull": "Team {team} is vol",
   "session.teamPlanRejected":
     "Het teamplan van je groep is niet geaccepteerd; een presetteam speelt voor jullie.",
+  "session.teamSizeTooSmall":
+    "Team {team} heeft {players} spelers: de teamgrootte kan niet onder {players} komen",
   "session.teamSplit": "Het team is uiteengevallen",
   "session.ticketUsed": "Dit ticket zit al in de match, in een ander tabblad.",
   "session.turnRelayHint":

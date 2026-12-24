@@ -1,4 +1,5 @@
 import { getSkill, pickSoloFoeBuild } from "@vibewars/game-core";
+import { LOBBY_NOTICES, LOBBY_START_REJECTIONS } from "@vibewars/game-protocol";
 import {
   LobbyNoAnswerError,
   LobbyRefusedError,
@@ -20,7 +21,9 @@ import {
   matchEndedNotice,
   lobbyRandom,
   matchSeed,
+  lobbyNoticeText,
   lobbyRefusalNotice,
+  startRejectionNotice,
   loopbackHint,
   matchFailureNotice,
   secureRandom,
@@ -37,11 +40,11 @@ import { t } from "../i18n/index.js";
 import { fileMap } from "./maps.js";
 
 describe("the notice for a match that would not start (#1268)", () => {
-  it("says a new version is out when the match chunk is gone, not that the connection was lost", () => {
+  it("says a download failed when the match chunk is gone, not that the connection was lost", () => {
     const gone = new TypeError(
       "error loading dynamically imported module: https://enteee.github.io/VibeWars/next/assets/arena-scene-BD7V1erG.js",
     );
-    expect(matchFailureNotice(gone)).toBe(t("buildBanner.newVersion"));
+    expect(matchFailureNotice(gone)).toBe(t("buildBanner.chunkLost"));
   });
 
   it("leaves any other failure to the caller", () => {
@@ -143,6 +146,34 @@ describe("the notice for a refused ask (#1194)", () => {
     expect(lobbyRefusalNotice("party-full")).toBe(t("session.partyFull"));
     expect(lobbyRefusalNotice("not-host")).toBe(t("session.notHost"));
     expect(lobbyRefusalNotice("closed")).toBe(t("session.refused"));
+  });
+});
+
+describe("the host's codes in the player's words (#5849)", () => {
+  it("puts every start rejection and every notice into words, never the code", () => {
+    for (const reason of LOBBY_START_REJECTIONS) {
+      expect(startRejectionNotice(reason, 4)).toMatch(/^[A-Z].* /);
+    }
+    for (const notice of LOBBY_NOTICES) {
+      expect(lobbyNoticeText(notice, 4, 2)).toMatch(/^[A-Z].* /);
+    }
+  });
+
+  it("names the size, the players and the team the host sent", () => {
+    expect(startRejectionNotice("team-too-big", 4)).toBe("A team plays at most 4");
+    expect(startRejectionNotice("side-too-big", 8)).toBe("A side plays 8");
+    expect(lobbyNoticeText("team-full", undefined, 2)).toBe("Team 2 is full");
+    expect(lobbyNoticeText("team-size-too-small", 3, 1)).toBe(
+      "Team 1 has 3 players: team size can't go below 3",
+    );
+    expect(lobbyNoticeText("proposal-withdrawn", 4)).toBe(
+      "Team size is now 4: your proposal was withdrawn",
+    );
+  });
+
+  it("offers a party only the Team Arena sizes it fits", () => {
+    expect(lobbyNoticeText("party-too-big", 3)).toBe("Your party has 3 players: pick 4v4 or 8v8");
+    expect(lobbyNoticeText("party-too-big", 5)).toBe("Your party has 5 players: pick 8v8");
   });
 });
 
