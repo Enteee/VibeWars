@@ -965,14 +965,19 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
   };
 }
 
-/** Strikes that draw only from a caster beside the body: Flashing Blades' counter thrusts no further than its reach. */
-const BESIDE: Readonly<Record<string, Partial<ImpactFrame>>> = {
+/**
+ * What a strike needs to draw at all: Flashing Blades' counter thrusts no
+ * further than its reach, so its caster stands beside the body; Anthem of
+ * Guidance sings only when it put its status on the singer (#5923).
+ */
+const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
 };
 
 /** `id`'s strike whose hit is the body it was used on: some draw only from that one. */
 function used(id: string, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
-  return strike(age, { hits: [hit({ targeted: true })], ...BESIDE[id], ...at });
+  return strike(age, { hits: [hit({ targeted: true })], ...NEEDS[id], ...at });
 }
 
 describe("every strike (#5279)", () => {
@@ -1012,7 +1017,7 @@ describe("every strike (#5279)", () => {
         { hits: [hit({ knocked: true }), hit({ at: { x: 330, y: 310 } })] },
       ];
       for (const variant of variants) {
-        const at = { ...BESIDE[id], ...variant };
+        const at = { ...NEEDS[id], ...variant };
         for (const age of [AIR_CAP, 0.8, 1.5]) {
           expect(seen(air(strike(age, at))), `${id} at ${String(age)} s`).toEqual([]);
         }
