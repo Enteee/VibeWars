@@ -4,10 +4,11 @@ import { GLOW as AIR_GLOW } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { PARAGON_TONES } from "./character/definitions/paragon.js";
-import { AIR_CAP, capped, clamp01, easeOut, PALE as FLAME_TIP } from "./fire-signatures.js";
+import { PALE as FLAME_TIP } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
 import { SPRITE_HEAD } from "./projectiles.js";
+import { AIR_CAP, capped, clamp01, easeOut } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

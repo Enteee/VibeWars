@@ -66,8 +66,8 @@ import {
   paneShatter,
   shardDust,
 } from "./arcane-vocab.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01, easeOut } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

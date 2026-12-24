@@ -30,11 +30,8 @@
  */
 
 import { AREA_EARSHOT } from "@vibewars/game-core";
-import { chestOf, none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { browOf } from "./favor-drops.js";
-import { boundsAround, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { cleanse } from "./holy-cleanse.js";
 import { arcOf, type Ring } from "./holy-guard.js";
 import {
@@ -62,6 +59,16 @@ import {
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GLOW, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
 import { paintBreath } from "./holy-worn.js";
+import {
+  bodyBounds,
+  boundsAround,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

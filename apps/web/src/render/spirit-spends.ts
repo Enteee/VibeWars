@@ -1,7 +1,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01, easeOut } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -328,8 +328,6 @@ export const CONSUME_SOUL = spendImpact({ shards: "targeted", climbs: true, take
 
 /** How long the chain to a spirit and a lord's price play, s. */
 export const TAKEN_SECONDS = 0.6;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** How far round the spirit's feet the stake, the flash and the chain's last links reach, px. */
 const TAKEN_REACH = BIND_SHORT + 2 * BIND_STEP + 4;
 /** How far round a lord-tell wearer the forming, the laid end and the loose links' drift reach, px. */

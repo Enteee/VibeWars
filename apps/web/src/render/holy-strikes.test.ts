@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { headOf } from "./air-strikes.js";
 import { HOLY_CORE } from "./holy-strikes.js";
 import { isSpellShot, SKILL_SPRITE } from "./projectiles.js";
+import { headOf } from "./signature-kit.js";
 import { signatureOf, type ImpactFrame, type SignaturePainter } from "./skill-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {

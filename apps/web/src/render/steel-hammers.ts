@@ -31,8 +31,8 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ENCHANT_RING_OFFSET } from "./body-rings.js";
 import { FLAKE_COLOUR } from "./body-conditions.js";
-import { capped } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

@@ -15,7 +15,6 @@
  * flap, the maw open, the cracks spread, the smoke as a pool with no curls.
  */
 
-import { chestOf, headOf } from "./air-strikes.js";
 import {
   across,
   airFade,
@@ -44,12 +43,11 @@ import {
   THIN,
   threadBeat,
   towards,
-  TURN,
   wavePath,
   westOf,
   type Rnd,
 } from "./dark-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
+import { chestOf, clamp01, easeOut, headOf, TURN } from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,

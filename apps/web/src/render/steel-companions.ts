@@ -37,8 +37,8 @@ import type { CastBeat } from "./attack-clock.js";
 import { VIEW_SQUASH } from "./camera.js";
 import { FIZZLE_SECONDS, FLASH_SECONDS } from "./cast-beats.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { AIR_CAP, capped, clamp01, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP, capped, clamp01, STILL_FLASH } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,

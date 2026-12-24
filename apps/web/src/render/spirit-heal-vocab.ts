@@ -25,7 +25,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { Rnd } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { clamp01 } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import { ashSeat, take, takeRing } from "./spirit-ash-vocab.js";
 import { mendRun, underBar } from "./spirit-mend-vocab.js";

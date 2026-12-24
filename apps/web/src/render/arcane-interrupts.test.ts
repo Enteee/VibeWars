@@ -1,8 +1,8 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ARCANE_PINK } from "./arcane-vocab.js";
-import { headOf } from "./air-strikes.js";
 import { CHARM_GAP, CHARM_REACH, CHARM_SIZE, charmRowOf, hoopTopOf } from "./arcane-interrupts.js";
+import { headOf } from "./signature-kit.js";
 import { stackBadge, STACK_HEIGHT } from "./sprite-stack.js";
 import {
   onBodyOf,

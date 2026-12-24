@@ -9,7 +9,7 @@
  * free of Phaser so it is tested without a canvas.
  */
 
-import { holds } from "./fire-statuses.js";
+import { holds } from "./signature-kit.js";
 import type { OnBodyArt, OnBodyEnd, OnBodyFrame } from "./skill-signatures.js";
 
 /** A look a body wears this frame, by its status id. */

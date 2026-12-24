@@ -23,9 +23,6 @@
  * no flicker, no pulse, no glint slide, no flight.
  */
 
-import { chestOf, none } from "./air-strikes.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds, shoulder } from "./fire-statuses.js";
 import {
   flashRing,
   HOLY_CORE,
@@ -39,6 +36,20 @@ import {
   shockRing,
 } from "./holy-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  shoulder,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -53,8 +64,6 @@ import type {
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How long a mark takes to form after it lands, s: the study's 400 ms cast beat. */
 const FORM_SECONDS = 0.4;
 /** How long a timed mark's end beat plays, s. */
@@ -74,11 +83,6 @@ function formedOf(frame: OnBodyFrame): number {
   return frame.reducedMotion || frame.startedAt === null
     ? 1
     : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
-}
-
-/** A point `share` of the body's height up from its feet, `side` radii across. */
-function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
-  return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
 }
 
 /** The end beat's frame: the look's own time held, its status still worn. */

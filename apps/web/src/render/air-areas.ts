@@ -14,14 +14,11 @@ import { AREA_NEARBY, RANGE_MELEE } from "@vibewars/game-core";
 
 import {
   airBounds,
-  chestOf,
   CORE,
   DUST,
   GLOW,
   GUST,
-  headOf,
   lightningPath,
-  none,
   paintChestFlash,
   paintCrackedGlass,
   paintCrackRing,
@@ -32,9 +29,19 @@ import {
   SKY,
   skyOver,
 } from "./air-strikes.js";
-import { ageOf, capped, clamp01, easeOut, flicker, SHADOW } from "./fire-signatures.js";
+import { SHADOW } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  flicker,
+  headOf,
+  none,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

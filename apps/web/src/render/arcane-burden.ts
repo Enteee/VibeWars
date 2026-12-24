@@ -23,7 +23,6 @@
  * its chain. Under reduced motion each beat holds one still.
  */
 
-import { none } from "./air-strikes.js";
 import {
   beatOf,
   centreOf,
@@ -76,11 +75,10 @@ import {
   sparkle,
 } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, holds } from "./fire-statuses.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import { bodyBounds, clamp01, easeOut, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

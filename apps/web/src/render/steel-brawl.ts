@@ -14,10 +14,9 @@
  * hit has no damage. No amount drives a look.
  */
 
-import { none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
-import { capped } from "./fire-signatures.js";
+import { capped, none } from "./signature-kit.js";
 import type { ImpactArt, ImpactFrame, Point } from "./skill-signatures.js";
 import {
   BLOW_SECONDS,

@@ -41,8 +41,8 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DROP_COLOUR, DUST_COLOUR, SMOKE_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01, easeOut, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   GroundAuraArt,
@@ -85,7 +85,6 @@ import {
 } from "./steel-vocab.js";
 import { castAlpha, castK, topOf } from "./steel-wild.js";
 
-const TURN = 2 * Math.PI;
 const X: Point = { x: 1, y: 0 };
 const Y: Point = { x: 0, y: 1 };
 

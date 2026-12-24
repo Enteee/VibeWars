@@ -15,8 +15,8 @@
  * #5334).
  */
 
-import { boundsAround, capped, clamp01, AIR_CAP } from "./fire-signatures.js";
 import { noise } from "./meteor-shower.js";
+import { AIR_CAP, boundsAround, capped, clamp01, TURN } from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,
@@ -40,8 +40,6 @@ export const DARK_GREEN_DEEP = 0x4d6b2a;
 /** The pale violet beat at the caster's hand, the gaze's heart, Touch of Agony's cracks. */
 export const DARK_PULSE = 0xb9a0d8;
 
-/** A full turn, rad. */
-export const TURN = 2 * Math.PI;
 /** How flat a pool lies: its depth for its width. */
 const FLAT = 0.42;
 /** The lit edge: how wide a line, and how strong at most. */

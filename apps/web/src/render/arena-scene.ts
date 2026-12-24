@@ -77,6 +77,7 @@ import {
   FIGURE_DEPTH_SPAN,
   type RenderItem,
 } from "./render-order.js";
+import { CASTER_HAND } from "./signature-kit.js";
 import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
@@ -814,8 +815,6 @@ const SIGNATURE_CULL_MARGIN = 32;
 const SIGNATURE_CAST_REACH = 96;
 /** How strongly a binding spirit's mark reads while its payoff is not lit and it is not hovered (#5511). */
 const SPIRIT_MARK_ALPHA = 0.75;
-/** A caster's hands, as a share of its height up from its feet: where a signature beam leaves. */
-const CASTER_HAND = 0.75;
 /**
  * How long after a signature strike arrives its corpse and its step are
  * looked for, s (#5411): the snapshot they show in may come a little after.

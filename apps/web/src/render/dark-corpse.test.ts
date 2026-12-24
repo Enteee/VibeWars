@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { signatureStrikeOf } from "./combat-feedback.js";
 import { BONE } from "./dark-risen.js";
 import { colourOf } from "./dark-rot.js";
-import { AIR_CAP } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP } from "./signature-kit.js";
 import {
   exploitedBy,
   signatureOf,

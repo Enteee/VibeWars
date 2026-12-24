@@ -48,8 +48,8 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DROP_COLOUR } from "./body-conditions.js";
 import { VIEW_SQUASH } from "./camera.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01, easeOut, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -67,7 +67,6 @@ import { EMBER, EMBER_TIP } from "./steel-venoms.js";
 import { CASTER_TALL, ENERGY, step } from "./steel-vocab.js";
 import { castAlpha, topOf } from "./steel-wild.js";
 
-const TURN = 2 * Math.PI;
 /** The north-west light every patch is lit from, a unit vector. */
 export const LIGHT: Point = { x: -0.6, y: -0.8 };
 const UP: Point = { x: 0, y: -1 };

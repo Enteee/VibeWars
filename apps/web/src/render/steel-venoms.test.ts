@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
   signatureOf,
@@ -10,7 +11,6 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { STILL_FLASH } from "./fire-signatures.js";
 import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 import { BRAND_FLAME, OVER_HEAD, PLAIN } from "./steel-arrows.js";
 import { pinned } from "./steel-interrupts.js";

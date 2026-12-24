@@ -16,15 +16,9 @@ import { AREA_NEARBY } from "@vibewars/game-core";
 
 import {
   AREA_BURST,
-  BODY_BURST,
-  boundsAround,
-  capped,
-  clamp01,
   CRUST,
-  easeOut,
   EMBER,
   FIRE,
-  flicker,
   GOLD,
   HEART,
   PALE,
@@ -37,8 +31,20 @@ import {
   SOOT,
   WHITE,
 } from "./fire-signatures.js";
-import type { Box } from "./graphics-cull.js";
 import { blob, noise, paintEmberRim } from "./meteor-shower.js";
+import {
+  areaBox,
+  BODY_BURST,
+  boundsAround,
+  capped,
+  clamp01,
+  clockOf,
+  easeOut,
+  flicker,
+  live,
+  pulseGlow,
+  spotIn,
+} from "./signature-kit.js";
 import type {
   GroundAuraArt,
   GroundAuraFrame,
@@ -53,76 +59,15 @@ import type {
 
 /** No jolt: six fire areas overlapping in an 8v8 must not rattle the screen. */
 const STILL: Shake = { ms: 0, intensity: 0 };
-/** Under reduced motion, how far past its middle pulse an area holds, s: its flash long gone. */
-const HELD_PAST = 0.5;
-
-/** The clock an area is drawn at: under reduced motion, held past its middle pulse. */
-export function clockOf(frame: GroundPulseFrame): number {
-  if (!frame.reducedMotion) {
-    return frame.clock;
-  }
-  const middle = frame.pulses[Math.floor((frame.pulses.length - 1) / 2)] ?? frame.startedAt;
-  return Math.min(middle + HELD_PAST, frame.endsAt);
-}
 
 /** How many of `frame`'s pulses have landed by `clock`. */
 function landedBy(frame: GroundPulseFrame, clock: number): number {
   return frame.pulses.filter((pulse) => pulse <= clock).length;
 }
 
-/** How bright the last pulse still is at `clock`, 1 as it lands, cooling to 0 over `seconds`. */
-export function pulseGlow(frame: GroundPulseFrame, clock: number, seconds: number): number {
-  let glow = 0;
-  for (const pulse of frame.pulses) {
-    const age = clock - pulse;
-    if (age >= 0 && age < seconds) {
-      glow = Math.max(glow, 1 - age / seconds);
-    }
-  }
-  return glow;
-}
-
 /** How far through its life the area is at `clock`, 0..1. */
 function lifeShare(frame: GroundPulseFrame, clock: number): number {
   return clamp01((clock - frame.startedAt) / Math.max(frame.endsAt - frame.startedAt, 0.001));
-}
-
-/** A spot within `reach` of the area's centre, spread evenly over the disc: the `index`th from `key`. */
-export function spotIn(frame: GroundPulseFrame, reach: number, key: number, index: number): Point {
-  const angle = 2 * Math.PI * noise(frame.seed, key + 2 * index);
-  const out = reach * Math.sqrt(noise(frame.seed, key + 2 * index + 1));
-  return { x: frame.x + Math.cos(angle) * out, y: frame.y + Math.sin(angle) * out };
-}
-
-/** The box round an area `radius` across, `rise` px of it standing over its centre. */
-export function areaBox(x: number, y: number, radius: number, rise: number): Box {
-  const reach = radius * 1.25;
-  return { left: x - reach, top: y - reach - rise, right: x + reach, bottom: y + reach };
-}
-
-/**
- * `art` drawing nothing but its aftermath once its area has run out: a
- * frame read a hair past `endsAt` before the snapshot drops the area.
- */
-export function live(art: GroundPulseArt): GroundPulseArt {
-  return {
-    ...art,
-    paintGround(painter, frame) {
-      if (frame.clock < frame.endsAt) {
-        art.paintGround(painter, frame);
-      }
-    },
-    paintBurst(painter, frame) {
-      if (frame.clock < frame.endsAt) {
-        art.paintBurst(painter, frame);
-      }
-    },
-    paintAir(painter, frame) {
-      if (frame.clock < frame.endsAt) {
-        art.paintAir(painter, frame);
-      }
-    },
-  };
 }
 
 /** A tongue `paintTongue` draws, with a white heart up its middle at `heart` 0..1. */

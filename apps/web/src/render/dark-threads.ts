@@ -1,4 +1,3 @@
-import { chestOf, none } from "./air-strikes.js";
 import { chestOf as chestOn } from "./dark-curses.js";
 import { priced } from "./dark-gifts.js";
 import { BONE, crownLowest } from "./dark-risen.js";
@@ -23,9 +22,19 @@ import {
   towards,
   wavePath,
 } from "./dark-strikes.js";
-import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
+import {
+  AIR_CAP,
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+} from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,

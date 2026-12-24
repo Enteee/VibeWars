@@ -26,7 +26,8 @@
  */
 
 import { SPIRIT_CORE, SPIRIT_GREEN } from "./creature-shape.js";
-import { type Rnd, TURN } from "./dark-strikes.js";
+import { type Rnd } from "./dark-strikes.js";
+import { TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 // The study's palette (`SPIRIT`).

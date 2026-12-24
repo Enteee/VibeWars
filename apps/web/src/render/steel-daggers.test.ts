@@ -2,8 +2,8 @@ import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

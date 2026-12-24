@@ -15,10 +15,24 @@
  * Earthen Shackles' manacles are shown cracked.
  */
 
-import { axesOf, chestOf, none, offset, paintShotShadow, tailOf } from "./air-strikes.js";
-import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, feetOf, holds, on, spent } from "./fire-statuses.js";
+import { axesOf, offset, paintShotShadow, tailOf } from "./air-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  feetOf,
+  holds,
+  none,
+  on,
+  spent,
+  TURN,
+} from "./signature-kit.js";
 import { fading } from "./water-statuses.js";
 import type {
   ImpactHit,
@@ -55,8 +69,6 @@ export const CINDER = 0xff8a3a;
 export const IRON = 0x45474d;
 export const IRON_LIT = 0xa3a8b0;
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.5;
 

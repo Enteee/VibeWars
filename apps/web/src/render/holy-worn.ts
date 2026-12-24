@@ -23,14 +23,21 @@
  * standing, and the ends are gone at once.
  */
 
-import { chestOf, none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { bloom, HEAL_SECONDS, hexPane, pool, pourWidth, settle } from "./holy-mend.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_LIGHT, HOLY_MOTE, holyMotes, mote } from "./holy-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -42,9 +49,6 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 
 /** How high the body's centre stands, of its height: the study's places are measured from it. */
 const CENTRE_UP = 0.4;

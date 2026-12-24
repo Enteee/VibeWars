@@ -3,8 +3,8 @@ import type { CombatMessage } from "@vibewars/game-session";
 
 import { isSpiritLook } from "./creature-shape.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { clamp01, easeOut } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,

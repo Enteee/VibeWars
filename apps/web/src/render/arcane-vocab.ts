@@ -15,6 +15,7 @@
  */
 
 import { noise } from "./meteor-shower.js";
+import { TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
 
@@ -38,8 +39,6 @@ export const ARCANE_WEARY = 0xa99ab8;
 const SPENT_EDGE = 0x4a4650;
 const SPENT_GLYPH = 0x5a5660;
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How flat a ring round a head lies: its depth for its width. */
 const RING_DEEP = 0.42;
 /** How flat a mark on the ground lies. */

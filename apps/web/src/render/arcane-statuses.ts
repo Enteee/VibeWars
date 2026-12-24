@@ -29,7 +29,6 @@
  */
 
 import { AREA_NEARBY } from "@vibewars/game-core";
-import { none } from "./air-strikes.js";
 import {
   ARCANE_DUST,
   ARCANE_GLASS,
@@ -53,10 +52,18 @@ import {
   sparkle,
 } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds, spent } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  spent,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

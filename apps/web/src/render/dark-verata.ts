@@ -17,7 +17,6 @@
  * by what rides the ring.
  */
 
-import { none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ENCHANT_RING_OFFSET } from "./body-rings.js";
 import { HEAD_LIFT } from "./body-conditions.js";
@@ -26,7 +25,7 @@ import { priced } from "./dark-gifts.js";
 import { BONE } from "./dark-risen.js";
 import { colourOf, flankOf, paintClots } from "./dark-rot.js";
 import { gazeBeam } from "./dark-steals.js";
-import { arc, DARK_CAST, END_SECONDS, formedOf, hex, LIT, upBody } from "./dark-statuses.js";
+import { arc, DARK_CAST, END_SECONDS, formedOf, hex, LIT } from "./dark-statuses.js";
 import {
   between,
   DARK_DEEP,
@@ -39,11 +38,21 @@ import {
   eyesOf,
   MAROON,
   seeded,
-  TURN,
 } from "./dark-strikes.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, holds, spent } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
+import {
+  bodyBounds,
+  boundsAround,
+  capped,
+  CASTER_HAND,
+  clamp01,
+  easeOut,
+  holds,
+  none,
+  spent,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactFrame,
@@ -147,8 +156,6 @@ const GAZE_WIDTH = 2.2;
 const SOCKET = 2.3;
 const EYE_BEAD = 1.3;
 const EYE_REACH = 4;
-/** The share of a body's height its hand is at: the scene's. */
-const CASTER_HAND = 0.75;
 
 /** The skull of a body standing at `at`, `tall` high: where the eye sits. */
 export function skullOf(at: Point, tall: number): Point {

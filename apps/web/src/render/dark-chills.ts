@@ -26,7 +26,7 @@
  */
 
 import { AREA_IN_THE_AREA, RANGE_MELEE } from "@vibewars/game-core";
-import { axesOf, none, offset, paintShotShadow, tailOf } from "./air-strikes.js";
+import { axesOf, offset, paintShotShadow, tailOf } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { HEX_COLOUR } from "./body-rings.js";
 import { chestOf, strikeHandOf } from "./dark-curses.js";
@@ -67,13 +67,22 @@ import {
   hex,
   POOL_DROP,
   smokeLine,
-  upBody,
   wearerOf,
 } from "./dark-statuses.js";
 import { groundSmoke } from "./dark-threads.js";
-import { AIR_CAP, boundsAround, capped, clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
-import { bodyBounds, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
+import {
+  AIR_CAP,
+  bodyBounds,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  holds,
+  none,
+  STILL_FLASH,
+  upBody,
+} from "./signature-kit.js";
 import { ellipse } from "./water-strikes.js";
 import type {
   ImpactArt,

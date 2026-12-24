@@ -3,8 +3,8 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
 import { VIEW_SQUASH } from "./camera.js";
 import { FIZZLE_SECONDS, FLASH_SECONDS } from "./cast-beats.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import { hit, inkOf, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 import {
   onBodyOf,

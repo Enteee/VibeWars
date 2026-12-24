@@ -10,6 +10,17 @@
  */
 
 import { blob, METEOR_SHOWER, noise, paintEmberRim } from "./meteor-shower.js";
+import {
+  ageOf,
+  BODY_BURST,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  flicker,
+  none,
+  STILL_FLASH,
+} from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -23,7 +34,6 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-import type { Box } from "./graphics-cull.js";
 
 /** The fire family's colours (`visual-style.md` §1): the danger pair, a white heart, soot. */
 export const FIRE = 0xff8a3d;
@@ -39,63 +49,6 @@ export const SHADOW = 0x000000;
 const VIOLET = 0xb070ff;
 /** Energy coming back: blue-white motes, never a large blue. */
 const MOTE = 0xcfe6ff;
-
-/** The age a look holds under reduced motion, s: its brightest moment. */
-export const STILL_AGE = 0.05;
-/**
- * Under reduced motion, how long a strike shows its held air art, s: a
- * still flash, after which only its ground art stays.
- */
-export const STILL_FLASH = 0.15;
-/** The longest any air art lies over a body, s (ADR-0070, the study's cap). */
-export const AIR_CAP = 0.6;
-/** The least radius a strike's burst is drawn at, world px: a body and a half. */
-export const BODY_BURST = 22;
-/** The margin past a strike's radius any look may paint, world px. */
-const REACH = 70;
-
-export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
-/** Quick out, slow in: a burst's growth. */
-export const easeOut = (t: number): number => 1 - (1 - t) ** 2;
-
-/**
- * `signature` with its strike's air art held to the over-body cap: none
- * past `AIR_CAP`, nor past the still flash under reduced motion, where
- * its held age would otherwise keep it over the body for its whole life.
- */
-export function capped(signature: SkillSignature): SkillSignature {
-  const impact = signature.impact;
-  if (impact === undefined) {
-    return signature;
-  }
-  return {
-    ...signature,
-    impact: {
-      ...impact,
-      paintAir(painter, frame) {
-        if (frame.age < (frame.reducedMotion ? STILL_FLASH : AIR_CAP)) {
-          impact.paintAir(painter, frame);
-        }
-      },
-    },
-  };
-}
-
-/** The age a strike is drawn at: held still under reduced motion. */
-export function ageOf(frame: ImpactFrame): number {
-  return frame.reducedMotion ? STILL_AGE : frame.age;
-}
-
-/** A strike's box: its radius out, and `REACH` past it. */
-export function boundsAround(x: number, y: number, radius: number): Box {
-  const reach = Math.max(radius, BODY_BURST) * 1.6 + REACH;
-  return { left: x - reach, top: y - reach * 2, right: x + reach, bottom: y + reach };
-}
-
-/** Nothing on this layer. */
-function none(): void {
-  // A look that only paints the other layer.
-}
 
 /** A burst the size of a whole area lies on the ground at this strength: the bodies in it stay seen. */
 export const AREA_BURST = 0.55;
@@ -244,11 +197,6 @@ function castPower(frame: CastFrame): { grow: number; flash: number; fade: numbe
     return { grow: 1, flash: 1 - t, fade: 1 - t };
   }
   return { grow: beat.progress, flash: 0, fade: 1 - clamp01(since / 0.2) };
-}
-
-/** The flicker phase of a look at `clock`: still under reduced motion. */
-export function flicker(clock: number, reducedMotion: boolean, rate = 9): number {
-  return reducedMotion ? 0 : clock * rate;
 }
 
 // --- Fireball -----------------------------------------------------------

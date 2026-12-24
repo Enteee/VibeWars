@@ -42,7 +42,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { capped } from "./fire-signatures.js";
+import { capped } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

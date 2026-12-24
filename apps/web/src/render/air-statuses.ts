@@ -18,7 +18,6 @@ import { RANGE_MELEE } from "@vibewars/game-core";
 import { FROST, groundCircle, paintSwirl } from "./air-areas.js";
 import {
   airBounds,
-  chestOf,
   CORE,
   CRACK,
   DEEP,
@@ -26,7 +25,6 @@ import {
   GLOW,
   GUST as WIND,
   lightningPath,
-  none,
   paintBolt,
   paintCrackedGlass,
   paintSparks,
@@ -34,19 +32,25 @@ import {
   paintStruck,
   skyOver,
 } from "./air-strikes.js";
-import { ageOf, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { noise } from "./meteor-shower.js";
 import {
+  ageOf,
   along,
   behind,
   bodyBounds,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
   elapsed,
   feetOf,
   holds,
+  none,
   on,
   shoulder,
   spent,
-} from "./fire-statuses.js";
-import { noise } from "./meteor-shower.js";
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,
@@ -58,8 +62,6 @@ import type {
 
 /** The adjacent radius, world px: game-core's `AREA_ADJACENT`, a melee reach. */
 const ADJACENT = RANGE_MELEE;
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** A dark mark's lit rim (#5289), the strikes board's. */
 const RIM = 0xa996dd;
 /** The study's pale violet-white, between the core and the glow. */

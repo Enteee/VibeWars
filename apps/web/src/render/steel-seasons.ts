@@ -35,8 +35,8 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { clamp01, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -60,7 +60,6 @@ import { step } from "./steel-vocab.js";
 import { topOf } from "./steel-wild.js";
 import { at, blot, castShadow, litEdge, tokenAt } from "./steel-winds.js";
 
-const TURN = 2 * Math.PI;
 const SHADOW = 0x000000;
 
 /** Each patch's ground, the study's `SEASON`. */

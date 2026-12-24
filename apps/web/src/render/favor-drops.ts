@@ -1,7 +1,7 @@
 import type { CombatMessage } from "@vibewars/game-session";
 
-import { clamp01, easeOut } from "./fire-signatures.js";
 import { HOLY_CORE, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
+import { clamp01, easeOut } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 /**
