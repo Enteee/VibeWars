@@ -16,6 +16,7 @@ import type {
 
 import type { CastBeat } from "./attack-clock.js";
 import { capeJumped } from "./cape-motion.js";
+import type { SignatureStrike } from "./combat-feedback.js";
 import { type Box, overlaps } from "./graphics-cull.js";
 import type { GuardBeat, TurnBeat } from "./guard-beats.js";
 import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
@@ -434,6 +435,11 @@ export interface ImpactFrame {
 
 /** A skill's strike in place of the generic impact mark; numbers and flashes stay. */
 export interface ImpactArt {
+  /**
+   * Whether this art paints anything for `strike`; absent means always. An
+   * art that declines a message leaves it to the generic marks (#5921).
+   */
+  takes?(strike: SignatureStrike): boolean;
   /** How long it plays, s: past this it is dropped. */
   life(frame: ImpactFrame): number;
   /** Paints what lies on the ground: under bodies. */
