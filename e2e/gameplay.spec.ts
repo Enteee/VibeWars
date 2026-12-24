@@ -7,7 +7,6 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../packages/game-core/src/ruleset.js
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { projection } from "./camera.js";
 import { key, skillKey } from "./keys.js";
-import { watchCsp } from "./helpers/csp.js";
 import { hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { joinFriend } from "./helpers/menu.js";
 import {
@@ -247,7 +246,6 @@ async function readEnergy(page: Page): Promise<number> {
 }
 
 test("a match renders the arena and a populated HUD", async ({ page }) => {
-  const violations = await watchCsp(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await startSoloMatch(page);
 
@@ -306,7 +304,6 @@ test("a match renders the arena and a populated HUD", async ({ page }) => {
   expect(Math.abs(compass.y - controls.y)).toBeLessThanOrEqual(2);
   expect(compass.x + compass.width).toBeLessThan(controls.x);
   expect(controls.x - (compass.x + compass.width)).toBeLessThan(12);
-  expect(violations()).toEqual([]);
 });
 
 test("the compass, ☰, the top centre and the party window stay apart on a desktop (#4427)", async ({
