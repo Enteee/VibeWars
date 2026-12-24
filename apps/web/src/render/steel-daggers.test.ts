@@ -1778,6 +1778,15 @@ describe("the enchantment's eye (C2)", () => {
     expect(eyeEndOf(flat, { x: 20, y: 30 }, "enchantment")).toBe(1);
     expect(eyeEndOf(flat, { x: -20, y: 30 }, "enchantment")).toBe(0);
     expect(eyeEndOf(flat, undefined, "enchantment")).toBe(0);
+    // The foe due south of her lays it level; due north, no landing clears her own bar.
+    const { ring, ends } = eyed(PHOENIX, ASSASSIN_NORTH);
+    const [a, b] = ends.map((p) => Math.hypot(p.x - FOE_AT.x, p.y - (FOE_AT.y - 30)));
+    expect(ends[0]?.y).toBeCloseTo(ends[1]?.y ?? NaN, 6);
+    expect(Math.hypot(ring.x - FOE_AT.x, ring.y - (FOE_AT.y - 30))).toBeCloseTo(
+      Math.min(a ?? NaN, b ?? NaN),
+      6,
+    );
+    expect(painted(PHOENIX, lead(0.1, {}, FOE_NORTH))).toEqual([]);
   });
 
   it("Golden Skull Strike's comes and goes with its Daze; Golden Phoenix Strike's always stands", () => {
