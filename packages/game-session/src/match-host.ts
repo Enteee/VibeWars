@@ -1943,7 +1943,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     const who = roster();
     const whoJson = JSON.stringify(who.entries);
     const rosterSent = keyframeDue || whoJson !== sentRoster;
-    const rosterParts = packRoster(who, MAX_MESSAGE_BYTES);
+    // Unsent, only `delayed` needs it: a fresh observer starts from it.
+    const rosterParts = rosterSent || observers.size > 0 ? packRoster(who, MAX_MESSAGE_BYTES) : [];
     // Before the snapshot, which names nobody.
     if (rosterSent) {
       sentRoster = whoJson;
