@@ -2877,10 +2877,9 @@ export const ELEMENTALIST_SKILLS: readonly Skill[] = [
     ],
   },
   // Self-buffs (#1984).
-  // Flame recharges in 45 s, the other two in 30 (wiki).
-  conjure("flame", "Flame", 182, "fire", 45),
-  conjure("frost", "Frost", 207, "water", 30),
-  conjure("lightning", "Lightning", 221, "air", 30),
+  conjure("flame", "Flame", 182, "fire"),
+  conjure("frost", "Frost", 207, "water"),
+  conjure("lightning", "Lightning", 221, "air"),
   {
     id: "elementalist.ether-prodigy",
     name: "Ether Prodigy",
@@ -3911,33 +3910,6 @@ export const ELEMENTALIST_SKILLS: readonly Skill[] = [
             scaling: { attributeId: "elementalist.air-magic", atZero: 5, atTwelve: 41 },
           },
         },
-      },
-    ],
-  },
-  {
-    id: "elementalist.shatter-storm",
-    name: "Shatter Storm",
-    gwId: 933,
-    type: "spell",
-    elite: true,
-    profession: "elementalist",
-    attributeId: undefined,
-    cost: { kind: "energy", amount: 10 },
-    activationSeconds: 1,
-    rechargeSeconds: 0,
-    range: RANGE_SPELL,
-    target: "single-enemy",
-    attack: undefined,
-    // "Target foe loses all enchantments. For each enchantment removed
-    // this way, Shatter Storm is disabled for an additional 7 seconds":
-    // Withdraw Hexes's pattern (#2189).
-    effects: [
-      { kind: "remove-status", category: "enchantment", count: "all" },
-      {
-        kind: "lengthen-recharge",
-        of: "this-skill",
-        seconds: { flat: 7 },
-        perRemoved: "enchantment",
       },
     ],
   },
@@ -5400,7 +5372,6 @@ function conjure(
   name: string,
   gwId: number,
   attribute: "fire" | "water" | "air",
-  rechargeSeconds: number,
 ): Skill {
   return {
     id: `elementalist.conjure-${element}`,
@@ -5412,7 +5383,7 @@ function conjure(
     attributeId: `elementalist.${attribute}-magic`,
     cost: { kind: "energy", amount: 10 },
     activationSeconds: 1,
-    rechargeSeconds,
+    rechargeSeconds: 30,
     range: RANGE_SPELL,
     target: "self",
     attack: undefined,

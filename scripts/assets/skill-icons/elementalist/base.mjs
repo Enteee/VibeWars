@@ -116,7 +116,6 @@ const rows = {
   "elementalist.searing-heat": { glyph: "flame-haze", modifier: "area" },
   "elementalist.gust": { glyph: "gust-curls", modifier: "area" },
   "elementalist.lightning-bolt": { glyph: "bolt-target" },
-  "elementalist.shatter-storm": { glyph: "cloud-shards", modifier: "area" },
   "elementalist.ride-the-lightning": { glyph: "figure-bolt-dash", modifier: "self" },
   "elementalist.mirror-of-ice": { glyph: "mirror-frost" },
   // Stand-in art (#2339).
