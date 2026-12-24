@@ -19,6 +19,7 @@ import {
   LobbyRefusedError,
   MatchRefusedError,
   PARTY_CONSENT_MS,
+  RECONNECT_WINDOW_SECONDS,
   connectMatch,
   connectObserver,
   createLobbyHost,
@@ -533,6 +534,9 @@ const playing = new WeakMap<
 /** Each coded lobby's code, by its guest's connection: a queued room's match is not taken back. */
 const codedLobbies = new WeakMap<LobbyConnection, string>();
 
+/** The seat each guest's lobby is still taking back (#5874), until it is in its match or gave up. */
+const takingBack = new WeakMap<LobbyConnection, RejoinRecord>();
+
 /**
  * What a page going away from `lobby`, whose code is `code`, leaves for
  * the next one to take its seat back (#4110): only while its match runs,
@@ -560,9 +564,14 @@ function rejoinRecordOf(
 /**
  * The guest of `lobby` is out of its match (#4329): the record its entry
  * left goes. Another tab's, such as its host's in the same browser, stays.
+ * A rejoin still under way is given up: its page leaves nothing (#5874).
  */
 export function forgetRejoin(lobby: LobbyConnection | undefined): void {
-  if (lobby !== undefined && codedLobbies.has(lobby) && playing.has(lobby)) {
+  if (lobby === undefined) {
+    return;
+  }
+  takingBack.delete(lobby);
+  if (codedLobbies.has(lobby) && playing.has(lobby)) {
     clearRejoinRecord();
   }
 }
@@ -600,14 +609,29 @@ export async function joinLobbyByCode(
   const onPageHide = (): void => {
     const record =
       joined === undefined || queued !== undefined ? undefined : rejoinRecordOf(joined, code);
-    if (record === undefined) {
-      // Out of its match: the record its entry left is no seat (#4329).
-      forgetRejoin(joined);
-      void joined?.disconnect();
+    if (record !== undefined) {
+      writeRejoinRecord({
+        ...record,
+        expiresAt: Date.now() + RECONNECT_WINDOW_SECONDS * 1000,
+      });
+      void joined?.leaveAsDrop();
       return;
     }
-    writeRejoinRecord(record, Date.now());
-    void joined?.leaveAsDrop();
+    const held = joined === undefined ? rejoin : takingBack.get(joined);
+    if (held !== undefined) {
+      // Gone again before it was back in (#5874): the next page tries, until
+      // the hold the first drop set. Between the host's refusal and the
+      // lobby's close this leaves a dead seat's: that page is refused and told.
+      const ticket = joined?.returnTicket();
+      writeRejoinRecord(
+        ticket === undefined ? held : { ...held, hostId: ticket.hostId, lobbyToken: ticket.token },
+      );
+      void joined?.leaveAsDrop();
+      return;
+    }
+    // Out of its match: the record its entry left is no seat (#4329).
+    forgetRejoin(joined);
+    void joined?.disconnect();
   };
   window.addEventListener("pagehide", onPageHide);
   const guest = joinGuestRoom(lobbyRoom);
@@ -637,6 +661,9 @@ export async function joinLobbyByCode(
     guest.reached(joined.getSnapshot().hostId);
     if (queued === undefined) {
       codedLobbies.set(joined, code);
+    }
+    if (rejoin !== undefined) {
+      takingBack.set(joined, rejoin);
     }
     joined.onRelayOffers(({ holders }) => {
       guest.listed(holders);
@@ -1414,12 +1441,13 @@ export async function connectMatchFor(
       : { rejoin: { playerId: rejoin.playerId, token: rejoin.matchToken } }),
   });
   playing.set(lobby, { matchId: start.matchId, connection });
+  takingBack.delete(lobby);
   // Left as the match is entered (#4329), so a reload finds it whatever
   // else the page did on its way out; the hold is set as it goes.
   const code = codedLobbies.get(lobby);
   const record = code === undefined ? undefined : rejoinRecordOf(lobby, code);
   if (record !== undefined) {
-    writeRejoinRecord(record, null);
+    writeRejoinRecord({ ...record, expiresAt: null });
   }
   return connection;
 }

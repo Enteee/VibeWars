@@ -1866,6 +1866,7 @@ async function main(): Promise<void> {
       return;
     }
     if (!underWay()) {
+      forgetRejoin(joined);
       await joined.disconnect();
       return;
     }
