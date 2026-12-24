@@ -116,7 +116,7 @@ import { keepsParty } from "./party-lock.js";
 import { createRelayAdmission } from "./relay-admission.js";
 import { scopeTransport } from "./scoped-transport.js";
 import { decideStayTogether } from "./stay-together.js";
-import { sizeChecked, type Json, type Transport } from "./transport.js";
+import type { Json, Transport } from "./transport.js";
 
 /**
  * The pre-match lobby, hosted in one player's browser (#15, #379): the
@@ -699,14 +699,13 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   if ((queued === undefined) !== (options.proofKey !== null)) {
     throw new Error("a lobby is gated on its key unless it is queued");
   }
-  // Its match is on a scope of this room, so this checks every message the
-  // host sends, the match's too, and the key gate keeps both from anyone
-  // who has not proven the key.
+  // Its match is on a scope of this room, so the key gate keeps the
+  // match's messages too from anyone who has not proven the key.
   const gated =
     options.proofKey === null
       ? options.transport
       : keyGated(options.transport, options.proofKey, "host");
-  const { host: transport, local } = createLocalPeer(sizeChecked(gated));
+  const { host: transport, local } = createLocalPeer(gated);
   /** In the order they joined, which is the order they are listed in. */
   const members = new Map<string, Member>();
   /** The member peer `peerId` is: never a bot, whatever a peer calls itself (#1193). */

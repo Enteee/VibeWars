@@ -35,11 +35,23 @@ function runLength(run: Run): number {
  * size is exact without serialising a part again. The header is measured
  * with `part` and `parts` as wide as they could print. An entry over
  * `maxBytes` on its own goes alone, never dropped or split;
- * `sizeChecked` says so. A tick that fits is one part.
+ * the transport adapter says so (#403). A tick that fits, as most do, is
+ * one part, measured in one go.
  */
 export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnapshotPart[] {
   const { players, projectiles, groundEffects, ...header } = snapshot;
   const widest = Math.max(1, players.length + projectiles.length + groundEffects.length);
+  const whole = messageBytes({
+    ...header,
+    part: widest,
+    parts: widest,
+    players,
+    projectiles,
+    groundEffects,
+  });
+  if (whole <= maxBytes) {
+    return [{ ...header, part: 0, parts: 1, players, projectiles, groundEffects }];
+  }
   const empty = messageBytes({
     ...header,
     part: widest,

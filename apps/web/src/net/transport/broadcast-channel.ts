@@ -17,10 +17,11 @@
  */
 import { CHANNELS } from "@vibewars/game-protocol";
 import type { Channel } from "@vibewars/game-protocol";
+import { oversizedSend, textBytes } from "@vibewars/game-session";
 import type { LobbyRoom, Transport } from "@vibewars/game-session";
 
 import { HandlerSets } from "./handler-sets.js";
-import { oversizedCheck } from "./oversized.js";
+import { inbound } from "./oversized.js";
 import { APP_ID } from "./relays.js";
 
 export const HEARTBEAT_MS = 1000;
@@ -29,7 +30,7 @@ export const PEER_TIMEOUT_MS = 10_000;
 type Frame =
   | { kind: "hello"; from: string }
   | { kind: "hello-back"; from: string; to: string }
-  | { kind: "msg"; from: string; to: string | null; channel: Channel; data: unknown }
+  | { kind: "msg"; from: string; to: string | null; channel: Channel; text: string }
   | { kind: "bye"; from: string };
 
 function isChannel(value: unknown): value is Channel {
@@ -53,8 +54,10 @@ export function parseFrame(raw: unknown): Frame | undefined {
     case "hello-back":
       return typeof to === "string" ? { kind, from, to } : undefined;
     case "msg":
-      return (typeof to === "string" || to === null) && isChannel(frame.channel)
-        ? { kind, from, to, channel: frame.channel, data: frame.data }
+      return (typeof to === "string" || to === null) &&
+        isChannel(frame.channel) &&
+        typeof frame.text === "string"
+        ? { kind, from, to, channel: frame.channel, text: frame.text }
         : undefined;
     default:
       return undefined;
@@ -96,7 +99,8 @@ export function joinBroadcastRoom(room: LobbyRoom, selfId: string): Transport {
     return !known;
   }
 
-  const oversized = oversizedCheck("broadcast transport");
+  const receive = inbound("broadcast transport");
+  const checkSize = oversizedSend();
 
   function gone(peerId: string): void {
     if (peers.delete(peerId)) {
@@ -123,8 +127,9 @@ export function joinBroadcastRoom(room: LobbyRoom, selfId: string): Transport {
       case "msg":
         if (frame.to === null || frame.to === selfId) {
           heard(frame.from);
-          if (!oversized(frame.data, frame.from)) {
-            handlers.message(frame.channel, frame.data, frame.from);
+          const value = receive(frame.text, frame.from);
+          if (value !== undefined) {
+            handlers.message(frame.channel, value, frame.from);
           }
         }
         return;
@@ -160,8 +165,10 @@ export function joinBroadcastRoom(room: LobbyRoom, selfId: string): Transport {
   const transport: Transport = {
     selfId,
     send(on, data, to) {
+      const text = JSON.stringify(data);
+      checkSize(on, textBytes(text));
       for (const target of typeof to === "object" ? to : [to ?? null]) {
-        post({ kind: "msg", from: selfId, to: target, channel: on, data });
+        post({ kind: "msg", from: selfId, to: target, channel: on, text });
       }
     },
     on: (on, handler) => handlers.on(on, handler),
