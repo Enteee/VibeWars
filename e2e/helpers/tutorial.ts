@@ -250,17 +250,22 @@ export function learnTests(mapId: string): void {
     const camera = async (): Promise<readonly number[]> =>
       ((await stage.getAttribute("data-camera")) ?? "").split(",").map(Number);
     let settled: readonly number[] = [];
-    await expect(async () => {
-      settled = await camera();
-      await page.waitForTimeout(300);
-      expect(await camera()).toEqual(settled);
-    }).toPass({ timeout: 10_000 });
+    await expect
+      .poll(
+        async () => {
+          const was = settled;
+          settled = await camera();
+          return settled.join() === was.join();
+        },
+        { message: "the view should hold still", intervals: [300], timeout: 10_000 },
+      )
+      .toBe(true);
     const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
     if (box === null) {
       throw new Error("no canvas");
     }
     await page.keyboard.down("KeyW");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(500); // hold
     await page.keyboard.up("KeyW");
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
     await page.waitForTimeout(500);
@@ -281,16 +286,23 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
-    // The W never let go walks with no second press (#4623): once the view has
-    // glided home it sits north of the frozen spot, walking still or not.
-    await page.waitForTimeout(1_500);
-    const [, walkedY] = await camera();
-    await page.keyboard.up("KeyW");
-    // On a slow runner W has already reached the pad, which closes the view.
+    // The W never let go walks with no second press (#4623): the view glides
+    // home southward, so only a walk moves it north, past the frozen spot. On
+    // a slow runner W has already reached the pad, which closes the view.
     const together = "Together. Hold your breath.";
-    if (!(await hasSaid(together))) {
-      expect(walkedY).toBeLessThan((settled[1] ?? 0) - 100);
-    }
+    let lastY = -Infinity;
+    await expect
+      .poll(
+        async () => {
+          const [, y = 0] = await camera();
+          const north = y < lastY;
+          lastY = y;
+          return (north && y < (settled[1] ?? 0) - 100) || (await hasSaid(together));
+        },
+        { message: "W held through the freeze should walk", intervals: [250], timeout: 10_000 },
+      )
+      .toBe(true);
+    await page.keyboard.up("KeyW");
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")

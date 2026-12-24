@@ -9,9 +9,11 @@ import schema from "./wire-schema.json" with { type: "json" };
  * lobby join, and a host refuses one whose value is absent or different
  * (`protocol-mismatch`), so a stale tab fails loudly at join
  * time instead of desynchronising mid-match. It only ever rejects;
- * there is no code path per version (ADR-0016).
+ * there is no code path per version (ADR-0016). The salt stands for the
+ * framing, which the schema does not describe: a message crosses as JSON
+ * text.
  */
-export const PROTOCOL_VERSION = fingerprint(JSON.stringify(schema));
+export const PROTOCOL_VERSION = fingerprint(`${JSON.stringify(schema)}\nframe:text`);
 
 /**
  * The first 12 hex digits of FNV-1a 64-bit over the UTF-16 code units of

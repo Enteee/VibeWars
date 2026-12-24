@@ -1,7 +1,7 @@
 import { AREA_EARSHOT } from "../distances.js";
 import type { CastRule } from "./cast-state.js";
 import { spellModComesUp } from "./spell-mods.js";
-import { aggregateModifiers, reducedRecharge, stackedRechargeFaster } from "./status.js";
+import { reducedRecharge, stackedRechargeFaster } from "./status.js";
 import { spiritsWithin } from "./targeting.js";
 import { isSpell, type Combatant, type Skill, type SkillContext } from "./types.js";
 
@@ -47,7 +47,7 @@ export function usedRecharge(
   // Quickening (#1064). An enchantment of Avatar of Lyssa's profession
   // (#1455) takes its share too. Serpent's Quickness's share (#1539) is
   // any skill's. Ghostly Haste's (#2504) holds in earshot of a spirit.
-  const modifiers = aggregateModifiers(combatant.statuses.active);
+  const modifiers = combatant.statuses.modifiers;
   const body = surroundings.get(combatant.id);
   const nearSpiritShares =
     modifiers.spellRechargeFasterNearSpirit.length > 0 &&

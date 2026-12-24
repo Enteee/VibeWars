@@ -32,8 +32,9 @@ describe("the wire schema snapshot (#303)", () => {
     expect(fs.readFileSync(SCHEMA_FILE, "utf8") === generated, STALE).toBe(true);
   });
 
-  it("names the version after the committed schema", () => {
-    expect(PROTOCOL_VERSION).toBe(fingerprint(JSON.stringify(JSON.parse(generated))));
+  it("names the version after the committed schema and the framing (#5792)", () => {
+    const schema = JSON.stringify(JSON.parse(generated));
+    expect(PROTOCOL_VERSION).toBe(fingerprint(`${schema}\nframe:text`));
   });
 
   it("names every channel peers send on", () => {

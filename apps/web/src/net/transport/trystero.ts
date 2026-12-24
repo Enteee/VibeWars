@@ -21,12 +21,13 @@
  */
 import { CHANNELS } from "@vibewars/game-protocol";
 import type { Channel } from "@vibewars/game-protocol";
+import { oversizedSend, textBytes } from "@vibewars/game-session";
 import type { LobbyRoom, Transport } from "@vibewars/game-session";
 import { getRelaySockets, joinRoom, selfId } from "trystero/nostr";
-import type { DataPayload, MessageAction } from "trystero/nostr";
+import type { MessageAction } from "trystero/nostr";
 
 import { HandlerSets } from "./handler-sets.js";
-import { oversizedCheck } from "./oversized.js";
+import { inbound } from "./oversized.js";
 import { loadOwnTurnConfig, type TurnConfig } from "./turn-config.js";
 import {
   APP_ID,
@@ -133,15 +134,17 @@ export function joinTrysteroRoom(
       handlers.trouble("no-relay");
     }
   }, RELAY_CHECK_MS);
-  const oversized = oversizedCheck("trystero transport");
+  const receive = inbound("trystero transport");
+  const checkSize = oversizedSend();
 
   // Every action up front: one made lazily would miss what arrived first.
   const actions = new Map<Channel, MessageAction>();
   for (const channel of CHANNELS) {
     const action = trystero.makeAction(channel);
     action.onMessage = (data, context) => {
-      if (!oversized(data, context.peerId)) {
-        handlers.message(channel, data, context.peerId);
+      const value = receive(data, context.peerId);
+      if (value !== undefined) {
+        handlers.message(channel, value, context.peerId);
       }
     };
     actions.set(channel, action);
@@ -157,9 +160,6 @@ export function joinTrysteroRoom(
   return {
     selfId: deps.selfId,
     send(channel, data, to) {
-      // `Json<T>` is plain JSON by construction; Trystero's own type is an
-      // index signature, which no interface satisfies.
-      const payload = data as DataPayload;
       const warn = (error: unknown) => {
         console.warn("trystero transport: could not send", channel, "to", to ?? "all", error);
       };
@@ -167,10 +167,12 @@ export function joinTrysteroRoom(
       if (typeof to === "object" && to.length === 0) {
         return;
       }
+      const text = JSON.stringify(data);
+      checkSize(channel, textBytes(text));
       try {
         actions
           .get(channel)
-          ?.send(payload, { target: typeof to === "object" ? [...to] : (to ?? null) })
+          ?.send(text, { target: typeof to === "object" ? [...to] : (to ?? null) })
           .catch(warn);
       } catch (error) {
         warn(error);

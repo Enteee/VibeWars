@@ -166,7 +166,6 @@ import {
   type TakenCreature,
 } from "../skills/effects.js";
 import {
-  aggregateModifiers,
   attacksAgainstMiss,
   clampPips,
   ENERGY_PER_PIP,
@@ -474,6 +473,7 @@ import {
   WalkPlanner,
   walkLength,
   type Jam,
+  type PaceMemo,
   type WalkHost,
 } from "./walk-planner.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
@@ -1289,6 +1289,8 @@ export interface ParticipantRecord extends Participant {
   route: { goal: Vec2; layer: number; waypoints: RouteWaypoint[] } | undefined;
   /** How a body holds up its follow (#3702); `undefined` while it makes headway. */
   jam: Jam | undefined;
+  /** The ground's pace where it last asked; `undefined` until it does. */
+  pace: PaceMemo | undefined;
   /** The side its last step passed a body on (#3707), kept while bodies stay in its way; `undefined` with none. */
   passRight: boolean | undefined;
   /** The bodies its follow's routes keep clear of after a jam (#3702, a clump since #4592), until `until`. */
@@ -1336,7 +1338,7 @@ function ranksOf(combatant: Combatant): ReadonlyMap<string, number> {
 }
 
 /**
- * Who is behind the degeneration about to tick on `combatant`, split by
+ * Who is behind the degeneration `statuses` ticked on their bearer, split by
  * whether it drains or regenerates.
  *
  * `advanceStatuses` sums every status into one health change, so one
@@ -1346,20 +1348,20 @@ function ranksOf(combatant: Combatant): ReadonlyMap<string, number> {
  * per status was rejected: it would change the clamping and death
  * semantics of live combat to improve a readout.
  */
-function degenerationSources(combatant: Combatant): {
+function degenerationSources(statuses: readonly ActiveStatus[]): {
   draining: string | undefined;
   healing: string | undefined;
 } {
   const draining = new Set<string>();
   const healing = new Set<string>();
-  for (const status of combatant.statuses.active) {
+  for (const status of statuses) {
     const definition = STATUS_DEFINITIONS[status.id];
     const pips = statAt(definition.healthPips, status.ranks);
     if (
       pips < 0 ||
       (definition.whileUnder !== undefined &&
         statAt(definition.whileUnder.healthPips, status.ranks) < 0 &&
-        isUnderAnother(combatant.statuses.active, status, definition.whileUnder))
+        isUnderAnother(statuses, status, definition.whileUnder))
     ) {
       draining.add(status.sourceId);
     } else if (
@@ -1369,7 +1371,7 @@ function degenerationSources(combatant: Combatant): {
       definition.healthPerSecond > 0 ||
       (definition.whileUnder !== undefined &&
         statAt(definition.whileUnder.healthPips, status.ranks) > 0 &&
-        isUnderAnother(combatant.statuses.active, status, definition.whileUnder))
+        isUnderAnother(statuses, status, definition.whileUnder))
     ) {
       healing.add(status.sourceId);
     }
@@ -1761,6 +1763,8 @@ export class MatchSimulation {
    * since a caller may move a body between steps.
    */
   #bodyGrid: BodyGrid<ParticipantRecord> | undefined;
+  /** What `#bodiesNear` fills and hands back (#5795): good until its next call, so its loops never nest. */
+  readonly #nearScratch: ParticipantRecord[] = [];
   #stepping = false;
   /**
    * What every participant's `StatusSet` shares as spent this tick
@@ -2488,6 +2492,7 @@ export class MatchSimulation {
       followGoal: undefined,
       route: undefined,
       jam: undefined,
+      pace: undefined,
       passRight: undefined,
       avoid: undefined,
       makeWay: undefined,
@@ -4279,7 +4284,7 @@ export class MatchSimulation {
     const { rule } = this.#payForUse(record, skill, key, undefined);
     // Serpent's Quickness (#1539) is any skill's, a pet attack's too.
     const faster = stackedRechargeFaster([
-      ...aggregateModifiers(record.combatant.statuses.active).skillRechargeFaster,
+      ...record.combatant.statuses.modifiers.skillRechargeFaster,
       rule.own.rechargeFaster,
     ]);
     beginRecharge(
@@ -5712,7 +5717,7 @@ export class MatchSimulation {
     // health lost, so natural regeneration stops before it would.
     // A minion's rot (#467) counts as one, and it never regenerates.
     // So does the held set's: a Vampiric weapon's -1 (#4119).
-    const modifiers = aggregateModifiers(record.combatant.statuses.active);
+    const modifiers = record.combatant.statuses.modifiers;
     const rot = creaturePips(record);
     record.outOfCombatSeconds += dt;
     if (clampPips(modifiers.healthPips + rot + record.combatant.equipment.healthPips) < 0) {
@@ -5733,7 +5738,8 @@ export class MatchSimulation {
       ),
     );
 
-    const sources = degenerationSources(record.combatant);
+    // As they stand before the tick: one that runs out in it still drained.
+    const statuses = record.combatant.statuses.active;
     // Spirit Light Weapon's more near a spirit (#1064): counted only for
     // a bearer it could matter to.
     const nearSpirit =
@@ -5741,22 +5747,24 @@ export class MatchSimulation {
       spiritsWithin(this.#participants.values(), record, AREA_EARSHOT) > 0;
     // Signet of Ghostly Might's (#1827): who put each status on a
     // summoned creature that destroys it as it runs out.
-    const destroyers = new Map(
-      isSummonedCreature(record.creature?.kind)
-        ? record.combatant.statuses.active
+    const destroyers = isSummonedCreature(record.creature?.kind)
+      ? new Map(
+          statuses
             .filter(({ id }) => getStatusDefinition(id).destroysBearerOnExpiry)
-            .map(({ id, sourceId }) => [id, sourceId] as const)
-        : [],
-    );
+            .map(({ id, sourceId }) => [id, sourceId] as const),
+        )
+      : undefined;
     const statusEvents = advanceStatuses(record.combatant, dt, natural + rot, nearSpirit);
     // One ran out on a creature still standing: it is destroyed as
     // Rupture Soul destroys a spirit, no corpse, no killer, no morale.
-    const ranOut = statusEvents.find(
-      (event) => event.kind === "status-expired" && destroyers.has(event.statusId),
-    );
+    const ranOut =
+      destroyers &&
+      statusEvents.find(
+        (event) => event.kind === "status-expired" && destroyers.has(event.statusId),
+      );
     const destroyedBy =
       ranOut?.kind === "status-expired" && !statusEvents.some((event) => event.kind === "death")
-        ? destroyers.get(ranOut.statusId)
+        ? destroyers?.get(ranOut.statusId)
         : undefined;
     if (destroyedBy !== undefined) {
       record.combatant.health = 0;
@@ -5764,6 +5772,7 @@ export class MatchSimulation {
       statusEvents.push({ kind: "creature-destroyed", targetId: record.id });
     }
     if (statusEvents.length > 0) {
+      const sources = degenerationSources(statuses);
       const drained = statusEvents.some((event) => event.kind === "damage");
       this.#log.push({
         tick: this.#tick,
@@ -6762,10 +6771,7 @@ export class MatchSimulation {
    * a second bearer, fires nothing.
    */
   #fireStatusChanges(): void {
-    const changes = [...this.#participants.values()].map((record) => ({
-      record,
-      changes: record.combatant.statuses.drainChanges(),
-    }));
+    const changes = this.#drainChanges();
     for (const { record, changes: recorded } of changes) {
       for (const change of recorded) {
         if (change.kind === "redirected-damage") {
@@ -6844,22 +6850,14 @@ export class MatchSimulation {
         }
       }
     };
-    const drained = [...this.#participants.values()].map((record) => ({
-      record,
-      changes: record.combatant.statuses.drainChanges(),
-    }));
-    for (const { record, changes } of drained) {
+    for (const { record, changes } of this.#drainChanges()) {
       settle(record, changes);
     }
     if (ownEnds) {
       return;
     }
     for (let round = 0; round <= LAST_PASS_LANDINGS; round += 1) {
-      const left = [...this.#participants.values()].map((record) => ({
-        record,
-        changes: record.combatant.statuses.drainChanges(),
-      }));
-      for (const { record, changes } of left) {
+      for (const { record, changes } of this.#drainChanges()) {
         for (const change of changes) {
           if (round < LAST_PASS_LANDINGS && change.kind === "redirected-damage") {
             this.#landRedirected(record, change);
@@ -6876,6 +6874,25 @@ export class MatchSimulation {
         }
       }
     }
+  }
+
+  /**
+   * Every body's status changes since its last drain, all drained before
+   * any is acted on, in the participants' order; a body with none is left
+   * out, so a quiet tick builds nothing per body (#5795).
+   */
+  #drainChanges(): {
+    readonly record: ParticipantRecord;
+    readonly changes: readonly StatusChange[];
+  }[] {
+    const drained: { record: ParticipantRecord; changes: readonly StatusChange[] }[] = [];
+    for (const record of this.#participants.values()) {
+      const changes = record.combatant.statuses.drainChanges();
+      if (changes.length > 0) {
+        drained.push({ record, changes });
+      }
+    }
+    return drained;
   }
 
   /**
@@ -9055,8 +9072,7 @@ export class MatchSimulation {
     const events: CombatEvent[] = [];
     const speed =
       skillHit?.kind !== "spell" && wieldsFor(record.combatant.equipment.mainHand.weapon.id, "bow")
-        ? weaponSpeed *
-          aggregateModifiers(record.combatant.statuses.active).projectileSpeedMultiplier
+        ? weaponSpeed * record.combatant.statuses.modifiers.projectileSpeedMultiplier
         : weaponSpeed;
     let attacked: ReturnType<typeof bearerAttacked> = {
       unblockable: false,
@@ -9369,7 +9385,7 @@ export class MatchSimulation {
     // is no longer anyone's, so it adds nothing.
     const fromSpirit =
       attacker?.creature?.kind === "spirit"
-        ? aggregateModifiers(target.combatant.statuses.active).damageFromSpiritAttacks
+        ? target.combatant.statuses.modifiers.damageFromSpiritAttacks
         : 0;
     const before = target.combatant.health;
     const critical = landBlow(
@@ -9619,7 +9635,7 @@ export class MatchSimulation {
       return victim !== undefined && victim.combatant.team !== record.combatant.team;
     });
     if (damagedFoe) {
-      const { extraStrikesPerHit } = aggregateModifiers(record.combatant.statuses.active);
+      const { extraStrikesPerHit } = record.combatant.statuses.modifiers;
       // Furious (#2009): each blow rolls to count twice. Drawn only for a
       // weapon that has it, so no other fight's stream moves.
       const { doubleAdrenalineChance } = record.combatant.equipment.hitMods;
@@ -11703,6 +11719,7 @@ export class MatchSimulation {
     return this.#bodyGrid.near(
       vec2(center.x - far, center.y - far),
       vec2(center.x + far, center.y + far),
+      this.#nearScratch,
     );
   }
 

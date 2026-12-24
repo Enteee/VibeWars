@@ -3079,7 +3079,7 @@ export interface ActiveStatus {
    * (`ApplyStatusEffect.stacksPerRemovedOfProfession`), a `linked` status's
    * pips for each of its hexes alive (#4167). 1 for every other.
    */
-  stacks: number;
+  readonly stacks: number;
   /** Who applied it — needed so a future "when this ends, heal the caster"
    *  effect knows whom to credit. */
   readonly sourceId: string;
@@ -3121,6 +3121,11 @@ export interface ActiveStatus {
    * (#1930), as `maintain` put it up; `null` for every other.
    */
   readonly stepTargetId: string | null;
+}
+
+/** A status as `StatusSet` holds it: only the set writes `stacks`, as its fold reads them. */
+interface StoredStatus extends ActiveStatus {
+  stacks: number;
 }
 
 /** A status `removeByCategory` took off, and the skill that put it on (#1928). */
@@ -3227,12 +3232,20 @@ export type BodyTrait = "fleshy" | "non-fleshy" | "spirit";
 /** The conditions only a fleshy body carries (#3881). */
 const FLESHY_ONLY: readonly StatusId[] = ["bleeding", "poison", "disease"];
 
+/** What a quiet set's drain hands back (#5795): shared, so a tick with no changes allocates nothing. */
+const NO_CHANGES: readonly StatusChange[] = Object.freeze([]);
+
 /**
  * All active statuses on one combatant, plus the lifecycle rules that
  * govern them.
  */
 export class StatusSet {
-  readonly #statuses = new Map<StatusId, ActiveStatus>();
+  readonly #statuses = new Map<StatusId, StoredStatus>();
+  /** What `active` and `modifiers` last returned; `undefined` once the set changed. */
+  #active: readonly ActiveStatus[] | undefined;
+  #fold: StatusModifiers | undefined;
+  /** The `foldEpoch` that `#fold` was folded in. */
+  #foldEpoch = foldEpoch;
   #changes: StatusChange[] = [];
   #pulses: StatusPulse[] = [];
   #effectPulses: {
@@ -3253,6 +3266,25 @@ export class StatusSet {
    * `damagePerSecondCap` (#2503), each with seconds since it landed.
    */
   readonly #recentDamage: { age: number; amount: number }[] = [];
+
+  /** The set changed in what `active` or a fold reads: membership, order or stacks. */
+  #touch(): void {
+    this.#active = undefined;
+    this.#fold = undefined;
+  }
+
+  #set(id: StatusId, status: StoredStatus): void {
+    this.#statuses.set(id, status);
+    this.#touch();
+  }
+
+  #delete(id: StatusId): boolean {
+    const had = this.#statuses.delete(id);
+    if (had) {
+      this.#touch();
+    }
+    return had;
+  }
 
   /**
    * Age the cap's window by `dt` in place and drop what is a second old.
@@ -3290,7 +3322,10 @@ export class StatusSet {
    * What happened to this set since the last drain (#887), oldest first,
    * and forget it: the simulation reads it once a tick for the triggers.
    */
-  public drainChanges(): StatusChange[] {
+  public drainChanges(): readonly StatusChange[] {
+    if (this.#changes.length === 0) {
+      return NO_CHANGES;
+    }
     const changes = this.#changes;
     this.#changes = [];
     return changes;
@@ -3328,7 +3363,7 @@ export class StatusSet {
     for (const id of ids) {
       const status = this.#statuses.get(id);
       if (status !== undefined) {
-        this.#statuses.delete(id);
+        this.#delete(id);
         this.#changes.push({
           kind: "ended",
           id,
@@ -3760,8 +3795,28 @@ export class StatusSet {
     return this.active.find(({ id }) => getStatusDefinition(id).breaksNextHex !== undefined)?.id;
   }
 
+  /** In the order applied, oldest first: one frozen array until the set changes. */
   public get active(): readonly ActiveStatus[] {
-    return [...this.#statuses.values()];
+    return (this.#active ??= Object.freeze([...this.#statuses.values()]));
+  }
+
+  /** `aggregateModifiers(this.active)`, folded once until the set changes. */
+  public get modifiers(): StatusModifiers {
+    if (this.#foldEpoch !== foldEpoch) {
+      this.#fold = undefined;
+      this.#foldEpoch = foldEpoch;
+    }
+    return (this.#fold ??= aggregateModifiers(this.active));
+  }
+
+  /** Write how many times over `id` counts (`ActiveStatus.stacks`); not held: nothing. */
+  public setStacks(id: StatusId, stacks: number): void {
+    const held = this.#statuses.get(id);
+    // `link` writes the same count every tick: that keeps the fold.
+    if (held !== undefined && held.stacks !== stacks) {
+      held.stacks = stacks;
+      this.#touch();
+    }
   }
 
   public has(id: StatusId): boolean {
@@ -3850,7 +3905,7 @@ export class StatusSet {
       : null;
     // A re-application is the newest, whichever duration wins: removal
     // takes the newest first (`removeByCategory`).
-    this.#statuses.delete(id);
+    this.#delete(id);
     if (!byRank && existing !== undefined && existing.remainingSeconds >= durationSeconds) {
       existing.outbreak = outbreak;
       // A recast signet starts its count again (#1916), never adds to it.
@@ -3858,10 +3913,10 @@ export class StatusSet {
       existing.castsLeft = definition.borrowsAttribute?.uses;
       existing.hitsTaken = 0;
       existing.struck = false;
-      this.#statuses.set(id, existing);
+      this.#set(id, existing);
       return false;
     }
-    this.#statuses.set(id, {
+    this.#set(id, {
       id,
       remainingSeconds: durationSeconds,
       durationSeconds,
@@ -3961,7 +4016,7 @@ export class StatusSet {
       this.#hastened.delete(existing);
       return;
     }
-    this.#statuses.set(id, {
+    this.#set(id, {
       id,
       remainingSeconds: durationSeconds,
       durationSeconds,
@@ -4016,8 +4071,8 @@ export class StatusSet {
     if (definition.category !== "enchantment") {
       throw new Error(`only an enchantment can be maintained, not ${id}`);
     }
-    const wasActive = this.#statuses.delete(id);
-    this.#statuses.set(id, {
+    const wasActive = this.#delete(id);
+    this.#set(id, {
       id,
       remainingSeconds: Number.POSITIVE_INFINITY,
       durationSeconds: Number.POSITIVE_INFINITY,
@@ -4070,12 +4125,12 @@ export class StatusSet {
   ): boolean {
     const held = this.#statuses.get(id);
     if (held !== undefined) {
-      held.stacks = stacks;
+      this.setStacks(id, stacks);
       held.remainingSeconds = remainingSeconds;
       held.durationSeconds = durationSeconds;
       return false;
     }
-    this.#statuses.set(id, {
+    this.#set(id, {
       id,
       remainingSeconds,
       durationSeconds,
@@ -4116,7 +4171,7 @@ export class StatusSet {
     if (this.#statuses.has(id) || this.isImmuneTo(id)) {
       return false;
     }
-    this.#statuses.set(id, {
+    this.#set(id, {
       id,
       remainingSeconds: Number.POSITIVE_INFINITY,
       durationSeconds: Number.POSITIVE_INFINITY,
@@ -4295,6 +4350,7 @@ export class StatusSet {
    */
   public clear(): void {
     this.#statuses.clear();
+    this.#touch();
   }
 
   /**
@@ -4336,7 +4392,7 @@ export class StatusSet {
     { readonly id: StatusId; readonly sourceId: string; readonly heldSeconds: number } | undefined {
     for (const status of this.#statuses.values()) {
       if (getStatusDefinition(status.id).category === "item") {
-        this.#statuses.delete(status.id);
+        this.#delete(status.id);
         return { id: status.id, sourceId: status.sourceId, heldSeconds: heldSecondsOf(status) };
       }
     }
@@ -5090,7 +5146,7 @@ export class StatusSet {
   public advance(dt: number, moving: boolean): StatusId[] {
     const expired: StatusId[] = [];
     this.#ageRecentDamage(dt);
-    const modifiers = aggregateModifiers(this.active);
+    const modifiers = this.modifiers;
     const categoryRate: Readonly<Partial<Record<StatusCategory, number>>> = {
       condition: 1 + modifiers.conditionsExpireFaster,
       hex: 1 + modifiers.hexesExpireFaster,
@@ -5644,6 +5700,8 @@ type FoldedStatus = Pick<ActiveStatus, "id" | "ranks"> & Partial<Pick<ActiveStat
  */
 const foldCache = new Map<string, StatusModifiers>();
 const FOLD_CACHE_SIZE = 512;
+/** Counts `forgetFolds`, so a `StatusSet` drops the fold it keeps too. */
+let foldEpoch = 0;
 
 /**
  * Drop every cached fold: for a test that rewrites `STATUS_DEFINITIONS`,
@@ -5651,6 +5709,7 @@ const FOLD_CACHE_SIZE = 512;
  */
 export function forgetFolds(): void {
   foldCache.clear();
+  foldEpoch += 1;
 }
 
 function foldKey(statuses: readonly FoldedStatus[]): string {

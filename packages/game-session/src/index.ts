@@ -4,7 +4,7 @@
  * memory transport for tests is `@vibewars/game-session/testing`.
  */
 
-export { MAX_MESSAGE_BYTES, messageBytes, sizeChecked } from "./transport.js";
+export { MAX_MESSAGE_BYTES, messageBytes, oversizedSend, textBytes } from "./transport.js";
 export { packCombat, packMatchChart } from "./combat-batches.js";
 export { packSnapshot, snapshotAssembler } from "./snapshot-parts.js";
 export type { Transport, TransportTrouble } from "./transport.js";

@@ -81,9 +81,9 @@ function fakeRoom(options: { sendFails?: boolean; turn?: TurnConfig } = {}) {
     get left() {
       return left;
     },
-    /** A message from `peerId` on `channel`, as Trystero hands it over. */
-    receive(channel: Channel, data: DataPayload, peerId: string) {
-      void actions.get(channel)?.onMessage?.(data, { peerId });
+    /** `data` from `peerId` on `channel`, as Trystero hands over its JSON text. */
+    receive(channel: Channel, data: unknown, peerId: string) {
+      void actions.get(channel)?.onMessage?.(JSON.stringify(data), { peerId });
     },
     actions,
   };
@@ -228,8 +228,8 @@ describe("the Trystero transport (#392)", () => {
     transport.send("intent", { kind: "stop" }, "peer");
     transport.send("snapshot", { tick: 1 });
     expect(fake.sent).toEqual([
-      { channel: "intent", data: { kind: "stop" }, target: "peer" },
-      { channel: "snapshot", data: { tick: 1 }, target: null },
+      { channel: "intent", data: '{"kind":"stop"}', target: "peer" },
+      { channel: "snapshot", data: '{"tick":1}', target: null },
     ]);
   });
 
@@ -238,7 +238,18 @@ describe("the Trystero transport (#392)", () => {
     const transport = joinTrysteroRoom(ROOM, undefined, fake.deps);
     transport.send("snapshot", { tick: 1 }, ["a", "b"]);
     transport.send("snapshot", { tick: 2 }, []);
-    expect(fake.sent).toEqual([{ channel: "snapshot", data: { tick: 1 }, target: ["a", "b"] }]);
+    expect(fake.sent).toEqual([{ channel: "snapshot", data: '{"tick":1}', target: ["a", "b"] }]);
+  });
+
+  it("still sends a message over MAX_MESSAGE_BYTES, and says so once per channel (#403)", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = fakeRoom();
+    const transport = joinTrysteroRoom(ROOM, undefined, fake.deps);
+    const big = "x".repeat(MAX_MESSAGE_BYTES);
+    transport.send("snapshot", big);
+    transport.send("snapshot", big);
+    expect(fake.sent).toHaveLength(2);
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it("swallows a send that fails, with a warning naming the channel and target", async () => {

@@ -60,6 +60,7 @@ import {
   RIM_IN,
   RIM_OUT,
   SLIVER_SPAN,
+  type Spine,
   THREAD_SPAN,
   TOP_FREE,
   UP,
@@ -89,16 +90,23 @@ export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
  * each one's shape. Only those with a look: an id here that paints nothing
- * would take the plate from the one that does.
+ * would take the plate from the one that does. The Paragon's Command shouts
+ * (#5889, `steel-commands.ts`) share it, so a body under both professions
+ * wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["charge", "charge"],
+  ["fall-back", "charge"],
   ["fear-me", "fear"],
   ["for-great-justice", "justice"],
+  ["godspeed", "charge"],
+  ["incoming", "charge"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["stand-your-ground", "shields"],
   ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],
+  ["we-shall-return", "limit"],
 ]);
 
 /** The plate's half-width round the rim, rad. */
@@ -116,6 +124,8 @@ const GLYPH_AT = 2.5;
 const HAIR_AT = 4.0;
 /** How much of the plate's width its lit edge and hairline run. */
 const LIT_SHARE = 0.8;
+/** How far a spine stops short of each end of the plate, or of a broken half, rad. */
+const SPINE_SHORT = 0.03;
 const OUTLINE = 0.8;
 const EDGE = 0.5;
 const ENGRAVE = 0.75;
@@ -310,22 +320,60 @@ function pupilOf(frame: OnBodyFrame, a: number): Point[] {
   }));
 }
 
-/** Whether `kind`'s plate lights its outer edge while the body moves. */
-function movesLit(kind: RallyKind): boolean {
-  return kind === "charge" || kind === "retreat";
+/** What a plate wears beside its shape, and when its end is the break. */
+export interface RallyLook {
+  /** A's gold hairline along the inner edge: the elites'. */
+  readonly hairline: boolean;
+  /** Whether the outer edge lights while the body moves. */
+  readonly movingEdge: boolean;
+  /** Whether the end `frame` breaks the plate, rather than fading it. */
+  readonly breaks: (frame: OnBodyFrame) => boolean;
+  /** The line along the plate's middle, under the shape: the Paragon's (#5889). */
+  readonly spine?: Spine;
 }
 
-/** One plate of `kind` centred on `a`: the skin, its lit edge, the shape, Charge's hairline and the moving edge. */
+/** The Warrior's look for `kind`: Charge's hairline, Charge's and Retreat's moving edge, Watch Yourself!'s break. */
+function warriorLook(kind: RallyKind): RallyLook {
+  return {
+    hairline: kind === "charge",
+    movingEdge: kind === "charge" || kind === "retreat",
+    breaks: (frame) => kind === "watch" && spentOf(frame),
+  };
+}
+
+/** `spine` along the middle of the steel between `a0` and `a1`. */
+function paintSpine(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  spine: Spine,
+  a0: number,
+  a1: number,
+  alpha: number,
+): void {
+  stroke(
+    painter,
+    arc(frame.at, frame.radius - GLYPH_AT, a0 + SPINE_SHORT, a1 - SPINE_SHORT, ARC_STEPS),
+    spine.width,
+    spine.colour,
+    alpha,
+  );
+}
+
+/** One plate of `kind` centred on `a`: the skin, its spine, its lit edge, the shape, the hairline and the moving edge. */
 function paintPlate(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   kind: RallyKind,
+  look: RallyLook,
   a: number,
   alpha: number,
 ): void {
   const c = frame.at;
   const r = frame.radius;
   paintSkin(painter, frame, a - PLATE_HALF, a + PLATE_HALF, alpha);
+  if (look.spine !== undefined) {
+    paintSpine(painter, frame, look.spine, a - PLATE_HALF, a + PLATE_HALF, alpha);
+  }
   const lit = PLATE_HALF * LIT_SHARE;
   stroke(painter, arc(c, r - LIT_AT, a - lit, a + lit, ARC_STEPS), EDGE, STEEL_EDGE, alpha);
   for (const line of glyphOf(kind, frame, a)) {
@@ -335,10 +383,10 @@ function paintPlate(
     painter.fillStyle(IRON, alpha);
     painter.fillPoints(pupilOf(frame, a), true);
   }
-  if (kind === "charge") {
+  if (look.hairline) {
     stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
   }
-  if (frame.moving !== undefined && movesLit(kind)) {
+  if (frame.moving !== undefined && look.movingEdge) {
     stroke(
       painter,
       arc(c, r - MOVING_AT, a - PLATE_HALF, a + PLATE_HALF, ARC_STEPS),
@@ -354,10 +402,11 @@ function paintRally(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   kind: RallyKind,
+  look: RallyLook,
   alpha: number,
 ): void {
   for (const { angle, share } of rallyPlaces(frame.facing)) {
-    paintPlate(painter, frame, kind, angle, alpha * share);
+    paintPlate(painter, frame, kind, look, angle, alpha * share);
   }
 }
 
@@ -373,7 +422,7 @@ function slideOf(a: number, way: number, gap: number): number {
 
 /**
  * The break at `a`, `k` 0..1 through its 250 ms: the plate split across its
- * middle, an iron-dark crack for the first half, the halves sliding apart
+ * middle, its `spine` with it, an iron-dark crack for the first half, the halves sliding apart
  * along the rim and fading, never into the rim's top. Nothing thrown off
  * the body.
  */
@@ -383,6 +432,7 @@ function paintBreak(
   a: number,
   k: number,
   alpha: number,
+  spine: Spine | undefined,
 ): void {
   const gap = BREAK_GAP + BREAK_SLIDE * k;
   const fade = alpha * (1 - k * BREAK_FADE);
@@ -390,6 +440,10 @@ function paintBreak(
   const high = slideOf(a, 1, gap);
   paintSkin(painter, frame, a - PLATE_HALF - low, a - low, fade);
   paintSkin(painter, frame, a + high, a + PLATE_HALF + high, fade);
+  if (spine !== undefined) {
+    paintSpine(painter, frame, spine, a - PLATE_HALF - low, a - low, fade);
+    paintSpine(painter, frame, spine, a + high, a + PLATE_HALF + high, fade);
+  }
   if (k < 0.5) {
     const c = frame.at;
     const r = frame.radius;
@@ -415,35 +469,35 @@ function rallyBounds(x: number, y: number, _tall: number, radius: number) {
 
 /**
  * A party shout's worn look (#5629): `kind`'s plate on the rim while its
- * status owns it, and its end, Watch Yourself!'s break or C2's fade.
+ * status owns it, and its end, the break where `look` says so or C2's fade.
  */
-export function rally(kind: RallyKind): OnBodyArt {
+export function rally(kind: RallyKind, look: RallyLook = warriorLook(kind)): OnBodyArt {
   return {
     paintUnder() {
       // The plate is on the rim, over the body.
     },
     paintOver(painter, frame) {
       if (rallyOwner(frame.worn) === frame.statusId) {
-        paintRally(painter, frame, kind, 1);
+        paintRally(painter, frame, kind, look, 1);
       }
     },
     bounds: rallyBounds,
     end: {
       seconds: FADE_SECONDS,
       paint(painter, frame, t) {
-        if (kind === "watch" && spentOf(frame)) {
+        if (look.breaks(frame)) {
           const age = t * FADE_SECONDS;
           if (age > BREAK_SECONDS) {
             return;
           }
           const k = frame.reducedMotion ? 0 : age / BREAK_SECONDS;
           for (const { angle, share } of rallyPlaces(frame.facing)) {
-            paintBreak(painter, frame, angle, k, share);
+            paintBreak(painter, frame, angle, k, share, look.spine);
           }
           return;
         }
         if (!frame.reducedMotion && !othersWorn(frame)) {
-          paintRally(painter, frame, kind, 1 - t);
+          paintRally(painter, frame, kind, look, 1 - t);
         }
       },
     },

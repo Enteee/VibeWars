@@ -62,7 +62,7 @@ export function advanceStatuses(
 
   // Health only: upkeep is energy, so none is owed here.
   const pips = netPips(combatant, naturalPips, 0).health;
-  const modifiers = aggregateModifiers(combatant.statuses.active);
+  const modifiers = combatant.statuses.modifiers;
   const perSecond =
     modifiers.healthPerSecond +
     (combatant.moving ? modifiers.healthPerSecondWhileMoving : 0) +
@@ -153,9 +153,7 @@ export function netPips(combatant: Combatant, naturalPips: number, upkeepPips: n
   }
   return {
     health: clampPips(
-      aggregateModifiers(combatant.statuses.active).healthPips +
-        combatant.equipment.healthPips +
-        naturalPips,
+      combatant.statuses.modifiers.healthPips + combatant.equipment.healthPips + naturalPips,
     ),
     energy: clampPips(preCapEnergyPips(combatant, upkeepPips)),
   };
@@ -166,9 +164,7 @@ export function netPips(combatant: Combatant, naturalPips: number, upkeepPips: n
  * decides whether a maintained enchantment can still be paid for.
  */
 export function preCapEnergyPips(combatant: Combatant, upkeepPips: number): number {
-  return (
-    combatant.baseEnergyPips + aggregateModifiers(combatant.statuses.active).energyPips + upkeepPips
-  );
+  return combatant.baseEnergyPips + combatant.statuses.modifiers.energyPips + upkeepPips;
 }
 
 /**
@@ -241,7 +237,7 @@ const PIP_EPSILON = 1e-6;
  * carries. The simulation clamps heals to it.
  */
 export function effectiveMaxHealth(combatant: MaxHealthHolder): number {
-  const modifiers = aggregateModifiers(combatant.statuses.active);
+  const modifiers = combatant.statuses.modifiers;
   const raised = raisedMaxHealth(combatant);
   return raised - lossOf(raised, modifiers.maxHealthLoss);
 }
@@ -253,7 +249,7 @@ export function effectiveMaxHealth(combatant: MaxHealthHolder): number {
 export function raisedMaxHealth(combatant: MaxHealthHolder): number {
   return (
     combatant.maxHealth +
-    aggregateModifiers(combatant.statuses.active).maxHealthBonus +
+    combatant.statuses.modifiers.maxHealthBonus +
     maxHealthFromMaxEnergy(combatant) +
     modMaxHealthBonus(combatant)
   );
@@ -271,8 +267,7 @@ function maxHealthFromMaxEnergy(combatant: MaxHealthHolder): number {
   for (const { id, ranks } of combatant.statuses.active) {
     const perEnergy = getStatusDefinition(id).maxHealthPerMaxEnergy;
     if (perEnergy !== 0) {
-      maxEnergy ??=
-        combatant.maxEnergy + aggregateModifiers(combatant.statuses.active).maxEnergyBonus;
+      maxEnergy ??= combatant.maxEnergy + combatant.statuses.modifiers.maxEnergyBonus;
       bonus += Math.round(statAt(perEnergy, ranks) * maxEnergy);
     }
   }
@@ -281,7 +276,7 @@ function maxHealthFromMaxEnergy(combatant: MaxHealthHolder): number {
 
 /** How much maximum health the bearer's statuses take: 0 for none. */
 export function maxHealthLossOf(combatant: MaxHealthHolder): number {
-  const modifiers = aggregateModifiers(combatant.statuses.active);
+  const modifiers = combatant.statuses.modifiers;
   return lossOf(raisedMaxHealth(combatant), modifiers.maxHealthLoss);
 }
 
@@ -331,7 +326,7 @@ function lossOf(maxHealth: number, loss: MaxHealthLoss | undefined): number {
  * −20%). Regeneration and life steal do not ask.
  */
 export function healingMultiplierOf(combatant: Pick<Combatant, "statuses">): number {
-  return aggregateModifiers(combatant.statuses.active).healingMultiplier;
+  return combatant.statuses.modifiers.healingMultiplier;
 }
 
 /** The slowest and fastest anyone moves, statuses, burden and terrain together. */
@@ -363,7 +358,7 @@ export function statusMoveSpeed(
 
 /** The bearer's movement speed multiplier: its statuses', clamped. */
 export function moveSpeedMultiplier(combatant: Combatant): number {
-  const modifiers = aggregateModifiers(combatant.statuses.active);
+  const modifiers = combatant.statuses.modifiers;
   return clampMoveSpeed(statusMoveSpeed(modifiers), modifiers.speedCapBreaker);
 }
 
@@ -441,7 +436,7 @@ export function withRankLoan<T>(
 
 /** The multiplier on the bearer's weapon roll: weakness's 0.34 (#762). */
 export function weaponDamageMultiplierOf(combatant: Combatant): number {
-  return aggregateModifiers(combatant.statuses.active).weaponDamageMultiplier;
+  return combatant.statuses.modifiers.weaponDamageMultiplier;
 }
 
 /**
@@ -522,7 +517,7 @@ export function effectiveActivationSeconds(
   target?: Pick<Combatant, "id" | "team" | "statuses">,
 ): number {
   const fastCasting = fastCastingMultiplier(rankOf(caster, FAST_CASTING_ATTRIBUTE), skill);
-  const modifiers = aggregateModifiers(caster.statuses.active);
+  const modifiers = caster.statuses.modifiers;
   const own = ownSkillBoost(caster.statuses.active, skill);
   const slowed = [
     ...(skill.type === "attack" || skill.type === "pet-attack"
@@ -545,7 +540,7 @@ export function effectiveActivationSeconds(
   if (target === undefined) {
     return seconds([...modifiers.castTimeMultiplier, ...slowed]);
   }
-  const onTarget = aggregateModifiers(target.statuses.active);
+  const onTarget = target.statuses.modifiers;
   const fromAlly = target.id !== caster.id && target.team === caster.team;
   // `aggregateModifiers` keeps no source: read each status's own (#2459).
   const fromSource = target.statuses.active.flatMap(({ id, sourceId }) =>
@@ -572,12 +567,12 @@ function activationWhileMultiplier(skill: Skill, caster: RankHolder): number {
 
 /** The bearer's armor reduction (Cracked Armor, #763); 0: none. */
 export function armorReductionOf(combatant: Combatant): number {
-  return aggregateModifiers(combatant.statuses.active).armorReduction;
+  return combatant.statuses.modifiers.armorReduction;
 }
 
 /** The chance in [0, 1] that the bearer's attacks miss (blind). */
 export function attackMissChanceOf(combatant: Combatant): number {
-  return aggregateModifiers(combatant.statuses.active).attackMissChance;
+  return combatant.statuses.modifiers.attackMissChance;
 }
 
 /**

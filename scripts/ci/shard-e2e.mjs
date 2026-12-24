@@ -10,7 +10,8 @@
  * helper), and checks with Playwright that the filters select those tests (#5860).
  * The listing is current by construction; only the
  * weights can go stale, and a stale weight makes a shard slower, never a
- * test missing: every test lands in exactly one shard.
+ * test missing: every test lands in exactly one shard, but for the specs a
+ * pull request leaves to main (MAIN_ONLY_SPECS).
  *
  * Usage:
  *   node scripts/ci/shard-e2e.mjs <shard> <total> [playwright args...]   runs the shard
@@ -22,6 +23,14 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const DURATIONS_URL = new URL("./e2e-durations.json", import.meta.url);
+
+/**
+ * Specs a pull request does not run (#5821): main's pushes and the nightly
+ * e2e-soak do. `tutorial-learn-flat` plays the same lesson as
+ * `tutorial-learn-raised`, which every pull request runs; only the terrain
+ * differs.
+ */
+export const MAIN_ONLY_SPECS = ["e2e/tutorial-learn-flat.spec.ts"];
 
 /**
  * @typedef {{ file: string, filter: string, key: string }} Test
@@ -68,6 +77,14 @@ export const listTests = (reportJson, testDir = "e2e") => {
   }
   return tests;
 };
+
+/**
+ * The tests a run of `event`, GitHub's event name, spreads over its shards.
+ * @param {Test[]} tests
+ * @param {string | undefined} event
+ */
+export const testsFor = (tests, event) =>
+  event === "pull_request" ? tests.filter((t) => !MAIN_ONLY_SPECS.includes(t.file)) : tests;
 
 /**
  * Pack units longest first into the lightest shard. Returns the filters
@@ -179,7 +196,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       `${JSON.stringify(tableFromListOutput(fs.readFileSync(0, "utf8"), listing([])), null, 2)}\n`,
     );
   } else {
-    const tests = listing([]);
+    const tests = testsFor(listing([]), process.env.GITHUB_EVENT_NAME);
     /** @type {unknown} */
     const table = JSON.parse(fs.readFileSync(DURATIONS_URL, "utf8"));
     const durations = /** @type {Record<string, number>} */ (table);

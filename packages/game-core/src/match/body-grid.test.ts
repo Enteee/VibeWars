@@ -94,4 +94,19 @@ describe("the body grid (#5245)", () => {
     expect(grid.near(vec2(40, 100), vec2(64, 128))).toEqual([border]);
     expect(grid.near(vec2(64, 128), vec2(90, 150))).toEqual([border]);
   });
+  it("fills and hands back the array it is given, holding only this call's finds (#5795)", () => {
+    const grid = new BodyGrid<Body>();
+    for (const body of bodies) {
+      grid.insert(body, body.at);
+    }
+    const into: Body[] = [];
+    for (let query = 0; query < 50; query += 1) {
+      const centre = point(query);
+      const min = vec2(centre.x - 60, centre.y - 60);
+      const max = vec2(centre.x + 60, centre.y + 60);
+      expect(grid.near(min, max, into)).toBe(into);
+      expect(into).toEqual(grid.near(min, max));
+    }
+    expect(grid.near(vec2(1e6, 1e6), vec2(1e6 + 1, 1e6 + 1), into)).toEqual([]);
+  });
 });

@@ -52,6 +52,17 @@ describe("createLocalPeer", () => {
     expect(got[0]?.[1]).not.toBe(message);
   });
 
+  it("hands the local player a message as it was at send, whatever becomes of it (#5792)", async () => {
+    const { host, local } = setup();
+    const got: unknown[] = [];
+    local.on("snapshot", (data) => got.push(data));
+    const message = { tick: 1 };
+    host.send("snapshot", message);
+    message.tick = 2;
+    await settle();
+    expect(got).toEqual([{ tick: 1 }]);
+  });
+
   it("sends to the local player alone, or past it to a remote one alone", async () => {
     const { host, local, other } = setup();
     const got: string[] = [];
