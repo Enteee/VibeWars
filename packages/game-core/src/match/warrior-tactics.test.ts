@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT, AREA_NEARBY, RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { criticalStrikesEnergy } from "../primary-attributes.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { applyEffects, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
-import { chargeAdrenaline, makeCombatant } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  makeCombatant,
+  participantOf as get,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 import { blockChanceOf } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -22,7 +29,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BONETTIS_DEFENSE = 0;
 const HEALING_SIGNET = 5;
 const WATCH_YOURSELF = 6;
@@ -32,19 +38,6 @@ const ALL_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseCha
 
 /** Daggers that always roll their maximum, so a normal blow and a crit differ only by the crit. */
 const STEADY_DAGGERS: Weapon = { ...WEAPONS.daggers, damageMin: WEAPONS.daggers.damageMax };
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** The rank-12 Tactics warrior every test watches, at the origin. */
 function warrior(): ParticipantSpec {
@@ -103,22 +96,6 @@ function fight(foes: ParticipantSpec[], ruleset: Ruleset = RULES): MatchSimulati
     ruleset,
     participants: [warrior(), ...foes],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `attackerId` attacks the warrior for `seconds`, the warrior under `statusId` throughout. */

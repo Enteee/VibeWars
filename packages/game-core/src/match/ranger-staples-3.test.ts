@@ -1,19 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_ADJACENT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { attackDamageTypeOf } from "../skills/tick.js";
-import { KNOCKDOWN_SECONDS, isEasilyInterrupted, type Skill } from "../skills/types.js";
+import { KNOCKDOWN_SECONDS, isEasilyInterrupted } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import {
+  damageTo,
+  DT,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 
 /**
  * The Ranger staples 2 (#1629): a hit rider for one weapon class, an
@@ -22,9 +30,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 /** Every roll crits. */
 const ALL_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: 2 } };
 
@@ -58,41 +63,7 @@ const BAR = [
   HUNTERS_SHOT,
 ];
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `r`, a rank-12 Ranger with a longbow and `BAR`, at the origin. */
 function ranger(extra: Partial<ParticipantSpec> = {}): ParticipantSpec {
@@ -127,22 +98,6 @@ function match(
   return new MatchSimulation({ seed, ruleset, participants });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
-}
-
 /** `r` uses `skillId` on `targetId`: everything logged until it landed. */
 function used(sim: MatchSimulation, skillId: string, targetId = "f"): CombatLogEntry[] {
   sim.setTarget("r", targetId);
@@ -168,12 +123,6 @@ function useOnSelf(sim: MatchSimulation, skillId: string): CombatLogEntry[] {
 /** The events of `log` that `skillId`, or a blow (no skill), put out. */
 function eventsOf(log: readonly CombatLogEntry[], skillId: string | undefined): CombatEvent[] {
   return log.filter((entry) => entry.skillId === skillId).flatMap((entry) => entry.events);
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 /** `attacker` swings at `f` until a blow lands: everything logged until then. */

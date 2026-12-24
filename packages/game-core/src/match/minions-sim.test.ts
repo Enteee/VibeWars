@@ -13,6 +13,7 @@ import {
   type ParticipantSpec,
 } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Minions (#467 child 3): Animate Bone Minions and Animate Bone Horror
@@ -20,7 +21,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MINIONS = "necromancer.animate-bone-minions";
 const HORROR = "necromancer.animate-bone-horror";
 const DEATH_MAGIC = "necromancer.death-magic";
@@ -29,20 +29,11 @@ const CAST_SECONDS = 1 + RULES.combat.aftercastSeconds + 2 * DT;
 /** How far one tick of movement carries anyone. */
 const STEP = RULES.movement.maxSpeedUnitsPerSecond * DT;
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [MINIONS, HORROR],
-    attributeRanks: new Map([[DEATH_MAGIC, 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [MINIONS, HORROR],
+  attributeRanks: new Map([[DEATH_MAGIC, 12]]),
+  maxEnergy: 100,
+});
 
 /** A creature already standing, as `#summon` would make it: a minion, or a pet for #1188. */
 function standing(
@@ -88,22 +79,6 @@ function match(extra: readonly ParticipantSpec[] = [], rank = 12): MatchSimulati
       ...extra,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Kill `id` as burning would. */

@@ -1,20 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import { RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import { chargeAdrenaline, makeCombatant } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  makeCombatant,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  wielding,
+} from "../skills/testing.js";
 import type { Combatant, Skill } from "../skills/types.js";
 import { resolveAttackSkill } from "../skills/weapon-attack.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -25,9 +33,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 /** Every roll crits. */
 const ALL_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: 1 } };
 
@@ -44,40 +49,7 @@ const CHEST = "paragon.chest-thumper";
 const REDEMPTION = "paragon.spear-of-redemption";
 const SWIPE = "paragon.spear-swipe";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6 });
 
 interface Arena {
   readonly seed?: string;
@@ -107,14 +79,6 @@ function arena(bar: readonly string[], options: Arena = {}): MatchSimulation {
   chargeAdrenaline(get(match, "p").combatant);
   match.setTarget("p", "foe");
   return match;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Step until the spear in `slot` has left the hand: its flight time. */

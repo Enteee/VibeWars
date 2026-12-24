@@ -12,6 +12,7 @@ import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Ritualist attacking spirits (#1239): Pain, Shadowsong, Dissonance and
@@ -20,7 +21,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const PAIN = "ritualist.pain";
 const SHADOWSONG = "ritualist.shadowsong";
 const DISSONANCE = "ritualist.dissonance";
@@ -61,28 +61,12 @@ function match(
   });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function spirit(sim: MatchSimulation): Participant {
   const found = [...sim.participants()].find((p) => p.creature?.kind === "spirit");
   if (found === undefined) {
     throw new Error("no spirit");
   }
   return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` casts `skillId` and steps until its spirit stands. */

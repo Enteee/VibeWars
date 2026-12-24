@@ -1,18 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import type { Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import {
+  DT,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 
 /**
  * The Ranger staples 4 (#1742): four preparations and two bow attacks, on
@@ -22,9 +28,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const SEEKING_ARROWS = "ranger.seeking-arrows";
 const BARBED_ARROWS = "ranger.barbed-arrows";
@@ -41,41 +44,7 @@ const BAR = [
   PENETRATING_ATTACK,
 ];
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `r`, a rank-12 Ranger with a longbow and `BAR`, at the origin. */
 function ranger(): ParticipantSpec {
@@ -96,22 +65,6 @@ function match(more: readonly ParticipantSpec[] = [], seed = "ranger-staples-5")
     participants.push(spec("f", 1, vec2(200, 0)));
   }
   return new MatchSimulation({ seed, ruleset: NO_CRIT, participants });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` uses the self-targeted skill `skillId`, and steps until it is done. */

@@ -8,7 +8,7 @@ import {
 } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import { chargeAdrenaline, DT } from "../skills/testing.js";
 import { effectiveMaxHealth, raisedMaxHealth } from "../skills/tick.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -22,7 +22,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BULLS_STRIKE = "warrior.bulls-strike";
 const GRIFFONS_SWEEP = "warrior.griffons-sweep";
 const DOLYAK_SIGNET = "warrior.dolyak-signet";

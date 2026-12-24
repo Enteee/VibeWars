@@ -16,9 +16,9 @@ import { breakableTargetId } from "./breakables.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type CompanionMode, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT } from "../skills/testing.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 /** How far one tick of movement carries anyone. */
 const STEP = RULES.movement.maxSpeedUnitsPerSecond * DT;

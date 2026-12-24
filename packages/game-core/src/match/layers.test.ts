@@ -7,6 +7,7 @@ import {
   PRIEST_WAVE_SECONDS,
 } from "../match-rules.js";
 import { NO_RANKS } from "../skills/status.js";
+import { participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { CAPTURE_SECONDS, MAX_PIPS } from "./capture-points.js";
 import { BUNDLE_REACH_UNITS } from "./carried.js";
@@ -21,7 +22,6 @@ import {
   MatchSimulation,
   type MatchLayers,
   type MatchSimulationOptions,
-  type Participant,
   type ParticipantSpec,
 } from "./simulation.js";
 
@@ -89,14 +89,6 @@ function arena(
     participants,
     ...options,
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function run(sim: MatchSimulation, seconds: number): void {

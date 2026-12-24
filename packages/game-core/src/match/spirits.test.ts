@@ -10,7 +10,7 @@ import { getSkill } from "../skills/catalog.js";
 import { resolveMagnitudeAtRanks } from "../skills/scaling.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import type { StatusId } from "../skills/status.js";
 import type { Combatant } from "../skills/types.js";
 import { landBlow, PLAIN_BLOW, skillBlow, weaponSnapshotOf } from "../skills/weapon-attack.js";
@@ -27,7 +27,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WINNOWING = "ranger.winnowing";
 const RECUPERATION = "ritualist.recuperation";
 
@@ -42,23 +41,14 @@ const AXE: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [WINNOWING, RECUPERATION, "mesmer.leech-signet"],
-    attributeRanks: new Map([
-      ["ranger.wilderness-survival", 12],
-      ["ritualist.restoration-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [WINNOWING, RECUPERATION, "mesmer.leech-signet"],
+  attributeRanks: new Map([
+    ["ranger.wilderness-survival", 12],
+    ["ritualist.restoration-magic", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** `r` on team 0 at the origin with `a` beside it, `f` on team 1 in range, `far` well out of it. */
 function match(...more: ParticipantSpec[]): MatchSimulation {
@@ -74,14 +64,6 @@ function match(...more: ParticipantSpec[]): MatchSimulation {
   });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function spirits(sim: MatchSimulation): Participant[] {
   return [...sim.participants()].filter((p) => p.creature?.kind === "spirit");
 }
@@ -91,14 +73,6 @@ function ritual(sim: MatchSimulation, skillId: string, by = "r"): CombatLogEntry
   const slot = get(sim, by).skillBar.indexOf(skillId);
   expect(sim.requestSkill(by, slot)?.check.ok).toBe(true);
   return stepFor(sim, skillOf(skillId).activationSeconds + 0.5);
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 function wears(sim: MatchSimulation, id: string, statusId: StatusId): boolean {

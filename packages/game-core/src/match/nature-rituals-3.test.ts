@@ -1,23 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { MatchRules } from "../match-rules.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { energyCostOf } from "../skills/activation.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, specWith } from "../skills/testing.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
 import type { Combatant, Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import {
-  MatchSimulation,
-  type CreatureKind,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -26,9 +19,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  * death in their range; Energizing Wind, Primal Echoes and Roaring Winds
  * change what skills cost and how long they recharge, for both teams.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MATCH: MatchRules = {
   victory: "kill-count",
   scoreToWin: 15,
@@ -56,24 +46,15 @@ function skillOf(id: string): Skill {
   return skill;
 }
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: BAR,
-    attributeRanks: new Map([
-      ["ranger.beast-mastery", 12],
-      ["ranger.wilderness-survival", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: BAR,
+  attributeRanks: new Map([
+    ["ranger.beast-mastery", 12],
+    ["ranger.wilderness-survival", 12],
+  ]),
+  maxHealth: 500,
+  maxEnergy: 100,
+});
 
 /** A body of `kind` on `team`, owned by `owner`, as a summon would leave it. */
 function creatureSpec(id: string, team: number, spawn: Vec2, kind: CreatureKind, owner: string) {
@@ -110,14 +91,6 @@ function match(...participants: ParticipantSpec[]): MatchSimulation {
     matchRules: MATCH,
     participants: [spec("r", 0, vec2(0, 0)), ...participants],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** What `seconds` of steps logged, of `skillId`'s only when given. */

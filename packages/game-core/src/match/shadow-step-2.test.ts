@@ -5,7 +5,6 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { moveSpeedMultiplier } from "../skills/tick.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
-import type { CombatLogEntry } from "./combat-log.js";
 import { UPHILL } from "./layer-rules.js";
 import {
   MatchSimulation,
@@ -14,6 +13,7 @@ import {
   type ParticipantSpec,
 } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Shadow step 2 (#1930): Recall steps to its ally when it ends, Spirit
@@ -23,7 +23,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RADIUS = RULES.collision.playerRadius;
 const RECALL = 0;
 const SPIRIT_WALK = 1;
@@ -146,22 +145,6 @@ const DECK_LAYERS: MatchLayers = {
   shallowWater: [[], []],
   dropOffs: [],
 };
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
 
 /** The assassin's `slot` used on `targetId`, stepped until it resolves. */
 function use(match: MatchSimulation, slot: number, targetId: string): void {

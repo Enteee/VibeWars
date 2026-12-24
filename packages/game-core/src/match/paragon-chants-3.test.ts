@@ -1,20 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { gainStrikes } from "../skills/adrenaline.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import { applyEffects } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import type { Skill } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, skill, specWith, stepFor, wielding } from "../skills/testing.js";
 
 /**
  * Paragon chants 3 (#1505): a chant that holds how the bearer's next skill
@@ -24,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 /** An enchantment, so a spell: 0.75 s to cast, long enough to interrupt. */
 const SPELL = "elementalist.armor-of-earth";
@@ -36,40 +33,7 @@ const CHANT_10 = "paragon.zealous-anthem";
 /** An axe attack skill, instant, 5 Energy, 4 s recharge. */
 const ATTACK = "warrior.swift-chop";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 500,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 500 });
 
 /** "p", a rank-12 paragon with an axe and `bar`, and a foe "f" beside it with far more Health. */
 function match(bar: readonly string[]): MatchSimulation {
@@ -89,22 +53,6 @@ function match(bar: readonly string[]): MatchSimulation {
       spec("f", 1, vec2(30, 0), { maxHealth: 1e6, maxEnergy: 100 }),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` on "p", from "p", for `seconds`. */

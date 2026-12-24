@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { KILL_COUNT_MATCH_RULES, moraleMaximum, type MatchRules } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Morale and the death penalty (#843, GW1): −15% a death down to −60%,
@@ -14,7 +14,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BASE_HEALTH = RULES.combat.baseHealth;
 const BASE_ENERGY = RULES.combat.baseEnergy;
 const DP: MatchRules = {
@@ -28,19 +27,10 @@ const DP: MatchRules = {
 };
 const RESTORE_LIFE = "monk.restore-life";
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [RESTORE_LIFE],
-    attributeRanks: new Map([["monk.healing-prayers", 12]]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [RESTORE_LIFE],
+  attributeRanks: new Map([["monk.healing-prayers", 12]]),
+});
 
 /** `a` and `m` (a Monk) on team 0, `x` and `y` on team 1, far apart. */
 function match(rules: MatchRules = DP): MatchSimulation {
@@ -54,20 +44,6 @@ function match(rules: MatchRules = DP): MatchSimulation {
       spec("y", 1, vec2(600, 60)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Kill every one of `ids` in the same tick, as burning would. */

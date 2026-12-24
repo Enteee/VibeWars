@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -14,9 +13,7 @@ import {
 } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
+import { combatantOf as get, DT, stepFor } from "../skills/testing.js";
 const ROTTING_FLESH = "necromancer.rotting-flesh";
 
 /** A sturdy body that does nothing; a Necromancer when it has a skill bar. */
@@ -60,22 +57,6 @@ function melee(): MatchSimulation {
       deathPenalty: false,
     },
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 const diseased = (match: MatchSimulation): string[] =>

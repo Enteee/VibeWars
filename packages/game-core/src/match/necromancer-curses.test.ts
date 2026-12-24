@@ -8,7 +8,7 @@ import { describeStatus } from "../skills/describe.js";
 import { AREA_NEARBY } from "../distances.js";
 import { applyEffects } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { combatantOf as get, makeCombatant, stepFor } from "../skills/testing.js";
 import { attackMissChanceOf } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -16,7 +16,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 const PRICE_OF_FAILURE = "necromancer.price-of-failure";
 const CURSES = [
@@ -78,22 +77,6 @@ function sim(...more: ParticipantSpec[]): MatchSimulation {
     seed: "necromancer-curses",
     participants: [fighter("a", vec2(0, 0)), necromancer("n", vec2(40, 0)), ...more],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 function damageTo(entries: readonly CombatLogEntry[], id: string): number[] {

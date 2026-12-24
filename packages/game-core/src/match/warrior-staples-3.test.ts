@@ -1,21 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import { RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
+import { type ResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { gainStrikes } from "../skills/adrenaline.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import type { Skill } from "../skills/types.js";
 import type { StatusId } from "../skills/status.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { resolveMagnitude } from "../skills/scaling.js";
 import { outsideMatch } from "../skills/tick.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import {
+  damageTo,
+  DT,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  wielding,
+} from "../skills/testing.js";
 
 /**
  * Warrior staples 3 (#1658): sixteen Warrior attacks and a shout on
@@ -23,9 +30,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const AXE_TWIST = "warrior.axe-twist";
 const AXE_RAKE = "warrior.axe-rake";
@@ -71,27 +75,6 @@ const BAR = [
   LACERATING_CHOP,
 ];
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
 const AXE = wielding(WEAPONS.axe, "warrior.axe-mastery");
 const HAMMER = wielding(WEAPONS.hammer, "warrior.hammer-mastery");
 const SWORD = wielding(WEAPONS.sword, "warrior.swordsmanship");
@@ -102,20 +85,7 @@ function weaponFor(skillId: string): ResolvedEquipment {
   return weapon === "axe" ? AXE : weapon === "hammer" ? HAMMER : SWORD;
 }
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `w`, a Warrior at `rank` holding `skillId`'s weapon, with `BAR`, at the origin. */
 function warrior(skillId: string, rank = 12): ParticipantSpec {
@@ -142,14 +112,6 @@ function match(skillId: string, more: readonly ParticipantSpec[] = [], rank = 12
   return sim;
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 /** `w` uses `skillId` on `f`, `meanwhile` run before each step: what its skill logged until it landed. */
 function used(sim: MatchSimulation, skillId: string, meanwhile?: () => void): CombatEvent[] {
   sim.setTarget("w", "f");
@@ -165,12 +127,6 @@ function used(sim: MatchSimulation, skillId: string, meanwhile?: () => void): Co
     }
   }
   throw new Error(`${skillId} never landed`);
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 type FoeState = "still" | "deep-wound" | "weakness" | "cracked-armor" | "knocked-down" | "moving";

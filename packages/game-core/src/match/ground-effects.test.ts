@@ -11,13 +11,9 @@ import type { StatusId } from "../skills/status.js";
 import type { Aura, RadiusArea, Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import {
-  MAX_GROUND_EFFECTS,
-  MatchSimulation,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MAX_GROUND_EFFECTS, MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Ground effects (#1087): a circle that is not a body, projecting a status
@@ -37,7 +33,6 @@ vi.mock("../skills/catalog.js", async (importOriginal) => {
 });
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WARD = "elementalist.ward-against-melee";
 const EARTH = "elementalist.earth-magic";
 const FOES_IN_THE_AREA: RadiusArea = {
@@ -147,22 +142,6 @@ function match(earth = 12, ...more: ParticipantSpec[]): MatchSimulation {
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `by` casts `skillId` from its bar, and the steps until it has gone off. */

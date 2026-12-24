@@ -5,10 +5,10 @@ import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { strikesOf } from "../skills/testing.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { DT, specWith, strikesOf } from "../skills/testing.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 
 /**
@@ -18,7 +18,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CYCLONE_AXE = "warrior.cyclone-axe";
 const FGJ = "warrior.for-great-justice";
 const BACKBREAKER = "warrior.backbreaker";
@@ -34,18 +33,12 @@ const AXE: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [CYCLONE_AXE, FGJ, BACKBREAKER],
-    attributeRanks: new Map([["warrior.axe-mastery", 12]]),
-    equipment: AXE,
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
-  };
-}
+const spec = specWith({
+  skillBar: [CYCLONE_AXE, FGJ, BACKBREAKER],
+  attributeRanks: new Map([["warrior.axe-mastery", 12]]),
+  equipment: AXE,
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
+});
 
 /**
  * Warrior `w` at the origin; foe `t`, its target, and foe `side` both

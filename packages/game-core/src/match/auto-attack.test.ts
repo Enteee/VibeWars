@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  NO_HIT_MODS,
-  unarmedResolvedEquipment,
-  type ResolvedEquipment,
-} from "../equipment/resolve.js";
+import { NO_HIT_MODS, unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { segment, type Segment } from "../geometry.js";
 import { createRng } from "../rng.js";
@@ -12,14 +8,21 @@ import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js
 import { getSkill } from "../skills/catalog.js";
 import { emptyAdrenaline } from "../skills/adrenaline.js";
 import { applyEffects } from "../skills/effects.js";
-import { chargeAdrenaline, strikesOf, withAttackDuration } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  participantOf as get,
+  stepFor,
+  strikesOf,
+  wielding,
+  withAttackDuration,
+} from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { tallyCombat, type CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS, type StatusId } from "../skills/status.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** Fireball's cast (#4212). */
 const FIREBALL_CAST = 1.5;
 const FIREBALL = "elementalist.fireball";
@@ -27,19 +30,6 @@ const ARMOR_OF_EARTH = "elementalist.armor-of-earth";
 const SEVER_ARTERY = "warrior.sever-artery";
 const BACKBREAKER = "warrior.backbreaker";
 const ORISON = "monk.orison-of-healing";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /**
  * A swordsman at rank 12 who also knows a little fire, and Sever Artery.
@@ -81,14 +71,6 @@ function sim(...participants: ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "swing", participants });
 }
 
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
 /**
  * How long a Fireball flies over `units`, in whole ticks: it lands this
  * long after its cast resolves (#535).
@@ -103,14 +85,6 @@ function fireballFlight(units: number): number {
 
 function swings(log: readonly CombatLogEntry[]): CombatLogEntry[] {
   return log.filter((entry) => entry.cause === "weapon");
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 describe("requestAttack", () => {

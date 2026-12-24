@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, skill, wielding } from "../skills/testing.js";
 import { blockChanceOf, statusMoveSpeed } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import type { Combatant } from "../skills/types.js";
 import {
   attackDurationSeconds,
   resolveAttackSkill,
@@ -29,32 +28,10 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const NOWHERE = (): boolean => false;
 const PIN_DOWN = "ranger.pin-down";
 const HUNTERS_SHOT = "ranger.hunters-shot";
 const SAVAGE_SHOT = "ranger.savage-shot";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 const ended = (statusId: StatusId, targetId = "r"): CombatEvent => ({
   kind: "status-expired",

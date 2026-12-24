@@ -10,11 +10,17 @@ import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, damageTypeTaken, type StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  specWith,
+  stepEvents as stepFor,
+} from "../skills/testing.js";
 import { effectiveMaxHealth, moveSpeedMultiplier } from "../skills/tick.js";
 import type { Combatant, Skill } from "../skills/types.js";
 import { landBlow, PLAIN_BLOW, weaponSnapshotOf } from "../skills/weapon-attack.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -26,7 +32,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 /** The dead stay down long enough for every test here. */
 const MATCH: MatchRules = {
   victory: "kill-count",
@@ -80,24 +85,15 @@ function skillOf(id: string): Skill {
   return skill;
 }
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [...RITUALS.map(([skillId]) => skillId), RES_SIGNET],
-    attributeRanks: new Map([
-      ["ranger.beast-mastery", 12],
-      ["ranger.wilderness-survival", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 480,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [...RITUALS.map(([skillId]) => skillId), RES_SIGNET],
+  attributeRanks: new Map([
+    ["ranger.beast-mastery", 12],
+    ["ranger.wilderness-survival", 12],
+  ]),
+  maxHealth: 480,
+  maxEnergy: 100,
+});
 
 /** `r` on team 0 at the origin with `a` beside it, `f` on team 1 in range. */
 function match(...more: ParticipantSpec[]): MatchSimulation {
@@ -113,26 +109,8 @@ function match(...more: ParticipantSpec[]): MatchSimulation {
   });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function spirits(sim: MatchSimulation): Participant[] {
   return [...sim.participants()].filter((p) => p.creature?.kind === "spirit");
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatEvent[] {
-  const events: CombatEvent[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    for (const entry of sim.step(DT).log) {
-      events.push(...entry.events);
-    }
-  }
-  return events;
 }
 
 /** `by` casts `skillId` from its bar, then steps until it has gone off. */

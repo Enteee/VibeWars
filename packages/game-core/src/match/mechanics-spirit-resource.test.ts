@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, RANGE_SPIRIT } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Spirits as a resource (#1947): Spirit Transfer drains the spirit
@@ -18,26 +18,18 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const TRANSFER = "ritualist.spirit-transfer";
 const GAZE = "ritualist.gaze-of-fury";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [TRANSFER, GAZE],
-    attributeRanks: new Map([
-      ["ritualist.restoration-magic", 12],
-      ["ritualist.channeling-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 2000,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [TRANSFER, GAZE],
+  attributeRanks: new Map([
+    ["ritualist.restoration-magic", 12],
+    ["ritualist.channeling-magic", 12],
+  ]),
+  maxHealth: 2000,
+  maxEnergy: 100,
+});
 
 /** A spirit of `ownerId`'s already standing, with `health`, as `#summon` would make it. */
 function spirit(
@@ -85,22 +77,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
   });
   get(sim, "a").combatant.health = 500;
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` casts `skillId` at `targetId`, and steps until it has landed. */

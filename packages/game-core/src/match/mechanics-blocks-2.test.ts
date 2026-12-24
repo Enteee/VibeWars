@@ -4,7 +4,7 @@ import { AREA_ADJACENT, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { makeCombatant, strikesOf } from "../skills/testing.js";
+import { combatantOf as get, DT, makeCombatant, strikesOf } from "../skills/testing.js";
 import { NO_RANKS } from "../skills/status.js";
 import { KNOCKDOWN_SECONDS } from "../skills/types.js";
 import { weaponSnapshotOf } from "../skills/weapon-attack.js";
@@ -28,7 +28,6 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -72,14 +71,6 @@ function body(
 
 function match(participants: ParticipantSpec[], seed = "blocks-2"): MatchSimulation {
   return new MatchSimulation({ seed, ruleset: RULES, participants });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** The blocks on `targetId` among `entries`. */

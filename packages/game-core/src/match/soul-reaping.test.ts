@@ -6,9 +6,9 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 /** A participant on `team` with this much Soul Reaping, 100 max energy and no regeneration. */
 function spec(id: string, team: number, spawn: Vec2, soulReaping = 0): ParticipantSpec {
@@ -32,20 +32,6 @@ function withNecromancer(...others: ParticipantSpec[]): MatchSimulation {
   });
   get(match, "n").combatant.energy = 0;
   return match;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    match.step(DT);
-  }
 }
 
 /** Set these participants burning on almost no health, so they die on the next step. */

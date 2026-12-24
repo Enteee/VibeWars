@@ -1,20 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_IN_THE_AREA, AREA_NEARBY } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { chargeAdrenaline } from "../skills/testing.js";
-import { vec2, type Vec2 } from "../vec2.js";
 import {
-  MatchSimulation,
-  type CreatureKind,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+  chargeAdrenaline,
+  damageTo,
+  DT,
+  NO_CRIT,
+  participantOf as get,
+  specWith,
+  wielding,
+} from "../skills/testing.js";
+import { vec2, type Vec2 } from "../vec2.js";
+import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -25,41 +27,13 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const BANISH = "monk.banish";
 const BANISHING_STRIKE = "dervish.banishing-strike";
 const HOLY_SPEAR = "paragon.holy-spear";
 const SPIRITUAL_PAIN = "mesmer.spiritual-pain";
 
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6 });
 
 /** A creature of team 1's already standing; a map NPC's has no owner. */
 function creature(id: string, kind: CreatureKind, spawn: Vec2): ParticipantSpec {
@@ -119,14 +93,6 @@ function match(skillId: string, more: readonly ParticipantSpec[], seed = "anti-s
   return sim;
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 /** `c` uses its skill on `targetId`: every event its skill logged until it landed. */
 function used(sim: MatchSimulation, targetId: string): CombatEvent[] {
   sim.setTarget("c", targetId);
@@ -143,12 +109,6 @@ function used(sim: MatchSimulation, targetId: string): CombatEvent[] {
     }
   }
   throw new Error("the skill never landed");
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 describe("Banish (#1528)", () => {

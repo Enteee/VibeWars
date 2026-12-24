@@ -11,7 +11,7 @@ import {
   SHRINE_INVULNERABLE_SECONDS,
 } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import { chargeAdrenaline, DT, participantOf as get, stepFor } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import { CLAIM_SKILL_ID, GHOST_HEALTH, ghostId, type GhostField } from "./ghost.js";
@@ -28,7 +28,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CLAIM_SECONDS = 5;
 
 /** A rectangle's four sides, as a map's rect wall becomes. */
@@ -114,22 +113,8 @@ function kingOfTheHill(rules = KING_OF_THE_HILL_MATCH_RULES): MatchSimulation {
   });
 }
 
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function points(sim: MatchSimulation): [number, number] {
   return [sim.score.byTeam.get(0) ?? 0, sim.score.byTeam.get(1) ?? 0];
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Step until `done`, or fail after `seconds`. */

@@ -6,13 +6,17 @@ import type { MatchRules } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
-import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  stepEvents as stepFor,
+} from "../skills/testing.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
 import type { Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 /**
@@ -23,7 +27,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MATCH: MatchRules = {
   victory: "kill-count",
   scoreToWin: 15,
@@ -93,24 +96,6 @@ function match(): MatchSimulation {
       spec("far", 1, vec2(4000, 0), foeBar),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatEvent[] {
-  const events: CombatEvent[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    for (const entry of sim.step(DT).log) {
-      events.push(...entry.events);
-    }
-  }
-  return events;
 }
 
 /** `r` casts each of `skillIds` from its bar in turn, stepping until each has gone off. */

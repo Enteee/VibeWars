@@ -7,8 +7,8 @@ import {
   type PlayerBuild,
 } from "../build.js";
 import { AREA_EARSHOT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
@@ -16,9 +16,18 @@ import { effectiveArmor, mitigate, skillDamage } from "../skills/damage.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, type StatusId } from "../skills/status.js";
-import { chargeAdrenaline, makeCombatant } from "../skills/testing.js";
+import {
+  chargeAdrenaline,
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 import { advanceStatuses } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import type { Combatant } from "../skills/types.js";
 import { resolveAttackSkill, resolveSwing, skillBlow } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -26,7 +35,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FALL_BACK = "paragon.fall-back";
 const STAND = "paragon.stand-your-ground";
 const CRUEL_SPEAR = "paragon.cruel-spear";
@@ -38,45 +46,7 @@ const DEFENSIVE_ANTHEM = "paragon.defensive-anthem";
 const SPEAR_OF_LIGHTNING = "paragon.spear-of-lightning";
 const SWIFT_CHOP = "warrior.swift-chop";
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxHealth: 1e6 });
 
 /** A rank-12 Command and Spear Mastery paragon: the two shouts, then Cruel Spear. */
 const commander = (spawn: Vec2): ParticipantSpec =>
@@ -89,22 +59,6 @@ const commander = (spawn: Vec2): ParticipantSpec =>
     equipment: wielding(WEAPONS.spear, "paragon.spear-mastery"),
     maxEnergy: 100,
   });
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
 
 /** A rank-12 axe warrior. */
 const axeman = (): Combatant =>

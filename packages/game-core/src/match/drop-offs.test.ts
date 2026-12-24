@@ -2,15 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Polygon } from "../geometry.js";
 import { CLIMB_PACE } from "../movement.js";
+import { participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { BOUNDS, DT, ELEMENTALIST, fighter, RANGER, RULESET } from "./bot/rules/test-support.js";
 import { UPHILL } from "./layer-rules.js";
-import {
-  MatchSimulation,
-  type MatchLayers,
-  type Participant,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, type MatchLayers, type ParticipantSpec } from "./simulation.js";
 
 const rect = (x: number, y: number, width: number, height: number): Polygon => [
   vec2(x, y),
@@ -50,14 +46,6 @@ function arena(
     layers: layersWith(pace),
     participants,
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function run(sim: MatchSimulation, seconds: number): void {

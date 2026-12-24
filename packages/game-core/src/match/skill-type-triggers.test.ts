@@ -5,7 +5,7 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeStatus } from "../skills/describe.js";
 import { applyEffects } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
+import { combatantOf as get, makeCombatant, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -17,7 +17,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  * Bind on a foe, Scribe's Insight on yourself, at rank 12.
  */
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CACOPHONY = "necromancer.cacophony";
 const SOUL_BIND = "necromancer.soul-bind";
 const SCRIBES_INSIGHT = "monk.scribes-insight";
@@ -73,22 +72,6 @@ function sim(): MatchSimulation {
       participant("n", 1, [CACOPHONY, SOUL_BIND], vec2(300, 0)),
     ],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` uses its skill in `slot` on `target`. */

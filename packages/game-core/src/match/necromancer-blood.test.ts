@@ -4,12 +4,12 @@ import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_MELEE } from "../di
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { combatantOf as get, stepFor } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BLOOD = "necromancer.blood-magic";
 const VAMPIRIC_TOUCH = 0;
 const VAMPIRIC_SWARM = 1;
@@ -73,22 +73,6 @@ function sim(at: Vec2, ...more: ParticipantSpec[]): MatchSimulation {
     seed: "necromancer-blood",
     participants: [foe("a", vec2(0, 0)), necromancer(at), ...more],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses the skill in `slot` on `target`; what it did. */

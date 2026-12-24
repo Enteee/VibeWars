@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -10,27 +9,12 @@ import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
+import { combatantOf as get, DT, stepFor, wielding } from "../skills/testing.js";
 const FAINTHEARTEDNESS = "necromancer.faintheartedness";
 const SWIFT_CHOP = "warrior.swift-chop";
 const FIREBALL = "elementalist.fireball";
 const SWORD = WEAPONS.sword.attackIntervalSeconds;
 const SLOW_SWORD = SWORD * 1.5;
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** A rank-12 warrior with `weapon`, Swift Chop and a little fire. */
 function warrior(id: string, spawn: Vec2, weapon: Weapon = WEAPONS.sword): ParticipantSpec {
@@ -70,22 +54,6 @@ function dummy(id: string, spawn: Vec2, skillBar: string[] = []): ParticipantSpe
 
 function sim(...participants: ParticipantSpec[]): MatchSimulation {
   return new MatchSimulation({ seed: "faintheartedness", participants });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 function swingTimes(log: readonly CombatLogEntry[]): number[] {

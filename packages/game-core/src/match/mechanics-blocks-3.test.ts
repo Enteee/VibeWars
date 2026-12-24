@@ -5,7 +5,7 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { NO_RANKS, type StatusId } from "../skills/status.js";
-import { strikesOf } from "../skills/testing.js";
+import { combatantOf as get, DT, strikesOf } from "../skills/testing.js";
 import { blockChanceOf } from "../skills/tick.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -28,7 +28,6 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
-const DT = 1 / RULES.tickRateHz;
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -77,14 +76,6 @@ function duel(bar: readonly string[] = ["warrior.backbreaker"]): MatchSimulation
       body("f", 1, vec2(RANGE_MELEE / 2, 0), SWORD, ["warrior.power-attack"]),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id)?.combatant;
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** The `kind` events on `targetId` among `entries`. */
