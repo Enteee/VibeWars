@@ -269,6 +269,8 @@ range (row 8), the dual beside the bar (row 10).
 - **Flashing Blades' counter, J's Riposte, Gladiator's counter** (row 9,
   panel 3): a dagger's short thrust under the flare; a sword's long slash
   with its bite; a sword's level thrust with the hairline.
+  In the game, the flare and the counter together:
+  ![Flashing Blades' flare and counter](5883-flare.png)
 - **The pledge, Dark's smoke, Arcane's echo** (row 9, panel 4): a
   hard-edged charcoal silhouette with a steel rim; violet smoke with a lit
   rim; a lilac pane with a prism edge.
