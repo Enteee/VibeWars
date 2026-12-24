@@ -207,7 +207,12 @@ export default {
     one: ". {count} förmåga finns inte i VibeWars än: GW1-förmåga {skills}.",
     other: ". {count} förmågor finns inte i VibeWars än: GW1-förmågor {skills}.",
   },
+  "storage.moreProblems": {
+    one: "och {count} problem till",
+    other: "och {count} problem till",
+  },
   "storage.notAList": "{field} måste vara en lista",
+  "storage.pasteTooLong": "Det där är för långt för en build- eller lagkod. Kopiera koden igen.",
   "storage.schemaMismatch": "Den importerade builden stämmer inte med lagringsschemat.",
   "storage.skillBarSlots": "skillBar måste ha exakt {slots} platser",
   "storage.skillSlotInvalid": "varje förmågeplats måste vara ett förmåge-id eller null",

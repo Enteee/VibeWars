@@ -4,6 +4,7 @@ import {
   type BuildEquipment,
   type ProfessionId,
 } from "@vibewars/game-core";
+import { sanitizeCharacterName } from "@vibewars/game-session";
 
 import { t } from "../i18n/index.js";
 import { validateBuild, SKILL_BAR_SLOTS } from "./build-validation.js";
@@ -46,6 +47,60 @@ export const BUILD_FORMAT = "vibewars.character";
  * (ADR-0016).
  */
 export const BUILD_FORMAT_VERSION = 5;
+
+/**
+ * UTF-16 units a pasted code may have before it is read (#5800): at least
+ * four times the largest honest team code, chat client's wrapping included.
+ */
+export const MAX_PASTE_CHARS = 64 * 1024;
+/** Problems kept; the rest are counted in one closing line, so a toast stays one screen. */
+export const MAX_PROBLEMS = 12;
+/**
+ * UTF-16 units kept of one problem, which may quote the paste. Room for the
+ * longest honest one in any language, a team member's name in front.
+ */
+export const MAX_PROBLEM_CHARS = 300;
+
+/** `problem` cut to `MAX_PROBLEM_CHARS`, never through a surrogate pair. */
+function cutProblem(problem: string): string {
+  if (problem.length <= MAX_PROBLEM_CHARS) {
+    return problem;
+  }
+  return `${problem.slice(0, MAX_PROBLEM_CHARS - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
+}
+
+/** A paste's problems, each cut: keeps the first `MAX_PROBLEMS` and counts the rest (#5800). */
+export class Problems {
+  readonly #kept: string[] = [];
+  #dropped = 0;
+
+  push(problem: string): void {
+    if (this.#kept.length < MAX_PROBLEMS) {
+      this.#kept.push(cutProblem(problem));
+    } else {
+      this.#dropped += 1;
+    }
+  }
+
+  /** Adds all of `other`'s, those it kept as `line` words them. */
+  pushAll(other: Problems, line: (problem: string) => string): void {
+    for (const problem of other.#kept) {
+      this.push(line(problem));
+    }
+    this.#dropped += other.#dropped;
+  }
+
+  get empty(): boolean {
+    return this.#kept.length === 0;
+  }
+
+  /** The kept problems, then how many more there were, if any. */
+  list(): readonly string[] {
+    return this.#dropped === 0
+      ? [...this.#kept]
+      : [...this.#kept, t("storage.moreProblems", { count: this.#dropped })];
+  }
+}
 
 export interface ExportedBuild {
   readonly format: typeof BUILD_FORMAT;
@@ -104,7 +159,15 @@ function isProfessionId(value: unknown): value is ProfessionId {
   return typeof value === "string" && Object.hasOwn(PROFESSIONS, value);
 }
 
-function readAttributes(value: unknown, problems: string[]): StoredAttribute[] {
+/**
+ * A pasted value as a problem names it: a string quoted, anything else by
+ * its type, as `JSON.stringify` overflows the stack on deep nesting (#5800).
+ */
+function quoted(value: unknown): string {
+  return typeof value === "string" ? JSON.stringify(value) : typeof value;
+}
+
+function readAttributes(value: unknown, problems: Problems): StoredAttribute[] {
   if (!Array.isArray(value)) {
     problems.push(t("storage.notAList", { field: "attributes" }));
     return [];
@@ -133,7 +196,7 @@ function readAttributes(value: unknown, problems: string[]): StoredAttribute[] {
   return attributes;
 }
 
-function readSkillBar(value: unknown, problems: string[]): (string | null)[] {
+function readSkillBar(value: unknown, problems: Problems): (string | null)[] {
   if (!Array.isArray(value)) {
     problems.push(t("storage.notAList", { field: "skillBar" }));
     return [];
@@ -164,6 +227,9 @@ function readSkillBar(value: unknown, problems: string[]): (string | null)[] {
  * an import creates a new character or replaces one it already owns.
  */
 export function importBuild(text: string, id: string, now: number): ImportResult {
+  if (text.length > MAX_PASTE_CHARS) {
+    return { ok: false, problems: [t("storage.pasteTooLong")] };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -171,82 +237,79 @@ export function importBuild(text: string, id: string, now: number): ImportResult
     return { ok: false, problems: [t("storage.buildNotJson")] };
   }
 
-  return readBuild(parsed, id, now);
+  const problems = new Problems();
+  const character = readBuild(parsed, id, now, problems);
+  return character === undefined
+    ? { ok: false, problems: problems.list() }
+    : { ok: true, character };
 }
 
 /**
  * Validate and adopt one parsed build: what `importBuild` does after
  * parsing the text, and what a team code's every member goes through
- * (#577), so both read builds the one way.
+ * (#577), so both read builds the one way. `undefined` when refused, with
+ * why in `problems`, which the caller passes empty.
  */
-export function readBuild(parsed: unknown, id: string, now: number): ImportResult {
+export function readBuild(
+  parsed: unknown,
+  id: string,
+  now: number,
+  problems: Problems,
+): StoredCharacter | undefined {
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, problems: [t("storage.buildNotObject")] };
+    problems.push(t("storage.buildNotObject"));
+    return undefined;
   }
 
   const record = parsed as Record<string, unknown>;
   if (record.format !== BUILD_FORMAT) {
-    return {
-      ok: false,
-      problems: [t("storage.buildWrongFormat", { format: BUILD_FORMAT })],
-    };
+    problems.push(t("storage.buildWrongFormat", { format: BUILD_FORMAT }));
+    return undefined;
   }
   const formatVersion = record.formatVersion;
   if (typeof formatVersion !== "number" || !Number.isInteger(formatVersion)) {
-    return { ok: false, problems: [t("storage.buildNoFormatVersion")] };
+    problems.push(t("storage.buildNoFormatVersion"));
+    return undefined;
   }
   if (formatVersion !== BUILD_FORMAT_VERSION) {
-    return {
-      ok: false,
-      problems: [
-        t("storage.buildFormatVersion", {
-          version: formatVersion,
-          supported: BUILD_FORMAT_VERSION,
-        }),
-      ],
-    };
+    problems.push(
+      t("storage.buildFormatVersion", { version: formatVersion, supported: BUILD_FORMAT_VERSION }),
+    );
+    return undefined;
   }
 
-  const problems: string[] = [];
-
-  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const name = sanitizeCharacterName(record.name, "");
   if (name === "") {
     problems.push(t("storage.buildNeedsName"));
   }
 
   if (!isProfessionId(record.primaryProfession)) {
     problems.push(
-      t("storage.unknownPrimaryProfession", {
-        // JSON.stringify returns `undefined` for a missing field, which its type hides.
-        profession:
-          record.primaryProfession === undefined
-            ? "undefined"
-            : JSON.stringify(record.primaryProfession),
-      }),
+      t("storage.unknownPrimaryProfession", { profession: quoted(record.primaryProfession) }),
     );
   }
   const secondaryRaw = record.secondaryProfession ?? null;
   if (secondaryRaw !== null && !isProfessionId(secondaryRaw)) {
-    problems.push(
-      t("storage.unknownSecondaryProfession", { profession: JSON.stringify(secondaryRaw) }),
-    );
+    problems.push(t("storage.unknownSecondaryProfession", { profession: quoted(secondaryRaw) }));
   }
 
   const attributes = readAttributes(record.attributes, problems);
   const skillBar = readSkillBar(record.skillBar, problems);
 
-  if (problems.length > 0) {
-    return { ok: false, problems };
+  if (!problems.empty) {
+    return undefined;
   }
   if (!isProfessionId(record.primaryProfession)) {
     // Unreachable: the check above pushed a problem and returned. Present
     // so the type narrows without a non-null assertion (ADR-0008).
-    return { ok: false, problems: [t("storage.unknownPrimaryProfessionPlain")] };
+    problems.push(t("storage.unknownPrimaryProfessionPlain"));
+    return undefined;
   }
 
   const equipment = parseBuildEquipment(record.equipment);
   if (equipment === undefined) {
-    return { ok: false, problems: [t("storage.buildEquipmentMalformed")] };
+    problems.push(t("storage.buildEquipmentMalformed"));
+    return undefined;
   }
 
   const character: StoredCharacter = {
@@ -267,15 +330,19 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
   // illegal character that only fails later, at join time.
   const invalid = validateBuild(character);
   if (invalid.length > 0) {
-    return { ok: false, problems: invalid.map((problem) => problem.message) };
+    for (const problem of invalid) {
+      problems.push(problem.message);
+    }
+    return undefined;
   }
 
   // Belt and braces: the structural guard the storage layer will apply
   // when this is read back. Failing here would mean export and storage
   // disagree about the record shape.
   if (!isStoredCharacter(character)) {
-    return { ok: false, problems: [t("storage.schemaMismatch")] };
+    problems.push(t("storage.schemaMismatch"));
+    return undefined;
   }
 
-  return { ok: true, character };
+  return character;
 }

@@ -208,7 +208,13 @@ export default {
     one: ". {count} умение още го няма във VibeWars: GW1 умение {skills}.",
     other: ". {count} умения още ги няма във VibeWars: GW1 умения {skills}.",
   },
+  "storage.moreProblems": {
+    one: "и още {count} проблем",
+    other: "и още {count} проблема",
+  },
   "storage.notAList": "{field} трябва да е списък",
+  "storage.pasteTooLong":
+    "Поставеното е твърде дълго за код на билд или отбор. Копирай кода отново.",
   "storage.schemaMismatch": "Импортираният билд не отговаря на схемата за съхранение.",
   "storage.skillBarSlots": "skillBar трябва да има точно {slots} места",
   "storage.skillSlotInvalid": "всяко място за умение трябва да е skill id или null",
