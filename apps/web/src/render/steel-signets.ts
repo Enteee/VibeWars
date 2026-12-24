@@ -555,6 +555,8 @@ const BARK_DEEP = 2.2;
 const BARK_LIT = 1.6;
 /** Where an elite bark's gold hairline runs, in from the ring, u (#5629). */
 const BARK_HAIR = 0.9;
+/** How much of the bark's span its spine runs. */
+const SPINE_SHARE = 0.85;
 /** The wedge: its height off the ring's front as it leaves and as it goes, u, and its half-base. */
 const WEDGE_TALL = 10;
 const WEDGE_GROW = 5;
@@ -631,12 +633,19 @@ export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
   return named === undefined ? from.facing : along(from.at, named.at);
 }
 
-/** A bark's colours: its fill, outline and lit leading edge, and an optional gold hairline inside it. */
+/** A line along the middle of a bark and of a rally plate, u wide: the Paragon's gold (#5889). */
+export interface Spine {
+  readonly colour: number;
+  readonly width: number;
+}
+
+/** A bark's colours: its fill, outline and lit leading edge, an optional gold hairline inside it and spine along it. */
 export interface BarkColours {
   readonly fill: number;
   readonly outline: number;
   readonly lit: number;
   readonly inner?: number;
+  readonly spine?: Spine;
 }
 
 /** C2's steel bark, and an elite's (#5629) with A's gold hairline along its inner edge. */
@@ -662,6 +671,16 @@ export function paintBark(
   painter.fillPoints(points, true);
   painter.lineStyle(0.8, colours.outline, alpha);
   painter.strokePoints(points, true);
+  if (colours.spine !== undefined) {
+    const half = span * SPINE_SHARE;
+    stroke(
+      painter,
+      arc(c, r, a - half, a + half),
+      colours.spine.width,
+      colours.spine.colour,
+      alpha,
+    );
+  }
   stroke(painter, arc(c, r + BARK_LIT, a - span * 0.9, a + span * 0.9), 0.9, colours.lit, alpha);
   if (colours.inner !== undefined) {
     stroke(
@@ -757,9 +776,12 @@ function paintThreads(
  * threads to each dead ally; I Meant to Do That from the floor stands the
  * wedge in place of the arc. A Tactics order (#5629) barks along the
  * facing; `elite` ("Charge!") adds A's gold hairline. The take (#5630)
- * barks at the foe it named, without the sight.
+ * barks at the foe it named, without the sight. `spine` lays the Paragon's
+ * line (#5889) along the arc's middle.
  */
-export function bark(shout: Shout, elite = false): ImpactArt {
+export function bark(shout: Shout, elite = false, spine?: Spine): ImpactArt {
+  const steel = elite ? ELITE_BARK : STEEL_BARK;
+  const colours = spine === undefined ? steel : { ...steel, spine };
   const art: ImpactArt = {
     life: (frame) =>
       shout === "die"
@@ -788,15 +810,7 @@ export function bark(shout: Shout, elite = false): ImpactArt {
       }
       const way = barkWay(shout, frame);
       if (way !== undefined) {
-        paintBark(
-          painter,
-          from.at,
-          ring.radius,
-          angleOf(way),
-          ringAge(frame),
-          ring.alpha,
-          elite ? ELITE_BARK : STEEL_BARK,
-        );
+        paintBark(painter, from.at, ring.radius, angleOf(way), ringAge(frame), ring.alpha, colours);
       }
     },
     paintAir(painter, frame) {

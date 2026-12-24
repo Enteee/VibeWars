@@ -214,8 +214,8 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only the seven with a look.
-    expect([...RALLY.keys()]).toEqual([...RALLY_IDS]);
+    // The owner list holds the seven with a look, beside the Paragon's five (steel-commands.test.ts).
+    expect([...RALLY.keys()]).toEqual(expect.arrayContaining([...RALLY_IDS]));
   });
 });
 
