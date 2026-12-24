@@ -1,7 +1,9 @@
 import { AREA_EARSHOT, findStatusDefinition, getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
+import { signatureStrikeOf } from "./combat-feedback.js";
 import {
   signatureOf,
   type CastArt,
@@ -307,6 +309,31 @@ describe("the pair (#5923)", () => {
         const cast = { ...fired, casterApplied: ["anthem-of-guidance"] };
         expect(skins(drawn(GUIDANCE, cast))).toHaveLength(2);
       }
+    }
+  });
+
+  it("declines the message Anthem of Guidance is spent in, and takes every cast (#5921)", () => {
+    const heard = (skillId: string, events: CombatMessage["events"]) =>
+      signatureStrikeOf({
+        casterSessionId: "me",
+        cause: "skill",
+        skillId,
+        weaponId: "",
+        attributeId: "",
+        doubleStrike: false,
+        events,
+      });
+    const spent = {
+      kind: "status-expired",
+      targetId: "me",
+      statusId: "anthem-of-guidance",
+    } as const;
+    expect(heard(GUIDANCE, [spent])).toBeUndefined();
+    for (const statusId of ANTHEM_IDS) {
+      const sungOn = (targetId: string) =>
+        ({ kind: "status-applied", targetId, statusId, durationSeconds: 10 }) as const;
+      const cast = heard(`paragon.${statusId}`, [sungOn("me"), sungOn("ally")]);
+      expect(cast?.casterApplied, statusId).toEqual([statusId]);
     }
   });
 

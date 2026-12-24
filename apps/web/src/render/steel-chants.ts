@@ -32,6 +32,7 @@ import { capped, none } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
+  ImpactFrame,
   OnBodyArt,
   Point,
   SignaturePainter,
@@ -132,7 +133,8 @@ export const PAIR_FADE = 0.75;
 /**
  * The pair: the order bark, and the same bark `PAIR_BEHIND` nearer the
  * singer once the ring has left it room. With `castStatus`, only when its
- * status was just put on the singer: its spend runs under its own id too.
+ * status was just put on the singer: its spend runs under its own id too,
+ * and that message it declines (#5921).
  */
 export function chantPair(elite: boolean, castStatus?: string): ImpactArt {
   const near = bark("order", elite, GOLD_SPINE);
@@ -143,12 +145,9 @@ export function chantPair(elite: boolean, castStatus?: string): ImpactArt {
     spine: GOLD_SPINE,
     ...(elite ? { inner: ELITE_GOLD } : {}),
   };
-  return {
+  const pair: ImpactArt = {
     ...near,
     paintGround(painter, frame) {
-      if (castStatus !== undefined && !frame.casterApplied.includes(castStatus)) {
-        return;
-      }
       const from = frame.shoutedFrom;
       const way = barkWay("order", frame);
       const ring = from === undefined ? undefined : ringOf(frame, from.radius);
@@ -161,6 +160,20 @@ export function chantPair(elite: boolean, castStatus?: string): ImpactArt {
         paintBark(painter, from.at, behind, a, ringAge(frame), ring.alpha * PAIR_FADE, colours);
       }
       near.paintGround(painter, frame);
+    },
+  };
+  if (castStatus === undefined) {
+    return pair;
+  }
+  const isCast = (strike: Pick<ImpactFrame, "casterApplied">): boolean =>
+    strike.casterApplied.includes(castStatus);
+  return {
+    ...pair,
+    takes: isCast,
+    paintGround(painter, frame) {
+      if (isCast(frame)) {
+        pair.paintGround(painter, frame);
+      }
     },
   };
 }
