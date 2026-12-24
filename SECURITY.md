@@ -269,6 +269,9 @@ channels, as often as they like.
   the `"traps"` channel, so a peer never receives a foe's trap. A foe's
   energy (#5806) is left out of each team's snapshot, which the host
   serialises once per team; only the delayed observers get everyone's.
+  The combat log still goes to every player, and its energy gain and
+  loss events name the target and the amount, so a modified client can
+  follow part of a foe's energy from those.
 - **Players' browser storage.** IndexedDB is the player's own data on the
   player's own machine. A record in the wrong shape is discarded (ADR-0016).
   We do not try to protect it from the player.
