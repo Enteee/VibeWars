@@ -43,6 +43,7 @@ import {
   type WireTeam,
   type WirePlayer,
   type WireProjectile,
+  type WireRosterEntry,
   type WireSnapshot,
   type WireWeaponSets,
 } from "@vibewars/game-protocol";
@@ -680,19 +681,8 @@ function flagState(flag: WireFlag): FlagState {
   return { team, place: place === "stand" ? { kind: "stand" } : bundlePlace({ ...flag, place }) };
 }
 
-/** The fields of a body's `WirePlayer` that say who it is, not how it stands. */
-export type WireIdentity = Pick<
-  WirePlayer,
-  | "name"
-  | "guildTag"
-  | "heroRank"
-  | "team"
-  | "primaryProfession"
-  | "secondaryProfession"
-  | "creature"
-  | "bot"
-  | "signet"
->;
+/** Who a body is (#5797): its roster entry, without the id. */
+export type WireIdentity = Omit<WireRosterEntry, "id">;
 
 /** What a seat says about who sits in it. */
 export interface SeatIdentity {
@@ -776,8 +766,8 @@ export function wireIdentity(
 }
 
 /**
- * Each `PlayerSnapshot` field from its `WirePlayer` field, and its cape
- * from `capes`, the host's last `"capes"` by id (#3554), and its cosmetics
+ * Each `PlayerSnapshot` field from its `WirePlayer` field or from `who`,
+ * its roster entry (#5797), and its cape from `capes`, the host's last `"capes"` by id (#3554), and its cosmetics
  * from `worn`, the last `"cosmetics"` (ADR-0056). Typed both ways,
  * so a field added to either type without the other does not compile.
  * `undefined` for a status index past the table's end, or an armed
@@ -785,10 +775,11 @@ export function wireIdentity(
  */
 export function playerSnapshot(
   player: WirePlayer,
+  who: WireIdentity,
   capes: ReadonlyMap<string, WireCape>,
   worn: ReadonlyMap<string, SeatWorn>,
 ): PlayerSnapshot | undefined {
-  const armed = player.creature?.armedAttack ?? null;
+  const armed = who.creature?.armedAttack ?? null;
   if (armed !== null && getSkill(armed.skillId)?.type !== "pet-attack") {
     return undefined;
   }
@@ -802,9 +793,9 @@ export function playerSnapshot(
   }
   return {
     sessionId: player.id,
-    name: player.name,
-    guildTag: absent(player.guildTag),
-    heroRank: player.heroRank,
+    name: who.name,
+    guildTag: absent(who.guildTag),
+    heroRank: who.heroRank,
     guildCape: capes.get(player.id),
     worn: worn.get(player.id),
     x: player.x,
@@ -824,13 +815,11 @@ export function playerSnapshot(
     weaponId: absent(player.weaponId),
     // One this client does not know draws as none, as the server's does.
     offhandId: isOffhandId(player.offhandId) ? player.offhandId : undefined,
-    primaryProfession: isProfessionId(player.primaryProfession)
-      ? player.primaryProfession
+    primaryProfession: isProfessionId(who.primaryProfession) ? who.primaryProfession : undefined,
+    secondaryProfession: isProfessionId(who.secondaryProfession)
+      ? who.secondaryProfession
       : undefined,
-    secondaryProfession: isProfessionId(player.secondaryProfession)
-      ? player.secondaryProfession
-      : undefined,
-    team: player.team,
+    team: who.team,
     dead: player.dead,
     corpseExploited: player.corpseExploited,
     // Only the host's `"respawns"` carries them (#3367).
@@ -846,9 +835,9 @@ export function playerSnapshot(
     healthPips: player.healthPips,
     energyPips: player.energyPips,
     statuses,
-    creature: player.creature ?? undefined,
-    bot: player.bot,
-    signet: absent(player.signet),
+    creature: who.creature ?? undefined,
+    bot: who.bot,
+    signet: absent(who.signet),
   };
 }
 
@@ -886,15 +875,20 @@ export function wear<T>(
   }
 }
 
-/** Every player in `snapshot`, wearing `capes` and `worn`, or `undefined` if any is malformed. */
+/**
+ * Every player in `snapshot`, who it is from `roster`, wearing `capes` and
+ * `worn`, or `undefined` if any is malformed or not in the roster.
+ */
 export function playerSnapshots(
   snapshot: WireSnapshot,
+  roster: ReadonlyMap<string, WireIdentity>,
   capes: ReadonlyMap<string, WireCape>,
   worn: ReadonlyMap<string, SeatWorn>,
 ): PlayerSnapshot[] | undefined {
   const players: PlayerSnapshot[] = [];
   for (const wire of snapshot.players) {
-    const player = playerSnapshot(wire, capes, worn);
+    const who = roster.get(wire.id);
+    const player = who === undefined ? undefined : playerSnapshot(wire, who, capes, worn);
     if (player === undefined) {
       return undefined;
     }

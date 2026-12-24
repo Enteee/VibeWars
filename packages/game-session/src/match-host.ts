@@ -64,6 +64,8 @@ import {
   type WireSnapshot,
   type WireMatchPhase,
   type WirePreMatch,
+  type WireRoster,
+  type WireRosterPart,
   type WireSnapshotPart,
   type WireRespawns,
   type WireCapes,
@@ -105,6 +107,8 @@ import {
   type ReplayInput,
   type Sha256,
 } from "./replay.js";
+import { packRoster } from "./roster-parts.js";
+import { KEYFRAME_TICKS, diffPlayers, keyframeOf, type SentPlayers } from "./snapshot-delta.js";
 import { packSnapshot } from "./snapshot-parts.js";
 import type { SpawnPoint } from "./spawn-points.js";
 import { MAX_MESSAGE_BYTES, type Transport } from "./transport.js";
@@ -121,7 +125,6 @@ import {
   wireTeam,
   wireIdentity,
   wireWeaponSets,
-  type WireIdentity,
 } from "./wire.js";
 
 /**
@@ -447,7 +450,12 @@ interface Challenge {
 interface Delayed {
   /** `streamTick` when it was played. */
   readonly at: number;
+  readonly roster: readonly WireRosterPart[];
+  /** The players were sent `roster` on this tick (#5797). */
+  readonly rosterSent: boolean;
   readonly snapshot: readonly WireSnapshotPart[];
+  /** What `snapshot` leaves every player with: the keyframe of a fresh observer. */
+  readonly full: WireSnapshot;
   readonly combat: readonly WireCombatBatch[];
   /** The match ended on this tick. */
   readonly ended: WireEnded | undefined;
@@ -773,6 +781,11 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   /** The peers watching (#480): no seat, and nothing sent but `delayed`. */
   const observers = new Set<string>();
   /**
+   * The observers with nothing to apply a delta to yet (#5797): the next
+   * held tick goes to each as a keyframe, with its roster.
+   */
+  const freshObservers = new Set<string>();
+  /**
    * The observers this host saw leave, until they are heard again (#4139).
    * Like a seat's drop, it may be the host's alone: a page frozen past the
    * transport's timeout never saw the host go, so never says observe again.
@@ -786,6 +799,12 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   const delayTicks = Math.ceil(OBSERVER_DELAY_SECONDS * RULESET.tickRateHz);
   /** The tick being played, or after the end, the observers' stream running on. */
   let streamTick = 0;
+  /** The entries of the last `"roster"` sent the players (#5797), as JSON. */
+  let sentRoster: string | undefined;
+  /** The players' last snapshot, which the next is a delta from. */
+  let lastSent: SentPlayers | undefined;
+  /** A peer was welcomed since: the next snapshot is a keyframe, and the roster goes with it. */
+  let keyframeDue = true;
 
   const nowMs = (): number => sim.elapsedSeconds * 1000;
 
@@ -1044,8 +1063,24 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       delayed.shift();
       // One send to them all: a transport serializes once per send.
       const watching = [...observers];
-      for (const part of entry.snapshot) {
-        transport.send("snapshot", part, watching);
+      const fresh = watching.filter((peerId) => freshObservers.has(peerId));
+      const following = watching.filter((peerId) => !freshObservers.has(peerId));
+      freshObservers.clear();
+      const told = entry.rosterSent ? watching : fresh;
+      if (told.length > 0) {
+        for (const part of entry.roster) {
+          transport.send("roster", part, told);
+        }
+      }
+      if (fresh.length > 0) {
+        for (const part of packSnapshot(keyframeOf(entry.full), MAX_MESSAGE_BYTES)) {
+          transport.send("snapshot", part, fresh);
+        }
+      }
+      if (following.length > 0) {
+        for (const part of entry.snapshot) {
+          transport.send("snapshot", part, following);
+        }
       }
       for (const batch of entry.combat) {
         transport.send("combat", batch, watching);
@@ -1064,6 +1099,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   /** `peerId` watches no more; the last to go takes the buffer with it. */
   const unobserve = (peerId: string): void => {
     observers.delete(peerId);
+    freshObservers.delete(peerId);
     if (observers.size === 0) {
       delayed = [];
     }
@@ -1088,6 +1124,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     seat.token = newToken();
     droppedPeers.delete(peerId);
     seatOfPeer.set(peerId, seat);
+    keyframeDue = true;
     const message: PeerWelcome = {
       protocolVersion: PROTOCOL_VERSION,
       playerId: seat.playerId,
@@ -1284,6 +1321,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       return;
     }
     observers.add(from);
+    freshObservers.add(from);
     const message: PeerObserving = {
       protocolVersion: PROTOCOL_VERSION,
       tickIntervalMs: 1000 / RULESET.tickRateHz,
@@ -1627,6 +1665,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       options.isSpectator(peerId)
     ) {
       observers.add(peerId);
+      freshObservers.add(peerId);
       return;
     }
     const playerId = droppedPeers.get(peerId);
@@ -1646,14 +1685,13 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     transport.send("seat-dropped", dropped, peerId);
   });
 
-  const wirePlayer = (participant: Participant, who: WireIdentity): WirePlayer => {
+  const wirePlayer = (participant: Participant): WirePlayer => {
     const { combatant } = participant;
     const cast = combatant.cast.activeCast;
     const swing = swingProgress(combatant);
     const pips = sim.pips(participant);
     return {
       id: participant.id,
-      ...who,
       x: participant.position.x,
       y: participant.position.y,
       facing: round(participant.facing, 2),
@@ -1696,7 +1734,17 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     };
   };
 
-  const snapshot = (): WireSnapshot => ({
+  /** Who every body the wire carries is (#5797). */
+  const roster = (): WireRoster => ({
+    tick: sim.tick,
+    entries: [...sim.participants()].flatMap((participant) => {
+      const who = wireIdentity(participant, seats, sim.elapsedSeconds);
+      return who === undefined ? [] : [{ id: participant.id, ...who }];
+    }),
+  });
+
+  /** The match as it stands, with the bodies `named` in the roster. */
+  const snapshot = (named: ReadonlySet<string>): WireSnapshot => ({
     tick: sim.tick,
     elapsedSeconds: sim.elapsedSeconds,
     score: [...sim.score.byTeam.values()],
@@ -1704,10 +1752,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     preMatch: preMatch(),
     winningTeam: wireTeam(sim.outcome.winningTeam),
     endReason: sim.outcome.reason ?? null,
-    players: [...sim.participants()].flatMap((participant) => {
-      const who = wireIdentity(participant, seats, sim.elapsedSeconds);
-      return who === undefined ? [] : [wirePlayer(participant, who)];
-    }),
+    players: [...sim.participants()].flatMap((participant) =>
+      named.has(participant.id) ? [wirePlayer(participant)] : [],
+    ),
     // The newest, if ever there were more than a snapshot may carry: a
     // client refuses a whole snapshot past the cap.
     projectiles: sim.projectiles.slice(-MAX_WIRE_PROJECTILES).map((shot) => ({
@@ -1893,7 +1940,25 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     // through `delayed` alone. One send to them all, so each part is
     // serialized once, not once per player.
     const live = players();
-    const parts = packSnapshot(snapshot(), MAX_MESSAGE_BYTES);
+    const who = roster();
+    const whoJson = JSON.stringify(who.entries);
+    const rosterSent = keyframeDue || whoJson !== sentRoster;
+    // Unsent, only `delayed` needs it: a fresh observer starts from it.
+    const rosterParts = rosterSent || observers.size > 0 ? packRoster(who, MAX_MESSAGE_BYTES) : [];
+    // Before the snapshot, which names nobody.
+    if (rosterSent) {
+      sentRoster = whoJson;
+      for (const part of rosterParts) {
+        transport.send("roster", part, live);
+      }
+    }
+    const full = snapshot(new Set(who.entries.map(({ id }) => id)));
+    // By the tick, so every run of a match sends the same bytes.
+    const keyframe = keyframeDue || sim.tick % KEYFRAME_TICKS === 0;
+    const { delta, sent } = diffPlayers(full, keyframe ? undefined : lastSent);
+    keyframeDue = false;
+    lastSent = sent;
+    const parts = packSnapshot(delta, MAX_MESSAGE_BYTES);
     for (const part of parts) {
       transport.send("snapshot", part, live);
     }
@@ -1939,7 +2004,15 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }
     // A match nobody watches holds nothing.
     if (observers.size > 0) {
-      delayed.push({ at: streamTick, snapshot: parts, combat: batches, ended });
+      delayed.push({
+        at: streamTick,
+        roster: rosterParts,
+        rosterSent,
+        snapshot: parts,
+        full,
+        combat: batches,
+        ended,
+      });
     }
     release();
     streamTick += 1;
@@ -2017,6 +2090,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       // Nothing more is ticked onto a transport that has left.
       finished = true;
       observers.clear();
+      freshObservers.clear();
       droppedObservers.clear();
       delayed = [];
       const ended: WireEnded = {

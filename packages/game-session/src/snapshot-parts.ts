@@ -4,6 +4,7 @@ import {
   MAX_WIRE_PROJECTILES,
   type WireGroundEffect,
   type WirePlayer,
+  type WirePlayerPatch,
   type WireProjectile,
   type WireSnapshot,
   type WireSnapshotPart,
@@ -11,26 +12,41 @@ import {
 
 import { messageBytes } from "./transport.js";
 
+/**
+ * What one tick sends (#5797): `snapshot` with only the players new since
+ * the tick `since`, the `patches` of the others, and who is `gone`.
+ * `since` is `null` for a keyframe, which lists every player.
+ */
+export interface SnapshotDelta {
+  readonly snapshot: WireSnapshot;
+  readonly since: number | null;
+  readonly patches: readonly WirePlayerPatch[];
+  readonly gone: readonly string[];
+}
+
 interface Run {
   readonly players: WirePlayer[];
+  readonly patches: WirePlayerPatch[];
   readonly projectiles: WireProjectile[];
   readonly groundEffects: WireGroundEffect[];
 }
 
 function emptyRun(): Run {
-  return { players: [], projectiles: [], groundEffects: [] };
+  return { players: [], patches: [], projectiles: [], groundEffects: [] };
 }
 
 function runLength(run: Run): number {
-  return run.players.length + run.projectiles.length + run.groundEffects.length;
+  return (
+    run.players.length + run.patches.length + run.projectiles.length + run.groundEffects.length
+  );
 }
 
 /**
- * `snapshot` cut into parts each at most `maxBytes` as JSON (#662): what
+ * `delta` cut into parts each at most `maxBytes` as JSON (#662): what
  * the host sends as a tick's `"snapshot"` messages, so a message stays
  * one Trystero frame however many fields a player grows.
  *
- * Players first, then projectiles, then ground effects (#1087), in order, packed greedily the way
+ * Players first, then patches, then projectiles, then ground effects (#1087), in order, packed greedily the way
  * `packCombat` packs combat: each entry is measured once and the running
  * size is exact without serialising a part again. The header is measured
  * with `part` and `parts` as wide as they could print. An entry over
@@ -38,19 +54,25 @@ function runLength(run: Run): number {
  * the transport adapter says so (#403). A tick that fits, as most do, is
  * one part, measured in one go.
  */
-export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnapshotPart[] {
-  const { players, projectiles, groundEffects, ...header } = snapshot;
-  const widest = Math.max(1, players.length + projectiles.length + groundEffects.length);
+export function packSnapshot(delta: SnapshotDelta, maxBytes: number): WireSnapshotPart[] {
+  const { snapshot, since, patches, gone } = delta;
+  const { players, projectiles, groundEffects, ...fields } = snapshot;
+  const header = { ...fields, since, gone };
+  const widest = Math.max(
+    1,
+    players.length + patches.length + projectiles.length + groundEffects.length,
+  );
   const whole = messageBytes({
     ...header,
     part: widest,
     parts: widest,
     players,
+    patches,
     projectiles,
     groundEffects,
   });
   if (whole <= maxBytes) {
-    return [{ ...header, part: 0, parts: 1, players, projectiles, groundEffects }];
+    return [{ ...header, part: 0, parts: 1, players, patches, projectiles, groundEffects }];
   }
   const empty = messageBytes({
     ...header,
@@ -75,6 +97,9 @@ export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnap
   for (const player of players) {
     place(player, (into) => into.players);
   }
+  for (const patch of patches) {
+    place(patch, (into) => into.patches);
+  }
   for (const projectile of projectiles) {
     place(projectile, (into) => into.projectiles);
   }
@@ -90,6 +115,7 @@ export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnap
     part,
     parts: runs.length,
     players: each.players,
+    patches: each.patches,
     projectiles: each.projectiles,
     groundEffects: each.groundEffects,
   }));
@@ -99,6 +125,7 @@ export function packSnapshot(snapshot: WireSnapshot, maxBytes: number): WireSnap
 function sameHeader(a: WireSnapshotPart, b: WireSnapshotPart): boolean {
   return (
     a.parts === b.parts &&
+    a.since === b.since &&
     a.elapsedSeconds === b.elapsedSeconds &&
     a.score[0] === b.score[0] &&
     a.score[1] === b.score[1] &&
@@ -121,7 +148,7 @@ interface Pending {
 
 /**
  * Puts each tick's `"snapshot"` parts back together (#662): fed every
- * part as it arrives, it returns the whole `WireSnapshot` once the last
+ * part as it arrives, it returns the whole `SnapshotDelta` once the last
  * of a tick's parts is in, and `undefined` otherwise.
  *
  * Parts are placed by `part`, never by arrival order. It holds at most
@@ -130,7 +157,7 @@ interface Pending {
  * twice, a header disagreeing with another part's, or totals past the
  * caps is dropped whole, as a snapshot past a cap always was.
  */
-export function snapshotAssembler(): (part: WireSnapshotPart) => WireSnapshot | undefined {
+export function snapshotAssembler(): (part: WireSnapshotPart) => SnapshotDelta | undefined {
   let assembled: number | undefined;
   let pending: Pending | undefined;
 
@@ -171,40 +198,47 @@ export function snapshotAssembler(): (part: WireSnapshotPart) => WireSnapshot | 
     pending = undefined;
     assembled = part.tick;
     const players = parts.flatMap((each) => each.players);
+    const patches = parts.flatMap((each) => each.patches);
     const projectiles = parts.flatMap((each) => each.projectiles);
     const groundEffects = parts.flatMap((each) => each.groundEffects);
     if (
       players.length > MAX_WIRE_ACTORS ||
+      patches.length > MAX_WIRE_ACTORS ||
       projectiles.length > MAX_WIRE_PROJECTILES ||
       groundEffects.length > MAX_WIRE_GROUND_EFFECTS
     ) {
       return undefined;
     }
     return {
-      tick: part.tick,
-      elapsedSeconds: part.elapsedSeconds,
-      score: part.score,
-      phase: part.phase,
-      preMatch: part.preMatch,
-      winningTeam: part.winningTeam,
-      endReason: part.endReason,
-      players,
-      projectiles,
-      groundEffects,
-      flags: part.flags,
-      stand: part.stand,
-      aggression: part.aggression,
-      relics: part.relics,
-      altar: part.altar,
-      altarHolder: part.altarHolder,
-      altarHeldSeconds: part.altarHeldSeconds,
-      capturePoints: part.capturePoints,
-      gates: part.gates,
-      switches: part.switches,
-      teleports: part.teleports,
-      breakables: part.breakables,
-      decks: part.decks,
-      lifts: part.lifts,
+      snapshot: {
+        tick: part.tick,
+        elapsedSeconds: part.elapsedSeconds,
+        score: part.score,
+        phase: part.phase,
+        preMatch: part.preMatch,
+        winningTeam: part.winningTeam,
+        endReason: part.endReason,
+        players,
+        projectiles,
+        groundEffects,
+        flags: part.flags,
+        stand: part.stand,
+        aggression: part.aggression,
+        relics: part.relics,
+        altar: part.altar,
+        altarHolder: part.altarHolder,
+        altarHeldSeconds: part.altarHeldSeconds,
+        capturePoints: part.capturePoints,
+        gates: part.gates,
+        switches: part.switches,
+        teleports: part.teleports,
+        breakables: part.breakables,
+        decks: part.decks,
+        lifts: part.lifts,
+      },
+      since: part.since,
+      patches,
+      gone: part.gone,
     };
   };
 }
