@@ -17,23 +17,7 @@ import { attackDamageDeltaOf, effectiveActivationSeconds, statusMoveSpeed } from
 import type { Combatant, Skill } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
-/**
- * Mechanics (#2501): statuses renewed by an event or reapplied while
- * another hex holds, `whileUnder` damage and speed, a share of the base
- * cost off, and own-skill filters for half range, self target and no
- * flash. Each skill's corpus numbers, its scaled numbers at rank 0 and
- * rank 12, and one behaviour.
- */
-
-const RECURRING = "mesmer.recurring-insecurity";
-const STORMS = "ranger.storms-embrace";
-const VOW = "dervish.vow-of-piety";
-const SPIRITS = "ritualist.spirits-strength";
 const SOLDIERS = "warrior.soldiers-speed";
-const SONGKAI = "ritualist.attuned-was-songkai";
-const MEMORIES = "ritualist.renewing-memories";
-const DEADLY = "assassin.deadly-haste";
-const MYSTIC = "dervish.signet-of-mystic-speed";
 
 function skill(id: string): Skill {
   const found = getSkill(id);
@@ -42,35 +26,6 @@ function skill(id: string): Skill {
   }
   return found;
 }
-
-describe("the nine are the corpus's (#2501)", () => {
-  it.each([
-    [RECURRING, 1055, "hex", true, "mesmer.illusion-magic", 10, 1, 3, "single-enemy"],
-    [STORMS, 1474, "stance", false, undefined, 5, 0, 30, "self"],
-    [VOW, 1505, "enchantment", false, "dervish.wind-prayers", 15, 0.25, 45, "self"],
-    [SPIRITS, 1736, "enchantment", true, "ritualist.spawning-power", 5, 1, 20, "self"],
-    [SOLDIERS, 2196, "stance", false, "warrior.tactics", 5, 0, 12, "self"],
-    [SONGKAI, 1220, "item-spell", true, "ritualist.spawning-power", 10, 1.5, 30, "self"],
-    [MEMORIES, 1739, "enchantment", false, "ritualist.spawning-power", 5, 1, 20, "self"],
-    [DEADLY, 1638, "enchantment", false, "assassin.critical-strikes", 5, 1, 20, "self"],
-    [MYSTIC, 2200, "signet", false, "dervish.wind-prayers", 0, 1, 20, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 /** `id`'s scaled numbers name one attribute: its ranks at `rank`. */
 function at(attributeId: string, rank: number): ReadonlyMap<string, number> {

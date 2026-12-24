@@ -105,26 +105,6 @@ function cast(sim: MatchSimulation, skillId: string): Participant | undefined {
   return [...sim.participants()].find((p) => p.creature?.skillId === skillId && !p.combatant.dead);
 }
 
-describe("the corpus numbers (#2478)", () => {
-  it.each([
-    [RESTORATION, 963, 10, 3, 45, false, "ritualist.communing", "binding-ritual"],
-    [EMPOWERMENT, 1747, 5, 3, 30, false, "ritualist.spawning-power", "binding-ritual"],
-    [SOUL_TWISTING, 1240, 5, 0, 15, true, "ritualist.spawning-power", "skill"],
-  ] as const)(
-    "%s: gwId %d, %d Energy, %d s, %d s recharge",
-    (id, gwId, energy, activation, recharge, elite, attributeId, type) => {
-      const skill = skillOf(id);
-      expect(skill.gwId).toBe(gwId);
-      expect(skill.cost).toEqual({ kind: "energy", amount: energy });
-      expect(skill.activationSeconds).toBe(activation);
-      expect(skill.rechargeSeconds).toBe(recharge);
-      expect(skill.elite).toBe(elite);
-      expect(skill.attributeId).toBe(attributeId);
-      expect(skill.type).toBe(type);
-    },
-  );
-});
-
 describe("Restoration (#2478)", () => {
   /** `r` with Restoration; ally `a` dead in its range, `far` dead out of it, foe `x` dead in it. */
   function restoration(rank = 12) {

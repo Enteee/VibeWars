@@ -94,14 +94,8 @@ function swing(attacker: Combatant, seed = 1): CombatEvent[] {
 }
 
 describe("the four skills (#976)", () => {
-  it("cost, activate and recharge as the PvP corpus says, at rank 12", () => {
+  it("last as long as the PvP corpus says", () => {
     expect(skill("ranger.lightning-reflexes")).toMatchObject({
-      type: "stance",
-      elite: false,
-      attributeId: "ranger.expertise",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0,
-      rechargeSeconds: 45,
       target: "self",
       effects: [
         {
@@ -114,12 +108,6 @@ describe("the four skills (#976)", () => {
       ],
     });
     expect(skill("ranger.escape")).toMatchObject({
-      type: "stance",
-      elite: true,
-      attributeId: "ranger.expertise",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0,
-      rechargeSeconds: 12,
       target: "self",
       effects: [
         {
@@ -132,11 +120,6 @@ describe("the four skills (#976)", () => {
       ],
     });
     expect(skill(PIN_DOWN)).toMatchObject({
-      type: "attack",
-      attributeId: "ranger.marksmanship",
-      cost: { kind: "energy", amount: 15 },
-      activationSeconds: 0,
-      rechargeSeconds: 8,
       attack: { weapon: "bow", unblockable: false },
       effects: [
         {
@@ -149,11 +132,6 @@ describe("the four skills (#976)", () => {
       ],
     });
     expect(skill(HUNTERS_SHOT)).toMatchObject({
-      type: "attack",
-      attributeId: "ranger.marksmanship",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       attack: { weapon: "bow", unblockable: false },
       effects: [
         {

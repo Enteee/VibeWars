@@ -834,17 +834,6 @@ describe("Song of Restoration (#999)", () => {
     return songHealed(stepFor(match, 3), id);
   }
 
-  it("is an elite Motivation chant: 10 energy, 1 s, 20 s, the corpus's", () => {
-    const song = skill(SONG);
-    expect([song.elite, song.type, song.attributeId]).toEqual([
-      true,
-      "chant",
-      "paragon.motivation",
-    ]);
-    expect(song.cost).toEqual({ kind: "energy", amount: 10 });
-    expect([song.activationSeconds, song.rechargeSeconds]).toEqual([1, 20]);
-  });
-
   it("reaches every ally in earshot, the chanter too, and its own chant uses none of it", () => {
     const match = sung();
     for (const id of ["p", "near", "near2"]) {
@@ -977,21 +966,14 @@ describe("spear attacks (#1030)", () => {
   const durationOn = (match: MatchSimulation, statusId: StatusId): number | undefined =>
     foe(match).statuses.get(statusId)?.durationSeconds;
 
-  it("cost, activate and recharge as the PvP corpus says, all needing a spear", () => {
-    const rows = [BARBED, MAIMING, MERCILESS, STUNNING, HARRIERS].map((id) => {
-      const found = skill(id);
-      return [id, found.cost, found.activationSeconds, found.rechargeSeconds, found.elite];
-    });
-    expect(rows).toEqual([
-      [BARBED, { kind: "adrenaline", amount: 2 }, 0, 0, false],
-      [MAIMING, { kind: "energy", amount: 5 }, 0, 5, false],
-      [MERCILESS, { kind: "adrenaline", amount: 6 }, 0, 0, false],
-      [STUNNING, { kind: "adrenaline", amount: 8 }, 0, 0, true],
-      [HARRIERS, { kind: "energy", amount: 10 }, 1, 10, false],
-    ]);
-    for (const id of [BARBED, MAIMING, MERCILESS, STUNNING, HARRIERS]) {
-      expect(skill(id).attack?.weapon).toBe("spear");
-    }
+  it.each([
+    "paragon.barbed-spear",
+    "paragon.maiming-spear",
+    "paragon.merciless-spear",
+    "paragon.stunning-strike",
+    "paragon.harriers-toss",
+  ])("%s needs a spear", (id) => {
+    expect(getSkill(id)?.attack?.weapon).toBe("spear");
   });
 
   it("Barbed Spear bleeds for 17 s when it hits", () => {

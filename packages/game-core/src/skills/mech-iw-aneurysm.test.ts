@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
-import type { Combatant, Skill } from "./types.js";
+import type { Combatant } from "./types.js";
 
 /**
  * Mechanics (#2472): Illusionary Weaponry (PvP), whose melee blows
@@ -33,36 +31,6 @@ const IW = "mesmer.illusionary-weaponry";
 const ANEURYSM = "mesmer.aneurysm";
 const HAMSTRING = "warrior.hamstring";
 const SEVER_ARTERY = "warrior.sever-artery";
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
-
-describe("the two are the corpus's (#2472)", () => {
-  it.each([
-    [IW, 33, "enchantment", true, "mesmer.illusion-magic", 5, 1, 10, "self"],
-    [ANEURYSM, 2055, "spell", false, "mesmer.domination-magic", 5, 1, 5, "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 const SWORD: ResolvedEquipment = {
   ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),

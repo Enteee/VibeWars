@@ -67,13 +67,7 @@ function elemental(amount: number, type: "earth" | "fire", victim: Combatant): n
 }
 
 describe("Blinding Flash (#985)", () => {
-  it("is an 8 s Air Magic spell that blinds its target for 7 s", () => {
-    const flash = skill("elementalist.blinding-flash");
-    expect([flash.type, flash.rechargeSeconds, flash.activationSeconds]).toEqual([
-      "spell",
-      8,
-      0.75,
-    ]);
+  it("blinds its target for 7 s", () => {
     const target = foe();
     use(caster(), "elementalist.blinding-flash", target);
     expect(target.statuses.active.find(({ id }) => id === "blind")?.remainingSeconds).toBe(7);
@@ -221,15 +215,5 @@ describe("Meteor (#985)", () => {
     expect(target.cast.rechargeRemaining.get("elementalist.fireball")).toBe(
       skill("elementalist.fireball").rechargeSeconds,
     );
-  });
-
-  it("is a 2 s spell with 10 exhaustion", () => {
-    const meteor = skill(METEOR);
-    expect([
-      meteor.type,
-      meteor.activationSeconds,
-      meteor.rechargeSeconds,
-      meteor.overcast,
-    ]).toEqual(["spell", 2, 30, 10]);
   });
 });

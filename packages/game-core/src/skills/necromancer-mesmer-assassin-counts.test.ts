@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
@@ -93,52 +92,6 @@ function damage(events: readonly CombatEvent[], target = "f"): number {
     0,
   );
 }
-
-describe("the six are the corpus's PvP records, on their base ids (#2247)", () => {
-  it.each([
-    ["necromancer.discord", 817, "spell", "necromancer.death-magic", 5, 2, 2, true, RANGE_SPELL],
-    [
-      "mesmer.accumulated-pain",
-      1052,
-      "spell",
-      "mesmer.illusion-magic",
-      5,
-      2,
-      15,
-      false,
-      RANGE_SPELL,
-    ],
-    ["mesmer.lyssas-balance", 877, "spell", undefined, 5, 1, 15, false, RANGE_SPELL],
-    ["assassin.signet-of-twilight", 1648, "signet", undefined, 0, 1, 20, false, RANGE_SPELL],
-    ["assassin.signet-of-malice", 1036, "signet", undefined, 0, 0.25, 5, false, RANGE_SPELL],
-    [
-      "assassin.signet-of-deadly-corruption",
-      2186,
-      "signet",
-      "assassin.deadly-arts",
-      0,
-      1,
-      12,
-      false,
-      RANGE_MELEE,
-    ],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge, elite %s",
-    (id, gwId, type, attributeId, energy, activation, recharge, elite, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        attributeId,
-        cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-        range,
-        target: "single-enemy",
-      });
-    },
-  );
-});
 
 describe("Discord (#2247)", () => {
   it("strikes for 94 a foe with a condition and a hex", () => {

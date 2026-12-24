@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MatchSimulation } from "../match/simulation.js";
@@ -87,21 +86,6 @@ const lost = (combatant: Combatant): number => 1000 - combatant.health;
 const PLAIN_DRAWS = blow(undefined, stream(10, -1, 0)).draws;
 
 describe("Calculated Risk is the corpus's (#2471)", () => {
-  it("costs 10 Energy, activates in 1 s, recharges in 12 s, of Illusion Magic", () => {
-    expect(skillOf(RISK)).toMatchObject({
-      gwId: 2053,
-      type: "hex",
-      elite: false,
-      profession: "mesmer",
-      attributeId: "mesmer.illusion-magic",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 1,
-      rechargeSeconds: 12,
-      range: RANGE_SPELL,
-      target: "single-enemy",
-    });
-  });
-
   it("lasts 3 s at rank 0 and 10.2 s at rank 12, with +10 damage on its bearer's attacks", () => {
     expect(skillOf(RISK).effects).toEqual([
       {

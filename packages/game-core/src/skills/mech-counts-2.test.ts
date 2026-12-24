@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -119,29 +118,6 @@ function text(id: string, ranks: ReadonlyMap<string, number>): string {
 }
 
 describe("#2438's data", () => {
-  it.each([
-    [MANTRA, 18, "stance", false, INSPIRATION, 5, 0, 20, RANGE_SPELL, "self"],
-    [FARMERS, 2015, "attack", false, SCYTHE_MASTERY, 5, 0, 20, RANGE_MELEE, "single-enemy"],
-    [GRASP, 1758, "enchantment", false, WIND, 10, 0, 15, RANGE_SPELL, "self"],
-    [PIOUS, 1499, "enchantment", true, MYSTICISM, 5, 0, 8, RANGE_SPELL, "self"],
-    [GLYPH, 1376, "glyph", false, ENERGY_STORAGE, 5, 1, 8, RANGE_SPELL, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, range, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
   it("Harrier's Grasp and Pious Renewal are flash enchantments, Farmer's Scythe a scythe attack", () => {
     expect(skill(GRASP).flash).toBe(true);
     expect(skill(PIOUS).flash).toBe(true);

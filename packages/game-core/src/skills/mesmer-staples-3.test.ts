@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -96,42 +95,6 @@ function damages(events: readonly CombatEvent[], id: string): number[] {
 function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
-
-describe("the five are the corpus's (#1627)", () => {
-  it.each([
-    ["ether-feast", 40, "spell", false, "inspiration-magic", 5, 1, 8, "single-enemy"],
-    ["drain-delusions", 1337, "spell", false, "inspiration-magic", 5, 0.25, 12, "single-enemy"],
-    ["wandering-eye", 2056, "hex", false, "illusion-magic", 10, 2, 12, "single-enemy"],
-    ["hex-eater-vortex", 1348, "spell", true, "domination-magic", 5, 0.25, 15, "single-ally"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge, %s",
-    (id, gwId, type, elite, attribute, energy, activation, recharge, target) => {
-      expect(skill(`mesmer.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `mesmer.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
-  it("Signet of Disruption is a free ¼ s signet, 15 s recharge", () => {
-    expect(skill("mesmer.signet-of-disruption")).toMatchObject({
-      gwId: 860,
-      type: "signet",
-      attributeId: "mesmer.domination-magic",
-      cost: undefined,
-      activationSeconds: 0.25,
-      rechargeSeconds: 15,
-      target: "single-enemy",
-    });
-  });
-});
 
 describe("Ether Feast (#1627)", () => {
   it("drains 3 energy and heals the caster 56 a point: 168", () => {

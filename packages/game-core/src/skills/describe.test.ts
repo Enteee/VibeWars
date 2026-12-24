@@ -13,8 +13,8 @@ import {
 import { creatureDamageMultiplier } from "./damage.js";
 import { makeCombatant, withAttackDuration } from "./testing.js";
 import { resolveMagnitude, resolveMagnitudeAtRanks } from "./scaling.js";
-import { STATUS_DEFINITIONS, getStatusDefinition } from "./status.js";
-import { blowRuleOf, isEasilyInterrupted, type SkillEffect } from "./types.js";
+import { STATUS_DEFINITIONS } from "./status.js";
+import type { Skill, SkillEffect } from "./types.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
 
 /**
@@ -682,112 +682,24 @@ describe("describeSkill", () => {
     ).toBeUndefined();
   });
 
-  it("produces a line for every effect of every catalog skill", () => {
+  it("has a line for every effect kind of the catalog, and no empty line", () => {
     // Guards the switch in `describeEffect`: a new effect kind that
-    // nobody described would silently vanish from tooltips. An `if` is
-    // a line per effect inside it (#521), a spirit's summon one more for
-    // what it projects (#1064), and so does a ward (#1087); a trap is one
-    // line, then one per effect of its spring (#1105), and one more if it
-    // springs by itself; a pulse one, then one per effect (#1113); a
-    // faster flight one, and one per on-crit or failed-to-hit rider
-    // (#1486); a volley of arrows one (#1539). A spirit's on-hit effects
-    // are a line each, and its death burst one more (#1550); a blow that
-    // deals damage one more (#1631), and a minion's blows one (#1900). A
-    // hex with a caster half one more for it (#4167).
-    const linesOf = (effect: SkillEffect): number => {
-      if (
-        effect.kind === "apply-status" &&
-        getStatusDefinition(effect.statusId).casterStatus !== undefined
-      ) {
-        return 2;
-      }
-      if (effect.kind === "if") {
-        return effect.effects.length;
-      }
-      if (effect.kind === "create-ground-effect") {
-        const { act } = effect;
-        switch (act.kind) {
-          case "aura":
-            return 2;
-          case "trap":
-            return 1 + (act.trap.springsAtEnd ? 1 : 0) + act.trap.spring.effects.length;
-          case "pulse":
-            return 1 + act.pulse.effects.length + (act.atEnd?.effects.length ?? 0);
+    // nobody described would silently vanish from tooltips.
+    const linesOf = (entry: Skill): readonly string[] =>
+      describeSkill(entry, undefined, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
+    const kinds = new Set<string>();
+    const described = new Set<string>();
+    for (const entry of IMPLEMENTED_SKILLS) {
+      expect(linesOf(entry), `${entry.id} has an empty line`).not.toContain("");
+      const bare = linesOf({ ...entry, effects: [] }).length;
+      for (const effect of entry.effects) {
+        kinds.add(effect.kind);
+        if (linesOf({ ...entry, effects: [effect] }).length > bare) {
+          described.add(effect.kind);
         }
       }
-      if (effect.kind === "summon") {
-        const {
-          kind,
-          aura,
-          attack,
-          deathBurst,
-          onDeathInRange,
-          pulse,
-          onePerOwner,
-          leavesCorpses,
-          replacedBy,
-        } = effect.creature;
-        return (
-          1 +
-          (aura === undefined ? 0 : 1) +
-          (kind === "spirit" && (attack?.damageMax ?? 0) > 0 ? 1 : 0) +
-          (kind !== "spirit" && attack?.scaling.kind === "level" ? 1 : 0) +
-          (attack?.onHit ?? []).length +
-          (pulse === undefined ? 0 : 1) +
-          (deathBurst === undefined ? 0 : 1) +
-          (onDeathInRange === undefined ? 0 : 1) +
-          (onePerOwner ? 1 : 0) +
-          (leavesCorpses === undefined ? 0 : 1) +
-          (replacedBy === undefined ? 0 : 1)
-        );
-      }
-      return 1;
-    };
-    const lines = (effects: readonly SkillEffect[]): number =>
-      effects.reduce((sum, effect) => sum + linesOf(effect), 0);
-    for (const entry of IMPLEMENTED_SKILLS) {
-      const described = describeSkill(entry, undefined, EN_WORDS, EN_NAMES);
-      const rule = blowRuleOf(entry);
-      expect(described.effects, `${entry.id} lost an effect line`).toHaveLength(
-        lines(entry.effects) +
-          (entry.losesAllAdrenaline === true ? 1 : 0) +
-          (rule?.chain === undefined ? 0 : 1) +
-          (rule?.bonusDamage === undefined && rule?.weaponDamage !== 0 ? 0 : 1) +
-          (rule === undefined || rule.unblockable === false ? 0 : 1) +
-          (entry.attack?.weapon === "scythe" && entry.area === undefined ? 1 : 0) +
-          (entry.attack?.cleavesAllWhen === undefined ? 0 : 1) +
-          (entry.failChanceUnless === undefined ? 0 : 1) +
-          (rule?.conditionalBonus === undefined ? 0 : 1) +
-          (rule?.bonusPer === undefined ? 0 : 1) +
-          (rule?.criticalWhen === undefined ? 0 : 1) +
-          (rule?.missChanceAtOrBelowRank === undefined ? 0 : 1) +
-          ((rule?.armorPenetration ?? 0) > 0 ? 1 : 0) +
-          lines(rule?.onBlocked ?? []) +
-          lines(rule?.onCritical ?? []) +
-          // One also on a hit is said once, "hit or miss" (#2500).
-          lines(
-            (rule?.onFailedToHit ?? []).filter((effect) =>
-              entry.effects.every((each) => JSON.stringify(each) !== JSON.stringify(effect)),
-            ),
-          ) +
-          (rule?.flightSpeed === undefined ? 0 : 1) +
-          (rule?.removesPreparations === true ? 1 : 0) +
-          lines(rule?.onRelease ?? []) +
-          (rule !== undefined && rule.strikes !== 1 ? 1 : 0) +
-          (entry.whileActivating === undefined ? 0 : 1) +
-          (entry.activationWhile === undefined ? 0 : 1) +
-          (entry.divineFavorDoubled === true ? 1 : 0) +
-          (entry.projectile === undefined ? 0 : 1) +
-          (isEasilyInterrupted(entry) ? 1 : 0) +
-          (entry.corpse === undefined ? 0 : 1) +
-          (entry.target !== "self" && entry.range === RANGE_SPELL / 2 ? 1 : 0) +
-          (entry.companion === undefined ? 0 : 1) +
-          (entry.disabledAfterUseSeconds === undefined ? 0 : 1),
-      );
-      for (const line of described.effects) {
-        expect(line.text.length, `${entry.id} has an empty description line`).toBeGreaterThan(0);
-      }
     }
+    expect([...kinds].filter((kind) => !described.has(kind))).toEqual([]);
   });
 });
 

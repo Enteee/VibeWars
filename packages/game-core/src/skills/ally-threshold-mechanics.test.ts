@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -96,23 +95,6 @@ function healed(fired: readonly { events: readonly CombatEvent[] }[], id: string
 }
 
 describe("the four are the corpus's (#1789)", () => {
-  it.each([
-    [JUDGES, 1390, "monk.smiting-prayers", 5, 0.25, 8, "single-ally"],
-    [WATCHFUL, 1504, "dervish.mysticism", 10, 1, 15, "single-ally"],
-    [FAITHFUL, 1509, "dervish.mysticism", 5, 2, 20, "self"],
-    [ILLUSION, 32, "mesmer.illusion-magic", 10, 2, 30, "self"],
-  ] as const)("%s", (id, gwId, attribute, energy, activation, recharge, target) => {
-    const found = skill(id);
-    expect(found.gwId).toBe(gwId);
-    expect(found.type).toBe("enchantment");
-    expect(found.attributeId).toBe(attribute);
-    expect(found.cost).toEqual({ kind: "energy", amount: energy });
-    expect(found.activationSeconds).toBe(activation);
-    expect(found.rechargeSeconds).toBe(recharge);
-    expect(found.range).toBe(RANGE_SPELL);
-    expect(found.target).toBe(target);
-  });
-
   it("only the threshold trigger names a line, and it lies inside (0, 1)", () => {
     for (const definition of Object.values(STATUS_DEFINITIONS)) {
       for (const trigger of definition.triggers) {

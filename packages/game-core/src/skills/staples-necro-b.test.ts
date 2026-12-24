@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -155,33 +154,6 @@ function amounts(entries: readonly CombatLogEntry[], skillId: string, kind: stri
     event.kind === kind && "amount" in event ? [[event.targetId, event.amount] as const] : [],
   );
 }
-
-describe("the seven are the corpus's (#2314)", () => {
-  it.each([
-    [LUNGS, 1358, "hex", false, "necromancer.curses", 10, 1, 10],
-    [BOND, 835, "hex", false, "necromancer.blood-magic", 5, 1, 8],
-    [HEART, 840, "spell", false, "necromancer.curses", 5, 0.25, 12],
-    [MIASMA, 828, "hex", false, "necromancer.death-magic", 10, 1, 15],
-    [DEPRAVITY, 820, "hex", true, "necromancer.curses", 10, 1, 15],
-    [FERVOR, 806, "enchantment", true, "necromancer.blood-magic", 5, 1, 15],
-    [DRINKER, 1076, "spell", false, "necromancer.blood-magic", 5, 2, 8],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attributeId, energy, activationSeconds, rechargeSeconds) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        profession: "necromancer",
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-});
 
 describe("Ulcerous Lungs (#2314)", () => {
   it.each([

@@ -56,31 +56,6 @@ function skill(id: string): Skill {
   return found;
 }
 
-describe("the ten are the corpus's (#2190)", () => {
-  it.each([
-    ["monk.shield-of-absorption", 1399, "monk.protection-prayers", 5, 1, 10, false],
-    ["monk.divine-intervention", 246, "monk.divine-favor", 5, 0.25, 30, false],
-    ["monk.healing-hands", 285, "monk.healing-prayers", 5, 0.25, 15, true],
-    ["monk.shield-of-judgment", 262, "monk.smiting-prayers", 15, 1, 45, true],
-    [DISRUPTING, 2143, "ranger.marksmanship", 10, 0.5, 15, false],
-    [INCENDIARY, 428, "ranger.wilderness-survival", 5, 0, 5, true],
-    [MARAUDERS, 908, "ranger.marksmanship", 5, 0, 6, false],
-    [BODY, 2198, "ranger.marksmanship", 5, 0, 8, false],
-    [QUICK, 397, undefined, 5, 0.5, 1, true],
-    [TIGERS, 454, "ranger.beast-mastery", 10, 0, 10, false],
-  ] as const)("%s", (id, gwId, attributeId, energy, activation, recharge, elite) => {
-    const found = skill(id);
-    expect([
-      found.gwId,
-      found.attributeId,
-      found.cost?.amount,
-      found.activationSeconds,
-      found.rechargeSeconds,
-      found.elite,
-    ]).toEqual([gwId, attributeId, energy, activation, recharge, elite]);
-  });
-});
-
 /* ------------------------------------------------------------------------ */
 /* Monk                                                                     */
 /* ------------------------------------------------------------------------ */

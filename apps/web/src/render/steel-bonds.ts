@@ -154,11 +154,12 @@ const CROSSED_ASIDE: readonly Rake[] = CROSSED.map((rake) => ({
   to: rake.to - 0.55,
 }));
 
-/** Each fury stance's rakes: alone on the front, and with the fang there. */
+/** Each fury's rakes, the stances' and the pet's (#5683): alone on the front, and with the fang there. */
 const RAKES_OF = {
   "hekets-rampage": [PARALLEL, PARALLEL_OPEN],
   "tigers-fury": [CROSSED, CROSSED_ASIDE],
   "bestial-fury": [CROSSED, CROSSED_ASIDE],
+  "feral-aggression": [CROSSED, CROSSED_ASIDE],
 } as const;
 
 function isFury(id: string): id is keyof typeof RAKES_OF {
@@ -338,7 +339,7 @@ function paintPendant(
 // --- The collar --------------------------------------------------------------------
 
 /** A point on the drawn pet, `forward` radii along its facing (squashed as the ground is) and `up` radii over its feet. */
-function petPoint(frame: OnBodyFrame, forward: number, up: number): Point {
+export function petPoint(frame: OnBodyFrame, forward: number, up: number): Point {
   const d = forward * frame.radius;
   return {
     x: frame.at.x + frame.facing.x * d,
@@ -546,14 +547,22 @@ function paintFang(painter: SignaturePainter, frame: OnBodyFrame, alpha: number)
   stroke(painter, [back, tip], 0.5, TAWNY_LIT, alpha);
 }
 
+/** How far a worn mark has settled since `startedAt`, 0..1: whole with none, or under reduced motion. */
+export function settled(frame: OnBodyFrame): number {
+  return frame.reducedMotion || frame.startedAt === null
+    ? 1
+    : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
+}
+
 /**
  * A mark worn over the body for `statusId` alone: fading in from
- * `startedAt`, a plain fade whatever ended it, whole and cut under reduced
- * motion.
+ * `startedAt`, or as `fadeIn` says, a plain fade whatever ended it, whole
+ * and cut under reduced motion.
  */
-function wornMark(
+export function wornMark(
   statusId: string,
   paint: (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void,
+  fadeIn: (frame: OnBodyFrame) => number = settled,
 ): OnBodyArt {
   return {
     paintUnder() {
@@ -563,10 +572,7 @@ function wornMark(
       if (frame.statusId !== statusId) {
         return;
       }
-      const k =
-        frame.reducedMotion || frame.startedAt === null
-          ? 1
-          : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
+      const k = fadeIn(frame);
       if (k > 0) {
         paint(painter, frame, k);
       }
@@ -665,7 +671,7 @@ function paintPrints(painter: SignaturePainter, frame: OnBodyFrame, alpha: numbe
 // --- The rakes ---------------------------------------------------------------------
 
 /** The worn fury's rakes, on the band's front or beside the figure. */
-function paintRakes(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+export function paintRakes(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
   const place = frontPlace(frame);
   if (place === undefined) {
     return;

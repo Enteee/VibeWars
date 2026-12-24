@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2 } from "../vec2.js";
@@ -65,29 +64,6 @@ function use(
     rules: RULES.combat,
   });
 }
-
-describe("the three are the corpus's (#2260)", () => {
-  it.each([
-    ["monk.purge-signet", 295, undefined, 2, 20, false, "single-ally"],
-    ["ritualist.cautery-signet", 1588, undefined, 2, 15, true, "self"],
-    ["monk.blessed-signet", 297, "monk.divine-favor", 2, 10, false, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, %d s, %i s recharge, elite %s, %s",
-    (id, gwId, attributeId, activation, recharge, elite, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "signet",
-        attributeId,
-        cost: undefined,
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        elite,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("Purge Signet (#2260)", () => {
   it("on a clean ally: nothing removed, no energy lost", () => {

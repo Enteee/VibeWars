@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_NEARBY, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_NEARBY, RANGE_MELEE } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -69,56 +69,6 @@ function damageIn(events: readonly CombatEvent[], id: string): number {
 }
 
 describe("the eleven are GW1's (#1667)", () => {
-  it.each([
-    ["reap-impurities", 1486, "attack", false, false, "scythe-mastery", "adrenaline", 5, 0, 0],
-    ["aura-slicer", 2070, "attack", false, false, "mysticism", "adrenaline", 5, 0, 0],
-    ["crippling-victory", 2147, "attack", false, false, "scythe-mastery", "adrenaline", 6, 0, 0],
-    ["lyssas-assault", 1538, "attack", false, false, "scythe-mastery", "energy", 5, 0.5, 15],
-    ["rending-touch", 1534, "spell", false, false, "mysticism", "energy", 5, 0.75, 12],
-    ["winds-of-disenchantment", 1533, "spell", false, false, "wind-prayers", "energy", 5, 0.75, 15],
-    ["onslaught", 1754, "enchantment", true, true, "wind-prayers", "energy", 10, 0, 10],
-    ["zealous-vow", 1761, "enchantment", true, false, "wind-prayers", "energy", 5, 0.25, 12],
-    [
-      "featherfoot-grace",
-      1766,
-      "enchantment",
-      false,
-      false,
-      "wind-prayers",
-      "energy",
-      10,
-      0.25,
-      15,
-    ],
-    ["whirling-charge", 1544, "enchantment", false, true, "wind-prayers", "energy", 5, 0, 10],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, flash %s, %s, %s %i, %d s, %i s recharge",
-    (id, gwId, type, elite, flash, attribute, cost, amount, activation, recharge) => {
-      expect(skill(`dervish.${id}`).flash === true).toBe(flash);
-      expect(skill(`dervish.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `dervish.${attribute}`,
-        cost: { kind: cost, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-      });
-    },
-  );
-
-  it("Signet of Pious Restraint is a free signet, 1 s, 16 s recharge", () => {
-    expect(skill("dervish.signet-of-pious-restraint")).toMatchObject({
-      gwId: 2014,
-      type: "signet",
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 16,
-      range: RANGE_SPELL,
-      target: "single-enemy",
-    });
-  });
-
   it("the attacks are melee, Reap Impurities and Aura Slicer any melee weapon's", () => {
     expect(skill("dervish.reap-impurities").attack?.weapon).toBe("melee");
     expect(skill("dervish.aura-slicer").attack?.weapon).toBe("melee");

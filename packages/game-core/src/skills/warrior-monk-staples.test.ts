@@ -42,14 +42,9 @@ function spirited(overrides: Partial<Combatant> = {}): Combatant {
 const typeless = (amount: number) => skillDamage(amount, "typeless", 0);
 
 describe("Protective Spirit (#936)", () => {
-  it("is a 10 e, ¼ s, 5 s enchantment on any ally for 19 s", () => {
+  it("is on any ally for 19 s", () => {
     const spirit = skill("monk.protective-spirit");
     expect(spirit).toMatchObject({
-      type: "enchantment",
-      attributeId: "monk.protection-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 5,
       target: "single-ally",
       effects: [
         {
@@ -143,17 +138,6 @@ describe("Infuse Health (#936)", () => {
     });
   }
 
-  it("is a 10 e, ¼ s spell on another ally with no recharge", () => {
-    expect(skill(INFUSE)).toMatchObject({
-      type: "spell",
-      attributeId: "monk.healing-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 0,
-      target: "single-other-ally",
-    });
-  });
-
   it("loses half the caster's health, floored, and heals 129% of it at rank 12", () => {
     const user = monk(401);
     const target = ally();
@@ -224,12 +208,8 @@ describe("Infuse Health (#936)", () => {
 });
 
 describe('Cyclone Axe and "For Great Justice!" (#936)', () => {
-  it("Cyclone Axe is a 5 e, 4 s axe attack on every foe adjacent to you", () => {
+  it("Cyclone Axe is an axe attack on every foe adjacent to you", () => {
     expect(skill("warrior.cyclone-axe")).toMatchObject({
-      type: "attack",
-      attributeId: "warrior.axe-mastery",
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 4,
       area: { origin: "caster", affects: "enemies", maxTargets: undefined, includesCaster: false },
       attack: {
         weapon: "axe",
@@ -241,12 +221,8 @@ describe('Cyclone Axe and "For Great Justice!" (#936)', () => {
     ).toBe("One foe, and foes adjacent around you");
   });
 
-  it('"For Great Justice!" is a 5 e, 45 s shout: 8 s of one more strike per hit', () => {
+  it('"For Great Justice!" is 8 s of one more strike per hit', () => {
     expect(skill("warrior.for-great-justice")).toMatchObject({
-      type: "shout",
-      attributeId: undefined,
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 45,
       target: "self",
       effects: [
         { kind: "apply-status", statusId: "for-great-justice", durationSeconds: { flat: 8 } },

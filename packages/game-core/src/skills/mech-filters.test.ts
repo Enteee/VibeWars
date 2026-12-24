@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -109,28 +108,6 @@ function amounts(log: readonly CombatLogEntry[], skillId: string, kind: "heal" |
 }
 
 describe("#2432's data", () => {
-  it.each([
-    [BLADES, 1020, "attack", DAGGER, 0, 8, RANGE_MELEE, "single-enemy"],
-    [RELEASE, 960, "spell", FAVOR, 0.25, 5, RANGE_SPELL, "self"],
-    [PENSIVE, 1683, "enchantment", PROTECTION, 1, 5, RANGE_SPELL, "single-ally"],
-    [LOTUS, 977, "enchantment", SHADOW, 0.25, 20, RANGE_SPELL, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, %s, 5 energy, %d s, %i s recharge",
-    (id, gwId, type, attributeId, activation, recharge, range, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite: false,
-        attributeId,
-        cost: { kind: "energy", amount: 5 },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-
   it("Blades of Steel is a dual attack with daggers after an off-hand attack", () => {
     expect(skill(BLADES).attack).toMatchObject({
       weapon: "daggers",

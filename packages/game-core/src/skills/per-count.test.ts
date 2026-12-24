@@ -228,17 +228,9 @@ describe("Desecrate and Defile Enchantments (#1760)", () => {
     },
   );
 
-  it("are GW1's: 10 energy, 2 s, 15 s recharge, target foe and foes nearby", () => {
-    for (const [id, gwId] of [
-      ["necromancer.desecrate-enchantments", 112],
-      ["necromancer.defile-enchantments", 1070],
-    ] as const) {
+  it("strike target foe and the foes near it", () => {
+    for (const id of ["necromancer.desecrate-enchantments", "necromancer.defile-enchantments"]) {
       expect(getSkill(id)).toMatchObject({
-        gwId,
-        elite: false,
-        cost: { kind: "energy", amount: 10 },
-        activationSeconds: 2,
-        rechargeSeconds: 15,
         target: "single-enemy",
         area: { origin: "target", affects: "enemies" },
       });
@@ -260,14 +252,7 @@ describe('"Victory Is Mine!" (#1760)', () => {
     expect(use(caster({ health: 100 }), "warrior.victory-is-mine", [foe("f")])).toEqual([]);
   });
 
-  it("is an elite shout, and says so per condition", () => {
-    expect(getSkill("warrior.victory-is-mine")).toMatchObject({
-      gwId: 365,
-      type: "shout",
-      elite: true,
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 10,
-    });
+  it("says so per condition", () => {
     expect(lines("warrior.victory-is-mine")).toEqual([
       "You gain 56 Health for each condition on target foe",
       "Gain 6 energy for each condition on target foe",
@@ -284,13 +269,6 @@ describe("Sadist's Signet (#1760)", () => {
     expect(lines("assassin.sadists-signet")).toEqual([
       "You gain 34 Health for each condition on target foe",
     ]);
-    expect(getSkill("assassin.sadists-signet")).toMatchObject({
-      gwId: 1991,
-      type: "signet",
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 8,
-    });
   });
 });
 

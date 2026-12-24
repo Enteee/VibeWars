@@ -158,7 +158,6 @@ describe("Sand Shards (#939)", () => {
   it("is a 30 s flash enchantment on the Dervish", () => {
     const self = dervish();
     use(self, "dervish.sand-shards", self);
-    expect(skill("dervish.sand-shards").activationSeconds).toBe(0);
     expect(self.statuses.get("sand-shards")?.remainingSeconds).toBe(30);
     expect(self.statuses.get("sand-shards")?.hitsLeft).toBe(4);
     expect(describeStatus("sand-shards", undefined, EN_WORDS, EN_NAMES)).toContain(

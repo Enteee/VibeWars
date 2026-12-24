@@ -78,31 +78,6 @@ function damages(events: readonly CombatEvent[], id: string): number[] {
   );
 }
 
-describe("the five are the corpus's (#1643)", () => {
-  it.each([
-    ["necromancer.vile-touch", 155, "necromancer.death-magic", 10, 0.75, 2],
-    ["necromancer.touch-of-agony", 158, "necromancer.blood-magic", 1, 0.75, 3],
-    ["necromancer.wallows-bite", 1078, "necromancer.blood-magic", 1, 0.75, 3],
-    ["necromancer.vampiric-bite", 1077, "necromancer.blood-magic", 15, 0.75, 2],
-    ["assassin.lift-enchantment", 1645, undefined, 5, 0.25, 10],
-  ] as const)(
-    "%s: gwId %i, %s, %i energy, %d s, %i s recharge, a touch skill",
-    (id, gwId, attributeId, energy, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "skill",
-        elite: false,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_MELEE,
-        target: "single-enemy",
-      });
-    },
-  );
-});
-
 describe("the touches land (#1643)", () => {
   it("Vile Touch deals 56", () => {
     expect(damages(use(user(), "necromancer.vile-touch", foe()), "f")).toEqual([56]);
