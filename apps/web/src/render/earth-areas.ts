@@ -17,7 +17,6 @@
 
 import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY } from "@vibewars/game-core";
 
-import { chestOf } from "./air-strikes.js";
 import {
   ASH,
   ASH_PALE,
@@ -35,10 +34,25 @@ import {
   type Stone,
   stoneChunks,
 } from "./earth-strikes.js";
-import { areaBox, clockOf, live, pulseGlow, spotIn } from "./fire-areas.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, feetOf, holds, on } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  areaBox,
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  clockOf,
+  easeOut,
+  elapsed,
+  feetOf,
+  holds,
+  live,
+  on,
+  pulseGlow,
+  spotIn,
+  TURN,
+} from "./signature-kit.js";
 import type {
   GroundPulseArt,
   GroundPulseFrame,
@@ -71,8 +85,6 @@ const STILL: Shake = { ms: 0, intensity: 0 };
 const HEAVE: Shake = { ms: 160, intensity: 0.002 };
 /** How long a pulse area's ground stays marked once it ends, s. */
 const AFTERMATH = 2;
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.5;
 

@@ -1,8 +1,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { live } from "./fire-areas.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01, easeOut, live } from "./signature-kit.js";
 import type {
   GroundPulseArt,
   GroundPulseFrame,
@@ -85,8 +84,6 @@ import { ashBand, ashDrift, dir, DRIFT_REACH } from "./spirit-vocab.js";
 export const STRIKE_SECONDS = GATHER_SECONDS;
 /** The share of a look at its end over which it fades. */
 const FADE = 0.2;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** Which way the band's ash drifts off the eyes. */
 const UP: Point = { x: 0, y: -1 };
 

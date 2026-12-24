@@ -1,6 +1,5 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
-import { none } from "./air-strikes.js";
 import { creatureOutline } from "./creature-shape.js";
 import { DARK_CAST } from "./dark-statuses.js";
 import {
@@ -14,11 +13,10 @@ import {
   seeded,
   smokePool,
   tendril,
-  TURN,
   wavePath,
 } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { clamp01, none, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,

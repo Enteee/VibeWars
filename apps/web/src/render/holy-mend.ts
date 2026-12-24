@@ -29,11 +29,8 @@
  * heal's 0.6 s and then cut.
  */
 
-import { chestOf, headOf, none } from "./air-strikes.js";
 import { HEX_COLOUR } from "./body-rings.js";
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, clamp01 } from "./fire-signatures.js";
-import { shoulder } from "./fire-statuses.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import {
   HOLY_CORE,
@@ -47,6 +44,16 @@ import {
   shockRing,
 } from "./holy-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  boundsAround,
+  CASTER_HAND,
+  chestOf,
+  clamp01,
+  headOf,
+  none,
+  shoulder,
+  TURN,
+} from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -59,8 +66,6 @@ import type {
 } from "./skill-signatures.js";
 import { ellipse } from "./water-strikes.js";
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How long a heal plays on its target, s: the study's 0.6 s. */
 export const HEAL_SECONDS = 0.6;
 /** One beat of a heal, s: the pour lands at one, and is gone at two. */
@@ -82,8 +87,6 @@ const FLAT = 0.4;
 const MISS_HIGH = 40;
 /** How high a thread of motes arcs between two bodies, px. */
 const THREAD_ARC = 14;
-/** How the caster's hand stands on its body, a share of its height (arena-scene's `CASTER_HAND`). */
-const CASTER_HAND = 0.75;
 /** The banked hand: how long it stays, s (the catalog's `disable-own-skills`, flat 6), and its disc, px. */
 export const BANKED_SECONDS = 6;
 const BANKED_DISC = 4;

@@ -26,8 +26,8 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

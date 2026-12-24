@@ -27,7 +27,6 @@
  * orbit, no bead on the bond, no barb flight.
  */
 
-import { chestOf, none } from "./air-strikes.js";
 import {
   across,
   airFade,
@@ -52,15 +51,26 @@ import {
   tendril,
   threadBeat,
   towards,
-  TURN,
   wavePath,
   westOf,
 } from "./dark-strikes.js";
 import { darkPalm, gazeBeam } from "./dark-steals.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { bodyBounds, elapsed, holds, shoulder } from "./fire-statuses.js";
+import {
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  shoulder,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -88,15 +98,6 @@ export const LIT = 0.8;
 /** How far it has formed on the body, 0..1: whole under reduced motion. */
 export function formedOf(frame: OnBodyFrame): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
-}
-
-/** A point `share` of the body's height up from its feet, `side` radii across. */
-export function upBody(
-  frame: Pick<OnBodyFrame, "at" | "tall" | "radius">,
-  share: number,
-  side = 0,
-): Point {
-  return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
 }
 
 /** `count` points round `at`, `radius` px and `deep` of it tall, from angle `from` to `to`. */

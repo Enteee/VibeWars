@@ -30,8 +30,8 @@
  * Nothing is drawn between the two bodies, and no amount is ever read.
  */
 import { VIEW_SQUASH } from "./camera.js";
-import { clamp01, capped } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

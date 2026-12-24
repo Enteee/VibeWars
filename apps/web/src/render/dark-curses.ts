@@ -22,7 +22,6 @@
  * its mid frame for its 300 ms.
  */
 
-import { none } from "./air-strikes.js";
 import {
   across,
   airFade,
@@ -39,7 +38,6 @@ import {
   seeded,
   threadBeat,
   towards,
-  TURN,
 } from "./dark-strikes.js";
 import { pennant, priced, VEIN, worn } from "./dark-gifts.js";
 import {
@@ -55,11 +53,18 @@ import {
   smokeLine,
   tear,
   TEAR_SECONDS,
-  upBody,
   wearerOf,
 } from "./dark-statuses.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { shoulder } from "./fire-statuses.js";
+import {
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  none,
+  shoulder,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

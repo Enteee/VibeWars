@@ -17,9 +17,19 @@
  */
 
 import { RANGE_MELEE } from "@vibewars/game-core";
-import { axesOf, chestOf, headOf, none, offset, tailOf } from "./air-strikes.js";
-import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { axesOf, offset, tailOf } from "./air-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  headOf,
+  none,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -43,8 +53,6 @@ export const HOLY_GLOW = 0xf0d890;
 const JADE = 0xb9e3c4;
 const JADE_DEEP = 0x6fae86;
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.5;
 /** How tall a ray falls from, world px: well over a body, under its bars. */

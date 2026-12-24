@@ -32,7 +32,7 @@ import { getSkill } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
-import { AIR_CAP, capped, clamp01 } from "./fire-signatures.js";
+import { AIR_CAP, capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

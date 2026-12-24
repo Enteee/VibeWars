@@ -12,18 +12,19 @@
  * no afterglow, and never a flash.
  */
 
+import { paintRing, SHADOW, WHITE } from "./fire-signatures.js";
+import type { Box } from "./graphics-cull.js";
+import { noise } from "./meteor-shower.js";
 import {
   ageOf,
   capped,
+  chestOf,
   clamp01,
   easeOut,
   flicker,
-  paintRing,
-  SHADOW,
-  WHITE,
-} from "./fire-signatures.js";
-import type { Box } from "./graphics-cull.js";
-import { noise } from "./meteor-shower.js";
+  headOf,
+  none,
+} from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -57,20 +58,6 @@ export const SKY = 200;
 const SKY_LEAN = 40;
 /** The margin round a body any air look may paint, world px. */
 const REACH = 70;
-
-/** None on this layer. */
-export function none(): void {
-  // A look that only paints the other layer.
-}
-
-/** A body's chest and head: up its height from its feet. */
-export function chestOf(hit: ImpactHit): Point {
-  return { x: hit.at.x, y: hit.at.y - hit.tall * 0.55 };
-}
-
-export function headOf(hit: ImpactHit): Point {
-  return { x: hit.at.x, y: hit.at.y - hit.tall * 0.95 };
-}
 
 /** Where a bolt from the sky onto `to` starts: high over it, leaning a little, set by `seed`. */
 export function skyOver(to: Point, seed: number): Point {

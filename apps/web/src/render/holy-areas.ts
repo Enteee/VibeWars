@@ -11,9 +11,8 @@
  * throb, and every one of Kirin's spikes lit, with no sweep.
  */
 
-import { areaBox, live } from "./fire-areas.js";
-import { clamp01 } from "./fire-signatures.js";
 import { noise } from "./meteor-shower.js";
+import { areaBox, clamp01, live, TURN } from "./signature-kit.js";
 import type {
   GroundPulseArt,
   GroundPulseFrame,
@@ -35,8 +34,6 @@ import { ellipse } from "./water-strikes.js";
 
 /** Smiting never jolts the camera: it is crisp, not heavy. */
 const STILL: Shake = { ms: 0, intensity: 0 };
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.5;
 /** The least an area fades to in its last second; its aftermath carries it on to nothing. */

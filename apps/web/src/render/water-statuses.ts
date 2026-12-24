@@ -13,9 +13,20 @@
  * no orbit, no shimmer, no streaming wisps.
  */
 
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, feetOf, holds, on, type Ellipse } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  clamp01,
+  easeOut,
+  elapsed,
+  type Ellipse,
+  feetOf,
+  holds,
+  none,
+  on,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import { RIM } from "./water-areas.js";
 import type { OnBodyFrame, Point, SignaturePainter, SkillSignature } from "./skill-signatures.js";
 import {
@@ -29,8 +40,6 @@ import {
   TEAL,
 } from "./water-strikes.js";
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How long a status takes to settle on the body after it lands, s. */
 const GROW_SECONDS = 0.3;
 
@@ -44,19 +53,9 @@ function walking(frame: OnBodyFrame): Point | undefined {
   return frame.reducedMotion ? undefined : frame.moving;
 }
 
-/** A point `share` of the body's height up from its feet, `side` radii across. */
-function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
-  return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
-}
-
 /** Whether an angle round a body lies on its near half, down the screen. */
 function near(angle: number): boolean {
   return Math.sin(angle) >= 0;
-}
-
-/** A look that paints nothing on this layer. */
-function none(): void {
-  // Its look is all on the other layer.
 }
 
 /** `painter`, every fill and line `alpha` as strong: an end beat thinning out (#5313). */

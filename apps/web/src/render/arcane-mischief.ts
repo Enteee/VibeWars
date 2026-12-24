@@ -25,7 +25,6 @@
  */
 
 import { AREA_ADJACENT, AREA_IN_THE_AREA } from "@vibewars/game-core";
-import { none } from "./air-strikes.js";
 import {
   DRAIN_LIFE,
   HAND_CAST,
@@ -66,9 +65,9 @@ import {
 } from "./arcane-vocab.js";
 import { cueColourOf } from "./body-conditions.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import { capped, clamp01, easeOut, none } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

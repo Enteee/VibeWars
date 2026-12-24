@@ -22,8 +22,8 @@ import {
 } from "./dark-chills.js";
 import { colourOf } from "./dark-rot.js";
 import { DARK_PULSE, DARK_RIM } from "./dark-strikes.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, shot, strike } from "./signatures/test-support.js";
 

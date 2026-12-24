@@ -1,4 +1,5 @@
 import type { Vec2 } from "@vibewars/game-core";
+import { clamp01 } from "./signature-kit.js";
 
 /**
  * What a body does when it is hit, dies or comes back (#3365): a quick
@@ -57,8 +58,6 @@ export interface BodyRespawn {
   /** How many of its column's motes it has thrown (#4662). */
   motes: number;
 }
-
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** The white over the body: `tint` at age 0, none at `FLASH_SECONDS`. */
 export function flashAmount(flash: Pick<BodyFlash, "ageSeconds" | "tint">): number {

@@ -47,9 +47,9 @@
 
 import { findStatusDefinition } from "@vibewars/game-core";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
-import { capped } from "./fire-signatures.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { brokeOn } from "./holy-guard.js";
+import { capped } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

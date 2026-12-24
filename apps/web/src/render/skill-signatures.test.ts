@@ -1,6 +1,6 @@
 import { getSkill, SKILLS_BY_ID, type Skill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import { HAND_CAST } from "./spirit-heals.js";
 import { GROUND_LAY } from "./spirit-hexes.js";

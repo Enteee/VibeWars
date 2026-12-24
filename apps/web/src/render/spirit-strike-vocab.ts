@@ -41,8 +41,8 @@
 
 import { AREA_ADJACENT } from "@vibewars/game-core";
 
-import { type Rnd, TURN } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { type Rnd } from "./dark-strikes.js";
+import { clamp01, TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import { take } from "./spirit-ash-vocab.js";
 import { type ChannelBody, flight, shardIn } from "./spirit-channel-vocab.js";

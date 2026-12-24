@@ -31,11 +31,8 @@
  */
 
 import { AREA_EARSHOT, getSkill, isSpell } from "@vibewars/game-core";
-import { chestOf, none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { browOf } from "./favor-drops.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { liftPanes, wipe } from "./holy-cleanse.js";
 import { casterBrow, CLOSE_SECONDS, FLARE_SECONDS, seal } from "./holy-favor.js";
@@ -44,6 +41,18 @@ import { lightPoint, sharedBloom, sourceOver, taper } from "./holy-party.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GLOW, HOLY_GOLD, HOLY_LIGHT, mote } from "./holy-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -55,9 +64,6 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 
 /** The fillet: its reach each side of the brow and its dip at the ends, radii; its width and heart, px. */
 export const FILLET_SIDE = 0.62;

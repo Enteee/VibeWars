@@ -17,10 +17,25 @@
  * Shatterstone's block is shown fully cracked.
  */
 
-import { axesOf, chestOf, headOf, none, offset, paintShotShadow, tailOf } from "./air-strikes.js";
-import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, feetOf, holds, on, spent } from "./fire-statuses.js";
+import { axesOf, offset, paintShotShadow, tailOf } from "./air-strikes.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  feetOf,
+  headOf,
+  holds,
+  none,
+  on,
+  spent,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,
@@ -47,9 +62,6 @@ export const GLINT = 0x5a8dff;
  * more than a glint with it; later Water slices test against the same band.
  */
 export const SATURATED_BLUE = { fromHue: 210, toHue: 250, saturation: 0.6 } as const;
-
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 
 /** How long a cold hit's shards fly and its mist hangs, s. */
 const SHATTER_SECONDS = 0.45;

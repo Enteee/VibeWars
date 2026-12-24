@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { OnBodyEnds, type WornLook } from "./on-body-ends.js";
+import { none } from "./signature-kit.js";
 import type { OnBodyArt, OnBodyFrame } from "./skill-signatures.js";
-
-function none(): void {
-  // Paints nothing: these tests read the bookkeeping, not the art.
-}
 
 const box = { left: 0, top: 0, right: 0, bottom: 0 };
 const plain: OnBodyArt = { paintUnder: none, paintOver: none, bounds: () => box };

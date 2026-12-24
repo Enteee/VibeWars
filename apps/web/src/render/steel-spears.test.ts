@@ -6,9 +6,10 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { SPARK_COLOUR } from "./body-conditions.js";
 import { STANCE_COLOUR } from "./body-rings.js";
 import { PARAGON_TONES } from "./character/definitions/paragon.js";
-import { AIR_CAP, PALE as FLAME_TIP, STILL_FLASH } from "./fire-signatures.js";
+import { PALE as FLAME_TIP } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

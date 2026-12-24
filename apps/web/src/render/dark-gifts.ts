@@ -30,7 +30,6 @@
  */
 
 import { AREA_NEARBY, RANGE_MELEE } from "@vibewars/game-core";
-import { chestOf, none } from "./air-strikes.js";
 import {
   airFade,
   between,
@@ -52,7 +51,6 @@ import {
   THIN,
   threadBeat,
   towards,
-  TURN,
   wavePath,
   type Rnd,
 } from "./dark-strikes.js";
@@ -72,14 +70,25 @@ import {
   POOL_DROP,
   RING_BRASS,
   smokeBead,
-  upBody,
   type Mark,
   type MarkEnd,
 } from "./dark-statuses.js";
 import { ELITE_GOLD } from "./elite-moments.js";
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
+import {
+  bodyBounds,
+  boundsAround,
+  capped,
+  CASTER_HAND,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -101,8 +110,6 @@ const PALE_LIT = 0xf1eaff;
 const PIN = 0xffffff;
 /** How far a worn mark slides down as it ends, px. */
 const SLIDE = 6;
-/** How far up its height the renderer holds a caster's hand: arena-scene's `CASTER_HAND`. */
-const HAND_UP = 0.75;
 
 /** A pale bead, `radius` px: energy, as the droplet is health. */
 export function paleBead(
@@ -386,7 +393,7 @@ function paintPin(painter: SignaturePainter, hit: ImpactHit, alpha: number): voi
 
 /** A body's weapon hand, where the renderer holds a caster's. */
 function handOf(hit: ImpactHit): Point {
-  return { x: hit.at.x, y: hit.at.y - hit.tall * HAND_UP };
+  return { x: hit.at.x, y: hit.at.y - hit.tall * CASTER_HAND };
 }
 
 /**
@@ -901,7 +908,7 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
   if (caster === undefined || casterFeet === undefined) {
     return undefined;
   }
-  const tall = Math.max(1, (casterFeet.y - caster.y) / HAND_UP);
+  const tall = Math.max(1, (casterFeet.y - caster.y) / CASTER_HAND);
   return {
     // No status: a beat drawn for a strike.
     statusId: "",
