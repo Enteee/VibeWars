@@ -63,6 +63,7 @@ function attacked(sim: MatchSimulation): CombatEvent[] {
   }
   throw new Error("f's attack never landed");
 }
+
 const HAMMER = wielding(WEAPONS.hammer, "warrior.hammer-mastery");
 
 /**

@@ -188,7 +188,7 @@ bearer for its bigger Health is a state read J's rule forbids.
 ### Symbiosis
 
 The knot. The bonus is in `maxHealth`, rising and falling with each
-enchantment (`nature-rituals-2.test.ts:203`): an amount and a count,
+enchantment (`nature-rituals.test.ts`): an amount and a count,
 never drawn; an enchantment's own art is its own. Its fourth panel is
 the replaced end: a second Symbiosis by the same team in reach ends
 the first as an expiry, nothing sent; the old knot closes while the
@@ -215,7 +215,7 @@ the same.
 
 The toadstools. The extra degeneration is in a bearer's `healthPips`
 (`wire.ts:840`, `match-view.ts:759`), only while it is Poisoned or
-Diseased (`nature-rituals-2.test.ts:277`): an amount, and degeneration
+Diseased (`nature-rituals.test.ts`): an amount, and degeneration
 is never a message under the skill (`cause: "degeneration"`,
 `skillId: undefined`, `simulation.ts:4601`). The fourth panel is a
 Poisoned foe in reach: the renderer's bubbles and arrows, nothing of
@@ -488,7 +488,7 @@ Checked against `origin/main` 125f8d2baf on 2026-12-21:
   alike (`#burstLeaving`, `simulation.ts:3634-3705`, run at `:5052`
   before `#removeLeaving`): each living non-spirit within 1190 of the
   stag on its floor and below 90% Health begins Bleeding
-  (`nature-rituals-4.test.ts:243`). Source **the Ranger who planted
+  (`nature-rituals.test.ts`). Source **the Ranger who planted
   it** (`sourceId: owner.id`, `caster: owner.combatant`, `:3703`), no
   `area`: hits with `applied` bleeding on each. Key on hits whose
   `applied` includes `bleeding` under `ranger.lacerate`. The Ranger's

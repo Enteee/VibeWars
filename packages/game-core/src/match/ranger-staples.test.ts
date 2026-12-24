@@ -42,7 +42,7 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
 const HUNTERS_SHOT = "ranger.hunters-shot";
-/** A signet: another stance would end Serpent's Quickness before its recharge is read. */
+/** A signet: neither a spell nor a stance, so it ends no stance under test. */
 const SIGNET = "warrior.healing-signet";
 const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 function events(log: readonly CombatLogEntry[]): CombatEvent[] {

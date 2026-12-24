@@ -5,11 +5,17 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { fillPools } from "../skills/adrenaline.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyEffects, type CombatEvent } from "../skills/effects.js";
-import { DT, makeCombatant, participantOf as get, specWith, stepFor } from "../skills/testing.js";
-import { KNOCKDOWN_SECONDS, type Skill } from "../skills/types.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  specWith,
+  stepFor,
+  skill as skillOf,
+} from "../skills/testing.js";
+import { KNOCKDOWN_SECONDS } from "../skills/types.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
@@ -36,14 +42,6 @@ const RANKS = new Map([
   ["ritualist.channeling-magic", 12],
   ["ritualist.restoration-magic", 12],
 ]);
-
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
 
 const spec = specWith({ skillBar: BAR, attributeRanks: RANKS, maxEnergy: 100 });
 

@@ -23,6 +23,7 @@ const RULES: Ruleset = {
     criticalChancePerRank: 0,
   },
 };
+
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
     ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
@@ -35,6 +36,7 @@ function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
     },
   };
 }
+
 const SWORD = wielding(WEAPONS.sword, "warrior.swordsmanship");
 
 /**

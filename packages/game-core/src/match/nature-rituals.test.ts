@@ -7,7 +7,6 @@ import type { MatchRules } from "../match-rules.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { energyCostOf } from "../skills/activation.js";
-import { getSkill } from "../skills/catalog.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
@@ -24,9 +23,10 @@ import {
   participantOf as get,
   specWith,
   stepEvents as stepFor,
+  skill as skillOf,
 } from "../skills/testing.js";
 import { effectiveMaxHealth, moveSpeedMultiplier } from "../skills/tick.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import type { Combatant } from "../skills/types.js";
 import { landBlow, PLAIN_BLOW, weaponSnapshotOf } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import {
@@ -49,6 +49,7 @@ const MATCH: MatchRules = {
   respawnOnWave: false,
   deathPenalty: false,
 };
+
 const BOW: ResolvedEquipment = {
   ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
   mainHand: {
@@ -59,19 +60,15 @@ const BOW: ResolvedEquipment = {
     creatureDamageScale: undefined,
   },
 };
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
+
 function spirits(sim: MatchSimulation): Participant[] {
   return [...sim.participants()].filter((p) => p.creature?.kind === "spirit");
 }
+
 /** A stream that always rolls `roll` and never crits. */
 const steady = (roll = 10): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => roll, nextFloat: () => 0.95 });
+
 /** What a plain blow of `attacker` takes off `victim`. */
 function struck(attacker: Combatant, victim: Combatant): number {
   const before = victim.health;

@@ -10,7 +10,14 @@ import { getSkill } from "../skills/catalog.js";
 import { resolveMagnitudeAtRanks } from "../skills/scaling.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { DT, makeCombatant, participantOf as get, specWith, stepFor } from "../skills/testing.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  specWith,
+  stepFor,
+  skill as skillOf,
+} from "../skills/testing.js";
 import type { StatusId } from "../skills/status.js";
 import type { Combatant } from "../skills/types.js";
 import { landBlow, PLAIN_BLOW, skillBlow, weaponSnapshotOf } from "../skills/weapon-attack.js";
@@ -749,14 +756,6 @@ describe("Winnowing's +4 (#1064)", () => {
     expect(struck(warrior, true, fire)).toBe(struck(warrior, false, fire));
   });
 });
-
-function skillOf(id: string) {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 describe("a spirit's Health and armor by whole level (#1917, #3978)", () => {
   /** The `stat` of `skillId`'s spirit at `rank` of the attribute it scales with. */

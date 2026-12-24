@@ -4,17 +4,15 @@ import { RANGE_SPIRIT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { mitigate, type DamagePacket } from "../skills/damage.js";
 import { applyEffects } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import type { Skill } from "../skills/types.js";
 import { blocks } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
-import { DT, participantOf as get, stepFor } from "../skills/testing.js";
+import { DT, participantOf as get, stepFor, skill as skillOf } from "../skills/testing.js";
 
 /**
  * Ritualist protective spirits (#1265): Shelter, Union, Displacement and
@@ -28,14 +26,6 @@ const SHELTER = "ritualist.shelter";
 const UNION = "ritualist.union";
 const DISPLACEMENT = "ritualist.displacement";
 const EARTHBIND = "ritualist.earthbind";
-
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
 
 function spec(id: string, team: number, spawn: Vec2, communing = 12): ParticipantSpec {
   return {

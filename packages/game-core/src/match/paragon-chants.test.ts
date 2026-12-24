@@ -27,9 +27,11 @@ const spec = specWith({ maxHealth: 500 });
 function put(sim: MatchSimulation, id: StatusId, seconds = 10): void {
   get(sim, "p").combatant.statuses.apply(id, seconds, "p", NO_RANKS);
 }
+
 function has(sim: MatchSimulation, id: StatusId, on = "p"): boolean {
   return get(sim, on).combatant.statuses.has(id);
 }
+
 /** The parts of a chant every one of these shares (#1483). */
 const CHANT = {
   type: "chant",
