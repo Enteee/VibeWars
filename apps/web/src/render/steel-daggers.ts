@@ -12,7 +12,10 @@
  * (docs/art/5273-steel-offhands-study.md, #5855), the first four (#5884),
  * Falling Spider, Falling Lotus Strike, Black Spider Strike and Repeating
  * Strike, and the last three (#5893), Golden Phoenix Strike, Moebius Strike
- * and Golden Skull Strike.
+ * and Golden Skull Strike; then Critical Strikes' board D, its six dagger
+ * attacks (docs/art/5273-steel-crits-study.md, #5918; D1, #5930), Black Lotus
+ * Strike, Unsuspecting Strike, Malicious Strike, Twisting Fangs, Critical
+ * Strike and Shattering Assault.
  *
  * One idea across the board: a lead reads as an opening, an off-hand as
  * the answer to it. A short straight
@@ -50,6 +53,12 @@
  * on Golden Phoenix Strike, which throws the spokes too, and on Golden Skull
  * Strike only when its Daze landed. Moebius Strike follows a dual, so it has
  * no eye; it and Golden Skull Strike wear the gold.
+ *
+ * Critical Strikes' six are the same leads and duals, and a critical goes all
+ * the way in: the run-through, the blade's shadow come out on the far side of
+ * the foe. A dual's one flag does not say which blade crit, so it has one
+ * sliver between the two; Critical Strike, sure of both, forks. Malicious
+ * Strike has no chain, so it is the thrust on an uncut rim.
  *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
@@ -208,6 +217,16 @@ const SPOKE_LEAST = 2;
 const STAR_AT = 4.2;
 const STAR_RADIUS = 2.6;
 const STAR_REACH = 1;
+/** The run-through: from and to past the foe's rim, its half width at the foe, the least left worth drawing, u. */
+const RUN_FROM = 1;
+const RUN_TO = 8;
+const RUN_HALF = 2.8;
+const RUN_LEAST = 2.5;
+/** Its rim, wider than the shadow's: on the dark floors the rim is what shows. */
+const RUN_RIM = 0.6;
+const RUN_LIT = 0.95;
+/** How long it takes to come out, s. */
+const RUN_SECONDS = 0.08;
 /** A splashed neighbour's star: in from its rim toward the foe, up, and its radius, u. */
 const SMALL_IN = 2;
 const SMALL_UP = 2;
@@ -553,11 +572,17 @@ export function paintShadow(
   paintCloth(painter, wedge, alpha);
 }
 
-/** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim. */
-function paintCloth(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
+/** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim, `rim` wide, `lit` strong. */
+function paintCloth(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  alpha: number,
+  rim = 0.45,
+  lit = 0.85,
+): void {
   painter.fillStyle(SHADOW, 0.96 * alpha);
   painter.fillPoints(points, true);
-  painter.lineStyle(0.45, STEEL_EDGE, 0.85 * alpha);
+  painter.lineStyle(rim, STEEL_EDGE, lit * alpha);
   painter.strokePoints(points, true);
 }
 
@@ -859,6 +884,80 @@ function paintSplashStars(
   }
 }
 
+// --- The run-through ----------------------------------------------------------------------
+
+/** Where the line from `from` along `way` leaves the circle of `radius` about `centre`; `from` lies inside it. */
+function exitOf(centre: Point, from: Point, way: Point, radius: number): Point {
+  const x = from.x - centre.x;
+  const y = from.y - centre.y;
+  const on = x * way.x + y * way.y;
+  const off = x * x + y * y - radius * radius;
+  return step(from, way, Math.sqrt(Math.max(0, on * on - off)) - on);
+}
+
+/**
+ * The run-through's sliver behind the foe at `centre` (its chest point, as
+ * the landing's): where the line from the landing along `way` leaves r+1 and
+ * r+8 about it, cut before any band. None with under 2.5 u left.
+ */
+export function runThroughOf(
+  centre: Point,
+  land: Landing,
+  way: Point,
+  bodies: readonly BarBody[],
+): readonly [Point, Point] | undefined {
+  const from = exitOf(centre, land.at, way, ACTOR_RADIUS + RUN_FROM);
+  const full = exitOf(centre, land.at, way, ACTOR_RADIUS + RUN_TO);
+  if (inBands(from, bodies, RUN_HALF + RUN_RIM / 2)) {
+    return undefined;
+  }
+  let to = from;
+  for (let index = 1; index <= REACH_PIECES; index += 1) {
+    const share = index / REACH_PIECES;
+    const p = lerpPoint(from, full, share);
+    if (inBands(p, bodies, RUN_HALF * (1 - share) + RUN_RIM / 2)) {
+      break;
+    }
+    to = p;
+  }
+  return Math.hypot(to.x - from.x, to.y - from.y) < RUN_LEAST ? undefined : [from, to];
+}
+
+/** The way straight in at `land`. */
+function inwardOf(land: Landing): Point {
+  return { x: -Math.cos(land.angle), y: -Math.sin(land.angle) };
+}
+
+/** The run-through along each of `ways`, come out over its first 80 ms, whole at once under reduced motion. */
+function paintRunThrough(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  land: Landing,
+  ways: readonly Point[],
+  alpha: number,
+): void {
+  const out = frame.reducedMotion ? 1 : clamp01(frame.age / RUN_SECONDS);
+  if (out <= 0) {
+    return;
+  }
+  const bodies = bandsOf(frame);
+  for (const way of ways) {
+    const run = runThroughOf(chestAt(hit.at, hit.tall), land, way, bodies);
+    if (run === undefined) {
+      continue;
+    }
+    const [from, to] = run;
+    const side = turn(way, Math.PI / 2);
+    const sliver = [
+      step(from, side, RUN_HALF),
+      lerpPoint(from, to, out),
+      step(from, side, -RUN_HALF),
+    ];
+    paintCloth(painter, sliver, alpha, RUN_RIM, RUN_LIT);
+  }
+}
+
 // --- The payoffs ------------------------------------------------------------------------
 
 /** What a strike adds over its thrusts and its mark, on one struck hit; `thrust` while the Assassin is on the frame. */
@@ -905,7 +1004,7 @@ const opener: ChainPayoff = (painter, frame, hit, land, thrust) => {
   if (alpha <= 0 || !hit.applied.includes("deep-wound")) {
     return;
   }
-  const way = thrust?.way ?? { x: -Math.cos(land.angle), y: -Math.sin(land.angle) };
+  const way = thrust?.way ?? inwardOf(land);
   const back = step(land.at, way, -OPENER_BACK);
   const on = step(land.at, way, OPENER_ON + OPENER_DROPS);
   const bodies = bandsOf(frame);
@@ -1019,9 +1118,10 @@ export function thrustOn(
 interface ChainLook {
   /**
    * What it leaves at the landing: a lead's opening, an off-hand's answer to
-   * one, its bolt when no lead let it in, or a dual's stars alone.
+   * one, its bolt when no lead let it in, a dual's stars alone, or nothing
+   * for an attack with no chain.
    */
-  readonly mark: "opening" | "answer" | "bolt" | "dual";
+  readonly mark: "opening" | "answer" | "bolt" | "dual" | "chainless";
   /** What let a bolt in, as the eye on one of its ends. */
   readonly eye?: Eye;
   /** The status a hit must have applied to show the `eye`; absent, every hit shows it. */
@@ -1041,13 +1141,19 @@ interface ChainLook {
   readonly spokes?: "bonus" | "blow";
   /** A's fall under a foe the strike knocked down, held under the bars as K's. */
   readonly fall?: boolean;
+  /**
+   * The shadow come out behind a critted foe: one sliver, or a `fork`, one on
+   * each blade's line when both blows landed.
+   */
+  readonly runThrough?: "sliver" | "fork";
 }
 
 /**
  * A strike's impact: on every struck hit whose landing clears, the shadow on
- * the floor, a thrust from each of `hands` and the mark over them, then the
- * crit flash and the skill's own payoff; the glint once at the hand. With the
- * Assassin gone, only what the hit gives: the mark and the payoffs.
+ * the floor and the run-through behind a critted foe, a thrust from each of
+ * `hands` and the mark over them, then the crit flash and the skill's own
+ * payoff; the glint once at the hand. With the Assassin gone, only what the
+ * hit gives: the mark, the run-through straight in and the payoffs.
  */
 function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
   const elite = look.elite === true;
@@ -1057,6 +1163,11 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
   const stabbed = (frame: ImpactFrame): ImpactHit[] =>
     targetedOnly ? struckHits(frame).filter((hit) => hit.targeted) : struckHits(frame);
   const falls = (hit: ImpactHit): boolean => look.fall === true && hit.knocked;
+  /** The lines a critical runs through on: the one blade's, or straight in where the blade that crit is not known. */
+  const waysOf = (hit: ImpactHit, land: Landing, thrusts: readonly Thrust[]): Point[] => {
+    const known = hands.length === 1 || (look.runThrough === "fork" && hit.damage >= 2);
+    return known && thrusts.length > 0 ? thrusts.map((thrust) => thrust.way) : [inwardOf(land)];
+  };
   return {
     life: (frame) => (stabbed(frame).some(falls) ? FALL_SECONDS : AIR_CAP),
     paintGround(painter, frame) {
@@ -1079,11 +1190,14 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
         if (land === undefined) {
           continue;
         }
-        for (const side of hands) {
-          const thrust = thrustOn(frame, hit, land, side);
-          if (thrust !== undefined) {
-            paintShadow(painter, thrust, bandsOf(frame), alpha);
-          }
+        const thrusts = hands
+          .map((side) => thrustOn(frame, hit, land, side))
+          .filter((thrust) => thrust !== undefined);
+        for (const thrust of thrusts) {
+          paintShadow(painter, thrust, bandsOf(frame), alpha);
+        }
+        if (look.runThrough !== undefined && hit.critical) {
+          paintRunThrough(painter, frame, hit, land, waysOf(hit, land, thrusts), alpha);
         }
       }
     },
@@ -1326,6 +1440,11 @@ function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignatu
   return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "dual" }) });
 }
 
+/** The signature of an attack with no chain, the main hand's. */
+function chainless(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "chainless" }) });
+}
+
 // --- The seven leads --------------------------------------------------------------------
 
 /** Jagged Strike (#5691): the lead; the Bleeding drop is the renderer's. */
@@ -1433,6 +1552,38 @@ export const GOLDEN_SKULL_STRIKE = offHand("assassin.golden-skull-strike", {
   eyeWhen: "dazed",
 });
 
+// --- Critical Strikes, the six dagger attacks -------------------------------------------
+
+/** Black Lotus Strike (#5930): the lead, and the glint for its Energy, the hex's or the critical's. */
+export const BLACK_LOTUS_STRIKE = lead("assassin.black-lotus-strike", {
+  glint: true,
+  runThrough: "sliver",
+});
+
+/** Unsuspecting Strike (#5930): the lead; its heavier blow on a healthy foe has no tell but the float. */
+export const UNSUSPECTING_STRIKE = lead("assassin.unsuspecting-strike", { runThrough: "sliver" });
+
+/** Malicious Strike (#5930): the thrust alone; on a conditioned foe it always crits, and always runs through. */
+export const MALICIOUS_STRIKE = chainless("assassin.malicious-strike", { runThrough: "sliver" });
+
+/** Twisting Fangs (#5930): the dual, and D's opener for its Deep Wound; the Bleeding drop is the renderer's. */
+export const TWISTING_FANGS = dual("assassin.twisting-fangs", {
+  payoff: opener,
+  runThrough: "sliver",
+});
+
+/** Critical Strike (#5930): the dual, both blades sure to crit, so the run-through forks; the glint for its Energy. */
+export const CRITICAL_STRIKE = dual("assassin.critical-strike", {
+  glint: true,
+  runThrough: "fork",
+});
+
+/** Shattering Assault (#5930, elite): the dual in A's gold; the motes of the stripped enchantments are the renderer's. */
+export const SHATTERING_ASSAULT = dual("assassin.shattering-assault", {
+  elite: true,
+  runThrough: "sliver",
+});
+
 export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   // Dagger Mastery, the leads (#5691): the thrust, its shadow and the opening.
   "assassin.jagged-strike": JAGGED_STRIKE,
@@ -1468,4 +1619,11 @@ export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   "assassin.golden-phoenix-strike": GOLDEN_PHOENIX_STRIKE,
   "assassin.moebius-strike": MOEBIUS_STRIKE,
   "assassin.golden-skull-strike": GOLDEN_SKULL_STRIKE,
+  // Critical Strikes, the six dagger attacks (D1, #5930): the run-through, the fork and the chainless mark.
+  "assassin.black-lotus-strike": BLACK_LOTUS_STRIKE,
+  "assassin.unsuspecting-strike": UNSUSPECTING_STRIKE,
+  "assassin.malicious-strike": MALICIOUS_STRIKE,
+  "assassin.twisting-fangs": TWISTING_FANGS,
+  "assassin.critical-strike": CRITICAL_STRIKE,
+  "assassin.shattering-assault": SHATTERING_ASSAULT,
 };
