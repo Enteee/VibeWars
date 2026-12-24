@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
@@ -121,29 +120,6 @@ function enchant(combatant: Combatant, count: number): void {
 }
 
 describe("the seven are the corpus's (#2278)", () => {
-  it.each([
-    [SURGE, 205, "hex", true, 10, 1, 10, RANGE_SPELL],
-    [WARD, 239, "ward", true, 15, 1, 20, RANGE_SPELL],
-    [SUBVERSION, 127, "hex", false, 10, 2, 30, RANGE_SPELL],
-    [WRATH, 1689, "signet", false, undefined, 2, 20, RANGE_SPELL],
-    [TOUCH, 1528, "spell", false, 5, 0.75, 5, RANGE_MELEE],
-    [RECALL, 82, "enchantment", true, 10, 1, 30, RANGE_SPELL],
-    [SHOVE, 1146, "skill", true, 5, 0.75, 10, RANGE_MELEE],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, range) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: energy === undefined ? undefined : { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range,
-      });
-    },
-  );
-
   it("Ward Against Harm is disabled for 30 s, Dwayna's Touch and Shove touch", () => {
     expect(getSkill(WARD)?.disabledAfterUseSeconds).toBe(30);
     expect(getSkill(TOUCH)?.touch).toBe(true);

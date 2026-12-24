@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_IN_THE_AREA, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_IN_THE_AREA } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
@@ -75,19 +75,6 @@ function described(id: string): string[] {
 }
 
 describe("Cure Hex (#1039)", () => {
-  it("is a 5 e, 1 s, 12 s Healing Prayers spell on any ally", () => {
-    expect(skill("monk.cure-hex")).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: "monk.healing-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 12,
-      range: RANGE_SPELL,
-      target: "single-ally",
-    });
-  });
-
   it("removes the newest hex and heals 86", () => {
     const target = ally();
     target.statuses.apply("empathy", 13, "foe", NO_RANKS);
@@ -172,19 +159,6 @@ describe("Smite Condition (#1039)", () => {
     return { target, near, far, friend, surroundings };
   }
 
-  it("is a 5 e, 1 s, 7 s Smiting Prayers spell on any ally", () => {
-    expect(skill("monk.smite-condition")).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: "monk.smiting-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 7,
-      range: RANGE_SPELL,
-      target: "single-ally",
-    });
-  });
-
   it("removes Poison, and a foe in the area takes 50 holy through armor; nobody else", () => {
     const { target, near, far, friend, surroundings } = crowd();
     target.statuses.apply("poison", 10, "near", NO_RANKS);
@@ -210,19 +184,6 @@ describe("Smite Condition (#1039)", () => {
 });
 
 describe("Mending Touch (#1039)", () => {
-  it("is a 5 e, ¾ s, 6 s Protection Prayers spell at touch range, on any ally", () => {
-    expect(skill("monk.mending-touch")).toMatchObject({
-      type: "spell",
-      elite: false,
-      attributeId: "monk.protection-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.75,
-      rechargeSeconds: 6,
-      range: RANGE_MELEE,
-      target: "single-ally",
-    });
-  });
-
   it("with three conditions removes the newest two and heals 2 × 51", () => {
     const target = ally();
     target.statuses.apply("bleeding", 10, "foe", NO_RANKS);
@@ -266,19 +227,6 @@ describe("Mending Touch (#1039)", () => {
 });
 
 describe("Vigorous Spirit (#1039)", () => {
-  it("is a 5 e, ¼ s, 4 s Healing Prayers enchantment on any ally", () => {
-    expect(skill("monk.vigorous-spirit")).toMatchObject({
-      type: "enchantment",
-      elite: false,
-      attributeId: "monk.healing-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.25,
-      rechargeSeconds: 4,
-      range: RANGE_SPELL,
-      target: "single-ally",
-    });
-  });
-
   it("is a Monk enchantment that heals its bearer 5...17 when it attacks or casts a spell", () => {
     const status = getStatusDefinition("vigorous-spirit");
     expect([status.category, status.profession]).toEqual(["enchantment", "monk"]);

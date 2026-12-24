@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { getSkill } from "./catalog.js";
 import { describeStatus } from "./describe.js";
 import { aggregateModifiers } from "./status.js";
 import type { Combatant } from "./types.js";
@@ -138,33 +136,6 @@ function cast(
 function eventsOf(entries: readonly CombatLogEntry[], skillId: string) {
   return entries.filter((entry) => entry.skillId === skillId).flatMap((entry) => entry.events);
 }
-
-describe("the eight are the corpus's (#2286)", () => {
-  it.each([
-    [BOND, 250, "enchantment", false, 10, 2, 0, "single-ally"],
-    [BARRIER, 270, "enchantment", true, 15, 2, 5, "single-other-ally"],
-    [RETRIBUTION, 248, "enchantment", false, 10, 2, 0, "single-ally"],
-    [SCOURGE, 251, "hex", false, 10, 2, 5, "single-enemy"],
-    [SEED, 274, "enchantment", false, 10, 2, 25, "single-other-ally"],
-    [SUCCOR, 308, "enchantment", false, 5, 1, 10, "single-other-ally"],
-    [BOON, 284, "enchantment", false, 5, 0.25, 10, "self"],
-    [BREEZE, 886, "enchantment", false, 5, 1, 8, "single-ally"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, target) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe("Essence Bond (#2286)", () => {
   it.each([

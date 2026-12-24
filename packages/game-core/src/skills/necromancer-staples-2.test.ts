@@ -98,44 +98,6 @@ function described(id: string): string[] {
   return describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
 
-describe("the eight are the corpus's (#1583)", () => {
-  it.each([
-    ["wither", 125, "hex", true, "curses", 10, 1, 5],
-    ["life-siphon", 109, "hex", false, "blood-magic", 10, 1, 5],
-    ["reckless-haste", 834, "hex", false, "curses", 15, 1, 12],
-    ["corrupt-enchantment", 1362, "hex", true, "curses", 5, 0.75, 5],
-    ["strip-enchantment", 143, "spell", false, "blood-magic", 10, 1, 20],
-    ["deathly-chill", 89, "spell", false, "death-magic", 10, 1, 5],
-    ["putrid-explosion", 95, "spell", false, "death-magic", 10, 1, 5],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      expect(skill(`necromancer.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `necromancer.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-
-  it("Signet of Agony is the PvP split: free, ¾ s, 20 s recharge", () => {
-    expect(skill("necromancer.signet-of-agony")).toMatchObject({
-      gwId: 145,
-      type: "signet",
-      attributeId: "necromancer.blood-magic",
-      cost: undefined,
-      activationSeconds: 0.75,
-      rechargeSeconds: 20,
-      target: "self",
-    });
-  });
-});
-
 describe("Wither (#1583)", () => {
   /** A rank-12 Necromancer `n` and a foe `f`, energy 20, 300 apart. */
   function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {

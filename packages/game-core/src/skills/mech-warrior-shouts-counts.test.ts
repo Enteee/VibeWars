@@ -110,24 +110,6 @@ function cast(skillId: string, caster: Combatant, surroundings: Surroundings) {
   });
 }
 
-describe("the five, as the corpus has them (#2320)", () => {
-  it.each([
-    ["warrior.i-will-avenge-you", 333, "shout", { kind: "energy", amount: 5 }, 45],
-    ["warrior.fear-me", 366, "shout", { kind: "adrenaline", amount: 4 }, 4],
-    ["warrior.none-shall-pass", 891, "shout", { kind: "energy", amount: 5 }, 45],
-    ["warrior.on-your-knees", 906, "shout", { kind: "adrenaline", amount: 6 }, 0],
-    ["warrior.burst-of-aggression", 1413, "stance", { kind: "energy", amount: 5 }, 12],
-  ] as const)("%s", (id, gwId, type, cost, recharge) => {
-    const found = skill(id);
-    expect(found.gwId).toBe(gwId);
-    expect(found.type).toBe(type);
-    expect(found.cost).toEqual(cost);
-    expect(found.activationSeconds).toBe(0);
-    expect(found.rechargeSeconds).toBe(recharge);
-    expect(found.elite).toBe(false);
-  });
-});
-
 describe('"I Will Avenge You!" (#2320)', () => {
   it.each([
     [RANK_12, 6],

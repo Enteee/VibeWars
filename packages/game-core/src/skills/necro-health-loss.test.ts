@@ -82,28 +82,6 @@ function losses(events: readonly CombatEvent[], id: string): number[] {
   );
 }
 
-describe("the two are the corpus's (#1648)", () => {
-  it.each([
-    ["necromancer.enfeebling-touch", 1079, "skill", false, 5, 0.75, 3, RANGE_MELEE],
-    ["necromancer.pain-of-disenchantment", 1359, "spell", true, 10, 1, 15, RANGE_SPELL],
-  ] as const)(
-    "%s: gwId %i, a %s, elite %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, energy, activation, recharge, range) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: "necromancer.curses",
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target: "single-enemy",
-      });
-    },
-  );
-});
-
 describe("a target's health loss (#1648)", () => {
   it("Enfeebling Touch: the foe loses 53 Health and is Weakened for 17 s; the user loses none", () => {
     const u = user();

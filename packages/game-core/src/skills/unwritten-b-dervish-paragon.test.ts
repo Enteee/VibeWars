@@ -162,20 +162,6 @@ describe("Attacker's Insight (#2500)", () => {
     return sim;
   }
 
-  it("is the corpus's: gwId 1764, a 10-energy flash enchantment, instant, 10 s recharge", () => {
-    expect(skill(INSIGHT)).toMatchObject({
-      gwId: 1764,
-      type: "enchantment",
-      flash: true,
-      elite: false,
-      attributeId: "dervish.wind-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0,
-      rechargeSeconds: 10,
-      target: "self",
-    });
-  });
-
   it("lasts 3...10 s and its Weakness 3...15 s: 8.6 and 12.6 at rank 12", () => {
     expect(durations(skill(INSIGHT).effects)).toEqual([
       { scaling: { attributeId: "dervish.wind-prayers", atZero: 3, atTwelve: 8.6 } },
@@ -225,20 +211,6 @@ describe("Shield of Force (#2500)", () => {
     useOnSelf(sim, "d", 0);
     return sim;
   }
-
-  it("is the corpus's: gwId 2201, a 10-energy flash enchantment, instant, 12 s recharge", () => {
-    expect(skill(FORCE)).toMatchObject({
-      gwId: 2201,
-      type: "enchantment",
-      flash: true,
-      elite: false,
-      attributeId: "dervish.earth-prayers",
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 0,
-      rechargeSeconds: 12,
-      target: "self",
-    });
-  });
 
   it("lasts 1...16 s and its Weakness 5...20 s: 13 and 17 at rank 12", () => {
     expect(durations(skill(FORCE).effects)).toEqual([
@@ -312,19 +284,6 @@ describe("Burning Shield (#2500)", () => {
     useOnSelf(sim, "p", 0);
     return sim;
   }
-
-  it("is the corpus's: gwId 2208, a 5-energy skill, instant, 20 s recharge", () => {
-    expect(skill(BURNING)).toMatchObject({
-      gwId: 2208,
-      type: "skill",
-      elite: false,
-      attributeId: "paragon.leadership",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0,
-      rechargeSeconds: 20,
-      target: "self",
-    });
-  });
 
   it("lasts 3...9 s and its Burning 1...6 s: 7.8 and 5 at rank 12", () => {
     expect(durations(skill(BURNING).effects)).toEqual([

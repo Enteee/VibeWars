@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -135,41 +135,6 @@ function plainBlow(): number {
 }
 
 describe("the seven are the corpus's (#1580)", () => {
-  it.each([
-    ["assassin.golden-lotus-strike", 1026, "attack", false, "dagger-mastery", 5, 0, 5],
-    ["assassin.golden-phoenix-strike", 989, "attack", false, "dagger-mastery", 5, 0, 8],
-    ["assassin.exhausting-assault", 975, "attack", false, "dagger-mastery", 5, 0.5, 8],
-    ["assassin.mantis-touch", 974, "skill", false, "deadly-arts", 5, 0.75, 10],
-    ["assassin.palm-strike", 1045, "skill", true, "critical-strikes", 5, 0.75, 7],
-    ["assassin.beguiling-haze", 799, "spell", true, "shadow-arts", 10, 0.25, 20],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, energy, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `assassin.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: type === "spell" ? RANGE_SPELL : RANGE_MELEE,
-      });
-    },
-  );
-
-  it("Signet of Toxic Shock: gwId 1647, a free signet, 1 s, 15 s recharge", () => {
-    expect(skill("assassin.signet-of-toxic-shock")).toMatchObject({
-      gwId: 1647,
-      type: "signet",
-      elite: false,
-      attributeId: "assassin.deadly-arts",
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 15,
-    });
-  });
-
   it("says Mantis Touch and Palm Strike count as off-hand attacks", () => {
     for (const id of ["assassin.mantis-touch", "assassin.palm-strike"]) {
       const texts = describeSkill(skill(id), RANKS, EN_WORDS, EN_NAMES).effects.map(

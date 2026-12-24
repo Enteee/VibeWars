@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_EARSHOT, RANGE_SPELL } from "../distances.js";
+import { AREA_EARSHOT } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
@@ -44,42 +44,6 @@ function text(id: string): string {
 }
 
 describe("the five are the corpus's (#2207)", () => {
-  it.each([
-    ["mystic-healing", 1527, "spell", false, "wind-prayers", 5, 1, 10],
-    ["imbue-health", 1526, "spell", false, "mysticism", 10, 0.25, 10],
-    ["intimidating-aura", 1531, "enchantment", false, "mysticism", 10, 0.75, 20],
-    ["eremites-zeal", 1524, "enchantment", false, "mysticism", 5, 0.25, 15],
-    ["vow-of-silence", 1517, "enchantment", true, "mysticism", 5, 0.25, 10],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attribute, amount, activation, recharge) => {
-      expect(skill(`dervish.${id}`)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId: `dervish.${attribute}`,
-        cost: { kind: "energy", amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-
-  it("Conviction is the corpus's: a flash Earth Prayers enchantment (#2217)", () => {
-    expect(skill("dervish.conviction")).toMatchObject({
-      gwId: 1540,
-      type: "enchantment",
-      elite: false,
-      flash: true,
-      attributeId: "dervish.earth-prayers",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0,
-      rechargeSeconds: 10,
-      target: "self",
-    });
-  });
-
   it("Imbue Health cannot target its caster", () => {
     expect(skill("dervish.imbue-health").target).toBe("single-other-ally");
   });

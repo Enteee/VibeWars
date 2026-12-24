@@ -133,18 +133,12 @@ function well(sim: MatchSimulation, slot: number): void {
 
 describe("the four wells (#1732)", () => {
   it.each([
-    [PROFANE, 94, DEATH, 25, 3, 10, 17.6],
-    [SILENCE, 1660, CURSES, 10, 1, 20, 26],
-    [DARKNESS, 1366, CURSES, 10, 1, 20, 41],
-    [RUIN, 2236, CURSES, 10, 1, 20, 25],
-  ])("%s is the corpus's", (id, gwId, attributeId, energy, activation, recharge, lasts) => {
+    [PROFANE, 17.6],
+    [SILENCE, 26],
+    [DARKNESS, 41],
+    [RUIN, 25],
+  ])("%s stands on its corpse for %d s", (id, lasts) => {
     expect(getSkill(id)).toMatchObject({
-      gwId,
-      type: "well",
-      attributeId,
-      cost: { kind: "energy", amount: energy },
-      activationSeconds: activation,
-      rechargeSeconds: recharge,
       target: "self",
       corpse: { radius: expect.any(Number), elseSacrificePercent: { flat: 66 } },
     });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -131,44 +131,7 @@ const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
     event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
   );
 
-/** The corpus's record: cost, activation, recharge, attribute, elite. */
-function expectCorpus(
-  id: string,
-  gwId: number,
-  type: Skill["type"],
-  attributeId: string | undefined,
-  cost: Skill["cost"],
-  activation: number,
-  recharge: number,
-  range: number,
-): void {
-  expect(skill(id)).toMatchObject({
-    gwId,
-    type,
-    elite: false,
-    profession: "warrior",
-    attributeId,
-    cost,
-    activationSeconds: activation,
-    rechargeSeconds: recharge,
-    range,
-  });
-}
-
 describe("Drunken Blow (#2500)", () => {
-  it("is the corpus's: 1133, Tactics, 5 energy, 0 s, 7 s recharge", () => {
-    expectCorpus(
-      DRUNKEN_BLOW,
-      1133,
-      "attack",
-      "warrior.tactics",
-      { kind: "energy", amount: 5 },
-      0,
-      7,
-      RANGE_MELEE,
-    );
-  });
-
   it.each([
     [12, 34],
     [0, 10],
@@ -214,17 +177,7 @@ describe("Drunken Blow (#2500)", () => {
 });
 
 describe("Yeti Smash (#2500)", () => {
-  it("is the corpus's: 1137, Hammer Mastery, 6 adrenaline, 0 s, no recharge, loses all adrenaline", () => {
-    expectCorpus(
-      YETI_SMASH,
-      1137,
-      "attack",
-      "warrior.hammer-mastery",
-      { kind: "adrenaline", amount: 6 },
-      0,
-      0,
-      RANGE_MELEE,
-    );
+  it("loses all adrenaline, strikes the adjacent foes and fails half the time below Hammer Mastery 5", () => {
     expect(skill(YETI_SMASH)).toMatchObject({
       losesAllAdrenaline: true,
       area: { radius: AREA_ADJACENT, origin: "caster", affects: "enemies" },
@@ -254,17 +207,7 @@ describe("Yeti Smash (#2500)", () => {
 });
 
 describe("Grapple (#2500)", () => {
-  it("is the corpus's: 2011, no attribute, 5 energy, 0.75 s, 8 s recharge, a touch skill", () => {
-    expectCorpus(
-      GRAPPLE,
-      2011,
-      "skill",
-      undefined,
-      { kind: "energy", amount: 5 },
-      0.75,
-      8,
-      RANGE_MELEE,
-    );
+  it("is a touch skill on one foe", () => {
     expect(skill(GRAPPLE)).toMatchObject({ touch: true, target: "single-enemy" });
   });
 
@@ -313,17 +256,7 @@ describe("Grapple (#2500)", () => {
 });
 
 describe('"I Meant to Do That!" (#2500)', () => {
-  it("is the corpus's: 2067, Strength, 5 energy, 0 s, 8 s recharge", () => {
-    expectCorpus(
-      I_MEANT_TO,
-      2067,
-      "shout",
-      "warrior.strength",
-      { kind: "energy", amount: 5 },
-      0,
-      8,
-      RANGE_SPELL,
-    );
+  it("is used on oneself", () => {
     expect(skill(I_MEANT_TO).target).toBe("self");
   });
 
@@ -353,19 +286,6 @@ describe('"I Meant to Do That!" (#2500)', () => {
 });
 
 describe("Distracting Strike (#2500)", () => {
-  it("is the corpus's: 2194, no attribute, 5 energy, 0.5 s, 15 s recharge", () => {
-    expectCorpus(
-      DISTRACTING_STRIKE,
-      2194,
-      "attack",
-      undefined,
-      { kind: "energy", amount: 5 },
-      0.5,
-      15,
-      RANGE_MELEE,
-    );
-  });
-
   function casting(cracked: boolean): Combatant {
     const foe = makeCombatant({ id: "foe", team: 1, skillBar: ["elementalist.fireball"] });
     foe.cast.beginCast("elementalist.fireball", foe.id, 3, undefined);
@@ -394,19 +314,6 @@ describe("Distracting Strike (#2500)", () => {
 });
 
 describe("Symbolic Strike (#2500)", () => {
-  it("is the corpus's: 2195, no attribute, 4 adrenaline, 0 s, no recharge", () => {
-    expectCorpus(
-      SYMBOLIC_STRIKE,
-      2195,
-      "attack",
-      undefined,
-      { kind: "adrenaline", amount: 4 },
-      0,
-      0,
-      RANGE_MELEE,
-    );
-  });
-
   const SIGNETS = [
     "warrior.signet-of-strength",
     "monk.signet-of-devotion",

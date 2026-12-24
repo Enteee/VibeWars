@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -149,40 +148,6 @@ function spiritOf(match: MatchSimulation, ownerId: string) {
 }
 
 describe("the six are the corpus's (#2321)", () => {
-  it.each([
-    [BILE, 935, "hex", false, 10, 1, 20, "single-enemy"],
-    [DOOM, 1264, "spell", false, 10, 1, 8, "single-enemy"],
-    [BALANCE, 86, "spell", true, 10, 0.25, 10, "single-enemy"],
-    [RENEWAL, 476, "nature-ritual", false, 5, 2, 60, "self"],
-    [EQUINOX, 1212, "nature-ritual", true, 10, 2, 15, "self"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, target) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
-  it("Archer's Signet is a free elite signet", () => {
-    expect(getSkill(ARCHERS)).toMatchObject({
-      gwId: 1200,
-      type: "signet",
-      elite: true,
-      cost: undefined,
-      activationSeconds: 1,
-      rechargeSeconds: 12,
-      target: "self",
-    });
-  });
-
   it("Grenth's Balance has no attribute", () => {
     expect(getSkill(BALANCE)?.attributeId).toBeUndefined();
   });

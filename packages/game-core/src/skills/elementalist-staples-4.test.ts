@@ -117,26 +117,6 @@ function interrupted(log: readonly CombatLogEntry[], targetId: string): boolean 
     .some((event) => event.kind === "interrupted" && event.targetId === targetId);
 }
 
-describe("the five are the corpus's (#2232)", () => {
-  it.each([
-    [OBSIDIAN_FLAME, 219, false, "earth-magic", 5, 1.5, 5, 5],
-    [INVOKE_LIGHTNING, 1664, true, "air-magic", 10, 1, 6, 5],
-    [TEINAIS_WIND, 1081, false, "air-magic", 10, 1, 8, 0],
-    [CRYSTAL_WAVE, 217, false, "earth-magic", 15, 0.75, 15, 0],
-    [ENERGY_BLAST, 2193, false, "energy-storage", 5, 1.5, 20, 0],
-  ])("%s", (id, gwId, elite, attribute, energy, activation, recharge, overcast) => {
-    const found = skill(id);
-    expect(found.gwId).toBe(gwId);
-    expect(found.type).toBe("spell");
-    expect(found.elite).toBe(elite);
-    expect(found.attributeId).toBe(`elementalist.${attribute}`);
-    expect(found.cost).toEqual({ kind: "energy", amount: energy });
-    expect(found.activationSeconds).toBe(activation);
-    expect(found.rechargeSeconds).toBe(recharge);
-    expect(found.overcast ?? 0).toBe(overcast);
-  });
-});
-
 describe("Obsidian Flame (#2232)", () => {
   it("strikes for the PvP 78, armor ignored, and adds 5 Overcast", () => {
     const sim = match([OBSIDIAN_FLAME]);

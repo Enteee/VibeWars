@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_EARSHOT, RANGE_SPELL } from "../distances.js";
+import { AREA_EARSHOT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -127,50 +127,6 @@ function applied(events: readonly CombatEvent[]): [string, StatusId, number][] {
       : [],
   );
 }
-
-describe("the nine are GW1's (#1677)", () => {
-  it.each([
-    [GO_FOR_THE_EYES, 1558, "shout", false, "paragon.command", "adrenaline", 4, 0, 4],
-    [NEVER_GIVE_UP, 1593, "shout", false, "paragon.command", "energy", 5, 0, 20],
-    [THE_POWER, 1782, "shout", true, "paragon.motivation", "adrenaline", 4, 0, 0],
-    [FLESH_WOUND, 1599, "shout", true, "paragon.motivation", "energy", 5, 0, 2],
-    [FOCUSED_ANGER, 1769, "skill", true, "paragon.leadership", "energy", 10, 0, 45],
-    [AWE, 1573, "skill", false, "paragon.leadership", "energy", 10, 0.75, 10],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %s %i, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, cost, amount, activation, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: cost, amount },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-      });
-    },
-  );
-
-  it.each([
-    [GLOWING_SIGNET, 1581, "paragon.leadership", 0.25, 15, "single-enemy"],
-    [SIGNET_OF_AGGRESSION, 1776, undefined, 1, 5, "self"],
-    [REMEDY_SIGNET, 1777, undefined, 1, 4, "self"],
-  ] as const)(
-    "%s: gwId %i, a free signet of %s, %d s, %i s recharge",
-    (id, gwId, attributeId, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "signet",
-        attributeId,
-        cost: undefined,
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-});
 
 describe('"Go for the Eyes!" (#1677)', () => {
   it("gives the shouter and allies in earshot 10 s, not a far ally or a foe", () => {

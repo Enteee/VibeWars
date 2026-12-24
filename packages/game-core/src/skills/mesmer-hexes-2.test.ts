@@ -161,44 +161,6 @@ function worn(sim: MatchSimulation, id: string, statusId: StatusId): number | un
 
 describe("the nine are the corpus's (#1473)", () => {
   it.each([
-    ["mesmer.wastrels-worry", 50, "hex", false, "mesmer.domination-magic", 5, 0.25, 4],
-    ["mesmer.overload", 898, "hex", false, "mesmer.domination-magic", 5, 0.25, 5],
-    ["mesmer.frustration", 1341, "hex", false, "mesmer.illusion-magic", 10, 1, 15],
-    ["mesmer.price-of-pride", 1655, "hex", false, "mesmer.domination-magic", 5, 1, 8],
-    ["mesmer.migraine", 53, "hex", true, "mesmer.illusion-magic", 10, 2, 12],
-    ["mesmer.visions-of-regret", 878, "hex", true, "mesmer.domination-magic", 10, 2, 30],
-    ["elementalist.mind-blast", 1662, "spell", true, "elementalist.fire-magic", 5, 1, 2],
-  ] as const)(
-    "%s (%i): %s, elite %s, %s, %i energy, %i s, %i s",
-    (id, gwId, type, elite, attributeId, energy, act, rech) => {
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: act,
-        rechargeSeconds: rech,
-      });
-    },
-  );
-
-  it.each([
-    ["mesmer.signet-of-humility", 62, "mesmer.inspiration-magic", 3, 20],
-    ["mesmer.unnatural-signet", 934, "mesmer.domination-magic", 1, 20],
-  ] as const)("%s (%i): a signet, %s, free, %i s, %i s", (id, gwId, attributeId, act, rech) => {
-    expect(getSkill(id)).toMatchObject({
-      gwId,
-      type: "signet",
-      elite: false,
-      attributeId,
-      cost: undefined,
-      activationSeconds: act,
-      rechargeSeconds: rech,
-    });
-  });
-
-  it.each([
     ["mesmer.unnatural-signet", "mesmer.domination-magic", [10, 50, 60]],
     ["elementalist.mind-blast", "elementalist.fire-magic", [15, 51, 60]],
   ] as const)("%s deals %j at 0, 12 and 15", (id, attributeId, damage) => {

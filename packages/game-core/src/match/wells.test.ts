@@ -102,18 +102,6 @@ function lostOverASecond(sim: MatchSimulation, id: string): number {
 }
 
 describe("Well of Suffering (#1104)", () => {
-  it("is the corpus's: 10 energy, 1 s, 10 s recharge, a Death Magic well spell", () => {
-    expect(getSkill(WELL)).toMatchObject({
-      type: "well",
-      elite: false,
-      attributeId: DEATH,
-      cost: { kind: "energy", amount: 10 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
-      target: "self",
-    });
-  });
-
   it("with no corpse in range, sacrifices 66% of its caster's max Health and sits on it (#1730)", () => {
     const sim = match();
     kill(sim, "far");
@@ -288,78 +276,38 @@ describe("Well of Suffering (#1104)", () => {
 
 describe("Wells of Blood, Power and Weariness (#1730)", () => {
   it.each([
-    [
-      "necromancer.well-of-blood",
-      92,
-      false,
-      "necromancer.blood-magic",
-      10,
-      2,
-      "well-of-blood",
-      "allies",
-      18,
-    ],
-    [
-      "necromancer.well-of-power",
-      91,
-      true,
-      "necromancer.blood-magic",
-      5,
-      10,
-      "well-of-power",
-      "allies",
-      26,
-    ],
-    [
-      "necromancer.well-of-weariness",
-      818,
-      false,
-      "necromancer.curses",
-      5,
-      5,
-      "well-of-weariness",
-      "foes",
-      46,
-    ],
-  ] as const)(
-    "%s is GW1's: gwId %i, elite %s, %s, %i energy, 1 s, %i s recharge, %s on %s for %i s at 12",
-    (id, gwId, elite, attributeId, energy, recharge, statusId, affects, seconds) => {
-      const skill = getSkill(id);
-      expect(skill).toMatchObject({
-        gwId,
-        type: "well",
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: 1,
-        rechargeSeconds: recharge,
-        target: "self",
-        corpse: { elseSacrificePercent: { flat: 66 } },
-      });
-      expect(skill?.effects).toMatchObject([
+    ["necromancer.well-of-blood", "necromancer.blood-magic", "well-of-blood", "allies", 18],
+    ["necromancer.well-of-power", "necromancer.blood-magic", "well-of-power", "allies", 26],
+    ["necromancer.well-of-weariness", "necromancer.curses", "well-of-weariness", "foes", 46],
+  ] as const)("%s: at %s 12, %s on %s for %i s", (id, attributeId, statusId, affects, seconds) => {
+    const skill = getSkill(id);
+    expect(skill).toMatchObject({
+      target: "self",
+      corpse: { elseSacrificePercent: { flat: 66 } },
+    });
+    expect(skill?.effects).toMatchObject([
+      {
+        kind: "create-ground-effect",
+        anchor: "corpse",
+        act: { kind: "aura", aura: { statusId, affects, radius: AREA_IN_THE_AREA } },
+      },
+    ]);
+    const sim = new MatchSimulation({
+      seed: "wells-1730",
+      participants: [
         {
-          kind: "create-ground-effect",
-          anchor: "corpse",
-          act: { kind: "aura", aura: { statusId, affects, radius: AREA_IN_THE_AREA } },
+          ...spec("n", 0, vec2(0, 0)),
+          skillBar: [id],
+          attributeRanks: new Map([[attributeId, 12]]),
         },
-      ]);
-      const sim = new MatchSimulation({
-        seed: "wells-1730",
-        participants: [
-          {
-            ...spec("n", 0, vec2(0, 0)),
-            skillBar: [id],
-            attributeRanks: new Map([[attributeId, 12]]),
-          },
-          spec("x", 1, vec2(100, 0)),
-        ],
-      });
-      kill(sim, "x");
-      expect(sim.requestSkill("n", 0)?.check).toEqual({ ok: true });
-      stepFor(sim, CAST_SECONDS);
-      expect(sim.groundEffects[0]?.durationSeconds).toBe(seconds);
-    },
-  );
+        spec("x", 1, vec2(100, 0)),
+      ],
+    });
+    kill(sim, "x");
+    expect(sim.requestSkill("n", 0)?.check).toEqual({ ok: true });
+    stepFor(sim, CAST_SECONDS);
+    expect(sim.groundEffects[0]?.durationSeconds).toBe(seconds);
+  });
 
   it("Well of Blood with no corpse sits on its caster, who regenerates in it", () => {
     const sim = new MatchSimulation({

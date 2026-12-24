@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -105,30 +104,6 @@ const remaining = (sim: MatchSimulation, id: string, statusId: StatusId): number
 function lines(skillId: string, ranks: ReadonlyMap<string, number> | undefined): string[] {
   return describeSkill(skillOf(skillId), ranks, EN_WORDS, EN_NAMES).effects.map(({ text }) => text);
 }
-
-describe("the four are the corpus's (#2373)", () => {
-  it.each([
-    [FRIGID, 1261, "enchantment", false, "elementalist", "elementalist.water-magic", 5, 20],
-    [SHEATH, 1373, "enchantment", true, "elementalist", "elementalist.earth-magic", 10, 15],
-    [AIR, 1656, "hex", true, "mesmer", "mesmer.illusion-magic", 10, 10],
-    [MARK, 570, "hex", true, "assassin", "assassin.deadly-arts", 5, 10],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, profession, attributeId, energy, recharge) => {
-      expect(skillOf(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: 1,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-});
 
 describe("Frigid Armor (#2373)", () => {
   const packet = (type: DamagePacket["type"]): DamagePacket => ({

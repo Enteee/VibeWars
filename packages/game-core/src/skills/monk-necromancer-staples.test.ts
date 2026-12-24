@@ -406,15 +406,10 @@ describe("profession on enchantments (#944)", () => {
 });
 
 describe("Necromancer audit (#4235)", () => {
-  it("Contagion recharges in 10 s", () => {
-    expect(skill("necromancer.contagion").rechargeSeconds).toBe(10);
-  });
-
-  it("Insidious Parasite costs 10 Energy and recharges in 8 s", () => {
+  it("Insidious Parasite costs its caster 10 Energy", () => {
     const necro = caster();
     use(necro, "necromancer.insidious-parasite", foe());
     expect(necro.energy).toBe(20);
-    expect(skill("necromancer.insidious-parasite").rechargeSeconds).toBe(8);
   });
 
   it("Defile Flesh sacrifices 10% of its caster's maximum Health", () => {

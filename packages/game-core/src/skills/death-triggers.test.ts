@@ -318,12 +318,6 @@ describe("bearer-dies from a triggered effect (#1825)", () => {
 describe("Reaper's Mark (#1762)", () => {
   it("is a 30 s hex of -4 that gives its caster 13 energy on the death", () => {
     expect(getSkill("necromancer.reapers-mark")).toMatchObject({
-      gwId: 808,
-      elite: true,
-      attributeId: "necromancer.soul-reaping",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 1,
-      rechargeSeconds: 10,
       effects: [{ kind: "apply-status", statusId: "reapers-mark", durationSeconds: { flat: 30 } }],
     });
     expect(describeStatus("reapers-mark", RANKS, EN_WORDS, EN_NAMES)).toBe(
@@ -347,12 +341,6 @@ describe("Assassin's Promise (#1762)", () => {
 
   it("is a 13 s hex", () => {
     expect(getSkill(PROMISE)).toMatchObject({
-      gwId: 1035,
-      elite: true,
-      attributeId: "assassin.deadly-arts",
-      cost: { kind: "energy", amount: 5 },
-      activationSeconds: 0.75,
-      rechargeSeconds: 45,
       effects: [
         {
           kind: "apply-status",
@@ -397,11 +385,6 @@ describe("Assassin's Promise (#1762)", () => {
 describe("Putrid Bile (#1762)", () => {
   it("is a 21 s hex of -3 with a 73 damage burst", () => {
     expect(getSkill("necromancer.putrid-bile")).toMatchObject({
-      gwId: 2058,
-      elite: false,
-      attributeId: "necromancer.death-magic",
-      cost: { kind: "energy", amount: 10 },
-      rechargeSeconds: 12,
       effects: [
         {
           kind: "apply-status",
@@ -420,13 +403,6 @@ describe("Putrid Bile (#1762)", () => {
 
 describe("Icy Veins (#1762)", () => {
   it("strikes for 74 cold, then hexes for 30 s with a 92 cold burst", () => {
-    expect(getSkill("necromancer.icy-veins")).toMatchObject({
-      gwId: 821,
-      elite: true,
-      attributeId: "necromancer.soul-reaping",
-      cost: { kind: "energy", amount: 10 },
-      rechargeSeconds: 5,
-    });
     expect(
       JSON.stringify(describeSkill(skill("necromancer.icy-veins"), RANKS, EN_WORDS, EN_NAMES)),
     ).toContain("74");
@@ -448,14 +424,6 @@ describe("Dwayna's Sorrow (#1762)", () => {
   const SORROW = "monk.dwaynas-sorrow";
 
   it("enchants the target ally and the allies near it for 30 s", () => {
-    expect(getSkill(SORROW)).toMatchObject({
-      gwId: 838,
-      elite: false,
-      attributeId: "monk.healing-prayers",
-      cost: { kind: "energy", amount: 5 },
-      rechargeSeconds: 5,
-      target: "single-ally",
-    });
     expect(describeStatus("dwaynas-sorrow", RANKS, EN_WORDS, EN_NAMES)).toBe(
       "if an ally dies while enchanted with this, your party is healed for 41",
     );

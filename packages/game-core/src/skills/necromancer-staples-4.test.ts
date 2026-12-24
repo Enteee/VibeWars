@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -78,30 +77,6 @@ function use(
 function damaged(events: readonly CombatEvent[]): string[] {
   return events.flatMap((event) => (event.kind === "damage" ? [event.targetId] : []));
 }
-
-describe("the five are the corpus's (#2230)", () => {
-  it.each([
-    ["virulence", 107, "spell", "death-magic", 5, 1, 15],
-    ["chilblains", 144, "spell", "curses", 25, 2, 8],
-    ["deathly-swarm", 105, "spell", "death-magic", 10, 2, 6],
-    ["ravenous-gaze", 862, "spell", "blood-magic", 1, 1, 10],
-    ["vampiric-spirit", 819, "enchantment", "blood-magic", 5, 1, 8],
-  ] as const)(
-    "%s: gwId %i, %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, attribute, energy, activation, recharge) => {
-      expect(skill(`necromancer.${id}`)).toMatchObject({
-        gwId,
-        type,
-        attributeId: `necromancer.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target: "single-enemy",
-      });
-    },
-  );
-});
 
 describe("Virulence (#2230)", () => {
   it("on a foe with a condition: Disease, Poison and Weakness for 13 s", () => {

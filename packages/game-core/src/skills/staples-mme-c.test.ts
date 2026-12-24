@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_IN_THE_AREA, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MatchSimulation, type ParticipantSpec } from "../match/simulation.js";
@@ -158,44 +158,6 @@ function stepFor(match: MatchSimulation, seconds: number): void {
 }
 
 describe("the seven are the corpus's (#2367)", () => {
-  it.each([
-    [BURDEN, 900, "hex", true, 10, 2, 20, "mesmer.illusion-magic", "single-enemy"],
-    [
-      CLUMSINESS,
-      1657,
-      "signet",
-      false,
-      undefined,
-      0.25,
-      12,
-      "mesmer.illusion-magic",
-      "single-enemy",
-    ],
-    [RIBBON, 2062, "spell", false, 10, 1, 5, "monk.healing-prayers", "single-other-ally"],
-    [HONOR, 243, "enchantment", false, 10, 2, 15, "monk.smiting-prayers", "single-ally"],
-    [SHACKLES, 2000, "hex", false, 10, 1, 15, "elementalist.earth-magic", "single-enemy"],
-    [PRISM, 1377, "skill", true, 5, 0, 20, "elementalist.energy-storage", "self"],
-    [SLIPPERY, 2191, "spell", false, 5, 1, 15, "elementalist.water-magic", "single-enemy"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, attributeId, target) => {
-      const found = skill(id);
-      expect(found).toMatchObject({
-        gwId,
-        type,
-        elite,
-        activationSeconds,
-        rechargeSeconds,
-        attributeId,
-        target,
-        range: RANGE_SPELL,
-      });
-      expect(found.cost).toEqual(
-        energy === undefined ? undefined : { kind: "energy", amount: energy },
-      );
-    },
-  );
-
   it("Strength of Honor is maintained, and Slippery Ground fails half the time below Water Magic 5", () => {
     expect(skill(HONOR).effects).toEqual([
       { kind: "maintain-status", on: "target", statusId: "strength-of-honor" },

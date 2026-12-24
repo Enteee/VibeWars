@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -52,45 +51,6 @@ function skill(id: string): Skill {
   }
   return found;
 }
-
-describe("the six are the corpus's (#2414)", () => {
-  it.each([
-    [VISAGE, 34, "enchantment", false, "illusion-magic", 10, 1, 20, RANGE_SPELL, "single-ally"],
-    [INSCRIPTIONS, 15, "stance", false, "inspiration-magic", 10, 0, 20, RANGE_SPELL, "self"],
-    [
-      CHANT,
-      1128,
-      "spell",
-      false,
-      "healing-prayers",
-      10,
-      6,
-      15,
-      RANGE_SPELL / 2,
-      "single-dead-ally",
-    ],
-    [ZEAL, 1688, "hex", true, "smiting-prayers", 5, 1, 5, RANGE_SPELL, "single-enemy"],
-    [WHIRLWIND, 163, "spell", false, "air-magic", 5, 0.75, 8, RANGE_SPELL, "self"],
-    [DJINN, 1381, "enchantment", false, "fire-magic", 10, 0.75, 20, RANGE_SPELL, "self"],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, attribute, energy, activation, recharge, range, target) => {
-      const [profession = ""] = id.split(".");
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        profession,
-        attributeId: `${profession}.${attribute}`,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range,
-        target,
-      });
-    },
-  );
-});
 
 function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {

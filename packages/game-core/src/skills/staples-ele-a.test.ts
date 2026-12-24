@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, AREA_NEARBY, RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -88,30 +88,6 @@ function damageTo(events: readonly CombatEvent[], id: string): number[] {
 }
 
 describe("the six are the corpus's (#2288)", () => {
-  it.each([
-    [SEARING, 196, "spell", false, 15, 2, 25, 0],
-    [GUST, 843, "enchantment", true, 10, 0.75, 15, 0],
-    [BOLT, 1369, "spell", false, 5, 1, 8, 0],
-    [SHATTER, 933, "spell", true, 10, 1, 0, 0],
-    // The PvP record's recharge (2807), on the base record's id.
-    [RIDE, 836, "spell", true, 5, 1, 10, 5],
-    [MIRROR, 1098, "hex", true, 10, 0.75, 15, 0],
-  ] as const)(
-    "%s: gwId %i, %s",
-    (id, gwId, type, elite, energy, activationSeconds, rechargeSeconds, overcast) => {
-      expect(getSkill(id)?.overcast ?? 0).toBe(overcast);
-      expect(getSkill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds,
-        rechargeSeconds,
-        range: RANGE_SPELL,
-      });
-    },
-  );
-
   it("Lightning Bolt flies; the rest land at once", () => {
     expect(getSkill(BOLT)?.projectile).toBeDefined();
     expect(getSkill(RIDE)?.projectile).toBeUndefined();

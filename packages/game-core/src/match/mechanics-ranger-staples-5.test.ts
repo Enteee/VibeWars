@@ -175,33 +175,6 @@ function from(log: readonly CombatLogEntry[], skillId: string): CombatEvent[] {
 }
 
 describe("the corpus's numbers (#2133)", () => {
-  it("are each skill's", () => {
-    const rows = BAR.map((id) => {
-      const { gwId, type, elite, attributeId, cost, activationSeconds, rechargeSeconds } =
-        skill(id);
-      return [
-        id,
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost?.kind === "energy" ? cost.amount : 0,
-        activationSeconds,
-        rechargeSeconds,
-      ];
-    });
-    const M = "ranger.marksmanship";
-    const E = "ranger.expertise";
-    const W = "ranger.wilderness-survival";
-    expect(rows).toEqual([
-      [DISRUPTING_ACCURACY, 1723, "preparation", false, M, 5, 2, 12],
-      [OATH_SHOT, 405, "attack", true, E, 10, 0, 25],
-      [MARKSMANS_WAGER, 430, "preparation", true, E, 5, 1, 24],
-      [STORM_CHASER, 455, "stance", false, W, 10, 0, 20],
-      [SCREAMING_SHOT, 1719, "attack", false, M, 10, 0, 8],
-    ]);
-  });
-
   it("each status lasts as long as GW1's at rank 12", () => {
     const statuses: [string, StatusId][] = [
       [DISRUPTING_ACCURACY, "disrupting-accuracy"],

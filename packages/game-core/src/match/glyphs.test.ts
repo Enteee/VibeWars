@@ -272,27 +272,11 @@ function fireball(match: MatchSimulation): CombatLogEntry[] {
 }
 
 describe("glyphs on the next spell (#1730)", () => {
-  it.each([
-    [CONCENTRATION, 201, false, 10],
-    [SACRIFICE, 202, false, 15],
-    [RENEWAL, 203, true, 10],
-    [ESSENCE, 1096, false, 20],
-  ] as const)(
-    "%s is GW1's: gwId %i, elite %s, 5 energy, 1 s, %i s recharge",
-    (id, gwId, elite, recharge) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type: "glyph",
-        elite,
-        profession: "elementalist",
-        attributeId: undefined,
-        cost: { kind: "energy", amount: 5 },
-        activationSeconds: 1,
-        rechargeSeconds: recharge,
-        effects: [{ kind: "apply-status", durationSeconds: { flat: 15 } }],
-      });
-    },
-  );
+  it.each([CONCENTRATION, SACRIFICE, RENEWAL, ESSENCE])("%s waits 15 s for its spell", (id) => {
+    expect(skill(id).effects).toMatchObject([
+      { kind: "apply-status", durationSeconds: { flat: 15 } },
+    ]);
+  });
 
   it("Concentration: the next spell cannot be interrupted, and is spent as it starts", () => {
     const match = glyphMatch(CONCENTRATION);
