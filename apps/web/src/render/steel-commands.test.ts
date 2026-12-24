@@ -18,6 +18,7 @@ import {
   strike,
   type Mark,
 } from "./signatures/test-support.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import { COMMAND_GLYPH, type CommandKind, SPINE } from "./steel-commands.js";
 import {
@@ -28,31 +29,38 @@ import {
   rallyOwner,
   rallyPlaces,
 } from "./steel-shouts.js";
+import { BLOW_SECONDS, GLINT_AT } from "./steel-blows.js";
 import { RIM_IN, RIM_OUT } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON_DARK, overBand, SPARK, STEEL } from "./steel-vocab.js";
+import { ELITE_GOLD, ENERGY, IRON_DARK, overBand, SPARK, STEEL } from "./steel-vocab.js";
 
 const FALL_BACK = "paragon.fall-back";
 const STAND = "paragon.stand-your-ground";
 const INCOMING = "paragon.incoming";
 const GODSPEED = "paragon.godspeed";
 const RETURN = "paragon.we-shall-return";
-const FIVE = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN] as const;
-type Command = (typeof FIVE)[number];
+const SURRENDER = "paragon.never-surrender";
+const EYES = "paragon.go-for-the-eyes";
+const GIVE_UP = "paragon.never-give-up";
+/** The shouts with a plate: the earshot orders (#5889), the conditional and the adrenal (#5890). */
+const PLATED = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN, SURRENDER, EYES] as const;
+type Command = (typeof PLATED)[number];
 const KIND: Readonly<Record<Command, CommandKind>> = {
   [FALL_BACK]: "move",
   [STAND]: "guard",
   [INCOMING]: "move",
   [GODSPEED]: "move",
   [RETURN]: "life",
+  [SURRENDER]: "life",
+  [EYES]: "strike",
 };
-/** The two the bearer's own attack ends. */
-const BREAKING = [FALL_BACK, STAND] as const;
+/** The three the bearer's own attack ends. */
+const BREAKING: readonly Command[] = [FALL_BACK, STAND, EYES];
 const WATCH = "warrior.watch-yourself";
 /** An attack skill of the bearer's own. */
 const ATTACK = "paragon.barbed-spear";
-/** A rally status that sorts before all five. */
+/** A rally status that sorts before them all. */
 const EARLIER = "charge";
 
 /** test-support's body: feet at 200, 300, radius 14. */
@@ -120,9 +128,9 @@ const skins = (painted: readonly Mark[]): Mark[] =>
 const inset = (p: Point): number => R - Math.hypot(p.x - FEET.x, p.y - FEET.y);
 const fromShout = (p: Point): number => Math.hypot(p.x - FROM.x, p.y - FROM.y);
 
-describe("the Command earshot orders (#5889)", () => {
+describe("the Command orders with a plate (#5889, #5890)", () => {
   it("are each an impact and an onBody from their own status, and nothing else; Incoming! alone is elite", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const signature = signatureOf(skill);
       expect(signature?.impact, skill).toBeDefined();
       expect(signature?.onBody?.end?.seconds, skill).toBe(FADE_SECONDS);
@@ -138,11 +146,13 @@ describe("the Command earshot orders (#5889)", () => {
 
   it("share one owner with the Warrior's shouts, the first id sorted", () => {
     expect([...RALLY.keys()]).toEqual([...RALLY.keys()].sort());
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       expect(RALLY.get(statusIn(skill)), skill).toBe(COMMAND_GLYPH[KIND[skill]]);
     }
     expect(rallyOwner(["fall-back", "watch-yourself"])).toBe("fall-back");
     expect(rallyOwner(["to-the-limit", "we-shall-return"])).toBe("to-the-limit");
+    expect(rallyOwner(["fall-back", "go-for-the-eyes"])).toBe("fall-back");
+    expect(rallyOwner(["go-for-the-eyes", "watch-yourself"])).toBe("go-for-the-eyes");
   });
 });
 
@@ -156,7 +166,7 @@ describe("the order bark with the spine (#5889)", () => {
         });
         const order = drawn("warrior.shields-up", frame);
         expect(coloured(order, PARAGON_GOLD)).toEqual([]);
-        for (const skill of FIVE) {
+        for (const skill of PLATED) {
           const painted = drawn(skill, frame);
           const [spine, ...more] = coloured(painted, PARAGON_GOLD);
           expect(more, skill).toEqual([]);
@@ -175,7 +185,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("paints once however many hear it, and nothing when the shouter was never seen", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const one = drawn(skill, strike(0.1, { hits: [hit()] }));
       expect(drawn(skill, strike(0.1, { hits: [hit(), hit(), hit()] })), skill).toEqual(one);
       expect(drawn(skill, strike(0.1, { shoutedFrom: undefined })), skill).toEqual([]);
@@ -183,7 +193,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("holds at half earshot under reduced motion", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const still = (age: number) => drawn(skill, strike(age, { hits: [], reducedMotion: true }));
       expect(still(0.1), skill).toEqual(still(0.4));
       for (const p of points(coloured(still(0.1), PARAGON_GOLD))) {
@@ -194,7 +204,7 @@ describe("the order bark with the spine (#5889)", () => {
   });
 
   it("stays inside its caster bounds and wholly on the ground, under every body and bar", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       for (const age of [0.05, 0.1, 0.2, 0.29]) {
         for (const facing of FACINGS) {
           const frame = strike(age, {
@@ -217,7 +227,7 @@ describe("the order bark with the spine (#5889)", () => {
 
 describe("the command plate (#5889)", () => {
   it("is L's plate at L's place, the spine along its middle and the kind's shape over it", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       for (const facing of FACINGS) {
         const frame = frameOf(skill, { facing });
         const painted = worn(skill, frame);
@@ -250,7 +260,7 @@ describe("the command plate (#5889)", () => {
   });
 
   it("lights its outer edge on a moving bearer's move shout alone", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const standing = worn(skill, frameOf(skill));
       const moving = worn(skill, frameOf(skill, { moving: { x: 1, y: 0 } }));
       expect(coloured(standing, SPARK), skill).toEqual([]);
@@ -260,7 +270,7 @@ describe("the command plate (#5889)", () => {
   });
 
   it("wears the elite hairline on Incoming! alone", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const gold = coloured(worn(skill, frameOf(skill)), ELITE_GOLD);
       expect(gold.length > 0, skill).toBe(skill === INCOMING);
       for (const p of points(gold)) {
@@ -271,7 +281,7 @@ describe("the command plate (#5889)", () => {
 
   it("is one plate a body, across both professions", () => {
     const skillOf = (id: string): string =>
-      FIVE.find((skill) => statusIn(skill) === id) ?? `warrior.${id}`;
+      PLATED.find((skill) => statusIn(skill) === id) ?? `warrior.${id}`;
     const ids = [...RALLY.keys()];
     for (const a of ids) {
       for (const b of ids) {
@@ -292,7 +302,7 @@ describe("the command plate's ends (#5889)", () => {
     for (const skill of BREAKING) {
       for (const spent of spentWays) {
         for (const reducedMotion of [false, true]) {
-          // `we-shall-return` sorts after both: the ended shout still owned the plate.
+          // `we-shall-return` sorts after all three: the ended shout still owned the plate.
           for (const beside of [[], ["we-shall-return"]]) {
             const last = frameOf(skill, { ...spent, reducedMotion, worn: beside });
             const watch = frameOf(WATCH, { ...spent, reducedMotion });
@@ -333,13 +343,13 @@ describe("the command plate's ends (#5889)", () => {
   });
 
   it("fades on every other end, and only with no other rally shout left", () => {
-    // A removal skill is no attack, and Incoming!, Godspeed and We Shall Return! never break.
+    // A removal skill is no attack, and Incoming!, Godspeed, We Shall Return! and Never Surrender! never break.
     const ends = (skill: Command): Partial<OnBodyFrame>[] => [
       {},
       { spentBy: "paragon.we-shall-return" },
-      ...(skill === FALL_BACK || skill === STAND ? [] : spentWays),
+      ...(BREAKING.includes(skill) ? [] : spentWays),
     ];
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       for (const end of ends(skill)) {
         const last = frameOf(skill, end);
         const faded = ending(skill, last, 0.5 * FADE_SECONDS);
@@ -356,7 +366,7 @@ describe("the command plate's ends (#5889)", () => {
 
 describe("the command plate's reach (#5889)", () => {
   it("stays inside its bounds and off every bar, worn, fading and breaking", () => {
-    for (const skill of FIVE) {
+    for (const skill of PLATED) {
       const box = bodyArt(skill).bounds(FEET.x, FEET.y, 14, R);
       for (const facing of FACINGS) {
         for (const moving of [undefined, facing]) {
@@ -383,6 +393,122 @@ describe("the command plate's reach (#5889)", () => {
             const over = painted.filter((p) => bodies.some((body) => overBand(p, body)));
             expect(over, `${skill} facing ${JSON.stringify(facing)}`).toEqual([]);
           }
+        }
+      }
+    }
+  });
+});
+
+describe("Never Give Up!'s glint (#5890)", () => {
+  /** A standing ally, its hand at `handOf`. */
+  const ally = (at: Point, energyGained = true) => hit({ at, tall: FIGURE, energyGained });
+  const handOf = (at: Point): Point => ({ x: at.x, y: at.y - 0.75 * FIGURE });
+  const EAST = { x: 320, y: 300 };
+  const NORTH = { x: 200, y: 160 };
+  const LIT = GLINT_AT + 0.05;
+  const shouter = strike(0);
+  /** The glint's marks alone: everything over the bodies. */
+  const glints = (frame: ImpactFrame): Mark[] =>
+    marks((painter) => {
+      impactOf(GIVE_UP).paintAir(painter, frame);
+    });
+  const middle = (mark: Mark): Point => ({
+    x: mark.points.reduce((sum, p) => sum + p.x, 0) / mark.points.length,
+    y: mark.points.reduce((sum, p) => sum + p.y, 0) / mark.points.length,
+  });
+  const near = (painted: readonly Mark[], at: Point): Mark[] =>
+    painted.filter((mark) => {
+      const c = middle(mark);
+      return Math.hypot(c.x - at.x, c.y - at.y) < 2;
+    });
+
+  it("is an impact that makes hits of who got Energy, and nothing is worn after it", () => {
+    const { impact, ...rest } = signatureOf(GIVE_UP) ?? {};
+    expect(impact?.energyGainHits).toBe(true);
+    for (const hook of ["onBody", "cast", "projectile", "groundPulse", "spiritBody"] as const) {
+      expect(rest[hook], hook).toBeUndefined();
+    }
+    expect(getSkill(GIVE_UP)?.elite === true).toBe(false);
+    for (const skill of PLATED) {
+      expect(impactOf(skill).energyGainHits, skill).toBeUndefined();
+    }
+  });
+
+  it("plays at the shouter's hand and at each hurt ally's, and at nobody else's", () => {
+    const frame = strike(LIT, { hits: [ally(EAST), ally(NORTH, false)], energy: true });
+    const painted = glints(frame);
+    expect(painted.length).toBeGreaterThan(0);
+    expect(coloured(painted, ENERGY).length).toBeGreaterThan(0);
+    expect(near(painted, shouter.caster ?? FROM).length).toBeGreaterThan(0);
+    expect(near(painted, handOf(EAST)).length).toBeGreaterThan(0);
+    expect(near(painted, handOf(NORTH))).toEqual([]);
+    // Two bodies, one look each; a corpse has none.
+    expect(glints({ ...frame, energy: false })).toHaveLength(painted.length / 2);
+    const corpse = { ...ally(EAST), dead: true };
+    expect(glints({ ...frame, energy: false, hits: [corpse] })).toEqual([]);
+  });
+
+  it("is the Warrior's glint at the shouter's own hand", () => {
+    const frame = strike(LIT, { hits: [], energy: true });
+    const own = marks((painter) => {
+      signatureOf("warrior.flourish")?.impact?.paintAir(painter, frame);
+    });
+    expect(own.length).toBeGreaterThan(0);
+    expect(glints(frame)).toEqual(own);
+  });
+
+  it("comes after the bark, ends with the blow's time, and is the bark alone with nobody hurt", () => {
+    const hurt = { hits: [ally(EAST)], energy: true };
+    expect(glints(strike(GLINT_AT - 0.01, hurt))).toEqual([]);
+    expect(impactOf(GIVE_UP).life(strike(0))).toBeCloseTo(GLINT_AT + BLOW_SECONDS, 9);
+    expect(glints(strike(GLINT_AT + BLOW_SECONDS, hurt))).toEqual([]);
+    for (const age of [0.05, 0.15, 0.25]) {
+      const none = drawn(GIVE_UP, strike(age, { hits: [] }));
+      expect(none.length).toBeGreaterThan(0);
+      expect(none).toEqual(drawn(SURRENDER, strike(age, { hits: [] })));
+    }
+  });
+
+  it("is one frame held for the still flash under reduced motion", () => {
+    const still = (age: number) =>
+      glints(strike(age, { hits: [ally(EAST)], energy: true, reducedMotion: true }));
+    expect(still(0).length).toBeGreaterThan(0);
+    expect(still(STILL_FLASH - 0.01)).toEqual(still(0));
+    expect(still(STILL_FLASH)).toEqual([]);
+  });
+
+  it("stays whole, inside its bounds and off every bar, the team packed round the shouter or an ally", () => {
+    const art = impactOf(GIVE_UP);
+    const alone = glints(strike(LIT, { hits: [ally(EAST)] })).length;
+    const feet = shouter.casterFeet ?? FEET;
+    const packs: Point[][] = EIGHT.flatMap((way) => {
+      const beside = (at: Point) => ({ x: at.x + way.x * 2 * R, y: at.y + way.y * 2 * R });
+      return [[beside(feet)], [EAST, beside(EAST)]];
+    });
+    // The whole team in one knot.
+    packs.push(EIGHT.map((way) => ({ x: feet.x + way.x * 2 * R, y: feet.y + way.y * 2 * R })));
+    for (const pack of packs) {
+      for (const energy of [true, false]) {
+        const frame = strike(LIT, { hits: pack.map((at) => ally(at)), energy });
+        const painted = glints(frame);
+        expect(painted).toHaveLength(alone * (pack.length + (energy ? 1 : 0)));
+        const boxes = pack.map((at) => art.hitBounds?.(at));
+        boxes.push(art.casterBounds?.(frame.caster ?? feet));
+        const bodies = [...pack.map((at) => ({ at, tall: FIGURE })), { at: feet, tall: FIGURE }];
+        for (const p of points(painted)) {
+          const inside = boxes.some(
+            (box) =>
+              box !== undefined &&
+              p.x >= box.left &&
+              p.x <= box.right &&
+              p.y >= box.top &&
+              p.y <= box.bottom,
+          );
+          expect(inside).toBe(true);
+          expect(
+            bodies.some((body) => overBand(p, body)),
+            JSON.stringify({ p, pack }),
+          ).toBe(false);
         }
       }
     }
