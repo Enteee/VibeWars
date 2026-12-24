@@ -292,6 +292,7 @@ export type {
   PeerLobbyHello,
   PeerLobbyLeave,
   PeerLobbySeat,
+  PeerLobbySeatAck,
   PeerLobbyChallenge,
   PeerLobbyProof,
   PeerRelayOffers,

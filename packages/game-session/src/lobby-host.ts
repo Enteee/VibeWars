@@ -23,6 +23,7 @@ import {
   parsePeerChat,
   parsePeerLobbyHello,
   parsePeerLobbyLeave,
+  parsePeerLobbySeat,
   parsePeerLobbyJoin,
   parsePeerLobbyProof,
   parsePeerPartyConsent,
@@ -625,6 +626,12 @@ interface MemberBase {
    * (#2157); `null` for the host's own player and a bot, never re-seated so.
    */
   rejoinToken: string | null;
+  /**
+   * The token its last return came with (#5804), which still gets the seat
+   * back until the guest acks `rejoinToken` or returns with it: a page that
+   * goes before the new one reached it left this one behind. `null` for none.
+   */
+  spentToken: string | null;
   /** Its page's relay key from its `lobby-join` (#2529); `null` for none, and for a bot. */
   relayPub: string | null;
 }
@@ -2483,6 +2490,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       ready: true,
       seatKey: null,
       rejoinToken: null,
+      spentToken: null,
       relayPub: null,
       bot: build,
       playerPubkey: null,
@@ -2550,6 +2558,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       ready: false,
       seatKey,
       rejoinToken,
+      spentToken: null,
       relayPub: join.relayPub,
       bot: null,
       playerPubkey: join.playerPubkey,
@@ -2782,16 +2791,19 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     });
   });
 
+  /** Whether `given` is the token `held`; a `null` opens nothing. */
+  const opens = (given: string | null, held: string | null): boolean =>
+    given !== null && held !== null && equalSecrets(given, held);
+
   /**
    * Whether `join` may take back `returning`'s seat: only with the seat's
    * token (#2157), as a peer id is seen by the whole room, and only with
    * the key it proved (#2706). Another key is no re-key of the seat.
    */
   const mayReturn = (returning: Member, join: PeerLobbyJoin): boolean =>
-    returning.rejoinToken !== null &&
-    join.rejoinToken !== null &&
-    equalSecrets(join.rejoinToken, returning.rejoinToken) &&
-    join.playerPubkey === returning.playerPubkey;
+    join.playerPubkey === returning.playerPubkey &&
+    (opens(join.rejoinToken, returning.rejoinToken) ||
+      opens(join.rejoinToken, returning.spentToken));
 
   /**
    * The away member `join` may take back from another peer id (#4110): a
@@ -2879,9 +2891,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       // team, to confirm again like everyone else when the match is over.
       away.delete(from);
       relayAdmission.seated(from);
-      // Each return spends its token (#5804): one seen once opens nothing.
+      // Each return spends its token (#5804), dead once the guest has the new one.
       const rejoinToken = newRejoinToken();
       returning.rejoinToken = rejoinToken;
+      returning.spentToken = join.rejoinToken;
       returning.relayPub = join.relayPub;
       forgetForwards(from, false);
       returning.name = sanitizeName(join.name, returning.name);
@@ -3045,6 +3058,18 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       return;
     }
     seatProven(pending.join, from);
+  });
+
+  // The guest has its new token (#5804): the one it returned with opens nothing now.
+  transport.on("lobby-seat-ack", (data, from) => {
+    const member = peerMember(from);
+    if (closed || member === undefined || !budget.take(from, nowMs())) {
+      return;
+    }
+    const ack = parsePeerLobbySeat(data);
+    if (ack !== undefined && opens(ack.rejoinToken, member.rejoinToken)) {
+      member.spentToken = null;
+    }
   });
 
   // Whether a member holds a relay it shares (#2527): only a seated one counts.

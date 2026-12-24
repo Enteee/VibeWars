@@ -1276,7 +1276,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["queued lobby-join (#871)", parsePeerLobbyJoin, { ...lobbyJoin, admission }],
   ["untagged lobby-join (#1406)", parsePeerLobbyJoin, { ...lobbyJoin, guildTag: null }],
   ["returning lobby-join (#2157)", parsePeerLobbyJoin, { ...lobbyJoin, rejoinToken: TOKEN }],
-  ["lobby-seat (#2157)", parsePeerLobbySeat, { rejoinToken: TOKEN }],
+  ["lobby-seat and its ack (#2157, #5804)", parsePeerLobbySeat, { rejoinToken: TOKEN }],
   ["lobby-challenge (#2706)", parsePeerLobbyChallenge, { nonce: "5c".repeat(32) }],
   ["lobby-proof (#2706)", parsePeerLobbyProof, { sig: "d4".repeat(64) }],
   ["lobby-join with a relay key (#2529)", parsePeerLobbyJoin, { ...lobbyJoin, relayPub: PUB }],

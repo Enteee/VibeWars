@@ -107,6 +107,7 @@ export const CHANNELS = [
   "lobby-welcome",
   "lobby-leave",
   "lobby-seat",
+  "lobby-seat-ack",
   "relay-admit",
   "relay-holding",
   "relay-offers",
@@ -1546,6 +1547,12 @@ export interface PeerLobbySeat {
   /** 128 random bits as 32 hex digits. */
   readonly rejoinToken: string;
 }
+
+/**
+ * A guest to its lobby host alone (#5804): it has the `PeerLobbySeat`
+ * with this token, so the one it returned with is dead.
+ */
+export type PeerLobbySeatAck = PeerLobbySeat;
 
 /** The most characters a sealed relay login has on `relay-cred` (#2529). */
 export const MAX_RELAY_SEAL_CHARS = 2048;
@@ -3917,7 +3924,7 @@ export function parsePeerLobbyLeave(value: unknown): PeerLobbyLeave | undefined 
   return raw !== undefined && Object.keys(raw).length === 0 ? {} : undefined;
 }
 
-/** The `"lobby-seat"` channel. */
+/** The `"lobby-seat"` and `"lobby-seat-ack"` channels. */
 export function parsePeerLobbySeat(value: unknown): PeerLobbySeat | undefined {
   const raw = fields(value);
   return raw !== undefined && isRejoinToken(raw.rejoinToken)

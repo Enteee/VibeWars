@@ -544,8 +544,10 @@ What it does not defend against:
   rotated on every return (#5804), and the guest sends only to that host,
   only on a return. Any other join
   under its peer id is ignored, not refused, so a prober cannot tell the
-  seat exists. A second reload before the new `lobby-seat` arrives loses the
-  held seat, as with the match token. A peer posing as the host could still
+  seat exists. The token a return came with stays valid only until
+  the guest acks the new one (`lobby-seat-ack`) or returns with it, so a page
+  that reloads before `lobby-seat` arrives keeps its seat (#5874). There is no
+  time-based window, and either token still needs the seat's player-key proof. A peer posing as the host could still
   relay a token; the match layer accepts the same residual.
 - A `lobby-join` from a member still present, with its seat's token and
   key, makes the host send that member its lobby state again (#5810) and

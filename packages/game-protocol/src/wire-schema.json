@@ -29,6 +29,7 @@
     "lobby-welcome",
     "lobby-leave",
     "lobby-seat",
+    "lobby-seat-ack",
     "relay-admit",
     "relay-holding",
     "relay-offers",
@@ -935,6 +936,7 @@
         { "literal": "lobby-note" },
         { "literal": "lobby-proof" },
         { "literal": "lobby-seat" },
+        { "literal": "lobby-seat-ack" },
         { "literal": "lobby-state" },
         { "literal": "lobby-welcome" },
         { "literal": "match-chart" },
@@ -6312,6 +6314,9 @@
     "PeerLobbyLeave": { "properties": [], "index": [{ "key": "string", "value": "never" }] },
     "PeerLobbyProof": { "properties": [{ "name": "sig", "optional": false, "type": "string" }] },
     "PeerLobbySeat": {
+      "properties": [{ "name": "rejoinToken", "optional": false, "type": "string" }]
+    },
+    "PeerLobbySeatAck": {
       "properties": [{ "name": "rejoinToken", "optional": false, "type": "string" }]
     },
     "PeerObserve": {
