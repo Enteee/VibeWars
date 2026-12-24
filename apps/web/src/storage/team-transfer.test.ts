@@ -1,9 +1,31 @@
-import { defaultBuildEquipment } from "@vibewars/game-core";
+import {
+  ALL_INSIGNIAS,
+  MOD_SLOTS,
+  WEAPON_MODS,
+  accessibleAttributeIds,
+  bareArmorSet,
+  defaultBuildEquipment,
+  insigniaAllowed,
+  type ArmorSet,
+  type BuildEquipment,
+  type ItemUpgrades,
+  type ModItem,
+  type ModSlot,
+  type ProfessionId,
+} from "@vibewars/game-core";
+import { sanitizeCharacterName } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 
 import { t } from "../i18n/index.js";
 import { teamOf, teamCharacter } from "../ui/team-builder.js";
-import { BUILD_FORMAT_VERSION, buildPayload, exportBuild } from "./build-transfer.js";
+import {
+  BUILD_FORMAT_VERSION,
+  MAX_PASTE_CHARS,
+  MAX_PROBLEMS,
+  buildPayload,
+  exportBuild,
+} from "./build-transfer.js";
+import { equippableSkills } from "./build-validation.js";
 import { CHARACTER_SCHEMA_VERSION, type StoredCharacter, type StoredTeam } from "./schema.js";
 import { TEAM_CODE_PREFIX, decodeTeamCode, encodeTeamCode } from "./team-code.js";
 import {
@@ -71,6 +93,73 @@ function payload(
 
 function code(members: readonly unknown[], overrides: Record<string, unknown> = {}): string {
   return encodeTeamCode(JSON.stringify(payload(members, overrides)));
+}
+
+function longest(ids: readonly string[]): string {
+  return ids.reduce((best, id) => (id.length > best.length ? id : best), "");
+}
+
+/** The longest upgrade id `item` takes in each of its slots. */
+function fullUpgrades(item: ModItem): ItemUpgrades {
+  const fitting = (slot: ModSlot): string | null => {
+    const ids = WEAPON_MODS.filter((mod) => mod.slot === slot && mod.fits.includes(item)).map(
+      (mod) => mod.id,
+    );
+    return MOD_SLOTS[item].includes(slot) && ids.length > 0 ? longest(ids) : null;
+  };
+  return {
+    prefix: fitting("prefix"),
+    suffix: fitting("suffix"),
+    inscription: fitting("inscription"),
+  };
+}
+
+/** A legal member as long as one gets: full name, attributes, bar and gear, every set carried. */
+function fullMember(
+  primaryProfession: ProfessionId,
+  secondaryProfession: ProfessionId,
+): StoredCharacter {
+  const attributeIds = accessibleAttributeIds(primaryProfession, secondaryProfession);
+  const requirementAttributeId = longest(attributeIds);
+  // One per attribute of the primary: two of the same are refused.
+  const runes = accessibleAttributeIds(primaryProfession, undefined).map((attributeId) => ({
+    kind: "attribute",
+    attributeId,
+    tier: "superior",
+  }));
+  const insigniaId = longest(
+    ALL_INSIGNIAS.filter((insignia) => insigniaAllowed(insignia, primaryProfession)).map(
+      (insignia) => insignia.id,
+    ),
+  );
+  const set = {
+    mainHand: { weaponId: "wand", requirementAttributeId, upgrades: fullUpgrades("wand") },
+    offHand: { offhandId: "focus", requirementAttributeId, upgrades: fullUpgrades("focus") },
+  } as const;
+  const equipment: BuildEquipment = {
+    weaponSets: [set, set, set, set],
+    armor: Object.fromEntries(
+      Object.keys(bareArmorSet()).map((slot, index) => {
+        const piece = { insigniaId, rune: runes[index] ?? null };
+        const headgearAttributeId = runes[0]?.attributeId;
+        return [slot, slot === "head" ? { ...piece, headgearAttributeId } : piece];
+      }),
+    ) as ArmorSet,
+  };
+  const member: StoredCharacter = {
+    ...ALICE,
+    name: `${primaryProfession} `.padEnd(40, "W"),
+    primaryProfession,
+    secondaryProfession,
+    attributes: attributeIds.map((attributeId) => ({ attributeId, rank: 3 })),
+    equipment,
+  };
+  const skillBar = equippableSkills(member)
+    .filter((skill) => !skill.elite)
+    .map((skill) => skill.id)
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 8);
+  return { ...member, skillBar };
 }
 
 describe("team export", () => {
@@ -237,6 +326,72 @@ describe("team import", () => {
 
       expect(!result.ok && result.problems).toEqual([t("storage.teamCodeDamaged")]);
     }
+  });
+
+  it("takes the largest honest team, at a quarter of the paste cap (#5800)", () => {
+    const professions: ProfessionId[] = [
+      "warrior",
+      "ranger",
+      "monk",
+      "necromancer",
+      "mesmer",
+      "elementalist",
+      "assassin",
+      "ritualist",
+    ];
+    const members = professions.map((primary, index) =>
+      teamCharacter(
+        fullMember(primary, professions[(index + 1) % 8] ?? "monk"),
+        `m-${String(index)}`,
+      ),
+    );
+    const team: StoredTeam = { ...teamOf("team-8", 8, members), name: "T".repeat(40) };
+    const text = exportTeam(team);
+
+    expect(text.length).toBeLessThan(MAX_PASTE_CHARS / 4);
+    const result = importTeam(text, ids(), 0);
+    expect(!result.ok && result.problems).toBe(false);
+    expect(result.ok && result.team.name).toBe(team.name);
+    expect(result.ok && result.team.members.map((m) => buildPayload(m.character))).toEqual(
+      members.map(buildPayload),
+    );
+  });
+
+  it("refuses a paste over the cap unread, with one problem (#5800)", () => {
+    const text = exportTeam(TEAM).padEnd(MAX_PASTE_CHARS, " ");
+
+    expect(importTeam(text, ids(), 0).ok).toBe(true);
+    const result = importTeam(`${text} `, ids(), 0);
+    expect(!result.ok && result.problems).toEqual([t("storage.pasteTooLong")]);
+  });
+
+  it("lists the first problems of all members and counts the rest (#5800)", () => {
+    const bad = { ...buildPayload(BOB), primaryProfession: "bard", skillBar: [] };
+    const result = importTeam(code(Array(8).fill(bad), { size: 8 }), ids(), 0);
+    const problems = result.ok ? [] : result.problems;
+
+    expect(problems).toHaveLength(MAX_PROBLEMS + 1);
+    expect(problems.at(-1)).toBe(t("storage.moreProblems", { count: 16 - MAX_PROBLEMS }));
+  });
+
+  it("cuts long team and member names, in the team and in a problem (#5800)", () => {
+    const name = "W".repeat(1000);
+    const cut = sanitizeCharacterName(name, "");
+    const member = { ...buildPayload(BOB), name };
+    const result = importTeam(code([member, member], { name, size: 2 }), ids(), 0);
+
+    expect(cut.length).toBeLessThanOrEqual(40);
+    expect(result.ok && result.team.name).toBe(cut);
+    expect(result.ok && result.team.members.map((m) => m.character.name)).toEqual([cut, cut]);
+
+    const broken = importTeam(code([{ ...member, skillBar: [] }, member], { size: 2 }), ids(), 0);
+    expect(!broken.ok && broken.problems).toEqual([
+      t("storage.teamMember", {
+        number: 1,
+        name: cut,
+        problem: t("storage.skillBarSlots", { slots: 8 }),
+      }),
+    ]);
   });
 
   it("refuses a readable JSON team, the code before #4491, plainly", () => {

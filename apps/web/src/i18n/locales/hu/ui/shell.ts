@@ -210,7 +210,13 @@ export default {
     one: ". {count} készség még nincs a VibeWarsban: GW1-készség {skills}.",
     other: ". {count} készség még nincs a VibeWarsban: GW1-készség {skills}.",
   },
+  "storage.moreProblems": {
+    one: "és még {count} probléma",
+    other: "és még {count} probléma",
+  },
   "storage.notAList": "{field}: listának kell lennie",
+  "storage.pasteTooLong":
+    "A beillesztett szöveg túl hosszú build- vagy csapatkódnak. Másold ki újra a kódot.",
   "storage.schemaMismatch": "Az importált build nem felel meg a tárolási sémának.",
   "storage.skillBarSlots": "a skillBarnak pontosan {slots} hellyel kell rendelkeznie",
   "storage.skillSlotInvalid": "minden készséghely készségazonosító vagy null legyen",

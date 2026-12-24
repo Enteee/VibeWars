@@ -208,7 +208,13 @@ export default {
     one: ". {count} evne findes endnu ikke i VibeWars: GW1-evne {skills}.",
     other: ". {count} evner findes endnu ikke i VibeWars: GW1-evne {skills}.",
   },
+  "storage.moreProblems": {
+    one: "og {count} problem mere",
+    other: "og {count} problemer mere",
+  },
   "storage.notAList": "{field} skal være en liste",
+  "storage.pasteTooLong":
+    "Det indsatte er for langt til en build- eller holdkode. Kopiér koden igen.",
   "storage.schemaMismatch": "Det importerede build passer ikke til lagringsskemaet.",
   "storage.skillBarSlots": "skillBar skal have præcis {slots} pladser",
   "storage.skillSlotInvalid": "hver evneplads skal være et evne-id eller null",

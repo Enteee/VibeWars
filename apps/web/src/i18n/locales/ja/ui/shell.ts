@@ -209,7 +209,12 @@ export default {
   "storage.missingSkills": {
     other: "。{count}個のスキルはVibeWarsに未実装です: GW1スキル {skills}。",
   },
+  "storage.moreProblems": {
+    other: "ほか{count}件の問題",
+  },
   "storage.notAList": "{field}はリストである必要があります",
+  "storage.pasteTooLong":
+    "ビルドコードやチームコードとしては長すぎます。コードをもう一度コピーしてください。",
   "storage.schemaMismatch": "インポートしたビルドは保存形式と一致しません。",
   "storage.skillBarSlots": "skillBarのスロットはちょうど{slots}個必要です",
   "storage.skillSlotInvalid": "すべてのスキルスロットはスキルIDまたはnullである必要があります",

@@ -212,7 +212,14 @@ export default {
     few: ". {count} vještine još nisu u igri VibeWars: GW1 vještine {skills}.",
     other: ". {count} vještina još nije u igri VibeWars: GW1 vještine {skills}.",
   },
+  "storage.moreProblems": {
+    one: "i još {count} problem",
+    few: "i još {count} problema",
+    other: "i još {count} problema",
+  },
   "storage.notAList": "{field} mora biti popis",
+  "storage.pasteTooLong":
+    "Zalijepljeni tekst predug je za kôd sastava ili tima. Ponovno kopiraj kôd.",
   "storage.schemaMismatch": "Uvezeni sastav ne odgovara shemi pohrane.",
   "storage.skillBarSlots": "skillBar mora imati točno {slots} mjesta",
   "storage.skillSlotInvalid": "svako mjesto za vještinu mora biti id vještine ili null",

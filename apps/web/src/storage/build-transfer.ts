@@ -4,6 +4,7 @@ import {
   type BuildEquipment,
   type ProfessionId,
 } from "@vibewars/game-core";
+import { sanitizeCharacterName } from "@vibewars/game-session";
 
 import { t } from "../i18n/index.js";
 import { validateBuild, SKILL_BAR_SLOTS } from "./build-validation.js";
@@ -46,6 +47,39 @@ export const BUILD_FORMAT = "vibewars.character";
  * (ADR-0016).
  */
 export const BUILD_FORMAT_VERSION = 5;
+
+/**
+ * UTF-16 units a pasted code may have before it is read (#5800): at least
+ * four times the largest honest team code, chat client's wrapping included.
+ */
+export const MAX_PASTE_CHARS = 64 * 1024;
+/** Problems kept; the rest are counted in one closing line, so a toast stays one screen. */
+export const MAX_PROBLEMS = 12;
+
+/** A paste's problems: keeps the first `MAX_PROBLEMS` and counts the rest (#5800). */
+export class Problems {
+  readonly #kept: string[] = [];
+  #dropped = 0;
+
+  push(problem: string): void {
+    if (this.#kept.length < MAX_PROBLEMS) {
+      this.#kept.push(problem);
+    } else {
+      this.#dropped += 1;
+    }
+  }
+
+  get empty(): boolean {
+    return this.#kept.length === 0;
+  }
+
+  /** The kept problems, then how many more there were, if any. */
+  list(): readonly string[] {
+    return this.#dropped === 0
+      ? [...this.#kept]
+      : [...this.#kept, t("storage.moreProblems", { count: this.#dropped })];
+  }
+}
 
 export interface ExportedBuild {
   readonly format: typeof BUILD_FORMAT;
@@ -104,7 +138,7 @@ function isProfessionId(value: unknown): value is ProfessionId {
   return typeof value === "string" && Object.hasOwn(PROFESSIONS, value);
 }
 
-function readAttributes(value: unknown, problems: string[]): StoredAttribute[] {
+function readAttributes(value: unknown, problems: Problems): StoredAttribute[] {
   if (!Array.isArray(value)) {
     problems.push(t("storage.notAList", { field: "attributes" }));
     return [];
@@ -133,7 +167,7 @@ function readAttributes(value: unknown, problems: string[]): StoredAttribute[] {
   return attributes;
 }
 
-function readSkillBar(value: unknown, problems: string[]): (string | null)[] {
+function readSkillBar(value: unknown, problems: Problems): (string | null)[] {
   if (!Array.isArray(value)) {
     problems.push(t("storage.notAList", { field: "skillBar" }));
     return [];
@@ -164,6 +198,9 @@ function readSkillBar(value: unknown, problems: string[]): (string | null)[] {
  * an import creates a new character or replaces one it already owns.
  */
 export function importBuild(text: string, id: string, now: number): ImportResult {
+  if (text.length > MAX_PASTE_CHARS) {
+    return { ok: false, problems: [t("storage.pasteTooLong")] };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -207,9 +244,9 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
     };
   }
 
-  const problems: string[] = [];
+  const problems = new Problems();
 
-  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const name = sanitizeCharacterName(record.name, "");
   if (name === "") {
     problems.push(t("storage.buildNeedsName"));
   }
@@ -235,8 +272,8 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
   const attributes = readAttributes(record.attributes, problems);
   const skillBar = readSkillBar(record.skillBar, problems);
 
-  if (problems.length > 0) {
-    return { ok: false, problems };
+  if (!problems.empty) {
+    return { ok: false, problems: problems.list() };
   }
   if (!isProfessionId(record.primaryProfession)) {
     // Unreachable: the check above pushed a problem and returned. Present
@@ -267,7 +304,10 @@ export function readBuild(parsed: unknown, id: string, now: number): ImportResul
   // illegal character that only fails later, at join time.
   const invalid = validateBuild(character);
   if (invalid.length > 0) {
-    return { ok: false, problems: invalid.map((problem) => problem.message) };
+    for (const problem of invalid) {
+      problems.push(problem.message);
+    }
+    return { ok: false, problems: problems.list() };
   }
 
   // Belt and braces: the structural guard the storage layer will apply

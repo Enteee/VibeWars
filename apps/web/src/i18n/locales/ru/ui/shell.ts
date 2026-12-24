@@ -222,7 +222,15 @@ export default {
     many: ". {count} навыков пока нет в VibeWars: навыки GW1 {skills}.",
     other: ". {count} навыка пока нет в VibeWars: навыки GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "и ещё {count} проблема",
+    few: "и ещё {count} проблемы",
+    many: "и ещё {count} проблем",
+    other: "и ещё {count} проблемы",
+  },
   "storage.notAList": "{field} должно быть списком",
+  "storage.pasteTooLong":
+    "Вставленный текст слишком длинный для кода билда или команды. Скопируй код ещё раз.",
   "storage.schemaMismatch": "Импортированный билд не соответствует схеме хранения.",
   "storage.skillBarSlots": "в skillBar должно быть ровно {slots} ячеек",
   "storage.skillSlotInvalid": "каждая ячейка навыка должна быть ID навыка или null",

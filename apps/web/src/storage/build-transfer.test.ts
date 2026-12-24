@@ -1,10 +1,13 @@
 import { defaultBuildEquipment } from "@vibewars/game-core";
+import { sanitizeCharacterName } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 
 import { t } from "../i18n/index.js";
 import {
   BUILD_FORMAT,
   BUILD_FORMAT_VERSION,
+  MAX_PASTE_CHARS,
+  MAX_PROBLEMS,
   exportBuild,
   importBuild,
   looksLikeBuild,
@@ -300,6 +303,35 @@ describe("build import rejects bad input", () => {
     const problems = reject({ ...base, name: "", primaryProfession: "nope" });
 
     expect(problems.length).toBeGreaterThan(1);
+  });
+
+  it("refuses a paste over the cap unread, with one problem (#5800)", () => {
+    const text = exportBuild(VALID).padEnd(MAX_PASTE_CHARS, " ");
+
+    expect(importBuild(text, "id", 0).ok).toBe(true);
+    const result = importBuild(`${text} `, "id", 0);
+    expect(!result.ok && result.problems).toEqual([t("storage.pasteTooLong")]);
+  });
+
+  it("lists the first problems and counts the rest (#5800)", () => {
+    const problems = reject({ ...base, attributes: Array.from({ length: 10_000 }, () => 0) });
+
+    expect(problems).toHaveLength(MAX_PROBLEMS + 1);
+    expect(problems.at(-1)).toBe(t("storage.moreProblems", { count: 10_000 - MAX_PROBLEMS }));
+  });
+
+  it("caps an illegal build's problems too (#5800)", () => {
+    const attributes = Array.from({ length: 1000 }, () => ({ attributeId: "no.such", rank: 1 }));
+
+    expect(reject({ ...base, attributes })).toHaveLength(MAX_PROBLEMS + 1);
+  });
+
+  it("cuts a long name as the lobby does (#5800)", () => {
+    const name = "Flame ".repeat(10).trim();
+    const result = importBuild(JSON.stringify({ ...base, name }), "id", 0);
+
+    expect(result.ok && result.character.name).toBe(sanitizeCharacterName(name, ""));
+    expect(result.ok && result.character.name).not.toBe(name);
   });
 });
 
