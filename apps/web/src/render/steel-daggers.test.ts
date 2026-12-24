@@ -1711,3 +1711,194 @@ describe("the off-hands' bars, bounds and reduced motion (C1)", () => {
     }
   });
 });
+
+const PHOENIX = "assassin.golden-phoenix-strike";
+const MOEBIUS = "assassin.moebius-strike";
+const SKULL = "assassin.golden-skull-strike";
+const THREE = [PHOENIX, MOEBIUS, SKULL] as const;
+const DAZED: Partial<ImpactHit> = { applied: ["dazed"] };
+
+describe("the enchanted and the elites: the hooks (C2)", () => {
+  it.each(THREE)("%s: an impact with casterBounds, and hitBounds only for the spokes", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["impact"]);
+    const impact = art(id);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(id === PHOENIX);
+    expect(impact.emptyTarget).toBeUndefined();
+    expect(impact.energyOnly).toBeUndefined();
+    expect(impact.removalHits).toBeUndefined();
+    expect(getSkill(id)?.attack?.chain).toMatchObject({
+      role: "off-hand",
+      follows: id === MOEBIUS ? "dual" : undefined,
+    });
+    expect(getSkill(id)?.elite === true).toBe(id !== PHOENIX);
+    expect(handsOf(id)).toEqual([OFF_HAND]);
+  });
+
+  it.each(THREE)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
+    expect(air(id, lead(AIR_CAP - 0.01))).not.toEqual([]);
+    expect(painted(id, lead(AIR_CAP))).toEqual([]);
+    expect(air(id, lead(STILL_FLASH - 0.01, {}, { reducedMotion: true }))).not.toEqual([]);
+    expect(air(id, lead(STILL_FLASH, {}, { reducedMotion: true }))).toEqual([]);
+  });
+
+  it.each(THREE)("%s: nothing on a miss, a block or a foe it was not used on", (id) => {
+    expect(painted(id, lead(0.1, { damage: 0 }))).toEqual([]);
+    expect(painted(id, lead(0.1, { damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(id, lead(0.1, { targeted: false }))).toEqual([]);
+    expect(painted(id, lead(0.1, {}, { hits: [] }))).toEqual([]);
+  });
+});
+
+describe("the enchantment's eye (C2)", () => {
+  /** The ring's middle on `id`'s bolt, with the bolt's two ends. */
+  const eyed = (id: string, at: Partial<ImpactFrame>): { ring: Point; ends: readonly Point[] } => {
+    const drawn = painted(id, lead(0.1, DAZED, { seed: 94, ...at }));
+    const [ring, ...more] = eyes(drawn);
+    expect(more, id).toEqual([]);
+    expect(ring?.points[1]?.x, id).toBeCloseTo(middleOf(ring).x + EYE, 6);
+    return { ring: middleOf(ring), ends: endsOf(drawn) };
+  };
+
+  it("on the bolt's down-screen end, across from the hex's", () => {
+    for (const at of [WEST, EAST, GONE]) {
+      for (const id of [PHOENIX, SKULL]) {
+        const { ring, ends } = eyed(id, at);
+        expect(ring.y, id).toBeCloseTo(Math.max(...ends.map((p) => p.y)), 6);
+        expect(eyed(BLACK_SPIDER, at).ring.y).toBeLessThan(ring.y - 1);
+      }
+    }
+  });
+
+  it("on a level bolt on the end toward the Assassin, and up-screen with the Assassin gone", () => {
+    const flat = [
+      { x: -4, y: 0 },
+      { x: 4, y: 0.004 },
+    ] as const;
+    expect(eyeEndOf(flat, { x: 20, y: 30 }, "enchantment")).toBe(1);
+    expect(eyeEndOf(flat, { x: -20, y: 30 }, "enchantment")).toBe(0);
+    expect(eyeEndOf(flat, undefined, "enchantment")).toBe(0);
+  });
+
+  it("Golden Skull Strike's comes and goes with its Daze; Golden Phoenix Strike's always stands", () => {
+    const rings = (id: string, applied: readonly string[]): number =>
+      eyes(painted(id, lead(0.1, { applied }))).length;
+    expect(rings(SKULL, ["dazed"])).toBe(1);
+    expect(rings(SKULL, ["bleeding", "dazed"])).toBe(1);
+    expect(rings(SKULL, [])).toBe(0);
+    expect(rings(SKULL, ["bleeding"])).toBe(0);
+    expect(rings(PHOENIX, [])).toBe(1);
+    expect(rings(MOEBIUS, ["dazed"])).toBe(0);
+  });
+
+  it("Golden Skull Strike without its Daze is Moebius Strike", () => {
+    const at = { ...WEST, seed: 95 };
+    const plain = painted(SKULL, lead(0.1, {}, at));
+    expect(latches(plain)).toHaveLength(1);
+    expect(plain).toEqual(painted(MOEBIUS, lead(0.1, {}, at)));
+  });
+});
+
+describe("the hairline and the spokes (C2)", () => {
+  it.each(THREE)("%s: one thrust, one shadow, one bolt, no notch, gold on an elite", (id) => {
+    for (const at of [WEST, EAST]) {
+      const drawn = painted(id, lead(0.1, DAZED, at));
+      expect(charcoal(drawn)).toHaveLength(1);
+      expect(blades(drawn)).toHaveLength(1);
+      expect(latches(drawn)).toHaveLength(1);
+      expect(coloured(drawn, ELITE_GOLD)).toHaveLength(id === PHOENIX ? 0 : 2);
+    }
+  });
+
+  it("the gold is Temple Strike's, which has a notch under it", () => {
+    const at = { ...WEST, seed: 96 };
+    const temple = painted(TEMPLE, lead(0.1, {}, at));
+    const moebius = painted(MOEBIUS, lead(0.1, {}, at));
+    expect(coloured(moebius, ELITE_GOLD)).toEqual(coloured(temple, ELITE_GOLD));
+    expect(charcoal(temple)).toHaveLength(charcoal(moebius).length + 1);
+  });
+
+  it("Golden Phoenix Strike throws a spoke to each foe it splashed, and bolts only its own", () => {
+    const frame = blossomed(0.1, [EASTWARD, NORTH_EAST], 1, WEST);
+    const drawn = painted(PHOENIX, frame);
+    const fills = charcoal(drawn).map((mark) => mark.points);
+    expect(fills).toHaveLength(3);
+    for (const beside of [EASTWARD, NORTH_EAST]) {
+      const spoke = spokeOf(FOE_AT, beside, bandsOf(frame));
+      expect(spoke).toBeDefined();
+      expect(fills).toContainEqual(spoke);
+    }
+    expect(latches(drawn)).toHaveLength(1);
+    expect(eyes(drawn)).toHaveLength(1);
+    // The one star on each neighbour is the renderer's, as on Death Blossom's single splash.
+    expect(stars(drawn)).toEqual([]);
+  });
+
+  it("no spoke with nobody beside, nor on the two elites", () => {
+    expect(charcoal(painted(PHOENIX, blossomed(0.1, [])))).toHaveLength(1);
+    for (const id of [MOEBIUS, SKULL]) {
+      expect(charcoal(painted(id, blossomed(0.1, [EASTWARD, NORTH_EAST]))), id).toHaveLength(1);
+    }
+  });
+
+  it("the crit flash only on a critted hit; Energy and a longer recharge add nothing", () => {
+    for (const id of THREE) {
+      const at = { ...WEST, seed: 97 };
+      const plain = painted(id, lead(0.1, {}, at));
+      expect(coloured(plain, CRIT_FLASH), id).toEqual([]);
+      const critted = painted(id, lead(0.1, { critical: true }, at));
+      expect(coloured(critted, CRIT_FLASH), id).toHaveLength(1);
+      expect(painted(id, lead(0.1, {}, { ...at, energy: true, lengthened: true })), id).toEqual(
+        plain,
+      );
+    }
+  });
+
+  it("with the Assassin gone: the bolt, its eye, its gold and the spokes, no blade", () => {
+    for (const id of THREE) {
+      const frame = lead(0.1, DAZED, GONE);
+      const drawn = painted(id, { ...frame, hits: [...frame.hits, hit({ at: EASTWARD })] });
+      expect(blades(drawn), id).toEqual([]);
+      expect(latches(drawn), id).toHaveLength(1);
+      expect(eyes(drawn), id).toHaveLength(id === MOEBIUS ? 0 : 1);
+      expect(coloured(drawn, ELITE_GOLD), id).toHaveLength(id === PHOENIX ? 0 : 1);
+      expect(charcoal(drawn), id).toHaveLength(id === PHOENIX ? 1 : 0);
+    }
+  });
+});
+
+describe("the enchanted and the elites' bars, bounds and reduced motion (C2)", () => {
+  const FULL: Partial<ImpactHit> = { targeted: true, critical: true, ...DAZED };
+  /** `frames`, and a foe with a neighbour splashed in all eight directions. */
+  const all = (): ImpactFrame[] => [
+    ...frames(FULL),
+    ...AGES.flatMap((age) =>
+      Array.from({ length: 24 }, (_, index) => blossomed(age, BESIDE, 1, standing(index * 15))),
+    ),
+    ...AGES.map((age) => blossomed(age, BESIDE, 1, GONE)),
+  ];
+
+  it.each(THREE)("%s: nothing reaches r+8 over any body, on any frame", (id) => {
+    for (const frame of all()) {
+      expectUnderBars(id, frame);
+    }
+  });
+
+  it.each(THREE)("%s: every painted point inside its bounds", (id) => {
+    for (const frame of all()) {
+      expectInBounds(id, frame);
+    }
+  });
+
+  it.each(THREE)("%s: the same still at every age within the still flash", (id) => {
+    const still = (age: number): Mark[] => {
+      const frame = lead(age, FULL, { reducedMotion: true, seed: 98 });
+      return painted(id, { ...frame, hits: [...frame.hits, hit({ at: EASTWARD })] });
+    };
+    const first = still(0.01);
+    expect(first).not.toEqual([]);
+    for (const age of [0.05, 0.1, 0.14]) {
+      expect(still(age)).toEqual(first);
+    }
+  });
+});
