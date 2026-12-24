@@ -16,10 +16,10 @@
  */
 import {
   HEX_16_BYTES,
-  isRelayPub,
-  MAX_RELAY_PEER_ID,
+  parseRelayAsk,
   TICKET_HEARTBEAT_MS,
   type PeerRelayAdmit,
+  type RelayAsk,
   type WireRelayMember,
 } from "@vibewars/game-protocol";
 import { RELAY_ADMIT_MS, type TicketKey } from "@vibewars/game-session";
@@ -117,9 +117,7 @@ export interface RelayOfferRoom {
 }
 
 /** What goes over the topic, inside the lobby-key layer. */
-export type TopicMessage =
-  | { readonly kind: "ask"; readonly peerId: string; readonly pub: string }
-  | { readonly kind: "seal"; readonly seal: RelaySeal };
+export type TopicMessage = RelayAsk | { readonly kind: "seal"; readonly seal: RelaySeal };
 
 /** What offers take from the world; the unit test hands in fakes. */
 export interface RelayOfferDeps {
@@ -151,14 +149,8 @@ function topicMessage(value: unknown): TopicMessage | undefined {
     return undefined;
   }
   const raw = value as Record<string, unknown>;
-  if (
-    raw.kind === "ask" &&
-    typeof raw.peerId === "string" &&
-    raw.peerId.length > 0 &&
-    raw.peerId.length <= MAX_RELAY_PEER_ID &&
-    isRelayPub(raw.pub)
-  ) {
-    return { kind: "ask", peerId: raw.peerId, pub: raw.pub };
+  if (raw.kind === "ask") {
+    return parseRelayAsk(raw);
   }
   const seal = raw.seal;
   if (raw.kind !== "seal" || typeof seal !== "object" || seal === null) {
@@ -380,7 +372,7 @@ export interface RelayAsks {
 /** Hand every ask on `room`'s topic to `ask`, the lobby host's `relayAsk`, while followed. */
 export function watchRelayAsks(
   room: RelayOfferRoom,
-  ask: (peerId: string, pub: string) => void,
+  ask: (peerId: string, pub: string, askedAtMs: number) => void,
   deps: RelayOfferDeps = BROWSER,
 ): RelayAsks {
   let pool: RelayPool | undefined;
@@ -399,7 +391,7 @@ export function watchRelayAsks(
         if (message.kind !== "ask") {
           return false;
         }
-        ask(message.peerId, message.pub);
+        ask(message.peerId, message.pub, message.at);
         return true;
       });
     },
@@ -790,7 +782,7 @@ export function watchRelayOffers(
       key = pair;
       if (holders === undefined) {
         const ask = (): void => {
-          publisher.publish({ kind: "ask", peerId: selfId, pub: pair.pub });
+          publisher.publish({ kind: "ask", peerId: selfId, pub: pair.pub, at: deps.now() });
         };
         ask();
         heartbeat = setInterval(ask, TICKET_HEARTBEAT_MS);

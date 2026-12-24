@@ -86,19 +86,29 @@ function commandBark(elite: boolean): ImpactArt {
 
 const CALL = bark("take", false, GOLD_SPINE);
 
+/** What tells a cast from a later fire, a message's or a frame's. */
+interface Heard {
+  readonly hits: readonly { readonly targeted: boolean }[];
+  readonly casterApplied: readonly string[];
+}
+
 /**
  * The call (#5892): the bark with the spine at the ally the shout names.
  * One that fires again under its own id barks on the cast alone: at a body
  * it was used on, or with `castStatus`, its status, just put on the shouter.
+ * It declines the message it fires in, whose foe keeps the generic burst (#5921).
  */
 function commandCall(castStatus?: string): ImpactArt {
   if (castStatus === undefined) {
     return CALL;
   }
+  const isCast = (strike: Heard): boolean =>
+    strike.hits.some((hit) => hit.targeted) || strike.casterApplied.includes(castStatus);
   return {
     ...CALL,
+    takes: isCast,
     paintGround(painter, frame) {
-      if (frame.hits.some((hit) => hit.targeted) || frame.casterApplied.includes(castStatus)) {
+      if (isCast(frame)) {
         CALL.paintGround(painter, frame);
       }
     },
