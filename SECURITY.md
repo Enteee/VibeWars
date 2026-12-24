@@ -190,7 +190,9 @@ channels, as often as they like.
   (ADR-0022). A peer that cannot reach the host cannot play.
 - **A shared relay (#2091, #2527, ADR-0049).** Any member whose relay
   has a REST secret can share it, not only the host. A joiner asks on the
-  lobby's relay topic with a fresh P-256 key; the host admits the ask over
+  lobby's relay topic with a fresh P-256 key, stamped with the joiner's
+  clock and refused beyond ±60 s of the host's (`RELAY_ASK_SKEW_MS`,
+  #5804); the host admits the ask over
   the lobby (30 s, at most 2 per 10 s, never more than its free seats,
   keyed by peer id and key, a pair that did not seat not again for
   5 min), and each holder mints that peer id alone a 1 h login and seals
@@ -226,7 +228,11 @@ channels, as often as they like.
   login for a peer id that never seats; the host's rate limits bound how
   many. The same fresh asks can spend the host's admits (2 per 10 s, and
   its free seats) indefinitely, so a real joiner gets no relay admit, only
-  its direct join, and they keep the host in `relay1..3`. A joiner keeps
+  its direct join, and they keep the host in `relay1..3`. An outsider
+  without the invite link can only send a seen ask again, as its stamp is
+  sealed inside, and outside that ±60 s it gets nothing, which is up to 2 min for a clock 60 s ahead (#5804). Residual,
+  accepted: a pair admitted, seated and gone within that window can be
+  replayed once more. A joiner keeps
   only its 8 best-ranked offers, so a flood of valid seals cannot grow
   what it ranks. A holder's name and peer id in a seal are untrusted text, capped
   and rendered as text only.
@@ -535,10 +541,14 @@ What it does not defend against:
 - A lobby seat held for a dropped guest (#1764) goes back only to a
   `lobby-join` carrying that seat's lobby rejoin token (#2157): 128 random
   bits the host sends the guest alone in `lobby-seat` when it admits it,
-  and the guest sends only to that host, only on a return. Any other join
+  rotated on every return (#5804), and the guest sends only to that host,
+  only on a return. Any other join
   under its peer id is ignored, not refused, so a prober cannot tell the
-  seat exists. A peer posing as the host could still relay a token; the
-  match layer accepts the same residual.
+  seat exists. The token a return came with stays valid only until
+  the guest acks the new one (`lobby-seat-ack`) or returns with it, so a page
+  that reloads before `lobby-seat` arrives keeps its seat (#5874). There is no
+  time-based window, and either token still needs the seat's player-key proof. A peer posing as the host could still
+  relay a token; the match layer accepts the same residual.
 - A `lobby-join` from a member still present, with its seat's token and
   key, makes the host send that member its lobby state again (#5810) and
   changes nothing about the seat. That is about 20 KB in a full lobby, so
@@ -551,7 +561,8 @@ What it does not defend against:
   is sent, under the same per-peer budget and proof cap. A join naming a
   seat whose old page is still connected is ignored, never refused. The
   match is entered through the rejoin challenge above. To survive the
-  reload, the guest keeps both tokens in `localStorage`, stamped with the
+  reload, the guest keeps both tokens and the lobby code the room
+  derives from in `localStorage`, stamped with the
   30 s hold's end and deleted as the next page reads them
   (`apps/web/src/net/rejoin-record.ts`). A record nobody reads stays until
   the next page load, but past its stamp the host no longer holds the

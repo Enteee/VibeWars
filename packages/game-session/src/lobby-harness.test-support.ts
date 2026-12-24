@@ -66,6 +66,9 @@ export const MAP_TEAM_SIZES: Readonly<Record<string, readonly number[]>> = {
   "other-arena": [2, 4, 8],
 };
 
+/** The test lobby's wall clock (#5804), ms since the epoch: it stands still. */
+export const EPOCH_NOW_MS = 1_800_000_000_000;
+
 /** One member: its lobby connection, the room it is in, and every match start it was handed. */
 export interface Member {
   readonly connection: LobbyConnection;
@@ -152,6 +155,7 @@ export async function openLobby(
     teamLobby: options.teamLobby ?? false,
     ...(options.matchmaking === undefined ? {} : { matchmaking: options.matchmaking }),
     random: options.random ?? (() => 0.5),
+    epochNowMs: () => EPOCH_NOW_MS,
     verifyPlayerProof: options.verifyPlayerProof ?? verifyTestProof,
     ...(options.newCode === undefined ? {} : { newCode: options.newCode }),
     ...(options.handover === undefined ? {} : { handover: options.handover }),
