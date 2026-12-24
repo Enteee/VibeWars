@@ -77,7 +77,7 @@ export const COMMAND_GLYPH: Readonly<Record<CommandKind, RallyKind>> = {
 
 /** The spine's width on the bark and on the plate, u. */
 export const SPINE = 1.1;
-const GOLD_SPINE: Spine = { colour: PARAGON_GOLD, width: SPINE };
+export const GOLD_SPINE: Spine = { colour: PARAGON_GOLD, width: SPINE };
 
 /** The order bark with the spine; an elite's with A's hairline. */
 function commandBark(elite: boolean): ImpactArt {
@@ -203,18 +203,20 @@ function ownedPlate(frame: OnBodyFrame): boolean {
 
 /**
  * What a command's plate adds: an elite's hairline, the break where the
- * bearer's attack ends the shout, and the skill whose fire ends it so too.
+ * bearer's attack ends the shout, the skill whose fire ends it so too, and
+ * a chant's second gold line (#5923).
  */
 interface CommandLook {
   readonly elite?: boolean;
   readonly breaks?: boolean;
   readonly firedAs?: string;
+  readonly sung?: boolean;
 }
 
 /** A command's worn look: L's plate with the spine and `kind`'s shape, and its end. */
-function command(
+export function command(
   kind: CommandKind,
-  { elite = false, breaks = false, firedAs }: CommandLook = {},
+  { elite = false, breaks = false, firedAs, sung = false }: CommandLook = {},
 ): OnBodyArt {
   return rally(COMMAND_GLYPH[kind], {
     hairline: elite,
@@ -224,6 +226,7 @@ function command(
       (spentByAttack(frame) || (firedAs !== undefined && frame.spentBy === firedAs)) &&
       ownedPlate(frame),
     spine: GOLD_SPINE,
+    sung,
   });
 }
 

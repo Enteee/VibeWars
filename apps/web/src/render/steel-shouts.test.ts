@@ -130,6 +130,14 @@ const COMMAND_IDS = [
   "stand-your-ground",
   "we-shall-return",
 ] as const;
+/** The Paragon's anthems on it too, `steel-chants.test.ts`. */
+const ANTHEM_IDS = [
+  "anthem-of-disruption",
+  "anthem-of-envy",
+  "anthem-of-guidance",
+  "anthem-of-weariness",
+  "crippling-anthem",
+] as const;
 /** A shout with no plate of its own: C2's stitches. */
 const UNREGISTERED = "i-will-avenge-you";
 
@@ -229,8 +237,8 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only the twelve with a look: these seven and the Paragon's five (#5889).
-    expect([...RALLY.keys()]).toEqual([...RALLY_IDS, ...COMMAND_IDS].sort());
+    // The owner list holds only those with a look: these seven, the Paragon's shouts and its anthems.
+    expect([...RALLY.keys()]).toEqual([...RALLY_IDS, ...COMMAND_IDS, ...ANTHEM_IDS].sort());
   });
 });
 
