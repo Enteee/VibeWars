@@ -440,8 +440,7 @@ export async function startHubd(remaining, before, extra) {
   return {
     /** Back to how `startHubd(5000)` leaves it, but for hubd's memory. */
     async reset() {
-      // A command hubd cannot read the effect of: it drops its board copy.
-      await this.request("manager", "gh", ["project", "item-create", "2"]);
+      await this.fireHired();
       for (const name of fs.readdirSync(state)) {
         fs.rmSync(path.join(state, name), { recursive: true, force: true, maxRetries: 5 });
       }
@@ -459,6 +458,43 @@ export async function startHubd(remaining, before, extra) {
       fs.mkdirSync(repo);
       sh(["init", "--bare", "-q", path.join(hub, ".git-mirror")], dir);
       stderrFrom = stderr.length;
+    },
+    /**
+     * Fires everyone but the seeded seats, and removes their spools for good.
+     *
+     * hubd reads staff.json once per pass and then makes the spool of every
+     * seat it read, so a pass older than the new staff.json would make a fired
+     * seat's spool again, even while it is being removed (#5888).
+     */
+    async fireHired() {
+      employ(root, []);
+      // The first answer may come from a pass that read the old staff.json,
+      // with the fired seat still ahead of it. The second comes from a later
+      // pass, which read the new one.
+      await this.request("manager", "schedule", ["ls"]);
+      // A command hubd cannot read the effect of: it drops its board copy.
+      await this.request("manager", "gh", ["project", "item-create", "2"]);
+      // hubd still opens a spool nobody is employed under while its req/ is
+      // there. So it goes in one step, and an answer later hubd has either
+      // missed it or just made it again.
+      const seats = employed(root);
+      const fired = () =>
+        fs
+          .readdirSync(hub)
+          .filter(
+            (name) =>
+              !seats.includes(name) &&
+              !KEPT_IN_HUB.has(name) &&
+              fs.existsSync(path.join(hub, name, "req")),
+          );
+      for (let left = fired(); left.length > 0; left = fired()) {
+        for (const name of left) {
+          const gone = path.join(dir, "fired");
+          fs.renameSync(path.join(hub, name), gone);
+          fs.rmSync(gone, { recursive: true });
+        }
+        await this.request("manager", "schedule", ["ls"]);
+      }
     },
     root,
     hub,

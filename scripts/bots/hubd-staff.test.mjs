@@ -656,6 +656,25 @@ describe("hubd hiring and firing", () => {
     expect(String(broken.reason)).toBe("staff.json: staff.recent is missing");
     expect(told(hubd)).toEqual([]);
   }, 20_000);
+
+  it("a reset fires a seat a test hired, and its spool stays gone (#5888)", async () => {
+    const hubd = await sharedHubd();
+    const spool = path.join(hubd.hub, "developer@3");
+    await hubd.employ("developer@3");
+    const hired = await hubd.request("developer@3", "board", ["ls"]);
+    expect(hired.code, String(hired.reason)).toBe(0);
+
+    await hubd.reset();
+    expect(fs.existsSync(spool)).toBe(false);
+    // Two answers are at least one whole pass of hubd over the staff.
+    await hubd.request("manager", "schedule", ["ls"]);
+    await hubd.request("manager", "schedule", ["ls"]);
+    expect(fs.existsSync(spool)).toBe(false);
+
+    fs.mkdirSync(path.join(spool, "req"), { recursive: true });
+    const fired = await hubd.request("developer@3", "board", ["ls"]);
+    expect(fired).toEqual({ allow: false, reason: 'unknown employee "developer@3"', code: 77 });
+  }, 20_000);
 });
 
 describe("hub schedule (#678)", () => {
