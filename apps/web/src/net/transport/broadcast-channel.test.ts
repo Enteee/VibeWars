@@ -1,6 +1,6 @@
 import { MAX_MESSAGE_BYTES, type LobbyRoom } from "@vibewars/game-session";
 import { transportContract } from "@vibewars/game-session/testing";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   HEARTBEAT_MS,
@@ -9,11 +9,9 @@ import {
   PEER_TIMEOUT_MS,
 } from "./broadcast-channel.js";
 import { APP_ID } from "./relays.js";
+import { countBroadcasts, settleQuiet } from "./test-helpers.js";
 
-/** A real-timer wait long enough for every posted frame to land. */
-async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 50));
-}
+countBroadcasts();
 
 let rooms = 0;
 
@@ -30,66 +28,20 @@ const roomOf = (roomId: string): LobbyRoom => ({
   relay: null,
 });
 
-/** Frames posted on each channel name, by every channel the transport opens. */
-const posted = new Map<string, number>();
-
-class CountingChannel extends BroadcastChannel {
-  override postMessage(message: unknown): void {
-    posted.set(this.name, (posted.get(this.name) ?? 0) + 1);
-    super.postMessage(message);
-  }
-}
-
-/** How long a drained room must stay silent before `settle` resolves. */
-const QUIET_MS = 50;
-/** The longest `settle` waits: a room that never drains fails its case, not the run. */
-const SETTLE_CAP_MS = 5000;
-
-const observers: BroadcastChannel[] = [];
+/** The channel `roomId`'s frames travel on. */
+const channelOf = (roomId: string): string => `${APP_ID}:${roomId}`;
 
 transportContract(
   "BroadcastChannel",
   () => {
     const code = freshCode();
-    const name = `${APP_ID}:${code}`;
-    // Sees every frame any peer posts, so it can tell when the backlog of
-    // a burst has landed. Node drains a backlog over many loop turns, so
-    // a fixed sleep would race it on a slow runner.
-    const observer = new BroadcastChannel(name);
-    observers.push(observer);
-    let received = 0;
-    let lastFrameAt = performance.now();
-    observer.onmessage = () => {
-      received++;
-      lastFrameAt = performance.now();
-    };
     return {
       join: () => joinBroadcastRoom(roomOf(code), crypto.randomUUID()),
-      async settle() {
-        const start = performance.now();
-        for (;;) {
-          await new Promise<void>((resolve) => setTimeout(resolve, QUIET_MS / 5));
-          const now = performance.now();
-          const drained = received === (posted.get(name) ?? 0) && now - lastFrameAt >= QUIET_MS;
-          if (drained || now - start >= SETTLE_CAP_MS) return;
-        }
-      },
+      settle: () => settleQuiet(channelOf(code)),
     };
   },
   { describe, it, expect },
 );
-
-beforeAll(() => {
-  vi.stubGlobal("BroadcastChannel", CountingChannel);
-});
-
-afterEach(() => {
-  for (const observer of observers.splice(0)) observer.close();
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("the BroadcastChannel transport (#392)", () => {
   afterEach(() => {
@@ -101,7 +53,7 @@ describe("the BroadcastChannel transport (#392)", () => {
     const got: unknown[] = [];
     raw.onmessage = (event: MessageEvent<unknown>) => got.push(event.data);
     const peer = joinBroadcastRoom(roomOf("a7kq"), crypto.randomUUID());
-    await settle();
+    await settleQuiet(channelOf("a7kq"));
     expect(got).toEqual([{ kind: "hello", from: peer.selfId }]);
     await peer.leave();
     raw.close();
@@ -112,12 +64,12 @@ describe("the BroadcastChannel transport (#392)", () => {
     const peer = joinBroadcastRoom(roomOf(code), crypto.randomUUID());
     const got: unknown[] = [];
     peer.on("intent", (data) => got.push(data));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage("junk");
     raw.postMessage({ kind: "msg", from: "x", to: null, channel: "no-such", data: 1 });
     raw.postMessage({ kind: "msg", from: 7, to: null, channel: "intent", data: 2 });
     raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: 3 });
-    await settle();
+    await settleQuiet(channelOf(code));
     expect(got).toEqual([3]);
     await peer.leave();
     raw.close();
@@ -129,11 +81,11 @@ describe("the BroadcastChannel transport (#392)", () => {
     const peer = joinBroadcastRoom(roomOf(code), crypto.randomUUID());
     const got: unknown[] = [];
     peer.on("intent", (data) => got.push(data));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     const big = "x".repeat(MAX_MESSAGE_BYTES);
     raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: big });
     raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: "small" });
-    await settle();
+    await settleQuiet(channelOf(code));
     expect(got).toEqual(["small"]);
     await peer.leave();
     raw.close();
@@ -145,9 +97,9 @@ describe("the BroadcastChannel transport (#392)", () => {
     const seen: unknown[] = [];
     peer.onPeerJoin((id) => seen.push(`+${id}`));
     peer.on("intent", (data) => seen.push(data));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage({ kind: "msg", from: "x", to: null, channel: "intent", data: "hi" });
-    await settle();
+    await settleQuiet(channelOf(code));
     expect(seen).toEqual(["+x", "hi"]);
     await peer.leave();
     raw.close();
@@ -159,9 +111,9 @@ describe("the BroadcastChannel transport (#392)", () => {
     const got: unknown[] = [];
     peer.on("intent", (data) => got.push(data));
     peer.onPeerJoin((id) => got.push(`+${id}`));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage({ kind: "msg", from: "x", to: "someone-else", channel: "intent", data: 1 });
-    await settle();
+    await settleQuiet(channelOf(code));
     expect(got).toEqual([]);
     await peer.leave();
     raw.close();
@@ -174,9 +126,9 @@ describe("the BroadcastChannel transport (#392)", () => {
     const seen: string[] = [];
     peer.onPeerJoin((id) => seen.push(`+${id}`));
     peer.onPeerLeave((id) => seen.push(`-${id}`));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage({ kind: "hello", from: "doomed" });
-    await settle();
+    await settleQuiet(channelOf(code));
     vi.advanceTimersByTime(PEER_TIMEOUT_MS - HEARTBEAT_MS);
     expect(seen).toEqual(["+doomed"]);
     vi.advanceTimersByTime(HEARTBEAT_MS);
@@ -198,11 +150,11 @@ describe("the BroadcastChannel transport (#392)", () => {
     a.onPeerLeave((id) => seen.push(`-${id}`));
     for (let beat = 0; beat < 5; beat++) {
       vi.advanceTimersByTime(HEARTBEAT_MS);
-      await settle();
+      await settleQuiet(channelOf(code));
     }
     expect(seen).toEqual([]);
     await b.leave();
-    await settle();
+    await settleQuiet(channelOf(code));
     expect(seen).toEqual([`-${b.selfId}`]);
     await a.leave();
   });
@@ -214,9 +166,9 @@ describe("the BroadcastChannel transport (#392)", () => {
     const seen: string[] = [];
     peer.onPeerJoin((id) => seen.push(`+${id}`));
     peer.onPeerLeave((id) => seen.push(`-${id}`));
-    const raw = new BroadcastChannel(`${APP_ID}:${code}`);
+    const raw = new BroadcastChannel(channelOf(code));
     raw.postMessage({ kind: "hello", from: "busy" });
-    await settle();
+    await settleQuiet(channelOf(code));
     // The page hangs past the timeout; its heartbeat runs before the
     // hellos queued meanwhile reach it.
     vi.setSystemTime(Date.now() + 2 * PEER_TIMEOUT_MS);
