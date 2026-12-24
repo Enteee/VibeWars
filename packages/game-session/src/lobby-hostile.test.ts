@@ -254,6 +254,42 @@ describe("lobby host against hostile peers", () => {
     expect(JSON.stringify(states)).not.toContain(token);
   });
 
+  it("spends the token on each return: only the newest takes the seat back (#5804)", async () => {
+    const lobby = await openLobby();
+    const { token: first } = await droppedGuest(lobby);
+    const page = await provenPeer(lobby);
+    const given: unknown[] = [];
+    page.on("lobby-seat", (data) => given.push(data));
+    await settle();
+    page.send("lobby-join", joinAs("Guest", first ?? null), "host");
+    await settle();
+    expect(given).toHaveLength(1);
+    const second = (given[0] as { rejoinToken: string }).rejoinToken;
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    expect(second).not.toBe(first);
+    await page.leave();
+    await settle();
+    expect(guestRow(lobby)).toEqual([["Guest", null, false, true]]);
+
+    // The spent token names no seat, even with the guest's own key and id.
+    const replayer = await provenPeer(lobby, page.selfId);
+    const told: string[] = [];
+    for (const channel of ["lobby-state", "lobby-note", "lobby-seat"] as const) {
+      replayer.on(channel, () => told.push(channel));
+    }
+    await settle();
+    replayer.send("lobby-join", joinAs("Guest", first ?? null), "host");
+    await settle();
+    expect(told).toEqual([]);
+    expect(guestRow(lobby)).toEqual([["Guest", null, false, true]]);
+
+    const back = await provenPeer(lobby);
+    await settle();
+    back.send("lobby-join", joinAs("Guest", second), "host");
+    await settle();
+    expect(guestRow(lobby)).toEqual([["Guest", null, false, false]]);
+  });
+
   it("re-seats a dropped guest under a new peer id for its token and key, telling a wrong one nothing (#4110)", async () => {
     const lobby = await openLobby();
     const { id, token } = await droppedGuest(lobby);

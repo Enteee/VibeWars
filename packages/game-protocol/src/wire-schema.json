@@ -7258,6 +7258,14 @@
         { "name": "y", "optional": false, "type": "number" }
       ]
     },
+    "RelayAsk": {
+      "properties": [
+        { "name": "at", "optional": false, "type": "number" },
+        { "name": "kind", "optional": false, "type": { "literal": "ask" } },
+        { "name": "peerId", "optional": false, "type": "string" },
+        { "name": "pub", "optional": false, "type": "string" }
+      ]
+    },
     "SkillBarSlot": {
       "properties": [
         { "name": "activationSeconds", "optional": false, "type": "number" },

@@ -93,6 +93,7 @@ import {
   type ReceiptCrypto,
 } from "@vibewars/ranking";
 
+import { equalSecrets } from "./constant-time.js";
 import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budget.js";
 import type { LobbyCharacter, PartyPlanSeat } from "./lobby-connection.js";
 import { keyGated } from "./key-gate.js";
@@ -553,8 +554,9 @@ export interface LobbyHost {
   /**
    * A joiner asked for a relay over Nostr (#2527): if the lobby would seat
    * it now and a member holds one, every member is told `relay-admit`.
+   * `askedAtMs` is the ask's stamp, ms since the epoch (#5804).
    */
-  relayAsk(peerId: string, pub: string): void;
+  relayAsk(peerId: string, pub: string, askedAtMs: number): void;
   /**
    * `handler` now, and each time whether the host should sit in its relay
    * rooms changes (#2527): while a member holds a relay and an admit is
@@ -617,7 +619,7 @@ interface MemberBase {
    * What its `lobby-join` must carry to get the seat back after a drop
    * (#2157); `null` for the host's own player and a bot, never re-seated so.
    */
-  readonly rejoinToken: string | null;
+  rejoinToken: string | null;
   /** Its page's relay key from its `lobby-join` (#2529); `null` for none, and for a bot. */
   relayPub: string | null;
 }
@@ -2782,7 +2784,8 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
    */
   const mayReturn = (returning: Member, join: PeerLobbyJoin): boolean =>
     returning.rejoinToken !== null &&
-    join.rejoinToken === returning.rejoinToken &&
+    join.rejoinToken !== null &&
+    equalSecrets(join.rejoinToken, returning.rejoinToken) &&
     join.playerPubkey === returning.playerPubkey;
 
   /**
@@ -2871,6 +2874,9 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       // team, to confirm again like everyone else when the match is over.
       away.delete(from);
       relayAdmission.seated(from);
+      // Each return spends its token (#5804): one seen once opens nothing.
+      const rejoinToken = newRejoinToken();
+      returning.rejoinToken = rejoinToken;
       returning.relayPub = join.relayPub;
       forgetForwards(from, false);
       returning.name = sanitizeName(join.name, returning.name);
@@ -2888,10 +2894,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       resend(returning);
       if (teamLobby !== undefined && returningSide !== null && everyoneReady()) {
         endStage(teamLobby);
-        return;
+      } else {
+        beginCountdown();
+        broadcast();
       }
-      beginCountdown();
-      broadcast();
+      transport.send("lobby-seat", { rejoinToken } satisfies PeerLobbySeat, from);
       return;
     }
     // A key its host removed stays out (#2746), told only after the proof.
@@ -3835,11 +3842,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       open = opened;
       broadcast();
     },
-    relayAsk(peerId, pub) {
+    relayAsk(peerId, pub, askedAtMs) {
       if (closed) {
         return;
       }
-      const admit = relayAdmission.ask(peerId, pub, nowMs());
+      const admit = relayAdmission.ask(peerId, pub, Date.now() - askedAtMs, nowMs());
       if (admit !== undefined) {
         // To every member, away ones too: a holder seals whatever its seat.
         for (const member of members.values()) {

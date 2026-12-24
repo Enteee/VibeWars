@@ -1588,6 +1588,23 @@ export interface PeerRelayCredIn {
 export const MAX_RELAY_PEER_ID = 64;
 
 /**
+ * A joiner over Nostr to its lobby's host (#2527, ADR-0049), sealed under
+ * the lobby's relay key: it needs a relay to be reached.
+ */
+export interface RelayAsk {
+  readonly kind: "ask";
+  /** The joiner's peer id. */
+  readonly peerId: string;
+  /** The joiner's raw P-256 public key, 65 bytes, base64url without padding. */
+  readonly pub: string;
+  /**
+   * When it asked, ms since the epoch on the joiner's clock (#5804): the
+   * host answers no copy past `RELAY_ASK_SKEW_MS`.
+   */
+  readonly at: number;
+}
+
+/**
  * Lobby host to every member (#2527, ADR-0049): a joiner it would seat
  * now asked for a relay, so a member holding one may mint it a login and
  * seal it to `pub` for 30 s. Never anyone's credential.
@@ -3956,6 +3973,19 @@ export function parsePeerRelayCredIn(value: unknown): PeerRelayCredIn | undefine
 /** A raw P-256 public key (65 bytes) as base64url without padding: 87 characters. */
 export function isRelayPub(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{87}$/.test(value);
+}
+
+/** An opened relay ask (#2527, #5804). */
+export function parseRelayAsk(value: unknown): RelayAsk | undefined {
+  const raw = fields(value);
+  return raw?.kind === "ask" &&
+    isRelayPeerId(raw.peerId) &&
+    isRelayPub(raw.pub) &&
+    typeof raw.at === "number" &&
+    Number.isSafeInteger(raw.at) &&
+    raw.at >= 0
+    ? { kind: "ask", peerId: raw.peerId, pub: raw.pub, at: raw.at }
+    : undefined;
 }
 
 /** The `"relay-admit"` channel (#2527). */
