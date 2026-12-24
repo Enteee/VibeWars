@@ -15,7 +15,7 @@ import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, stepFor } from "../skills/testing.js";
 import { landedCritical } from "../skills/weapon-attack.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -31,7 +31,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RADIUS = RULES.collision.playerRadius;
 const HEART_OF_SHADOW = 0;
 const VIPERS_DEFENSE = 1;
@@ -90,22 +89,6 @@ function body(id: string, spawn: Vec2, overrides: Partial<ParticipantSpec> = {})
     facing: Math.PI,
     ...overrides,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `slot` used with `targetId` selected, stepped until it resolves; its log entry. */

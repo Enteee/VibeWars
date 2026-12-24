@@ -7,7 +7,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type * as Catalog from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import type { CreatureTemplate, Skill } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { BaseGuard } from "./guards.js";
 import {
   countsForTeam,
@@ -16,9 +16,9 @@ import {
   MAX_CREATURES,
   MAX_MAP_CREATURES,
   type Participant,
-  type ParticipantSpec,
 } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * Creatures (#1052, ADR-0035): bodies that are not players. No catalog
@@ -36,7 +36,6 @@ vi.mock("../skills/catalog.js", async (importOriginal) => {
 });
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const DEATH_MAGIC = "necromancer.death-magic";
 
 const ANNIHILATION: MatchRules = {
@@ -99,23 +98,14 @@ const SPIRIT = summonSkill("test.summon-spirit", 1, "spirit");
 /** Spirits, so no master's minion cap (#467) culls them before the match's limit. */
 const MANY = summonSkill("test.summon-many", MAX_CREATURES - 1, "spirit");
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [TWO, LASTING, SPIRIT, MANY],
-    attributeRanks: new Map([
-      [DEATH_MAGIC, 12],
-      ["necromancer.soul-reaping", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({
+  skillBar: [TWO, LASTING, SPIRIT, MANY],
+  attributeRanks: new Map([
+    [DEATH_MAGIC, 12],
+    ["necromancer.soul-reaping", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** `n` on team 0 with `a`, and `x` and `y` on team 1, far apart. */
 function match(rules?: MatchRules): MatchSimulation {
@@ -129,14 +119,6 @@ function match(rules?: MatchRules): MatchSimulation {
       spec("y", 1, vec2(600, 300)),
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Cast `skillId` from `n`'s bar and step until it has gone off, then out of its aftercast. */

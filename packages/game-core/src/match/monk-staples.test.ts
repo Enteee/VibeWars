@@ -5,9 +5,10 @@ import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, specWith } from "../skills/testing.js";
 
 /**
  * Reversal of Fortune in a match (#987): a Warrior's axe blow on the
@@ -15,7 +16,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const AXE: ResolvedEquipment = {
   ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
@@ -28,18 +28,11 @@ const AXE: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map([["warrior.axe-mastery", 12]]),
-    equipment: AXE,
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
-  };
-}
+const spec = specWith({
+  attributeRanks: new Map([["warrior.axe-mastery", 12]]),
+  equipment: AXE,
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
+});
 
 describe("Reversal of Fortune in a match (#987)", () => {
   it("a Warrior's blow on the bearer heals it, and the next blow damages", () => {

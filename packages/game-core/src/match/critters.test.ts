@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { ANNIHILATION_MATCH_RULES } from "../match-rules.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { critterSpec, RAT } from "./critters.js";
@@ -13,9 +13,6 @@ import { countsForTeam, MatchSimulation, type ParticipantSpec } from "./simulati
  * The rat (#3315): a small hostile critter that holds its post, bites
  * whoever comes near and vanishes when killed.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const POST = vec2(600, 300);
 const AGGRO = 200;
 const LEASH = 300;

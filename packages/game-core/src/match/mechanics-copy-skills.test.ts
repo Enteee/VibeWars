@@ -9,8 +9,9 @@ import { getSkill } from "../skills/catalog.js";
 import { aggregateModifiers } from "../skills/status.js";
 import type { Aura } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Take what another has (#1965): Arcane Mimicry borrows an ally's elite,
@@ -19,7 +20,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MIMICRY = "mesmer.arcane-mimicry";
 const MIRRORED = "assassin.mirrored-stance";
 const BINDING = "ritualist.signet-of-binding";
@@ -98,20 +98,6 @@ function match(
       ...more,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** `id` uses `skillId` on `targetId`, which is allowed, and its cast and aftercast run out. */

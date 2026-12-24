@@ -2,17 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import { defaultBuildEquipment, validatePlayerBuild, type PlayerBuild } from "../build.js";
 import { AREA_EARSHOT } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
 import { effectiveActivationSeconds } from "../skills/tick.js";
-import { isSpell, type Combatant, type Skill } from "../skills/types.js";
+import { isSpell, type Combatant } from "../skills/types.js";
 import { blocks, resolveAttackSkill, resolveSwing } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -20,31 +26,9 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ANTHEM = "paragon.anthem-of-flame";
 const WARDING = "ritualist.weapon-of-warding";
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** A rank-12 axe warrior under Anthem of Flame. */
 function chanted(): Combatant {
@@ -263,24 +247,7 @@ describe("Weapon of Warding (#758)", () => {
 /* In the match                                                                */
 /* -------------------------------------------------------------------------- */
 
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxHealth: 1e6 });
 
 /** A rank-12 Leadership paragon with Anthem of Flame in slot 0. */
 const paragon = (spawn: Vec2): ParticipantSpec =>
@@ -318,22 +285,6 @@ const slowArcher = (id: string, spawn: Vec2): ParticipantSpec =>
       "ranger.marksmanship",
     ),
   });
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
 
 /** Steps until `count` attack-skill shots fly; the log of those steps. */
 function untilFlying(match: MatchSimulation, count: number): CombatLogEntry[] {

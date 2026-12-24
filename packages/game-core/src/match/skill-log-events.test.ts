@@ -4,9 +4,10 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * What the Training Ground log reads that changes no number (#1735): a
@@ -15,7 +16,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 
 const GLOWING_SIGNET = "paragon.glowing-signet";
 const SIGNET_OF_AGGRESSION = "paragon.signet-of-aggression";
@@ -34,20 +34,7 @@ const SWORD: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1000, maxEnergy: 1000 });
 
 /** `c` with `skillBar` at the origin, rank 12 in Leadership, and a foe `f` beside it. */
 function match(skillBar: readonly string[], foe: Partial<ParticipantSpec> = {}) {
@@ -60,14 +47,6 @@ function match(skillBar: readonly string[], foe: Partial<ParticipantSpec> = {}) 
     ruleset: RULES,
     participants: [caster, spec("f", 1, vec2(50, 0), foe)],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Every event logged over `seconds`. */

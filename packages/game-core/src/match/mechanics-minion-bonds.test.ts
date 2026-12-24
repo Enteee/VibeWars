@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { JAGGED_HORROR } from "../skills/catalog/shared.js";
 import { applyDamage, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import type { CreatureTemplate } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -18,7 +18,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BLOOD = "necromancer.blood-of-the-master";
 const VERATA = "necromancer.veratas-sacrifice";
 const BOND = "necromancer.dark-bond";
@@ -26,22 +25,14 @@ const JAGGED = "necromancer.jagged-bones";
 const FEAST = "necromancer.feast-for-the-dead";
 const BAR = [BLOOD, VERATA, BOND, JAGGED, FEAST];
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  return {
-    id,
-    team,
-    skillBar: BAR,
-    attributeRanks: new Map([
-      ["necromancer.death-magic", 12],
-      ["necromancer.blood-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({
+  skillBar: BAR,
+  attributeRanks: new Map([
+    ["necromancer.death-magic", 12],
+    ["necromancer.blood-magic", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** A minion of `ownerId`'s standing at `spawn`, 500 max Health, at 100. */
 function minion(
@@ -91,22 +82,6 @@ function match(...extra: ParticipantSpec[]): MatchSimulation {
       ...extra,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses `skillId` on `targetId` through to its log entry; its events. */

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
 import type { StatusId } from "../skills/status.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith } from "../skills/testing.js";
 
 /**
  * Party-wide condition and hex moves (#1954): Martyr, Empathic Removal,
@@ -16,7 +16,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const MARTYR = "monk.martyr";
 const EMPATHIC = "monk.empathic-removal";
 const DIVERT = "monk.divert-hexes";
@@ -24,22 +23,15 @@ const MIRROR = "mesmer.mirror-of-disenchantment";
 const EXTEND = "mesmer.extend-conditions";
 const HEX_EATER = "mesmer.hex-eater-signet";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [MARTYR, EMPATHIC, DIVERT, MIRROR, EXTEND, HEX_EATER],
-    attributeRanks: new Map([
-      ["monk.protection-prayers", 12],
-      ["mesmer.inspiration-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 2000,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [MARTYR, EMPATHIC, DIVERT, MIRROR, EXTEND, HEX_EATER],
+  attributeRanks: new Map([
+    ["monk.protection-prayers", 12],
+    ["mesmer.inspiration-magic", 12],
+  ]),
+  maxHealth: 2000,
+  maxEnergy: 100,
+});
 
 /** The caster `c` at the origin, and `more`. */
 function match(more: readonly ParticipantSpec[]): MatchSimulation {
@@ -47,14 +39,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "party-cleanse",
     participants: [spec("c", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `id` bears each of `statuses` for `seconds`, from a foe. */

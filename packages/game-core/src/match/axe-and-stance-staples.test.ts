@@ -2,20 +2,26 @@ import { createRng } from "../rng.js";
 import { describe, expect, it } from "vitest";
 
 import { RANGE_MELEE } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
 import { gainStrikes } from "../skills/adrenaline.js";
-import { getSkill } from "../skills/catalog.js";
 import { mitigate, skillDamage } from "../skills/damage.js";
 import { describeStatus } from "../skills/describe.js";
-import type { CombatLogEntry } from "./combat-log.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, getStatusDefinition } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Skill } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import {
+  damageTo,
+  DT,
+  makeCombatant,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  stepFor,
+  wielding,
+} from "../skills/testing.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
 /**
@@ -24,9 +30,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const KEEN_CHOP = "warrior.keen-chop";
 const PENETRATING_CHOP = "warrior.penetrating-chop";
@@ -38,41 +41,7 @@ const SUNDERING_ATTACK = "ranger.sundering-attack";
 const WARRIOR_BAR = [KEEN_CHOP, PENETRATING_CHOP, LACERATING_CHOP, FRENZIED_DEFENSE, FLURRY];
 const RANGER_BAR = [HEKETS_RAMPAGE, SUNDERING_ATTACK];
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `a`, a rank-12 axe Warrior at the origin, its adrenaline full; `f`, its foe, in reach. */
 function warriorMatch(seed = "staples-1869", ruleset: Ruleset = NO_CRIT) {
@@ -114,25 +83,9 @@ function rangerMatch() {
   });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function slot(skillId: string): number {
   const index = [...WARRIOR_BAR, ...RANGER_BAR].indexOf(skillId);
   return index < WARRIOR_BAR.length ? index : index - WARRIOR_BAR.length;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `a` uses `skillId` on `f`: its events until it landed. */
@@ -165,12 +118,6 @@ function swing(sim: MatchSimulation): CombatEvent[] {
     }
   }
   throw new Error("a never hit f");
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 describe("Keen Chop (#1869)", () => {

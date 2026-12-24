@@ -13,7 +13,7 @@ import {
 } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS } from "../skills/status.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import { chargeAdrenaline, DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import {
@@ -35,7 +35,6 @@ import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIELD: GhostField = {
   level: 28,
   altar: undefined,
@@ -117,14 +116,6 @@ function ascent(...extra: readonly ParticipantSpec[]): MatchSimulation {
       ...extra,
     ],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** Step until `done`, or fail after `seconds`. */

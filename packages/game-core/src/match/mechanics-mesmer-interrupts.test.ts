@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
+import { DT, participantOf as get } from "../skills/testing.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * Mesmer interrupts (#2165): Power Lock, Signet of Distraction, Complicate
@@ -13,7 +14,6 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const POWER_LOCK = "mesmer.power-lock";
 const DISTRACTION = "mesmer.signet-of-distraction";
 const COMPLICATE = "mesmer.complicate";
@@ -54,14 +54,6 @@ function match(
     seed: "mesmer-interrupts",
     participants: [spec("c", 0, vec2(0, 0), bar), spec("f", 1, foeSpawn, FOE_BAR), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function stepFor(sim: MatchSimulation, seconds: number): CombatEvent[] {

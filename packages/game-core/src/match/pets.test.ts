@@ -5,10 +5,11 @@ import type { MatchRules } from "../match-rules.js";
 import { copyKey } from "../skills/cast-state.js";
 import { weaponAttributeMultiplier } from "../skills/damage.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { distance, normalize, vec2, type Vec2 } from "../vec2.js";
+import { distance, normalize, vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Ranger pets (#1046 child 1, #1079): Charm Animal on the bar brings a
@@ -18,7 +19,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const CHARM = "ranger.charm-animal";
 const COMFORT = "ranger.comfort-animal";
 const BEAST_MASTERY = "ranger.beast-mastery";
@@ -40,20 +40,7 @@ const RESPAWN: MatchRules = {
   deathPenalty: false,
 };
 
-function spec(id: string, team: number, spawn: Vec2, extra?: Partial<ParticipantSpec>) {
-  const result: ParticipantSpec = {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    maxEnergy: 100,
-    ...extra,
-  };
-  return result;
-}
+const spec = specWith({ maxEnergy: 100 });
 
 /** Ranger `r` at the origin with `bar`, at Beast Mastery `rank`. */
 function ranger(bar: readonly (string | null)[] = [CHARM, COMFORT], rank = 12): ParticipantSpec {
@@ -71,14 +58,6 @@ function match(
   return new MatchSimulation({ seed, matchRules, participants });
 }
 
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
 function petsOf(sim: MatchSimulation, owner = "r"): Participant[] {
   return [...sim.participants()].filter((other) => other.creature?.ownerId === owner);
 }
@@ -89,14 +68,6 @@ function wolf(sim: MatchSimulation, owner = "r"): Participant {
     throw new Error(`${owner} has no pet`);
   }
   return pet;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** Kill `victim` as burning would. */

@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { unarmedResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { CHAIN_MARK_SECONDS } from "../skills/chain.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeStatus } from "../skills/describe.js";
 import { applyEffect, type CombatEvent } from "../skills/effects.js";
 import { NO_RANKS, aggregateModifiers, type StatusId } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Combatant, Skill } from "../skills/types.js";
+import { DT, makeCombatant, skill, wielding } from "../skills/testing.js";
+import type { Combatant } from "../skills/types.js";
 import { resolveAttackSkill, resolveSwing, swingIntervalSeconds } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -18,29 +17,7 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 import { statusMoveSpeed } from "../skills/tick.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const NOWHERE = (): boolean => false;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 /** A rank-12 dagger assassin in Dark Escape. */
 function escaping(): Combatant {

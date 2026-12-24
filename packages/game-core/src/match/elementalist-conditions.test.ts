@@ -1,44 +1,33 @@
 import { describe, expect, it } from "vitest";
 
 import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, specWith } from "../skills/testing.js";
 
 /**
  * The Elementalist condition staples in a match (#997): Water Trident
  * flies at a walking foe and a still one, Ebon Hawk sets up Stoning, and
  * Searing Flames burns, then strikes.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WATER_TRIDENT = "elementalist.water-trident";
 const EBON_HAWK = "elementalist.ebon-hawk";
 const STONING = "elementalist.stoning";
 const SEARING_FLAMES = "elementalist.searing-flames";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [WATER_TRIDENT, EBON_HAWK, STONING, SEARING_FLAMES],
-    attributeRanks: new Map([
-      ["elementalist.water-magic", 12],
-      ["elementalist.earth-magic", 12],
-      ["elementalist.fire-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
-  };
-}
+const spec = specWith({
+  skillBar: [WATER_TRIDENT, EBON_HAWK, STONING, SEARING_FLAMES],
+  attributeRanks: new Map([
+    ["elementalist.water-magic", 12],
+    ["elementalist.earth-magic", 12],
+    ["elementalist.fire-magic", 12],
+  ]),
+  maxHealth: 1e6,
+  maxEnergy: 100,
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
+});
 
 /** Elementalist `e` at the origin, foe `t` 300 away, each targeting the other. */
 function arena(): MatchSimulation {

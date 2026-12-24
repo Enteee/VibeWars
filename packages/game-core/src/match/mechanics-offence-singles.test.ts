@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import type { CombatEvent } from "../skills/effects.js";
+import { DT, participantOf as get, specWith, stepFor } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 /**
  * Single-skill mechanics in a match (#2504): Scorpion Wire's step and
@@ -15,28 +15,20 @@ import { MatchSimulation, type Participant, type ParticipantSpec } from "./simul
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WIRE = "assassin.scorpion-wire";
 const SIPHON = "ritualist.spirit-siphon";
 const HASTE = "ritualist.ghostly-haste";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [WIRE, SIPHON, HASTE],
-    attributeRanks: new Map([
-      ["assassin.deadly-arts", 12],
-      ["ritualist.channeling-magic", 12],
-      ["ritualist.spawning-power", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 2000,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [WIRE, SIPHON, HASTE],
+  attributeRanks: new Map([
+    ["assassin.deadly-arts", 12],
+    ["ritualist.channeling-magic", 12],
+    ["ritualist.spawning-power", 12],
+  ]),
+  maxHealth: 2000,
+  maxEnergy: 100,
+});
 
 /** A spirit of `ownerId`'s already standing, with a spirit's full 30 Energy, that attacks nothing. */
 function spirit(id: string, ownerId: string, team: number, spawn: Vec2): ParticipantSpec {
@@ -77,22 +69,6 @@ function match(more: readonly ParticipantSpec[] = []): MatchSimulation {
     seed: "offence-singles",
     participants: [spec("r", 0, vec2(0, 0)), spec("f", 1, vec2(150, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` uses `skillId` at `targetId`, and steps until it has landed; its events. */

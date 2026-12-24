@@ -7,14 +7,13 @@ import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill, describeStatus } from "../skills/describe.js";
 import { applyEffects } from "../skills/effects.js";
-import { getSkill } from "../skills/catalog.js";
 import type { StatusId } from "../skills/status.js";
-import type { Combatant, Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { combatantOf as get, DT, skill } from "../skills/testing.js";
 
 /**
  * Casting-state hexes and Death Nova (#1931), at rank 12: Spinal Shivers
@@ -23,7 +22,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  * either way, Death Nova bursts from a dead ally.
  */
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SHIVERS = ["spinal-shivers", "shivers-of-dread"] as const;
 
 /**
@@ -82,14 +80,6 @@ function sim(): MatchSimulation {
   });
 }
 
-function get(match: MatchSimulation, id: string): Combatant {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
 function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
   const log: CombatLogEntry[] = [];
   for (let i = 0; i < Math.max(1, Math.round(seconds / DT)); i += 1) {
@@ -124,14 +114,6 @@ function kill(match: MatchSimulation, id: string): CombatLogEntry[] {
   const log = stepFor(match, 4 * DT);
   expect(victim.dead).toBe(true);
   return log;
-}
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return found;
 }
 
 function interrupted(log: readonly CombatLogEntry[], id: string): boolean {

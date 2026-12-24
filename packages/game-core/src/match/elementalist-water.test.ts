@@ -10,7 +10,7 @@ import { getSkill } from "../skills/catalog.js";
 import { effectiveArmor, skillDamage } from "../skills/damage.js";
 import { applySkillEffects } from "../skills/effects.js";
 import { aggregateModifiers } from "../skills/status.js";
-import { makeCombatant } from "../skills/testing.js";
+import { combatantOf as get, DT, makeCombatant, stepFor } from "../skills/testing.js";
 import type { Combatant, Skill } from "../skills/types.js";
 import { resolveSwing } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
@@ -25,7 +25,6 @@ import { statusMoveSpeed } from "../skills/tick.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const WATER = "elementalist.water-magic";
 const ICE_PRISON = 0;
 const FROZEN_BURST = 1;
@@ -92,22 +91,6 @@ function sim(at: Vec2, ...more: ParticipantSpec[]): MatchSimulation {
     seed: "elementalist-water",
     participants: [foe("a", vec2(0, 0)), elementalist(at), ...more],
   });
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `n` uses the skill in `slot` on `target`; what it did. */

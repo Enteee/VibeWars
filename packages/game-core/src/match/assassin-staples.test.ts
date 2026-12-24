@@ -5,10 +5,8 @@ import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import { criticalStrikesEnergy } from "../primary-attributes.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
-import type { Skill } from "../skills/types.js";
 import { applyEffect, stateHolds, type CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
+import { DT, makeCombatant, participantOf as get, skill, stepFor } from "../skills/testing.js";
 import { blockChanceOf } from "../skills/tick.js";
 import { criticalChance, landedCritical, weaponSnapshotOf } from "../skills/weapon-attack.js";
 import type { Segment } from "../geometry.js";
@@ -25,20 +23,11 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const RADIUS = RULES.collision.playerRadius;
 const DEATHS_CHARGE = 0;
 const SHADOW_REFUGE = 1;
 const SHROUD_OF_DISTRESS = 2;
 const CRITICAL_EYE = 3;
-
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`unknown skill ${id}`);
-  }
-  return found;
-}
 
 function armed(weapon: Weapon, attributeId: string): ResolvedEquipment {
   return {
@@ -88,22 +77,6 @@ function foe(id: string, spawn: Vec2, overrides: Partial<ParticipantSpec> = {}):
     facing: Math.PI,
     ...overrides,
   };
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** `slot` used at `targetId`, stepped until it resolves; its log entry. */

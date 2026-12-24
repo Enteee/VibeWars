@@ -22,6 +22,7 @@ import {
   type TrainingScenario,
 } from "./training-scenarios.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT } from "../skills/testing.js";
 
 /**
  * The training catalogue's gate, in the style of `coverage.test.ts`: a
@@ -30,7 +31,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 
 /** Fireball's splash radius: a radius area, never a party one (#1013). */

@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import { applyIntent } from "./apply-intent.js";
 import { flagId, type FlagField } from "./flags.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { participantOf as get, specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Item spells (#1434): a Ritualist's ashes fill the hands as a flag does,
@@ -17,7 +18,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SPEED = RULES.movement.maxSpeedUnitsPerSecond;
 const BLIND_WAS = "ritualist.blind-was-mingson";
 const SWIFT_CHOP = "warrior.swift-chop";
@@ -35,18 +35,7 @@ const FIELD: FlagField = {
   ],
 };
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({ maxHealth: 1e6 });
 
 /**
  * A Ritualist "r" with an axe, an item spell, an attack skill, a spell and
@@ -80,20 +69,6 @@ function match(): MatchSimulation {
     flagField: FIELD,
     participants: [r, spec("x", 1, vec2(250, 300)), spec("y", 1, vec2(200, 600 - 50))],
   });
-}
-
-function get(sim: MatchSimulation, id: string) {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let tick = 0; tick < Math.round(seconds / DT); tick += 1) {
-    sim.step(DT);
-  }
 }
 
 /** "r" uses the skill in `slot` on `targetId`, and finishes it. */

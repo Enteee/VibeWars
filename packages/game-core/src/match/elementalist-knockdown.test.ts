@@ -2,39 +2,28 @@ import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY, RANGE_MELEE } from "../distances.js";
 import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { DT, specWith } from "../skills/testing.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 
 /**
  * Shock into Aftershock, and Meteor through a cast, in a match (#985):
  * the knockdown one skill lands is what the next one reads.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SHOCK = "elementalist.shock";
 const AFTERSHOCK = "elementalist.aftershock";
 const METEOR = "elementalist.meteor";
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [SHOCK, AFTERSHOCK, METEOR],
-    attributeRanks: new Map([
-      ["elementalist.air-magic", 12],
-      ["elementalist.earth-magic", 12],
-      ["elementalist.fire-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
-  };
-}
+const spec = specWith({
+  skillBar: [SHOCK, AFTERSHOCK, METEOR],
+  attributeRanks: new Map([
+    ["elementalist.air-magic", 12],
+    ["elementalist.earth-magic", 12],
+    ["elementalist.fire-magic", 12],
+  ]),
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.elementalist,
+});
 
 /** Elementalist `e` at the origin; foe `t` at touch, foe `side` nearby, not touched. */
 function arena(): MatchSimulation {

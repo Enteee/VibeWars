@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_NEARBY, RANGE_SPELL } from "../distances.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
+import { WEAPONS } from "../equipment/weapons.js";
+import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
-import type { Skill } from "../skills/types.js";
-import { vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { vec2 } from "../vec2.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import {
+  damageTo,
+  DT,
+  NO_CRIT,
+  participantOf as get,
+  skill,
+  specWith,
+  wielding,
+} from "../skills/testing.js";
 
 /**
  * Shots that fly differently (#1914): Focused Shot, Needling Shot, Forked
@@ -21,9 +27,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
-/** No roll ever crits. */
-const NO_CRIT: Ruleset = { ...RULES, combat: { ...RULES.combat, criticalBaseChance: -1 } };
 
 const FOCUSED_SHOT = "ranger.focused-shot";
 const NEEDLING_SHOT = "ranger.needling-shot";
@@ -43,41 +46,7 @@ const BAR = [
   DANCING_DAGGERS,
 ];
 
-function skill(id: string): Skill {
-  const found = getSkill(id);
-  if (found === undefined) {
-    throw new Error(`missing ${id}`);
-  }
-  return found;
-}
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
-
-function spec(id: string, team: number, spawn: Vec2, extra: Partial<ParticipantSpec> = {}) {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1e6,
-    maxEnergy: 1000,
-    spawn,
-    facing: 0,
-    ...extra,
-  } satisfies ParticipantSpec;
-}
+const spec = specWith({ maxHealth: 1e6, maxEnergy: 1000 });
 
 /** `r`, rank 12 in everything `BAR` reads, with a longbow, at the origin. */
 function user(): ParticipantSpec {
@@ -99,14 +68,6 @@ function match(more: readonly ParticipantSpec[] = [], seed = "flying-shots") {
     participants.push(spec("f", 1, vec2(200, 0)));
   }
   return new MatchSimulation({ seed, ruleset: NO_CRIT, participants });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 /** `r` uses `skillId` on `targetId`: what its skill logged until every shot landed. */
@@ -134,12 +95,6 @@ function released(sim: MatchSimulation, skillId: string): void {
   for (let i = 0; i < 5 * RULES.tickRateHz && sim.projectiles.length === 0; i += 1) {
     sim.step(DT);
   }
-}
-
-function damageTo(events: readonly CombatEvent[], targetId: string): number[] {
-  return events.flatMap((event) =>
-    event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
-  );
 }
 
 /** Which of `r`'s skills the events disabled, and for how long. */

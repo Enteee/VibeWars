@@ -5,10 +5,11 @@ import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { vec2, type Vec2 } from "../vec2.js";
+import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { specWith, stepFor } from "../skills/testing.js";
 
 /**
  * Vigorous Spirit in a match (#1039): each swing and each completed
@@ -18,7 +19,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const VIGOROUS_SPIRIT = "monk.vigorous-spirit";
 const CURE_HEX = "monk.cure-hex";
 const HEAL_OTHER = "monk.heal-other";
@@ -34,26 +34,7 @@ const AXE: ResolvedEquipment = {
   },
 };
 
-function spec(
-  id: string,
-  team: number,
-  spawn: Vec2,
-  extra: Partial<ParticipantSpec> = {},
-): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [],
-    attributeRanks: new Map(),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxHealth: 1000,
-    startHealthFraction: 0.5,
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-    ...extra,
-  };
-}
+const spec = specWith({ maxHealth: 1000, startHealthFraction: 0.5, maxEnergy: 100 });
 
 /**
  * A Monk with Vigorous Spirit, Cure Hex and Heal Other; an axe Warrior
@@ -81,14 +62,6 @@ function match(divineFavor = 0, healingPrayers = 12): MatchSimulation {
       spec("mesmer", 1, vec2(300, 0), { skillBar: ["mesmer.shatter-enchantment"] }),
     ],
   });
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `id` uses the skill in `slot` on `targetId`, itself if `undefined`. */

@@ -4,11 +4,11 @@ import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { KILL_COUNT_MATCH_RULES, type MatchRules } from "../match-rules.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, stepFor } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const SHORT: MatchRules = { ...KILL_COUNT_MATCH_RULES, timeLimitSeconds: 10 };
 
 function spec(id: string, team: number, x: number): ParticipantSpec {
@@ -30,12 +30,6 @@ function match(): MatchSimulation {
     matchRules: SHORT,
     participants: [spec("a", 0, 0), spec("x", 1, 600)],
   });
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): void {
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    sim.step(DT);
-  }
 }
 
 /** Kill every one of `ids` in the same tick, as burning would: each death is the other team's kill. */

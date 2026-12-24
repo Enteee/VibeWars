@@ -6,6 +6,7 @@ import { WEAPONS } from "../equipment/weapons.js";
 import { segment, type Polygon, type Segment } from "../geometry.js";
 import { clampToCircle } from "../movement.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { DT } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import type { Behaviour } from "./behaviour.js";
 import { teamBubble, teamBubbleDepth } from "./team-bubble.js";
@@ -19,7 +20,6 @@ import {
 } from "./simulation.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 /** A timed enchantment on the caster alone: allowed before the start (#3910). */
 const AURA = "elementalist.aura-of-restoration";

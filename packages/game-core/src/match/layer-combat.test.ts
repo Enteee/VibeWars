@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import type { Polygon, Segment } from "../geometry.js";
 import { createRng } from "../rng.js";
 import { NO_RANKS } from "../skills/status.js";
+import { participantOf as get, wielding } from "../skills/testing.js";
 import { PLAIN_BLOW, landBlow, weaponSnapshotOf } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import {
@@ -56,19 +56,6 @@ const LAYERS: MatchLayers = {
   shallowWater: [[], []],
   dropOffs: [],
 };
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULESET.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 const swordOf = (): Partial<ParticipantSpec> => ({
   equipment: wielding(WEAPONS.sword, "warrior.swordsmanship"),
@@ -126,14 +113,6 @@ function arena(
     participants,
     ...options,
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }
 
 function run(sim: MatchSimulation, seconds: number): void {

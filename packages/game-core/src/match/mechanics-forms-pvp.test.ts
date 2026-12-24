@@ -9,6 +9,7 @@ import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * The PvP forms (#1951): Shadow Form fails a foe's spells at its bearer
@@ -19,7 +20,6 @@ import { NO_RANKS } from "../skills/status.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARMOR = RULES.combat.armorReferenceLevel;
 
 describe("Shadow Form (#1951)", () => {
@@ -254,22 +254,6 @@ function cast(
   return log;
 }
 
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
-}
-
 function events(log: readonly CombatLogEntry[]): CombatEvent[] {
   return log.flatMap((entry) => entry.events);
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
 }

@@ -8,8 +8,9 @@ import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
+import { DT, participantOf as get, stepFor } from "../skills/testing.js";
 
 /**
  * Traps (#1105): set at the setter's feet, easily interrupted while being
@@ -18,7 +19,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BARBED = "ranger.barbed-trap";
 const FLAME = "ranger.flame-trap";
 const WILDERNESS = "ranger.wilderness-survival";
@@ -62,22 +62,6 @@ function match(...others: ParticipantSpec[]): MatchSimulation {
     participant.combatant.health = 1e4;
   }
   return sim;
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` sets Barbed Trap, or the trap in `slot`, and the steps until it has gone off. */

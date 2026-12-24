@@ -5,7 +5,7 @@ import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import { chargeAdrenaline, specWith } from "../skills/testing.js";
 import { KNOCKDOWN_SECONDS } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
@@ -48,18 +48,12 @@ const HAMMER: ResolvedEquipment = {
   },
 };
 
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [...BAR],
-    attributeRanks: new Map([["warrior.hammer-mastery", 12]]),
-    equipment: HAMMER,
-    spawn,
-    facing: 0,
-    baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
-  };
-}
+const spec = specWith({
+  skillBar: [...BAR],
+  attributeRanks: new Map([["warrior.hammer-mastery", 12]]),
+  equipment: HAMMER,
+  baseEnergyPips: BASE_ENERGY_PIPS_BY_PROFESSION.warrior,
+});
 
 /** A foe of `w`'s with a 3 s spell on its bar, to be caught casting. */
 function caster(id: string, spawn: Vec2): ParticipantSpec {

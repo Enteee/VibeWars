@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import { AREA_EARSHOT, AREA_NEARBY } from "../distances.js";
-import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyEffects, type CombatEvent } from "../skills/effects.js";
-import { makeCombatant } from "../skills/testing.js";
-import type { Combatant, Skill, SplashEffect, Surroundings } from "../skills/types.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  specWith,
+  stepFor,
+  skill as skillOf,
+} from "../skills/testing.js";
+import type { Combatant, SplashEffect, Surroundings } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
+import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -22,7 +27,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const BOON = "ritualist.boon-of-creation";
 const GROWTH = "ritualist.explosive-growth";
 const GIFT = "ritualist.spirits-gift";
@@ -30,30 +34,15 @@ const SIGNET = "ritualist.signet-of-creation";
 const SHELTER = "ritualist.shelter";
 const MINIONS = "necromancer.animate-bone-minions";
 
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
-
-function spec(id: string, team: number, spawn: Vec2): ParticipantSpec {
-  return {
-    id,
-    team,
-    skillBar: [BOON, GROWTH, GIFT, SIGNET, SHELTER, MINIONS],
-    attributeRanks: new Map([
-      ["ritualist.spawning-power", 12],
-      ["ritualist.communing", 12],
-      ["necromancer.death-magic", 12],
-    ]),
-    equipment: unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    maxEnergy: 100,
-    spawn,
-    facing: 0,
-  };
-}
+const spec = specWith({
+  skillBar: [BOON, GROWTH, GIFT, SIGNET, SHELTER, MINIONS],
+  attributeRanks: new Map([
+    ["ritualist.spawning-power", 12],
+    ["ritualist.communing", 12],
+    ["necromancer.death-magic", 12],
+  ]),
+  maxEnergy: 100,
+});
 
 /** A creature of `r`'s already standing, as `#summon` would make it. */
 function standing(id: string, spawn: Vec2, kind: "spirit" | "minion" | "pet"): ParticipantSpec {
@@ -92,22 +81,6 @@ function match(more: readonly ParticipantSpec[]): MatchSimulation {
     seed: "spawning-creation",
     participants: [spec("r", 0, vec2(0, 0)), ...more],
   });
-}
-
-function get(sim: MatchSimulation, id: string): Participant {
-  const found = sim.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found;
-}
-
-function stepFor(sim: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...sim.step(DT).log);
-  }
-  return log;
 }
 
 /** `r` uses `skillId`, and steps until it has landed, and one step more. */

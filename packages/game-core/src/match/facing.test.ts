@@ -8,9 +8,9 @@ import { vec2, type Vec2 } from "../vec2.js";
 import { directionAngle, facingToward, showsBackTo, spawnFacing } from "./facing.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
+import { DT } from "../skills/testing.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const FIREBALL = "elementalist.fireball";
 const ARMOR_OF_EARTH = "elementalist.armor-of-earth";
 /** Where everyone starts facing in these tests: not 0, so a reset is visible. */

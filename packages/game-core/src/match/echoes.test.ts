@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  unarmedResolvedEquipment,
-  type ResolvedEquipment,
-  type ResolvedWeaponSet,
-} from "../equipment/resolve.js";
-import { WEAPONS, type Weapon } from "../equipment/weapons.js";
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
+import { unarmedResolvedEquipment, type ResolvedWeaponSet } from "../equipment/resolve.js";
+import { WEAPONS } from "../equipment/weapons.js";
 import { copyKey, slotSkill } from "../skills/cast-state.js";
 import { describeStatus } from "../skills/describe.js";
-import { chargeAdrenaline } from "../skills/testing.js";
+import { chargeAdrenaline, combatantOf as get, DT, stepFor, wielding } from "../skills/testing.js";
 import { vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -21,9 +16,6 @@ import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
  * echo's slot, 20 s for Arcane Echo and 30 s for Echo (#4236), under a
  * key of its own, then the echo is back.
  */
-
-const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
-const DT = 1 / RULES.tickRateHz;
 const ARCANE_ECHO = "mesmer.arcane-echo";
 const ECHO = "mesmer.echo";
 const FIREBALL = "elementalist.fireball";
@@ -33,19 +25,6 @@ const SWIFT_CHOP = "warrior.swift-chop";
 const EXECUTIONERS_STRIKE = "warrior.executioners-strike";
 const POWER_SPIKE = "mesmer.power-spike";
 const POWER_BLOCK = "mesmer.power-block";
-
-function wielding(weapon: Weapon, attributeId: string): ResolvedEquipment {
-  return {
-    ...unarmedResolvedEquipment(RULES.combat.armorReferenceLevel),
-    mainHand: {
-      weapon,
-      attributeId,
-      damageType: weapon.damageType,
-      requirementMet: true,
-      creatureDamageScale: undefined,
-    },
-  };
-}
 
 const SWORD: ResolvedWeaponSet = {
   equipment: wielding(WEAPONS.sword, "warrior.swordsmanship"),
@@ -101,22 +80,6 @@ function sim(): MatchSimulation {
   match.setTarget("a", "m");
   match.setTarget("m", "a");
   return match;
-}
-
-function get(match: MatchSimulation, id: string) {
-  const found = match.get(id);
-  if (found === undefined) {
-    throw new Error(`no participant ${id}`);
-  }
-  return found.combatant;
-}
-
-function stepFor(match: MatchSimulation, seconds: number): CombatLogEntry[] {
-  const log: CombatLogEntry[] = [];
-  for (let i = 0; i < Math.round(seconds / DT); i += 1) {
-    log.push(...match.step(DT).log);
-  }
-  return log;
 }
 
 /** Step until `done`, at most 10 s; how long it took. */
