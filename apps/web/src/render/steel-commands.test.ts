@@ -481,7 +481,7 @@ describe("the call (#5892)", () => {
         doubleStrike: false,
         events: sent,
       });
-    const given = (targetId: string, statusId: string) =>
+    const given = <S extends string>(targetId: string, statusId: S) =>
       ({ kind: "status-applied", targetId, statusId, durationSeconds: 10 }) as const;
     const blow = {
       kind: "damage",
