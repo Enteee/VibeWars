@@ -935,8 +935,8 @@ const GRIP_KNOB = 1.3;
 const UP: Point = { x: 0, y: -1 };
 /** How far past the body's rim the worn elites reach, u: the flare's splinters, off the band. */
 const WORN_REACH = 13;
-/** How far from the landing the hand may be for the counter's thrust: the blade and its blur, u. */
-export const COUNTER_REACH = 24;
+/** How far from the landing the hand may be for the counter's thrust, u: any foe in melee range, no archer. */
+export const COUNTER_REACH = 37;
 
 /** A rest dagger's shadow on the floor, hilt to point. */
 interface RestShadow {

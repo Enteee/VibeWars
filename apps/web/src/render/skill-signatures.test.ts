@@ -965,9 +965,14 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
   };
 }
 
-/** A strike whose hit is the body it was used on: some draw only from that one. */
-function used(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
-  return strike(age, { hits: [hit({ targeted: true })], ...at });
+/** Strikes that draw only from a caster beside the body: Flashing Blades' counter thrusts no further than its reach. */
+const BESIDE: Readonly<Record<string, Partial<ImpactFrame>>> = {
+  "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+};
+
+/** `id`'s strike whose hit is the body it was used on: some draw only from that one. */
+function used(id: string, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
+  return strike(age, { hits: [hit({ targeted: true })], ...BESIDE[id], ...at });
 }
 
 describe("every strike (#5279)", () => {
@@ -981,11 +986,11 @@ describe("every strike (#5279)", () => {
       art.paintAir(painter, frame);
     };
     const healed = { hits: [hit({ healed: 1, damage: 0, targeted: true })] };
-    expect(seen(paint(used(0.05))).length).toBeGreaterThan(0);
-    const life = art.life(used(0));
+    expect(seen(paint(used(id, 0.05))).length).toBeGreaterThan(0);
+    const life = art.life(used(id, 0));
     expect(life).toBeGreaterThan(0);
     expect(life).toBeLessThanOrEqual(10);
-    for (const after of [used(life + 0.01), used(life + 0.01, healed)]) {
+    for (const after of [used(id, life + 0.01), used(id, life + 0.01, healed)]) {
       expect(seen(paint(after))).toEqual([]);
     }
   });
@@ -1007,11 +1012,12 @@ describe("every strike (#5279)", () => {
         { hits: [hit({ knocked: true }), hit({ at: { x: 330, y: 310 } })] },
       ];
       for (const variant of variants) {
+        const at = { ...BESIDE[id], ...variant };
         for (const age of [AIR_CAP, 0.8, 1.5]) {
-          expect(seen(air(strike(age, variant))), `${id} at ${String(age)} s`).toEqual([]);
+          expect(seen(air(strike(age, at))), `${id} at ${String(age)} s`).toEqual([]);
         }
         for (const age of [STILL_FLASH, 0.4, 1.5]) {
-          const still = strike(age, { ...variant, reducedMotion: true });
+          const still = strike(age, { ...at, reducedMotion: true });
           expect(seen(air(still)), `${id} still at ${String(age)} s`).toEqual([]);
         }
       }
@@ -1023,7 +1029,7 @@ describe("every strike (#5279)", () => {
       return;
     }
     const paint = (age: number) => (painter: SignaturePainter) => {
-      const frame = used(age, { reducedMotion: true, energy: true });
+      const frame = used(id, age, { reducedMotion: true, energy: true });
       art.paintGround(painter, frame);
       art.paintAir(painter, frame);
     };

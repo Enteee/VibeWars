@@ -1,4 +1,4 @@
-import { getSkill } from "@vibewars/game-core";
+import { getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
@@ -1276,7 +1276,22 @@ describe("Flashing Blades' counter (#5883)", () => {
     }
   });
 
-  it("nothing of ours past 24 u, from an archer, with the Assassin gone, or for no damage", () => {
+  it("reaches a foe at full melee range from every side that lands, and nobody from 64 u", () => {
+    let landed = 0;
+    for (let degrees = 0; degrees < 360; degrees += 1) {
+      expect(painted(FLASHING, counter(0.1, degrees, 64)), String(degrees)).toEqual([]);
+      const frame = counter(0.1, degrees, RANGE_MELEE);
+      if (handToLanding(frame) === Infinity) {
+        continue;
+      }
+      landed += 1;
+      // The blade itself may be cut short at a bar, as every dagger's is.
+      expect(painted(FLASHING, frame), String(degrees)).not.toEqual([]);
+    }
+    expect(landed).toBeGreaterThan(240);
+  });
+
+  it("nothing of ours past its reach, from an archer, with the Assassin gone, or for no damage", () => {
     let reached = 0;
     for (let distance = 28; distance <= 80; distance += 2) {
       const frame = counter(0.1, 180, distance);
