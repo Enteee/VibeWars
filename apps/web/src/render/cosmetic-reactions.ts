@@ -14,6 +14,7 @@ import type { CosmeticLook, DissolveMotif, SpawnMotif } from "../cosmetics/catal
 import type { Painter } from "./body-painter.js";
 import { DEATH_SECONDS, RESPAWN_SECONDS } from "./body-reactions.js";
 import type { GroundBody } from "./cosmetic-ground.js";
+import { clamp01 } from "./signature-kit.js";
 
 export type SpawnLook = Extract<CosmeticLook, { readonly kind: "spawn" }>;
 export type DissolveLook = Extract<CosmeticLook, { readonly kind: "dissolve" }>;
@@ -57,7 +58,6 @@ export interface StyleMote {
   readonly spin: number;
 }
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const lerp = (from: number, to: number, share: number): number => from + (to - from) * share;
 /** Up the screen, as an angle round the body. */
 const UP = -Math.PI / 2;

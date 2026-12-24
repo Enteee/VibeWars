@@ -3,15 +3,20 @@ import { describe, expect, it } from "vitest";
 import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { resolveMagnitudeAtRanks } from "../skills/scaling.js";
-import type { Magnitude, Skill, SkillEffect } from "../skills/types.js";
+import type { Magnitude, SkillEffect } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
-import { damageTo, DT, participantOf as get, stepFor } from "../skills/testing.js";
+import {
+  damageTo,
+  DT,
+  participantOf as get,
+  stepFor,
+  skill as skillOf,
+} from "../skills/testing.js";
 
 /**
  * Ritualist Channeling staples (#1270): Spirit Rift's delayed strike,
@@ -29,14 +34,6 @@ const LAMENTATION = "ritualist.lamentation";
 const SIGNET = "ritualist.signet-of-spirits";
 const SHELTER = "ritualist.shelter";
 const PAIN = "ritualist.pain";
-
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
 
 function spec(id: string, team: number, spawn: Vec2, channeling = 12): ParticipantSpec {
   return {

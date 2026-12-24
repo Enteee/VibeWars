@@ -184,10 +184,12 @@ export default {
   "session.notHost": "فقط میزبان می‌تواند این کار را بکند.",
   "session.notPickable": "فقط در بازی میزبانی‌شده میزبان می‌تواند نقشه را انتخاب کند.",
   "session.partyFull": "گروه پر است.",
+  "session.partyTooBig": "گروهت {players} بازیکن دارد: {sizes} را انتخاب کن",
   "session.peerUnreachable":
     "لابی پیدا شد، اما اتصال به میزبانش ممکن نشد. یکی از شبکه‌هایتان اتصال مستقیم را مسدود می‌کند.",
   "session.proposalRefused":
     "این بیلد تیمی قابل پیشنهاد نیست: باید اندازهٔ طرف تو و بیلدهای مجاز را داشته باشد.",
+  "session.proposalWithdrawn": "اندازهٔ تیم اکنون {size} است: پیشنهادت پس گرفته شد",
   "session.protocolMismatch":
     "این زبانه نسخهٔ قدیمی VibeWars را اجرا می‌کند. صفحه را دوباره بارگذاری کن.",
   "session.refused": "میزبان آن را رد کرد.",
@@ -195,7 +197,16 @@ export default {
   "session.removed": "میزبان تو را از لابی حذف کرد.",
   "session.seatRefused": "این جایگاه جزو بیلد تیمی انتخاب‌شده نیست.",
   "session.seatTaken": "کس دیگری زودتر این جایگاه را گرفت.",
+  "session.startMatchNotCreated": "ساختن مسابقه ممکن نشد",
+  "session.startNoTeam": "هیچ‌کس به تیمی نپیوسته است",
+  "session.startNotReady": "همهٔ اعضای تیم‌ها آماده نیستند",
+  "session.startSideTooBig": "هر طرف با {size} نفر بازی می‌کند",
+  "session.startTeamModeQueues": "حالت تیمی به جای آن دنبال مسابقه می‌گردد",
+  "session.startTeamTooBig": "هر تیم حداکثر با {size} نفر بازی می‌کند",
+  "session.teamFull": "تیم {team} پر است",
   "session.teamPlanRejected": "طرح تیمی گروهت پذیرفته نشد؛ یک تیم آماده به جای تو بازی می‌کند.",
+  "session.teamSizeTooSmall":
+    "تیم {team} دارای {players} بازیکن است: اندازهٔ تیم نمی‌تواند کمتر از {players} باشد",
   "session.teamSplit": "تیم از هم پاشید",
   "session.ticketUsed": "این بلیت در زبانهٔ دیگری داخل مسابقه است.",
   "session.turnRelayHint":

@@ -24,7 +24,6 @@
  * half lifted, Pain's shards stand mid-flight and the count's rings are all on.
  */
 
-import { none } from "./air-strikes.js";
 import { paintGag, RIME_LARGE, RIME_SMALL, throatOf } from "./dark-casting.js";
 import { chestOf, snap, snapBeat, SNAP_SECONDS, strikeHandOf, strikeSide } from "./dark-curses.js";
 import {
@@ -66,7 +65,6 @@ import {
   moved,
   seeded,
   towards,
-  TURN,
 } from "./dark-strikes.js";
 import {
   arc,
@@ -83,13 +81,24 @@ import {
   smokeLine,
   tear,
   TEAR_SECONDS,
-  upBody,
   wearerOf,
   type Mark,
   type TearEdge,
 } from "./dark-statuses.js";
-import { AIR_CAP, STILL_FLASH, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
+import {
+  AIR_CAP,
+  bodyBounds,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  STILL_FLASH,
+  TURN,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

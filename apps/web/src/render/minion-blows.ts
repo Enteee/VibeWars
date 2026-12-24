@@ -15,7 +15,7 @@ import {
   type ThreadLook,
 } from "./dark-strikes.js";
 import { colourOf, paintClot } from "./dark-rot.js";
-import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
+import { clamp01, easeOut, STILL_FLASH } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 /**

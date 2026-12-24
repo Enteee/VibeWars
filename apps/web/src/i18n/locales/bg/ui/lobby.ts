@@ -185,10 +185,12 @@ export default {
   "session.notHost": "Само домакинът може да прави това.",
   "session.notPickable": "Само в игра с домакин той избира картата.",
   "session.partyFull": "Групата е пълна.",
+  "session.partyTooBig": "Играчи в групата ти: {players}. Избери {sizes}",
   "session.peerUnreachable":
     "Лобито е намерено, но връзката с домакина не успя. Една от мрежите ви блокира директните връзки.",
   "session.proposalRefused":
     "Този отборен билд не може да се предложи: трябва да отговаря на размера на отбора и да е с валидни билдове.",
+  "session.proposalWithdrawn": "Размерът на отбора вече е {size}: предложението ти беше оттеглено",
   "session.protocolMismatch":
     "Този раздел работи с остаряла версия на VibeWars. Презареди страницата.",
   "session.refused": "Домакинът отказа.",
@@ -196,7 +198,16 @@ export default {
   "session.removed": "Домакинът те махна от лобито.",
   "session.seatRefused": "Това място не е от избрания отборен билд.",
   "session.seatTaken": "Някой зае това място преди теб.",
+  "session.startMatchNotCreated": "Мачът не можа да бъде създаден",
+  "session.startNoTeam": "Никой не е влязъл в отбор",
+  "session.startNotReady": "Не всички в отборите са готови",
+  "session.startSideTooBig": "Играчи на страна: {size}",
+  "session.startTeamModeQueues": "Отборните режими търсят мач, вместо да го започват",
+  "session.startTeamTooBig": "В един отбор играят най-много {size}",
+  "session.teamFull": "Отбор {team} е пълен",
   "session.teamPlanRejected": "Планът на групата ти не беше приет; играе готов отбор вместо теб.",
+  "session.teamSizeTooSmall":
+    "Играчи в отбор {team}: {players}. Размерът на отбора не може да е под {players}",
   "session.teamSplit": "Отборът се раздели",
   "session.ticketUsed": "Този билет вече е в мача, в друг раздел.",
   "session.turnRelayHint":

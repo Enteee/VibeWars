@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { playsAtCaster, signatureStrikeOf } from "./combat-feedback.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

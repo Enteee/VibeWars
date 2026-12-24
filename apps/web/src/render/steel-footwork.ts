@@ -36,8 +36,8 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, CASTER_HAND, clamp01 } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -497,8 +497,6 @@ const FLING_FROM = 2;
 const FLING_FAR = 7;
 const FLING_TURN = 0.8;
 const SPLASH_SECONDS = 0.3;
-/** How far up the body its hand is, of its height. */
-const CASTER_HAND = 0.75;
 /** The cut: how far in from the body's edge it crosses, u; its strokes' cross off the line, half-length and width; the star under it, u. */
 const CUT_IN = 1.5;
 const CUT_CROSS = 0.6;

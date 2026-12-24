@@ -22,13 +22,11 @@
  * the guards are there, then not.
  */
 
-import { none } from "./air-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { GUARD_BEAT_SECONDS, type GuardBeat } from "./guard-beats.js";
 import { bloom, HEAL_SECONDS } from "./holy-mend.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE, mote } from "./holy-strikes.js";
+import { bodyBounds, clamp01, easeOut, elapsed, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

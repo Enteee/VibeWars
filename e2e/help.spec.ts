@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import type { LanguageCode } from "../apps/web/src/i18n/languages.js";
+import { watchCsp } from "./helpers/csp.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
 import { lobbyWindow, openRail } from "./helpers/menu.js";
 import {
@@ -45,6 +46,7 @@ for (const viewport of OVERLAY_VIEWPORTS) {
 test("[?] opens Help on Getting started; Esc returns to the menu as it was (#1257)", async ({
   page,
 }) => {
+  const violations = await watchCsp(page);
   await page.goto("./");
   // The page's own lobby, which Help leaves open (#1526).
   const lobby = (await lobbyWindow(page)).locator(".lobby-code-label");
@@ -74,6 +76,7 @@ test("[?] opens Help on Getting started; Esc returns to the menu as it was (#125
   await expect(page.locator(".screen-random-arena")).toBeVisible();
   await lobbyWindow(page);
   await expect(lobby).toHaveText("Your lobby");
+  expect(violations()).toEqual([]);
 });
 
 test("[?] stays in the bar, shown open, while Help is open; a second press closes it (#2724, #3552)", async ({

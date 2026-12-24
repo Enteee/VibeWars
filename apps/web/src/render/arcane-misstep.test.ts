@@ -5,7 +5,7 @@ import { standOf } from "./arcane-illusion.js";
 import { BACKFIRE_SECONDS, DRAG_PACE, aheadOf, frontMisstepOf } from "./arcane-misstep.js";
 import { STEEL } from "./arcane-statuses.js";
 import { ENCHANTMENT_COLOUR } from "./body-rings.js";
-import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

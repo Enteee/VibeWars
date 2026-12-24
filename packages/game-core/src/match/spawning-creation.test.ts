@@ -3,11 +3,17 @@ import { describe, expect, it } from "vitest";
 import { AREA_EARSHOT, AREA_NEARBY } from "../distances.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { applyEffects, type CombatEvent } from "../skills/effects.js";
-import { DT, makeCombatant, participantOf as get, specWith, stepFor } from "../skills/testing.js";
-import type { Combatant, Skill, SplashEffect, Surroundings } from "../skills/types.js";
+import {
+  DT,
+  makeCombatant,
+  participantOf as get,
+  specWith,
+  stepFor,
+  skill as skillOf,
+} from "../skills/testing.js";
+import type { Combatant, SplashEffect, Surroundings } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
@@ -27,14 +33,6 @@ const GIFT = "ritualist.spirits-gift";
 const SIGNET = "ritualist.signet-of-creation";
 const SHELTER = "ritualist.shelter";
 const MINIONS = "necromancer.animate-bone-minions";
-
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
-}
 
 const spec = specWith({
   skillBar: [BOON, GROWTH, GIFT, SIGNET, SHELTER, MINIONS],

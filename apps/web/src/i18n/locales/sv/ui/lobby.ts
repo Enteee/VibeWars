@@ -185,10 +185,12 @@ export default {
   "session.notHost": "Bara värden kan göra det.",
   "session.notPickable": "Bara i ett eget spel kan värden välja karta.",
   "session.partyFull": "Gruppen är full.",
+  "session.partyTooBig": "Din grupp har {players} spelare: välj {sizes}",
   "session.peerUnreachable":
     "Hittade lobbyn, men kunde inte ansluta till värden. Ett av era nätverk blockerar direktanslutningar.",
   "session.proposalRefused":
     "Den lagbuilden kan inte föreslås: den måste ha din sidas storlek och tillåtna builds.",
+  "session.proposalWithdrawn": "Lagstorleken är nu {size}: ditt förslag drogs tillbaka",
   "session.protocolMismatch":
     "Den här fliken kör en föråldrad version av VibeWars. Ladda om sidan.",
   "session.refused": "Värden sa nej till det.",
@@ -196,7 +198,16 @@ export default {
   "session.removed": "Värden tog bort dig från lobbyn.",
   "session.seatRefused": "Den platsen ingår inte i den valda lagbuilden.",
   "session.seatTaken": "Någon tog platsen före dig.",
+  "session.startMatchNotCreated": "Matchen kunde inte skapas",
+  "session.startNoTeam": "Ingen har gått med i ett lag",
+  "session.startNotReady": "Alla i lagen är inte redo",
+  "session.startSideTooBig": "En sida spelar med {size}",
+  "session.startTeamModeQueues": "Ett lagläge söker en match i stället",
+  "session.startTeamTooBig": "Ett lag spelar med högst {size}",
+  "session.teamFull": "Lag {team} är fullt",
   "session.teamPlanRejected": "Din grupps lagplan godtogs inte; ett förvalt lag spelar åt dig.",
+  "session.teamSizeTooSmall":
+    "Lag {team} har {players} spelare: lagstorleken kan inte vara under {players}",
   "session.teamSplit": "Laget splittrades",
   "session.ticketUsed": "Den här biljetten är redan i matchen, i en annan flik.",
   "session.turnRelayHint":

@@ -26,13 +26,12 @@
  * the floor for its life. Nothing waits on travel, and nothing fades.
  */
 
-import { none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ENCHANT_RING_OFFSET } from "./body-rings.js";
-import { capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { brokeOn } from "./holy-guard.js";
+import { capped, clamp01, none } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,

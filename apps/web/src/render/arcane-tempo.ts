@@ -23,7 +23,6 @@
  */
 
 import { AREA_ADJACENT, findStatusDefinition, getSkill, isSpell } from "@vibewars/game-core";
-import { none } from "./air-strikes.js";
 import { gainOf, threadOf } from "./arcane-drains.js";
 import {
   BAND_END,
@@ -62,9 +61,17 @@ import {
   sparkle,
 } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds, spent } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  bodyBounds,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  spent,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

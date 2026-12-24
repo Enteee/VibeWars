@@ -22,9 +22,6 @@
  */
 
 import { AREA_ADJACENT, AREA_EARSHOT } from "@vibewars/game-core";
-import { chestOf, none } from "./air-strikes.js";
-import { boundsAround, clamp01, easeOut } from "./fire-signatures.js";
-import { holds, shoulder } from "./fire-statuses.js";
 import { HUSH, HUSH_DARK, liftSmudges, SMUDGE, smudge, smudgeSlot } from "./holy-bond.js";
 import { arcOf, END_SECONDS, GUARD_BOUNDS, rimAt, softLine, type Ring } from "./holy-guard.js";
 import { bloom, HEAL_SECONDS, palmFlash, paneAt, plainHeal } from "./holy-mend.js";
@@ -42,6 +39,7 @@ import {
 import { HAND_UP, HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD } from "./holy-strikes.js";
 import { answerBloom } from "./holy-worn.js";
+import { boundsAround, chestOf, clamp01, easeOut, holds, none, shoulder } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

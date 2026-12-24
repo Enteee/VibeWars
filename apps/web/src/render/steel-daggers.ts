@@ -1,28 +1,38 @@
 /**
- * The Assassin's board A, the chain (#5691, epic #5273): the seven leads,
+ * The Assassin's board A, the chain (epic #5273): the seven leads (#5691),
  * Jagged Strike, Leaping Mantis Sting, Golden Lotus Strike, Black Mantis
  * Thrust, Golden Fox Strike, Disrupting Stab and Desperate Strike, as the
  * asset-designer's study draws them (docs/art/5273-steel-daggers-study.md,
- * #5680). 1A2 adds the six answers here.
+ * #5680), and the six answers (#5851), Fox Fangs, Wild Strike, Jungle
+ * Strike, Golden Fang Strike, Lotus Strike and Temple Strike.
  *
- * One idea across all seven: a lead reads as an opening. A short straight
+ * One idea across the board: a lead reads as an opening, an off-hand as
+ * the answer to it. A short straight
  * thrust from the main hand to the landing, its cast shadow dropped flat
  * under it in the figure's own charcoal, and a notch cut in the foe's rim
  * where the dagger went in, beside the renderer's gold star. Nothing stays
  * in the body; nothing is held past the strike.
  *
+ * An answer is the same thrust from the off hand to the same landing, its
+ * notch closed by a steel latch laid level across the mouth. It landed, so
+ * the server found this Assassin's lead mark on the foe: the hit alone
+ * proves it, and nothing drawn points back at the lead's message. Jungle
+ * Strike throws the shadow wide, a spoke to each foe it splashed; Temple
+ * Strike, the elite, wears A's gold along the blade's back and the latch.
+ *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
  * ours is drawn. The blade swings about the landing to keep its hilt and
  * blur out of the bands, and what still enters one is cut where it would.
- * The payoffs are borrowed: A's glint, 1M1's clamped parry and E's crit
- * flash. Keyed on `skillId` only; no amount drives a look.
+ * The payoffs are borrowed: A's glint, 1M1's clamped parry, E's crit flash
+ * and breaker, and D's opener. Keyed on `skillId` only; no amount drives a look.
  */
 
 import { getSkill } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ASSASSIN_TONES } from "./character/definitions/assassin.js";
-import { AIR_CAP, capped, clamp01 } from "./fire-signatures.js";
+import { STANCE_BAND_OFFSET } from "./body-rings.js";
+import { AIR_CAP, capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -31,16 +41,18 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
 import { blowAlpha, handBounds, level, paintGlint, strikeBounds, swingOf } from "./steel-blows.js";
 import { clampedParry } from "./steel-brawl.js";
 import { bandsOf } from "./steel-hammers.js";
-import { MARK_UNDER, paintCritFlash } from "./steel-sweeps.js";
-import { MOTION } from "./steel-swords.js";
+import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
+import { MOTION, OPENER_DROPS, OPENER_REACH } from "./steel-swords.js";
 import {
   along,
   type BarBody,
   CASTER_TALL,
   chestAt,
+  ELITE_GOLD,
   IRON,
   lerpPoint,
   overBandAt,
@@ -106,13 +118,25 @@ const SHADOW_LEAST = 1.5;
 const NOTCH_OUT = 3;
 const NOTCH_HALF = 2.7;
 const NOTCH_IN = 1.8;
+/** The latch: half its length across the mouth, how far round it the bands are kept off, its least length, u. */
+const LATCH_HALF = 4.2;
+const LATCH_REACH = 1;
+const LATCH_LEAST = 3;
+/** The latch's lit line, in from its ends, and the elite's gold line, out from it, u. */
+const LATCH_LIT_IN = 0.8;
+const LATCH_GOLD_OUT = 1.1;
+/** A spoke: its half width at the foe and at the neighbour, how far round it the bands are kept off, its least length, u. */
+const SPOKE_NEAR = 3;
+const SPOKE_FAR = 1.5;
+const SPOKE_REACH = 1;
+const SPOKE_LEAST = 2;
 
 // --- The hand and the landing -----------------------------------------------------------
 
 /**
  * A hand of the Assassin at `caster` (the frame's hand-height point) toward
  * `way`, A's hand rule: `side` rad off the line, flattened as the floor is,
- * on the rim, r+1 off. `MAIN_HAND` for a lead; 1A2's answers `OFF_HAND`.
+ * on the rim, r+1 off. `MAIN_HAND` for a lead, `OFF_HAND` for an answer.
  */
 export function handOf(caster: Point, way: Point, side: number): Point {
   return step(caster, level(turn(way, side)), ACTOR_RADIUS + 1);
@@ -142,7 +166,7 @@ export function inBands(p: Point, bodies: readonly BarBody[], reach = 0): boolea
 function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number): Point {
   let last = from;
   for (let index = 1; index <= REACH_PIECES; index += 1) {
-    const p = lerpPoint(from, to, index / REACH_PIECES);
+    const p = index === REACH_PIECES ? to : lerpPoint(from, to, index / REACH_PIECES);
     if (inBands(p, bodies, grown)) {
       break;
     }
@@ -310,7 +334,8 @@ export function shadowAlpha(age: number, reducedMotion: boolean): number {
  * The blade, its tip at the landing, and three blur strokes behind its
  * hilt, fading over the whole (`k` 0..1), each cut at the band. The blade
  * only over a twelfth shown, the guard only over a third; the guard left
- * out where an end of it would lie in a band.
+ * out where an end of it would lie in a band. The elite's gold hairline runs
+ * along the blade's back.
  */
 export function paintThrust(
   painter: SignaturePainter,
@@ -318,6 +343,7 @@ export function paintThrust(
   bodies: readonly BarBody[],
   k: number,
   alpha: number,
+  elite = false,
 ): void {
   const { tip, way, hilt, shown } = thrust;
   const side = turn(way, Math.PI / 2);
@@ -344,6 +370,10 @@ export function paintThrust(
   const ends = [step(guard, side, GUARD_HALF), step(guard, side, -GUARD_HALF)];
   if (shown > GUARD_SHOWN && !ends.some((p) => inBands(p, bodies, GUARD_WIDE / 2))) {
     stroke(painter, ends, GUARD_WIDE, IRON, alpha);
+  }
+  if (elite) {
+    const hair = [step(step(hilt, way, 1), side, 0.5), step(step(tip, way, -0.8), side, 0.35)];
+    stroke(painter, hair, 0.5, ELITE_GOLD, alpha);
   }
 }
 
@@ -421,14 +451,141 @@ export function paintOpening(
   stroke(painter, [right, deep], 0.7, STEEL_EDGE, 0.95 * alpha);
 }
 
+// --- The answer -------------------------------------------------------------------------
+
+/**
+ * The latch at `land`, its two ends level across the notch's mouth, each
+ * brought in until it, grown 1 u, and the elite's gold line over it clear
+ * the bands; none under 3 u.
+ */
+export function latchOf(
+  land: Landing,
+  bodies: readonly BarBody[],
+): readonly [Point, Point] | undefined {
+  const out = { x: Math.cos(land.angle), y: Math.sin(land.angle) };
+  const side = turn(out, Math.PI / 2);
+  const mouth = step(land.at, out, NOTCH_OUT);
+  const ends = [step(mouth, side, LATCH_HALF), step(mouth, side, -LATCH_HALF)] as const;
+  const from = (end: Point, other: Point): Point | undefined => {
+    for (let index = 0; index <= REACH_PIECES; index += 1) {
+      const p = lerpPoint(end, other, index / REACH_PIECES);
+      if (
+        !inBands(p, bodies, LATCH_REACH) &&
+        !inBands(step(p, out, LATCH_GOLD_OUT), bodies, LATCH_REACH)
+      ) {
+        return p;
+      }
+    }
+    return undefined;
+  };
+  const a = from(ends[0], ends[1]);
+  const b = from(ends[1], ends[0]);
+  if (a === undefined || b === undefined || Math.hypot(b.x - a.x, b.y - a.y) < LATCH_LEAST) {
+    return undefined;
+  }
+  return [a, b];
+}
+
+/**
+ * The latch: iron under steel with the lit line, laid over the notch, which
+ * it closes. The elite's gold hairline runs along it, on the outside.
+ */
+export function paintLatch(
+  painter: SignaturePainter,
+  land: Landing,
+  bodies: readonly BarBody[],
+  alpha: number,
+  elite: boolean,
+): void {
+  const latch = latchOf(land, bodies);
+  if (latch === undefined) {
+    return;
+  }
+  const [a, b] = latch;
+  const way = along(a, b);
+  stroke(painter, latch, 2.6, IRON, alpha);
+  stroke(painter, latch, 1.3, STEEL, alpha);
+  const lit = [step(a, way, LATCH_LIT_IN), step(b, way, -LATCH_LIT_IN)];
+  stroke(painter, lit, 0.5, STEEL_EDGE, 0.95 * alpha);
+  if (elite) {
+    const out = { x: Math.cos(land.angle), y: Math.sin(land.angle) };
+    const gold = [step(a, out, LATCH_GOLD_OUT), step(b, out, LATCH_GOLD_OUT)];
+    stroke(painter, gold, 0.6, ELITE_GOLD, alpha);
+  }
+}
+
+// --- The spokes -------------------------------------------------------------------------
+
+/**
+ * Jungle Strike's spoke from the `foe`'s feet to a splashed `neighbour`'s
+ * near rim, a flat wedge narrowing toward it, cut where either edge, grown
+ * 1 u, would enter a band; none under 2 u, as between two bodies that overlap.
+ */
+export function spokeOf(
+  foe: Point,
+  neighbour: Point,
+  bodies: readonly BarBody[],
+): readonly Point[] | undefined {
+  const way = along(foe, neighbour);
+  const side = turn(way, Math.PI / 2);
+  const whole =
+    Math.hypot(neighbour.x - foe.x, neighbour.y - foe.y) - (ACTOR_RADIUS - 2) - (ACTOR_RADIUS + 1);
+  if (whole < SPOKE_LEAST) {
+    return undefined;
+  }
+  const from = step(foe, way, ACTOR_RADIUS - 2);
+  const edges = (k: number): readonly [Point, Point] => {
+    const p = step(from, way, whole * k);
+    const half = SPOKE_NEAR + (SPOKE_FAR - SPOKE_NEAR) * k;
+    return [step(p, side, half), step(p, side, -half)];
+  };
+  let shown: number | undefined;
+  for (let index = 0; index <= REACH_PIECES; index += 1) {
+    if (edges(index / REACH_PIECES).some((p) => inBands(p, bodies, SPOKE_REACH))) {
+      break;
+    }
+    shown = index / REACH_PIECES;
+  }
+  if (shown === undefined || whole * shown < SPOKE_LEAST) {
+    return undefined;
+  }
+  const [nearLeft, nearRight] = edges(0);
+  const [farLeft, farRight] = edges(shown);
+  return [nearLeft, farLeft, farRight, nearRight];
+}
+
+/**
+ * The spokes from `foe` to every body the strike splashed: the thrust's
+ * shadow thrown wide, in its charcoal and its rim. The gold star on each
+ * neighbour is the renderer's.
+ */
+function paintSpokes(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  foe: ImpactHit,
+  alpha: number,
+): void {
+  const bodies = bandsOf(frame);
+  for (const hit of struckHits(frame)) {
+    const spoke = hit.targeted ? undefined : spokeOf(foe.at, hit.at, bodies);
+    if (spoke !== undefined) {
+      painter.fillStyle(SHADOW, 0.96 * alpha);
+      painter.fillPoints(spoke, true);
+      painter.lineStyle(0.45, STEEL_EDGE, 0.85 * alpha);
+      painter.strokePoints(spoke, true);
+    }
+  }
+}
+
 // --- The payoffs ------------------------------------------------------------------------
 
-/** What a lead adds over its opening, on one struck hit. */
-export type LeadPayoff = (
+/** What a strike adds over its opening or answer, on one struck hit; `thrust` while the Assassin is on the frame. */
+export type ChainPayoff = (
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
   land: Landing,
+  thrust: Thrust | undefined,
 ) => void;
 
 /** How many points round a mark are tried against the bands. */
@@ -448,7 +605,7 @@ function discInBands(at: Point, radius: number, bodies: readonly BarBody[]): boo
 }
 
 /** E's crit flash at the landing, weight 1, on a critted hit; left out where its under-star would reach a band. */
-const critFlash: LeadPayoff = (painter, frame, hit, land) => {
+const critFlash: ChainPayoff = (painter, frame, hit, land) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
   if (!hit.critical || alpha <= 0 || discInBands(land.at, MARK_UNDER, bandsOf(frame))) {
     return;
@@ -457,8 +614,40 @@ const critFlash: LeadPayoff = (painter, frame, hit, land) => {
 };
 
 /** 1M1's clamped parry at the foe's hand, when the stab cut a skill short. */
-const parry: LeadPayoff = (painter, frame, hit) => {
+const parry: ChainPayoff = (painter, frame, hit) => {
   clampedParry(painter, frame, hit, swingOf(frame, hit));
+};
+
+/** E's breaker, when the strike took a stance: thrown along the dagger's line, each piece left out over a bar. */
+const breaker: ChainPayoff = (painter, frame, hit) => {
+  const alpha = blowAlpha(frame.age, frame.reducedMotion);
+  if (alpha <= 0 || !heldStance(hit.removedIds)) {
+    return;
+  }
+  const way = throwOf(swingOf(frame, hit).from, hit.at);
+  const radius = ACTOR_RADIUS + STANCE_BAND_OFFSET;
+  paintBreaker(painter, frame, hit.at, radius, way, alpha, bandsOf(frame));
+};
+
+/**
+ * D's opener at the landing along the thrust's line, straight in with the
+ * Assassin gone, when the strike opened a Deep Wound; left out where its cut
+ * or its drops would reach a band.
+ */
+const opener: ChainPayoff = (painter, frame, hit, land, thrust) => {
+  const alpha = openerAlpha(frame.age, frame.reducedMotion);
+  if (alpha <= 0 || !hit.applied.includes("deep-wound")) {
+    return;
+  }
+  const way = thrust?.way ?? { x: -Math.cos(land.angle), y: -Math.sin(land.angle) };
+  const back = step(land.at, way, -OPENER_BACK);
+  const on = step(land.at, way, OPENER_ON + OPENER_DROPS);
+  const bodies = bandsOf(frame);
+  const last = reach(back, on, bodies, OPENER_REACH);
+  if (inBands(back, bodies, OPENER_REACH) || last.x !== on.x || last.y !== on.y) {
+    return;
+  }
+  paintOpener(painter, land.at, way, alpha);
 };
 
 /** How far round the Assassin's hand the glint reaches, u: A's star. */
@@ -471,9 +660,9 @@ function glintOn(painter: SignaturePainter, frame: ImpactFrame): void {
   }
 }
 
-// --- The lead ---------------------------------------------------------------------------
+// --- The strike -------------------------------------------------------------------------
 
-/** The hits a lead struck: a blocked or missed lead sends no damage, and has none. */
+/** The hits a strike landed: a blocked, missed or out-of-sequence one sends no damage, and has none. */
 function struckHits(frame: ImpactFrame): ImpactHit[] {
   return frame.hits.filter((hit) => hit.damage > 0);
 }
@@ -492,13 +681,30 @@ function thrustOn(
   return thrustOf(hand, land, bandsOf(frame));
 }
 
+/** What a strike of the chain draws past its thrust. */
+interface ChainLook {
+  /** What it leaves at the landing: a lead's opening, or an off-hand's answer to one. */
+  readonly mark: "opening" | "answer";
+  readonly payoff?: ChainPayoff;
+  /** A's glint at the hand, when it took Energy. */
+  readonly glint?: boolean;
+  /** A's gold hairline on the blade and the latch. */
+  readonly elite?: boolean;
+  /** Jungle Strike's: only the body it was used on is stabbed, and a spoke runs to each one splashed. */
+  readonly spokes?: boolean;
+}
+
 /**
- * A lead's impact: on every struck hit whose landing clears, the shadow on
- * the floor, the thrust and the opening over it, then the crit flash and
- * the skill's own payoff; Golden Lotus's glint once at the hand. With the
- * Assassin gone, only what the hit gives: the opening and the payoffs.
+ * A strike's impact: on every struck hit whose landing clears, the shadow on
+ * the floor, the thrust and the opening or the answer over it, then the crit
+ * flash and the skill's own payoff; the glint once at the hand. With the
+ * Assassin gone, only what the hit gives: the mark and the payoffs.
  */
-function leadImpact(side: number, payoff?: LeadPayoff, glint = false): ImpactArt {
+function chainImpact(side: number, look: ChainLook): ImpactArt {
+  const elite = look.elite === true;
+  const spokes = look.spokes === true;
+  const stabbed = (frame: ImpactFrame): ImpactHit[] =>
+    spokes ? struckHits(frame).filter((hit) => hit.targeted) : struckHits(frame);
   return {
     life: () => AIR_CAP,
     paintGround(painter, frame) {
@@ -506,8 +712,12 @@ function leadImpact(side: number, payoff?: LeadPayoff, glint = false): ImpactArt
       if (alpha <= 0) {
         return;
       }
-      for (const hit of struckHits(frame)) {
+      for (const hit of stabbed(frame)) {
         const land = landingOf(frame, hit);
+        // Two damage events, the blow and its bonus: the foe was Crippled, and the strike splashed.
+        if (spokes && land !== undefined && hit.damage >= 2) {
+          paintSpokes(painter, frame, hit, alpha);
+        }
         const thrust = land === undefined ? undefined : thrustOn(frame, hit, land, side);
         if (thrust !== undefined) {
           paintShadow(painter, thrust, bandsOf(frame), alpha);
@@ -521,34 +731,44 @@ function leadImpact(side: number, payoff?: LeadPayoff, glint = false): ImpactArt
       }
       const bodies = bandsOf(frame);
       const k = frame.reducedMotion ? 0 : clamp01(frame.age / WHOLE_SECONDS);
-      for (const hit of struckHits(frame)) {
+      for (const hit of stabbed(frame)) {
         const land = landingOf(frame, hit);
         if (land === undefined) {
           continue;
         }
         const thrust = thrustOn(frame, hit, land, side);
         if (thrust !== undefined) {
-          paintThrust(painter, thrust, bodies, k, alpha);
+          paintThrust(painter, thrust, bodies, k, alpha, elite);
         }
         paintOpening(painter, land, bodies, alpha);
-        critFlash(painter, frame, hit, land);
-        payoff?.(painter, frame, hit, land);
+        if (look.mark === "answer") {
+          paintLatch(painter, land, bodies, alpha, elite);
+        }
+        critFlash(painter, frame, hit, land, thrust);
+        look.payoff?.(painter, frame, hit, land, thrust);
       }
-      if (glint && struckHits(frame).length > 0) {
+      if (look.glint === true && struckHits(frame).length > 0) {
         glintOn(painter, frame);
       }
     },
     bounds: strikeBounds,
     casterBounds: handBounds,
+    // A spoke to a neighbour on screen draws with the foe off it.
+    ...(spokes ? { hitBounds: (at: Point) => strikeBounds(at.x, at.y) } : {}),
   };
 }
 
 /** A lead's signature, its hand picked by `skillId`'s chain role. */
-function lead(skillId: string, payoff?: LeadPayoff, glint = false): SkillSignature {
-  return capped({ impact: leadImpact(sideOf(skillId), payoff, glint) });
+function lead(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(sideOf(skillId), { ...look, mark: "opening" }) });
 }
 
-// --- The seven --------------------------------------------------------------------------
+/** An off-hand's signature, its hand picked the same way. */
+function answer(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(sideOf(skillId), { ...look, mark: "answer" }) });
+}
+
+// --- The seven leads --------------------------------------------------------------------
 
 /** Jagged Strike (#5691): the lead; the Bleeding drop is the renderer's. */
 export const JAGGED_STRIKE = lead("assassin.jagged-strike");
@@ -557,7 +777,7 @@ export const JAGGED_STRIKE = lead("assassin.jagged-strike");
 export const LEAPING_MANTIS_STING = lead("assassin.leaping-mantis-sting");
 
 /** Golden Lotus Strike (#5691): the lead, and A's glint when it took Energy. */
-export const GOLDEN_LOTUS_STRIKE = lead("assassin.golden-lotus-strike", undefined, true);
+export const GOLDEN_LOTUS_STRIKE = lead("assassin.golden-lotus-strike", { glint: true });
 
 /** Black Mantis Thrust (#5691): the lead; the wind-up is the renderer's bar and pose. */
 export const BLACK_MANTIS_THRUST = lead("assassin.black-mantis-thrust");
@@ -566,7 +786,27 @@ export const BLACK_MANTIS_THRUST = lead("assassin.black-mantis-thrust");
 export const GOLDEN_FOX_STRIKE = lead("assassin.golden-fox-strike");
 
 /** Disrupting Stab (#5691): the lead, and 1M1's clamped parry when it cut; the disable is the lock layer's. */
-export const DISRUPTING_STAB = lead("assassin.disrupting-stab", parry);
+export const DISRUPTING_STAB = lead("assassin.disrupting-stab", { payoff: parry });
 
 /** Desperate Strike (#5691): the lead; the Health bonus has no tell. */
 export const DESPERATE_STRIKE = lead("assassin.desperate-strike");
+
+// --- The six answers --------------------------------------------------------------------
+
+/** Fox Fangs (#5851): the answer; unblockable has no tell. */
+export const FOX_FANGS = answer("assassin.fox-fangs");
+
+/** Wild Strike (#5851): the answer, and E's breaker when it took a stance. */
+export const WILD_STRIKE = answer("assassin.wild-strike", { payoff: breaker });
+
+/** Jungle Strike (#5851): the answer, and on a Crippled foe the spokes to each neighbour it splashed. */
+export const JUNGLE_STRIKE = answer("assassin.jungle-strike", { spokes: true });
+
+/** Golden Fang Strike (#5851): the answer, and D's opener when it opened a Deep Wound. */
+export const GOLDEN_FANG_STRIKE = answer("assassin.golden-fang-strike", { payoff: opener });
+
+/** Lotus Strike (#5851): the answer, and A's glint when it took Energy. */
+export const LOTUS_STRIKE = answer("assassin.lotus-strike", { glint: true });
+
+/** Temple Strike (#5851, elite): the answer in A's gold, and the clamped parry when it cut a spell; Dazed and Blind are the renderer's. */
+export const TEMPLE_STRIKE = answer("assassin.temple-strike", { payoff: parry, elite: true });

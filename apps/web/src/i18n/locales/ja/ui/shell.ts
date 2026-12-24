@@ -19,6 +19,8 @@ export default {
     "アリーナにはWebGLが必要ですが、このブラウザでは無効になっています。ハードウェアアクセラレーションを有効にするか、別のブラウザをお試しください。",
   "arenaNotice.watching": "観戦中、{seconds}秒遅れ…",
 
+  "buildBanner.chunkLost":
+    "ゲームの一部をダウンロードできませんでした。再読み込みしてもう一度お試しください。",
   "buildBanner.countdown":
     "VibeWarsの新しいバージョンが公開されました。{seconds}秒後に再読み込みします。",
   "buildBanner.newVersion":
@@ -80,6 +82,8 @@ export default {
   "fullscreen.leave": "全画面を終了",
   "fullscreen.escHint": "このブラウザーは Esc で全画面を終了します。⛶ で戻せます。",
 
+  "help.docsFailed":
+    "ヘルプページを読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
   "help.label": "ヘルプ",
   "help.licences": "サードパーティのライセンス",
   "help.pages": "ヘルプページ",
@@ -209,7 +213,12 @@ export default {
   "storage.missingSkills": {
     other: "。{count}個のスキルはVibeWarsに未実装です: GW1スキル {skills}。",
   },
+  "storage.moreProblems": {
+    other: "ほか{count}件の問題",
+  },
   "storage.notAList": "{field}はリストである必要があります",
+  "storage.pasteTooLong":
+    "ビルドコードやチームコードとしては長すぎます。コードをもう一度コピーしてください。",
   "storage.schemaMismatch": "インポートしたビルドは保存形式と一致しません。",
   "storage.skillBarSlots": "skillBarのスロットはちょうど{slots}個必要です",
   "storage.skillSlotInvalid": "すべてのスキルスロットはスキルIDまたはnullである必要があります",

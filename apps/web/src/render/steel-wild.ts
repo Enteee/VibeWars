@@ -38,11 +38,11 @@
  * casts take in the hand: the pot filling, the seal's rim closing.
  */
 
-import { capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
 import { ENCHANT_RING_OFFSET } from "./body-rings.js";
+import { capped, clamp01 } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

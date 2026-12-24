@@ -14,8 +14,6 @@
  * ripple, sheen or grit, and its end is a fade.
  */
 
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { areaBox } from "./fire-areas.js";
 import { SOIL, SOIL_LIT, SOIL_STONE } from "./earth-areas.js";
 import {
   CRACK,
@@ -29,6 +27,7 @@ import {
   paintStone,
 } from "./earth-strikes.js";
 import { noise } from "./meteor-shower.js";
+import { areaBox, clamp01, easeOut, TURN } from "./signature-kit.js";
 import type {
   GroundAuraArt,
   GroundAuraFrame,
@@ -49,8 +48,6 @@ const PAVERS = [GRANITE, 0x837c6f, 0x978f82] as const;
 /** Ward Against Elements' four muted runes, one a stone: fire, water, air, earth. */
 const RUNE_TINTS = [0xb5603a, 0x4e8a96, 0x9aa6b0, 0xc98d3c] as const;
 
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 /** How long a ward takes to rise as it is placed, and to sink at its end, s. */
 const RISE = 0.4;
 const SINK = 0.8;

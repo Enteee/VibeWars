@@ -19,6 +19,8 @@ export default {
     "Die Arena braucht WebGL, und das ist in diesem Browser ausgeschaltet. Schalte die Hardwarebeschleunigung ein oder nimm einen anderen Browser.",
   "arenaNotice.watching": "Zuschauen, {seconds} s Verzögerung…",
 
+  "buildBanner.chunkLost":
+    "Ein Teil des Spiels wurde nicht heruntergeladen. Lade neu, um es noch einmal zu versuchen.",
   "buildBanner.countdown": "Eine neue Version von VibeWars ist da. Neu laden in {seconds} s.",
   "buildBanner.newVersion": "Eine neue Version von VibeWars ist da. Lade neu, um zu spielen.",
   "buildBanner.notNow": "Später",
@@ -78,6 +80,8 @@ export default {
   "fullscreen.leave": "Vollbild beenden",
   "fullscreen.escHint": "Dieser Browser beendet das Vollbild mit Esc. ⛶ holt es zurück.",
 
+  "help.docsFailed":
+    "Die Hilfeseiten wurden nicht geladen. Lade die Seite neu, um es noch einmal zu versuchen.",
   "help.label": "Hilfe",
   "help.licences": "Lizenzen von Drittanbietern",
   "help.pages": "Hilfeseiten",
@@ -212,7 +216,13 @@ export default {
     one: ". {count} Skill ist noch nicht in VibeWars: GW1-Skill {skills}.",
     other: ". {count} Skills sind noch nicht in VibeWars: GW1-Skill {skills}.",
   },
+  "storage.moreProblems": {
+    one: "und {count} weiteres Problem",
+    other: "und {count} weitere Probleme",
+  },
   "storage.notAList": "{field} muss eine Liste sein",
+  "storage.pasteTooLong":
+    "Das ist zu lang für einen Build- oder Team-Code. Kopiere den Code noch einmal.",
   "storage.schemaMismatch": "Der importierte Build passt nicht zum Speicherschema.",
   "storage.skillBarSlots": "skillBar muss genau {slots} Plätze haben",
   "storage.skillSlotInvalid": "jeder Skill-Platz muss eine Skill-ID oder null sein",

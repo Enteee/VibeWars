@@ -1,8 +1,8 @@
 import { getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { DROP_COLOUR, DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
-import { STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

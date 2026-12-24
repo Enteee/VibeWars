@@ -19,6 +19,8 @@ export default {
     "Az arénához WebGL kell, de ebben a böngészőben ki van kapcsolva. Kapcsold be a hardveres gyorsítást, vagy próbálj másik böngészőt.",
   "arenaNotice.watching": "Nézed, {seconds} mp késéssel…",
 
+  "buildBanner.chunkLost":
+    "A játék egy része nem töltődött le. Töltsd újra az oldalt, és próbáld meg ismét.",
   "buildBanner.countdown": "Megjelent a VibeWars új verziója. Újratöltés {seconds} mp múlva.",
   "buildBanner.newVersion": "Megjelent a VibeWars új verziója. Töltsd újra a játékhoz.",
   "buildBanner.notNow": "Most nem",
@@ -77,6 +79,7 @@ export default {
   "fullscreen.leave": "Kilépés a teljes képernyőből",
   "fullscreen.escHint": "Ez a böngésző Esc-re kilép a teljes képernyőből. A ⛶ visszahozza.",
 
+  "help.docsFailed": "A súgóoldalak nem töltődtek be. Töltsd újra az oldalt, és próbáld meg ismét.",
   "help.label": "Súgó",
   "help.licences": "Külső licencek",
   "help.pages": "súgóoldalak",
@@ -210,7 +213,13 @@ export default {
     one: ". {count} készség még nincs a VibeWarsban: GW1-készség {skills}.",
     other: ". {count} készség még nincs a VibeWarsban: GW1-készség {skills}.",
   },
+  "storage.moreProblems": {
+    one: "és még {count} probléma",
+    other: "és még {count} probléma",
+  },
   "storage.notAList": "{field}: listának kell lennie",
+  "storage.pasteTooLong":
+    "A beillesztett szöveg túl hosszú build- vagy csapatkódnak. Másold ki újra a kódot.",
   "storage.schemaMismatch": "Az importált build nem felel meg a tárolási sémának.",
   "storage.skillBarSlots": "a skillBarnak pontosan {slots} hellyel kell rendelkeznie",
   "storage.skillSlotInvalid": "minden készséghely készségazonosító vagy null legyen",

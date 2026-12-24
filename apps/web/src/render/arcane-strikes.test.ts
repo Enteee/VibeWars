@@ -1,10 +1,9 @@
 import { AREA_IN_THE_AREA, AREA_NEARBY, getTrainingScenario } from "@vibewars/game-core";
 import { NO_GUILD } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
-import { headOf } from "./air-strikes.js";
 import { ARCANE_PINK } from "./arcane-vocab.js";
 import { signatureStrikeOf, type SignatureStrike } from "./combat-feedback.js";
-import { STILL_AGE } from "./fire-signatures.js";
+import { headOf, STILL_AGE } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactFrame,

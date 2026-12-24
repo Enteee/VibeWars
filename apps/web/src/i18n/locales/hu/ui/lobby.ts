@@ -185,10 +185,12 @@ export default {
   "session.notHost": "Ezt csak a házigazda teheti meg.",
   "session.notPickable": "Csak Saját játékban választhat pályát a házigazda.",
   "session.partyFull": "Az osztag megtelt.",
+  "session.partyTooBig": "Az osztagodban {players} játékos van: válassz: {sizes}",
   "session.peerUnreachable":
     "A lobbi megvan, de a házigazdához nem sikerült csatlakozni. Az egyik hálózat blokkolja a közvetlen kapcsolatokat.",
   "session.proposalRefused":
     "Ez a csapatbuild nem javasolható: a csapatod méretéhez illő, szabályos buildek kellenek.",
+  "session.proposalWithdrawn": "A csapatméret mostantól {size}: a javaslatodat visszavontuk",
   "session.protocolMismatch":
     "Ezen a lapon a VibeWars elavult verziója fut. Töltsd újra az oldalt.",
   "session.refused": "A házigazda ezt elutasította.",
@@ -196,8 +198,17 @@ export default {
   "session.removed": "A házigazda eltávolított a lobbiból.",
   "session.seatRefused": "Ez a hely nem tartozik a választott csapatbuildhez.",
   "session.seatTaken": "Valaki már elfoglalta ezt a helyet.",
+  "session.startMatchNotCreated": "A meccset nem sikerült létrehozni",
+  "session.startNoTeam": "Senki sem lépett be csapatba",
+  "session.startNotReady": "Nem mindenki kész a csapatokban",
+  "session.startSideTooBig": "Egy oldalon ennyien játszanak: {size}",
+  "session.startTeamModeQueues": "A csapatmód ehelyett meccset keres",
+  "session.startTeamTooBig": "Egy csapatban legfeljebb ennyien játszanak: {size}",
+  "session.teamFull": "A(z) {team}. csapat megtelt",
   "session.teamPlanRejected":
     "Az osztagod csapattervét nem fogadták el; egy előre megadott csapat játszik helyetted.",
+  "session.teamSizeTooSmall":
+    "A(z) {team}. csapatban {players} játékos van: a csapatméret nem lehet kisebb, mint {players}",
   "session.teamSplit": "A csapat szétvált",
   "session.ticketUsed": "Ez a jegy már a meccsben van, egy másik lapon.",
   "session.turnRelayHint":

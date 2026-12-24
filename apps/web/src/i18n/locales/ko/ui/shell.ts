@@ -18,6 +18,7 @@ export default {
     "아레나를 실행하려면 WebGL이 필요한데 이 브라우저에서 꺼져 있어요. 하드웨어 가속을 켜거나 다른 브라우저를 사용해 보세요.",
   "arenaNotice.watching": "관전 중, {seconds}초 지연…",
 
+  "buildBanner.chunkLost": "게임 일부를 내려받지 못했어요. 새로고침하고 다시 시도하세요.",
   "buildBanner.countdown": "VibeWars 새 버전이 나왔어요. {seconds}초 후 새로고침해요.",
   "buildBanner.newVersion": "VibeWars 새 버전이 나왔어요. 새로고침하고 플레이하세요.",
   "buildBanner.notNow": "나중에",
@@ -77,6 +78,7 @@ export default {
   "fullscreen.escHint":
     "이 브라우저는 Esc를 누르면 전체 화면을 종료합니다. ⛶로 되돌릴 수 있습니다.",
 
+  "help.docsFailed": "도움말 페이지를 불러오지 못했어요. 페이지를 새로고침하고 다시 시도하세요.",
   "help.label": "도움말",
   "help.licences": "서드파티 라이선스",
   "help.pages": "도움말 페이지",
@@ -203,7 +205,11 @@ export default {
   "storage.missingSkills": {
     other: ". 스킬 {count}개는 아직 VibeWars에 없어요: GW1 스킬 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "그 외 문제 {count}개",
+  },
   "storage.notAList": "{field}은(는) 목록이어야 해요",
+  "storage.pasteTooLong": "빌드 코드나 팀 코드라기에는 너무 길어요. 코드를 다시 복사하세요.",
   "storage.schemaMismatch": "가져온 빌드가 저장 스키마와 맞지 않아요.",
   "storage.skillBarSlots": "skillBar에는 슬롯이 정확히 {slots}개 있어야 해요",
   "storage.skillSlotInvalid": "모든 스킬 슬롯은 스킬 ID 또는 null이어야 해요",

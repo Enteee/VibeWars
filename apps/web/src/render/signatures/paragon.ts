@@ -1,6 +1,7 @@
 /** The Paragon's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import type { SignatureTable } from "../skill-signatures.js";
+import { CAUTERY_SIGNET } from "../spirit-heals.js";
 import {
   BARBED_SPEAR,
   BLAZING_SPEAR,
@@ -45,4 +46,6 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   "paragon.swift-javelin": SWIFT_JAVELIN,
   "paragon.spear-of-redemption": SPEAR_OF_REDEMPTION,
   "paragon.holy-spear": HOLY_SPEAR,
+  // The sear, from Restoration board E, the costly hands (#5619).
+  "paragon.cautery-signet": CAUTERY_SIGNET,
 };

@@ -21,7 +21,6 @@
  * each beat holds one still: nothing grows and nothing falls.
  */
 
-import { none } from "./air-strikes.js";
 import {
   beatOf,
   centreOf,
@@ -74,9 +73,8 @@ import {
   spark,
 } from "./arcane-vocab.js";
 import { ENCHANTMENT_COLOUR, ENCHANT_RING_OFFSET } from "./body-rings.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
-import { bodyBounds, holds } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import { bodyBounds, clamp01, easeOut, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,

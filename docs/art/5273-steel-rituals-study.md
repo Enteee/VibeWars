@@ -201,7 +201,7 @@ stag can be a screen away and `casterBounds` is not asked for.
 The thorns, six canes in a ring. The payoff is the thorns on the
 knocked body, on the message under `ranger.brambles` with `damage` and
 `applied` `bleeding`, the stag its source, no `area`. A knockdown on a
-body already down fires nothing (`nature-rituals-2.test.ts`): the foe
+body already down fires nothing (`nature-rituals.test.ts`): the foe
 lies there with the renderer's bleed drops from the first hit and the
 thorns are gone. The thorns key on the hit, never on the bleed worn.
 The pose is the renderer's; the canes are the only thing Brambles adds.
@@ -432,7 +432,7 @@ Checked against `origin/main` 4b3290ca7c on 2026-12-21:
   `area`; `ImpactFrame.at` is the first body's feet
   (`skill-signatures.ts:365-367`). A
   knockdown on a body already down fires nothing
-  (`nature-rituals-2.test.ts`). The thorns key on the hit with `applied`
+  (`nature-rituals.test.ts`). The thorns key on the hit with `applied`
   `bleeding`, never on the bleed worn. Foe and ally alike. The knockdown
   is another message and is never joined. The canes rise round the
   lying pose's far rim and stay inside r+8 and below the bar line.

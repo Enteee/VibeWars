@@ -177,17 +177,28 @@ export default {
   "session.notHost": "Hanya host yang bisa melakukan itu.",
   "session.notPickable": "Hanya Game Host yang membiarkan host memilih peta.",
   "session.partyFull": "Party penuh.",
+  "session.partyTooBig": "Party-mu punya {players} pemain: pilih {sizes}",
   "session.peerUnreachable":
     "Lobi ditemukan, tapi gagal terhubung ke host-nya. Salah satu jaringan kalian memblokir koneksi langsung.",
   "session.proposalRefused":
     "Build tim itu tidak bisa diusulkan: harus sesuai ukuran pihakmu dan build-nya legal.",
+  "session.proposalWithdrawn": "Ukuran tim sekarang {size}: usulanmu ditarik",
   "session.protocolMismatch": "Tab ini menjalankan versi VibeWars yang usang. Muat ulang halaman.",
   "session.refused": "Host menolaknya.",
   "session.removeInMatch": "Anggota tidak bisa dikeluarkan saat pertandingan.",
   "session.removed": "Host mengeluarkanmu dari lobi.",
   "session.seatRefused": "Kursi itu tidak termasuk build tim yang dipilih.",
   "session.seatTaken": "Kursi itu sudah diambil orang lain.",
+  "session.startMatchNotCreated": "Pertandingan tidak bisa dibuat",
+  "session.startNoTeam": "Belum ada yang masuk tim",
+  "session.startNotReady": "Belum semua pemain di tim siap",
+  "session.startSideTooBig": "Satu pihak bermain dengan {size} pemain",
+  "session.startTeamModeQueues": "Mode tim mencari pertandingan sebagai gantinya",
+  "session.startTeamTooBig": "Satu tim bermain dengan paling banyak {size} pemain",
+  "session.teamFull": "Tim {team} penuh",
   "session.teamPlanRejected": "Rencana tim party-mu tidak diterima; tim preset yang akan bermain.",
+  "session.teamSizeTooSmall":
+    "Tim {team} punya {players} pemain: ukuran tim tidak bisa di bawah {players}",
   "session.teamSplit": "Tim terpecah",
   "session.ticketUsed": "Tiket ini sudah ada di pertandingan, di tab lain.",
   "session.turnRelayHint":

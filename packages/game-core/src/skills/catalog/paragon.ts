@@ -2699,4 +2699,43 @@ export const PARAGON_SKILLS: readonly Skill[] = [
       { kind: "apply-status", statusId: "angelic-protection", durationSeconds: { flat: 10 } },
     ],
   },
+  {
+    id: "paragon.cautery-signet",
+    name: "Cautery Signet",
+    gwId: 1588,
+    type: "signet",
+    elite: true,
+    profession: "paragon",
+    attributeId: undefined,
+    cost: undefined,
+    activationSeconds: 2,
+    rechargeSeconds: 15,
+    range: RANGE_SPELL,
+    target: "self",
+    attack: undefined,
+    // "All party members lose all conditions. You are set on Fire for 1
+    // second for each condition removed in this way": the caster's own
+    // count, however far the party.
+    effects: [
+      { kind: "remove-status", category: "condition", count: "all" },
+      {
+        kind: "splash",
+        hits: "party",
+        radius: Number.POSITIVE_INFINITY,
+        maxTargets: undefined,
+        effects: [{ kind: "remove-status", category: "condition", count: "all" }],
+      },
+      {
+        kind: "apply-status",
+        statusId: "burning",
+        durationSeconds: { flat: 0 },
+        on: "caster",
+        per: {
+          count: { kind: "removed", categories: ["condition"] },
+          amount: { flat: 1 },
+          max: undefined,
+        },
+      },
+    ],
+  },
 ];

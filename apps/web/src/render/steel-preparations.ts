@@ -1,5 +1,5 @@
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { capped, clamp01, easeOut } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,

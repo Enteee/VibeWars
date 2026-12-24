@@ -27,7 +27,8 @@ export function parseBuildFile(json: unknown): string | undefined {
 
 /**
  * Whether `error` is a lazy import that could not load, as each browser
- * words it: a chunk the deploy removed comes back as Pages' HTML 404.
+ * words it: a chunk the deploy removed comes back as Pages' HTML 404, and
+ * one the connection dropped (#5798) reads the same.
  */
 export function isStaleChunkError(error: unknown): boolean {
   if (!(error instanceof Error)) {
@@ -45,7 +46,9 @@ export type BuildBanner =
   /** On a busy screen: the countdown starts on the menu. */
   | { readonly kind: "waiting" }
   /** It reloaded for this id once already, or cannot remember that it did: only Reload now. */
-  | { readonly kind: "manual" };
+  | { readonly kind: "manual" }
+  /** A lazy import failed, and the served build is this one or cannot be read (#5848). */
+  | { readonly kind: "chunk-lost" };
 
 /**
  * The id a reload was last made for, in this tab's session. `load` and
@@ -72,11 +75,11 @@ export interface BuildWatchOptions {
 export interface BuildWatch {
   /** Ask for the served id now. */
   check(): Promise<void>;
-  /** A lazy import failed: ask now, and bring a dismissed banner back. */
+  /** A lazy import the player asked for failed: ask now, and say so even if the build is this one. */
   chunkFailed(): Promise<void>;
   /** *Not now*: no banner and no countdown for this id. */
   dismiss(): void;
-  /** *Reload now*, remembered as a reload for this id. */
+  /** *Reload now*, remembered as a reload for the newer id, if there is one. */
   reloadNow(): void;
   dispose(): void;
 }
@@ -172,7 +175,12 @@ export function createBuildWatch(options: BuildWatchOptions): BuildWatch {
       dismissed = undefined;
       const before = latest;
       await check();
-      if (!disposed && latest !== undefined && latest === before) {
+      if (disposed) {
+        return;
+      }
+      if (latest === undefined) {
+        options.show({ kind: "chunk-lost" });
+      } else if (latest === before) {
         showOutdated();
       }
     },

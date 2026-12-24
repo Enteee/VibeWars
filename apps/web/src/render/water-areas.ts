@@ -12,11 +12,22 @@
  * and a strike one still frame.
  */
 
-import { chestOf } from "./air-strikes.js";
-import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { areaBox, live } from "./fire-areas.js";
-import { bodyBounds, elapsed, holds, shoulder } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  areaBox,
+  bodyBounds,
+  boundsAround,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  live,
+  shoulder,
+  TURN,
+} from "./signature-kit.js";
 import type {
   GroundAuraArt,
   GroundAuraFrame,
@@ -52,8 +63,6 @@ const CRUST = 0x3a2a1c;
 
 /** No jolt: water lands heavy, but it never rattles the screen. */
 const STILL: Shake = { ms: 0, intensity: 0 };
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
 
 /** A wet mark round `at`, `radius` across at `alpha`: dark water with a lit rim for dark floors. */
 function paintWet(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {

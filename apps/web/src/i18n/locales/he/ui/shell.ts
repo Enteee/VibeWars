@@ -18,6 +18,7 @@ export default {
     "הזירה דורשת WebGL, והוא כבוי בדפדפן הזה. הפעל האצת חומרה או נסה דפדפן אחר.",
   "arenaNotice.watching": "צופה, {seconds} שנ׳ מאחור…",
 
+  "buildBanner.chunkLost": "חלק מהמשחק לא ירד. טען מחדש כדי לנסות שוב.",
   "buildBanner.countdown": "גרסה חדשה של VibeWars יצאה. טעינה מחדש בעוד {seconds} שנ׳.",
   "buildBanner.newVersion": "גרסה חדשה של VibeWars יצאה. טען מחדש כדי לשחק.",
   "buildBanner.notNow": "לא עכשיו",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "צא ממסך מלא",
   "fullscreen.escHint": "דפדפן זה יוצא ממסך מלא ב-Esc. ⛶ מחזיר אותו.",
 
+  "help.docsFailed": "דפי העזרה לא נטענו. טען את הדף מחדש כדי לנסות שוב.",
   "help.label": "עזרה",
   "help.licences": "רישיונות צד שלישי",
   "help.pages": "דפי עזרה",
@@ -216,7 +218,13 @@ export default {
     two: ". {count} מיומנויות עדיין לא ב-VibeWars: מיומנות GW1 {skills}.",
     other: ". {count} מיומנויות עדיין לא ב-VibeWars: מיומנות GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "ועוד בעיה {count}",
+    two: "ועוד {count} בעיות",
+    other: "ועוד {count} בעיות",
+  },
   "storage.notAList": "{field} חייב להיות רשימה",
+  "storage.pasteTooLong": "הטקסט שהודבק ארוך מדי לקוד מבנה או קבוצה. העתק את הקוד שוב.",
   "storage.schemaMismatch": "המבנה המיובא לא תואם לסכמת האחסון.",
   "storage.skillBarSlots": "skillBar חייב להכיל בדיוק {slots} משבצות",
   "storage.skillSlotInvalid": "כל משבצת מיומנות חייבת להיות מזהה מיומנות או null",

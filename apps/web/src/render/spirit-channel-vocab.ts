@@ -35,8 +35,8 @@
  * (`cut`).
  */
 
-import { type Rnd, TURN } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { type Rnd } from "./dark-strikes.js";
+import { clamp01, TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import { CAST_CORE, castHand } from "./spirit-heal-vocab.js";
 import { lidUrn, underBar } from "./spirit-mend-vocab.js";

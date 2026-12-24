@@ -197,17 +197,28 @@ export default {
   "session.notHost": "Це може зробити лише хост.",
   "session.notPickable": "Лише у Власній грі хост може вибрати мапу.",
   "session.partyFull": "Загін заповнений.",
+  "session.partyTooBig": "Гравців у твоєму загоні: {players}. Вибери {sizes}",
   "session.peerUnreachable":
     "Лобі знайдено, але не вдалося з'єднатися з його хостом. Одна з ваших мереж блокує прямі з'єднання.",
   "session.proposalRefused":
     "Цей командний білд не можна запропонувати: потрібні розмір твоєї сторони й дозволені білди.",
+  "session.proposalWithdrawn": "Розмір команди тепер {size}: твою пропозицію знято",
   "session.protocolMismatch": "У цій вкладці застаріла версія VibeWars. Перезавантаж сторінку.",
   "session.refused": "Хост відхилив це.",
   "session.removeInMatch": "Учасників не можна вилучати під час матчу.",
   "session.removed": "Хост вилучив тебе з лобі.",
   "session.seatRefused": "Цього місця немає у вибраному командному білді.",
   "session.seatTaken": "Хтось зайняв це місце раніше.",
+  "session.startMatchNotCreated": "Не вдалося створити матч",
+  "session.startNoTeam": "Ніхто не приєднався до команди",
+  "session.startNotReady": "Не всі в командах готові",
+  "session.startSideTooBig": "Гравців на стороні: {size}",
+  "session.startTeamModeQueues": "Командний режим натомість шукає матч",
+  "session.startTeamTooBig": "Гравців у команді — не більше {size}",
+  "session.teamFull": "Команда {team} заповнена",
   "session.teamPlanRejected": "План команди твого загону не прийнято; за тебе грає готова команда.",
+  "session.teamSizeTooSmall":
+    "Гравців у команді {team}: {players}. Розмір команди не може бути меншим за {players}",
   "session.teamSplit": "Команда розпалася",
   "session.ticketUsed": "Цей квиток уже в матчі, в іншій вкладці.",
   "session.turnRelayHint":

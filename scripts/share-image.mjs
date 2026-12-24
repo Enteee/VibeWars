@@ -118,6 +118,8 @@ try {
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
   const page = await browser.newPage({
+    // The page's policy blocks the <style> added below (#5805).
+    bypassCSP: true,
     viewport: { width: 1200, height: 630 },
     deviceScaleFactor: 2,
   });

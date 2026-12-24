@@ -171,6 +171,8 @@ async function paste(page, text) {
  */
 async function screens(browser, url) {
   const context = await browser.newContext({
+    // The page's policy blocks the <style> added below (#5805).
+    bypassCSP: true,
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
   });

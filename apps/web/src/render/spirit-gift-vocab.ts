@@ -25,7 +25,7 @@
  */
 
 import { type Rnd } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { clamp01 } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
 import { underBar } from "./spirit-mend-vocab.js";

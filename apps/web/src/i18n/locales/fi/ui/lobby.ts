@@ -187,10 +187,12 @@ export default {
   "session.notHost": "Vain isäntä voi tehdä tämän.",
   "session.notPickable": "Vain isännöidyssä pelissä isäntä voi valita kartan.",
   "session.partyFull": "Ryhmä on täynnä.",
+  "session.partyTooBig": "Ryhmässäsi on {players} pelaajaa: valitse {sizes}",
   "session.peerUnreachable":
     "Aula löytyi, mutta sen isäntään ei saatu yhteyttä. Jokin verkoistanne estää suorat yhteydet.",
   "session.proposalRefused":
     "Tätä tiimibuildia ei voi ehdottaa: sen pitää olla puolesi kokoinen ja buildien sallittuja.",
+  "session.proposalWithdrawn": "Tiimin koko on nyt {size}: ehdotuksesi peruttiin",
   "session.protocolMismatch":
     "Tässä välilehdessä on VibeWarsin vanhentunut versio. Lataa sivu uudelleen.",
   "session.refused": "Isäntä hylkäsi tämän.",
@@ -198,8 +200,17 @@ export default {
   "session.removed": "Isäntä poisti sinut aulasta.",
   "session.seatRefused": "Tämä paikka ei kuulu valittuun tiimibuildiin.",
   "session.seatTaken": "Joku ehti tälle paikalle ensin.",
+  "session.startMatchNotCreated": "Ottelua ei voitu luoda",
+  "session.startNoTeam": "Kukaan ei ole liittynyt tiimiin",
+  "session.startNotReady": "Kaikki tiimeissä eivät ole valmiita",
+  "session.startSideTooBig": "Pelaajia puolta kohti: {size}",
+  "session.startTeamModeQueues": "Tiimitila etsii sen sijaan ottelun",
+  "session.startTeamTooBig": "Tiimin pelaajia enintään: {size}",
+  "session.teamFull": "Tiimi {team} on täynnä",
   "session.teamPlanRejected":
     "Ryhmäsi tiimisuunnitelmaa ei hyväksytty; puolestasi pelaa valmis tiimi.",
+  "session.teamSizeTooSmall":
+    "Tiimissä {team} on {players} pelaajaa: tiimin koko ei voi olla alle {players}",
   "session.teamSplit": "Tiimi hajosi",
   "session.ticketUsed": "Tämä lippu on jo ottelussa toisessa välilehdessä.",
   "session.turnRelayHint":

@@ -19,6 +19,7 @@ export default {
     "Đấu trường cần WebGL, nhưng trình duyệt này đang tắt. Hãy bật tăng tốc phần cứng hoặc dùng trình duyệt khác.",
   "arenaNotice.watching": "Đang xem, trễ {seconds} s…",
 
+  "buildBanner.chunkLost": "Một phần của game chưa tải xuống được. Tải lại để thử lần nữa.",
   "buildBanner.countdown": "VibeWars có phiên bản mới. Tải lại sau {seconds} s.",
   "buildBanner.newVersion": "VibeWars có phiên bản mới. Tải lại để chơi.",
   "buildBanner.notNow": "Để sau",
@@ -77,6 +78,7 @@ export default {
   "fullscreen.leave": "Thoát toàn màn hình",
   "fullscreen.escHint": "Trình duyệt này thoát toàn màn hình khi nhấn Esc. ⛶ đưa nó trở lại.",
 
+  "help.docsFailed": "Không tải được các trang hỗ trợ. Tải lại trang để thử lần nữa.",
   "help.label": "Hỗ trợ",
   "help.licences": "Giấy phép bên thứ ba",
   "help.pages": "trang hỗ trợ",
@@ -203,7 +205,11 @@ export default {
   "storage.missingSkills": {
     other: ". {count} kỹ năng chưa có trong VibeWars: kỹ năng GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    other: "và {count} vấn đề khác",
+  },
   "storage.notAList": "{field} phải là một danh sách",
+  "storage.pasteTooLong": "Nội dung dán quá dài so với mã build hoặc mã đội. Hãy sao chép lại mã.",
   "storage.schemaMismatch": "Build đã nhập không khớp schema lưu trữ.",
   "storage.skillBarSlots": "skillBar phải có đúng {slots} ô",
   "storage.skillSlotInvalid": "mỗi ô kỹ năng phải là id kỹ năng hoặc null",

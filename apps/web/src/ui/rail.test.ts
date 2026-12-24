@@ -43,6 +43,7 @@ class FakeElement {
   readonly children: FakeElement[] = [];
   readonly attributes = new Map<string, string>();
   readonly listeners = new Map<string, (event: FakeKey) => void>();
+  readonly style = { setProperty: (): void => undefined };
   readonly classes = new Set<string>();
   focused = false;
 

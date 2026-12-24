@@ -1,7 +1,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01, easeOut } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -53,8 +53,6 @@ export const PRICE_SECONDS = HEAL_SECONDS;
 const PIN_DRIVE = 0.25;
 /** The share of a look at its end over which it fades. */
 const FADE = 0.2;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 /** How far under a hit's feet a pin's stake and its shadow reach, px. */
 const PIN_BELOW = pinStake({ x: 0, y: 0 }, ACTOR_RADIUS).y + 1.4;
 

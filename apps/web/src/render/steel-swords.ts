@@ -63,7 +63,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
-import { capped, clamp01 } from "./fire-signatures.js";
+import { capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -159,8 +159,8 @@ const LOW_FALL = 0.55;
 const DROP_FROM = 0.35;
 
 /** D's opener: how far its last thrown drop reaches on past its bottom (`paintCut`), and round its line, px. */
-const OPENER_DROPS = 4 + 2 * 3.5 + 1.4;
-const OPENER_REACH = 3;
+export const OPENER_DROPS = 4 + 2 * 3.5 + 1.4;
+export const OPENER_REACH = 3;
 
 /** The tendon: in from the far rim, its ends' spread across the line and along, px. */
 const TENDON_IN = 4;

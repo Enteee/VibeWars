@@ -23,7 +23,7 @@
  */
 
 import { getSkill } from "@vibewars/game-core";
-import { DEEP, none } from "./air-strikes.js";
+import { DEEP } from "./air-strikes.js";
 import { casterOf, drain, fadeOf, feast, gainOf } from "./arcane-drains.js";
 import {
   BAND_END,
@@ -45,10 +45,10 @@ import {
   shard,
 } from "./arcane-vocab.js";
 import { STANCE_COLOUR } from "./body-rings.js";
-import { capped, clamp01, easeOut, FIRE } from "./fire-signatures.js";
-import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
+import { FIRE } from "./fire-signatures.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { noise } from "./meteor-shower.js";
+import { bodyBounds, capped, clamp01, easeOut, elapsed, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,

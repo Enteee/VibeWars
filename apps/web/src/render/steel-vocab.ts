@@ -23,6 +23,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import { TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 // The study's palette.
@@ -41,8 +42,7 @@ export const RIM = 0xdfe7f1;
 /** A foe's blade, dimmer than the Warrior's. */
 export const FOE_STEEL = 0x8b8f96;
 
-const TURN = 2 * Math.PI;
-/** How far up its feet a body's chest is, of its height: `air-strikes.ts`'s `chestOf`. */
+/** How far up its feet a body's chest is, of its height: `signature-kit.ts`'s `chestOf`. */
 const CHEST = 0.55;
 /** A standing Warrior's height when only its feet are known, px: two radii. */
 export const CASTER_TALL = 2 * ACTOR_RADIUS;

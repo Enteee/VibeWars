@@ -85,7 +85,7 @@ describe("Cautery Signet (#2260)", () => {
   it("clears the party and burns the caster 1 s for each condition removed", () => {
     const rit = bearing("r", ["blind"]);
     const party = [bearing("b", ["bleeding", "poison"]), bearing("d", ["crippled"])];
-    use(rit, "ritualist.cautery-signet", rit, party);
+    use(rit, "paragon.cautery-signet", rit, party);
     for (const member of party) {
       expect(member.statuses.countByCategory("condition"), member.id).toBe(0);
     }
@@ -95,14 +95,14 @@ describe("Cautery Signet (#2260)", () => {
 
   it("with no conditions anywhere: no Burning", () => {
     const rit = bearing("r", []);
-    use(rit, "ritualist.cautery-signet", rit, [bearing("b", [])]);
+    use(rit, "paragon.cautery-signet", rit, [bearing("b", [])]);
     expect(rit.statuses.has("burning")).toBe(false);
   });
 
   it("leaves a foe's conditions", () => {
     const rit = bearing("r", []);
     const foe = bearing("f", ["bleeding"], { team: 1 });
-    use(rit, "ritualist.cautery-signet", rit, [foe]);
+    use(rit, "paragon.cautery-signet", rit, [foe]);
     expect(foe.statuses.has("bleeding")).toBe(true);
     expect(rit.statuses.has("burning")).toBe(false);
   });

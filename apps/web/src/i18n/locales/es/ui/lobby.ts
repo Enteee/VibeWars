@@ -194,10 +194,12 @@ export default {
   "session.notHost": "Solo el anfitrión puede hacer eso.",
   "session.notPickable": "Solo en una Partida alojada puede el anfitrión elegir el mapa.",
   "session.partyFull": "El grupo está lleno.",
+  "session.partyTooBig": "Tu grupo tiene {players} jugadores: elige {sizes}",
   "session.peerUnreachable":
     "Se encontró la sala, pero no se pudo conectar con su anfitrión. Una de vuestras redes bloquea las conexiones directas.",
   "session.proposalRefused":
     "No se puede proponer esa build de equipo: requiere el tamaño de tu bando y builds válidas.",
+  "session.proposalWithdrawn": "El tamaño de equipo ahora es {size}: se ha retirado tu propuesta",
   "session.protocolMismatch":
     "Esta pestaña ejecuta una versión desactualizada de VibeWars. Recarga la página.",
   "session.refused": "El anfitrión lo rechazó.",
@@ -205,8 +207,17 @@ export default {
   "session.removed": "El anfitrión te expulsó de la sala.",
   "session.seatRefused": "Ese puesto no es de la build de equipo elegida.",
   "session.seatTaken": "Alguien ocupó antes ese puesto.",
+  "session.startMatchNotCreated": "No se pudo crear la partida",
+  "session.startNoTeam": "Nadie se ha unido a un equipo",
+  "session.startNotReady": "No todos los que están en un equipo están listos",
+  "session.startSideTooBig": "Cada bando juega con {size}",
+  "session.startTeamModeQueues": "Un modo de equipo busca partida en su lugar",
+  "session.startTeamTooBig": "Un equipo juega con {size} como máximo",
+  "session.teamFull": "El equipo {team} está lleno",
   "session.teamPlanRejected":
     "No se aceptó el plan de equipo de tu grupo; jugará un equipo predefinido por ti.",
+  "session.teamSizeTooSmall":
+    "El equipo {team} tiene {players} jugadores: el tamaño de equipo no puede ser menor que {players}",
   "session.teamSplit": "El equipo se separó",
   "session.ticketUsed": "Este ticket ya está en la partida, en otra pestaña.",
   "session.turnRelayHint":

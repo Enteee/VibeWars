@@ -18,6 +18,7 @@ export default {
     "تحتاج الساحة إلى WebGL، وهو معطّل في هذا المتصفح. فعّل تسريع العتاد أو جرّب متصفحًا آخر.",
   "arenaNotice.watching": "مشاهدة، متأخر {seconds} ث…",
 
+  "buildBanner.chunkLost": "لم يُنزَّل جزء من اللعبة. أعد التحميل للمحاولة مجددًا.",
   "buildBanner.countdown": "صدر إصدار جديد من VibeWars. إعادة التحميل بعد {seconds} ث.",
   "buildBanner.newVersion": "صدر إصدار جديد من VibeWars. أعد التحميل للعب.",
   "buildBanner.notNow": "ليس الآن",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "إنهاء ملء الشاشة",
   "fullscreen.escHint": "يخرج هذا المتصفح من ملء الشاشة عند Esc. يعيده ⛶.",
 
+  "help.docsFailed": "لم تُحمَّل صفحات المساعدة. أعد تحميل الصفحة للمحاولة مجددًا.",
   "help.label": "المساعدة",
   "help.licences": "تراخيص الأطراف الثالثة",
   "help.pages": "صفحات المساعدة",
@@ -231,7 +233,16 @@ export default {
     many: ". {count} مهارة غير موجودة في VibeWars بعد: مهارة GW1 {skills}.",
     other: ". {count} مهارة غير موجودة في VibeWars بعد: مهارة GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    zero: "و{count} مشكلة أخرى",
+    one: "و{count} مشكلة أخرى",
+    two: "و{count} مشكلتان أخريان",
+    few: "و{count} مشكلات أخرى",
+    many: "و{count} مشكلة أخرى",
+    other: "و{count} مشكلة أخرى",
+  },
   "storage.notAList": "يجب أن يكون {field} قائمة",
+  "storage.pasteTooLong": "النص الملصق أطول من أن يكون كود بنية أو فريق. انسخ الكود مرة أخرى.",
   "storage.schemaMismatch": "البنية المستوردة لا تطابق مخطط التخزين.",
   "storage.skillBarSlots": "يجب أن يحتوي skillBar على {slots} خانات بالضبط",
   "storage.skillSlotInvalid": "يجب أن تكون كل خانة مهارة معرّف مهارة أو null",

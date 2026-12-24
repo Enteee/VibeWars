@@ -1,8 +1,8 @@
 import { getSkill } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { CASTER_HAND, clamp01 } from "./signature-kit.js";
 import type {
   CastArt,
   CastFrame,
@@ -101,8 +101,6 @@ export const CUT_SECONDS = 0.4;
 const FLASH_SHARE = 0.6;
 /** The share of a look at its end over which it fades. */
 const FADE = 0.2;
-/** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
-const CASTER_HAND = 0.75;
 
 function fadeOf(t: number, reducedMotion: boolean): number {
   return reducedMotion ? 1 : 1 - clamp01((t - (1 - FADE)) / FADE);

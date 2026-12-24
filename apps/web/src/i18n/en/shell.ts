@@ -18,6 +18,7 @@ export default {
     "The arena needs WebGL, and this browser has it turned off. Turn on hardware acceleration, or try another browser.",
   "arenaNotice.watching": "Watching, {seconds} s behind…",
 
+  "buildBanner.chunkLost": "Part of the game did not download. Reload to try again.",
   "buildBanner.countdown": "A new version of VibeWars is out. Reloading in {seconds} s.",
   "buildBanner.newVersion": "A new version of VibeWars is out. Reload to play.",
   "buildBanner.notNow": "Not now",
@@ -77,6 +78,7 @@ export default {
   "fullscreen.leave": "Leave fullscreen",
   "fullscreen.escHint": "This browser leaves fullscreen on Esc. ⛶ brings it back.",
 
+  "help.docsFailed": "The guide did not load. Reload the page to try again.",
   "help.label": "Help",
   "help.licences": "Third-party licences",
   "help.pages": "help pages",
@@ -209,7 +211,12 @@ export default {
     one: ". {count} skill is not in VibeWars yet: GW1 skill {skills}.",
     other: ". {count} skills are not in VibeWars yet: GW1 skill {skills}.",
   },
+  "storage.moreProblems": {
+    one: "and {count} more problem",
+    other: "and {count} more problems",
+  },
   "storage.notAList": "{field} must be a list",
+  "storage.pasteTooLong": "That paste is too long for a build or team code. Copy the code again.",
   "storage.schemaMismatch": "Imported build does not match the storage schema.",
   "storage.skillBarSlots": "skillBar must have exactly {slots} slots",
   "storage.skillSlotInvalid": "every skill slot must be a skill id or null",

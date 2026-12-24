@@ -191,7 +191,7 @@ The bitten earth. The payoff is the bite, on the message under
 `ranger.famine` whose source is the stag, with `damage` on the bearer,
 and `death` if it kills; the death pose is the renderer's. Once per
 drop: a body staying at 0 or walking in at 0 takes nothing
-(`nature-rituals-4.test.ts:193`, `:210`), so nothing plays. The drain
+(`nature-rituals.test.ts`), so nothing plays. The drain
 that emptied the bar is its own message and never joined. No thread
 from the stag.
 
@@ -293,7 +293,7 @@ patch and token; overlapping patches sit by feet y, as the stags do.
 The stack panel puts a Ranger's Famine beside a foe's Quicksand and a
 foe caster at 1 Energy shooting: Quicksand's drain is one message (the
 sink, the -1), and the drop to 0 fires Famine's next (the bite, the
--60), `nature-rituals-4.test.ts:222`. Two messages, two arts at the same
+-60), `nature-rituals.test.ts`. Two messages, two arts at the same
 feet, never joined: the bite does not wait for the sink, and neither
 reads the Energy bar.
 
@@ -404,7 +404,7 @@ Checked against `origin/main` c1c3e3474e on 2026-12-21:
   `ranger.famine`, never the amount, never the Energy bar. A kill
   carries `death`; the pose is the renderer's. With Quicksand in reach
   the drain and the bite are two messages, two arts, unjoined
-  (`nature-rituals-4.test.ts:222`).
+  (`nature-rituals.test.ts`).
 - **Pestilence.** No worn status and **no ring**: `creatureAuraRadius`
   is `null` with no aura (`simulation.ts:653-655`, sent at
   `wire.ts:764`), the client maps it to `undefined`
@@ -417,7 +417,7 @@ Checked against `origin/main` c1c3e3474e on 2026-12-21:
   bears a condition, both teams (`#pestilence`,
   `simulation.ts:10973-10999`; `landCaughtCondition`,
   `effects.ts:1514`, which logs `status-applied`;
-  `nature-rituals-3.test.ts:250`). One message under
+  `nature-rituals.test.ts`). One message under
   `ranger.pestilence`, source the spirit, no `area`
   (`simulation.ts:10913-10920`), hits with `applied` on each catcher,
   never on the corpse, so `at` is the first catcher's feet. Key on hits

@@ -40,10 +40,10 @@ import {
   sparkle,
 } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { RING_BRASS } from "./arcane-statuses.js";
 import { bankedHand } from "./holy-mend.js";
+import { clamp01, easeOut } from "./signature-kit.js";
 import type { LockEntry } from "./skill-locks.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 

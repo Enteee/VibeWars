@@ -357,7 +357,7 @@ export function modeRail(active: RailEntry, onSwitch: (entry: RailEntry) => void
     });
     const icon = h("span", "mode-rail-icon");
     icon.setAttribute("aria-hidden", "true");
-    icon.setAttribute("style", `--icon: url("${railIconUrl(entry)}")`);
+    icon.style.setProperty("--icon", `url("${railIconUrl(entry)}")`);
     choice.append(icon, h("span", "mode-rail-label", t(short)));
     choice.setAttribute("aria-label", t(label));
     choice.setAttribute("aria-pressed", String(entry === active));
@@ -561,7 +561,7 @@ export function railScreen(
   toggle.setAttribute("aria-controls", RAIL_ID);
   const icon = h("span", "mode-rail-icon");
   icon.setAttribute("aria-hidden", "true");
-  icon.setAttribute("style", `--icon: url("${railIconUrl(active)}")`);
+  icon.style.setProperty("--icon", `url("${railIconUrl(active)}")`);
   toggle.appendChild(icon);
   const title = h("h2", "rail-title", railLabel(active));
   head.append(toggle, title);

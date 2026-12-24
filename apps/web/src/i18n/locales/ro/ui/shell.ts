@@ -19,6 +19,7 @@ export default {
     "Arena are nevoie de WebGL, iar browserul acesta îl are dezactivat. Activează accelerarea hardware sau încearcă alt browser.",
   "arenaNotice.watching": "Urmărești, cu {seconds} s întârziere…",
 
+  "buildBanner.chunkLost": "O parte din joc nu s-a descărcat. Reîncarcă pentru a încerca din nou.",
   "buildBanner.countdown": "A apărut o versiune nouă de VibeWars. Reîncărcare în {seconds} s.",
   "buildBanner.newVersion": "A apărut o versiune nouă de VibeWars. Reîncarcă pentru a juca.",
   "buildBanner.notNow": "Nu acum",
@@ -79,6 +80,8 @@ export default {
   "fullscreen.leave": "Ieși din ecran complet",
   "fullscreen.escHint": "Acest browser iese din ecran complet la Esc. ⛶ îl readuce.",
 
+  "help.docsFailed":
+    "Paginile de ajutor nu s-au încărcat. Reîncarcă pagina pentru a încerca din nou.",
   "help.label": "Ajutor",
   "help.licences": "Licențe terțe",
   "help.pages": "pagini de ajutor",
@@ -221,7 +224,14 @@ export default {
     few: ". {count} abilități nu există încă în VibeWars: abilitățile GW1 {skills}.",
     other: ". {count} de abilități nu există încă în VibeWars: abilitățile GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "și încă {count} problemă",
+    few: "și încă {count} probleme",
+    other: "și încă {count} de probleme",
+  },
   "storage.notAList": "{field} trebuie să fie o listă",
+  "storage.pasteTooLong":
+    "Textul lipit e prea lung pentru un cod de build sau de echipă. Copiază codul din nou.",
   "storage.schemaMismatch": "Buildul importat nu corespunde schemei de stocare.",
   "storage.skillBarSlots": "skillBar trebuie să aibă exact {slots} locuri",
   "storage.skillSlotInvalid": "fiecare loc de abilitate trebuie să fie un id de abilitate sau null",

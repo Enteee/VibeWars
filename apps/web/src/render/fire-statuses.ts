@@ -15,14 +15,8 @@
 import { AREA_NEARBY, RANGE_MELEE } from "@vibewars/game-core";
 
 import {
-  ageOf,
-  boundsAround,
-  capped,
-  clamp01,
-  easeOut,
   EMBER,
   FIRE,
-  flicker,
   GOLD,
   PALE,
   paintBurst,
@@ -33,8 +27,27 @@ import {
   SOOT,
   WHITE,
 } from "./fire-signatures.js";
-import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import {
+  ageOf,
+  along,
+  behind,
+  bodyBounds,
+  boundsAround,
+  capped,
+  clamp01,
+  easeOut,
+  elapsed,
+  type Ellipse,
+  feetOf,
+  flicker,
+  holds,
+  none,
+  on,
+  shoulder,
+  spent,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactFrame,
   OnBodyFrame,
@@ -47,93 +60,6 @@ import type {
 const ADJACENT = RANGE_MELEE;
 /** How flat a free circle on the ground is drawn: the camera's tilt. */
 const FLAT = 0.55;
-/** A full turn, rad. */
-const TURN = 2 * Math.PI;
-
-/** Whether `frame`'s status still holds: none past its end. */
-export function holds(frame: OnBodyFrame): boolean {
-  return frame.endsAt === null || frame.clock < frame.endsAt;
-}
-
-/** Seconds since the status was applied, for its motion: 0, held, under reduced motion. */
-export function elapsed(frame: OnBodyFrame): number {
-  return frame.reducedMotion ? 0 : frame.clock - (frame.startedAt ?? frame.clock);
-}
-
-/** The share of its time gone, 0..1: 0 under reduced motion and for a status with no end. */
-export function spent(frame: OnBodyFrame): number {
-  const { startedAt, endsAt } = frame;
-  if (frame.reducedMotion || startedAt === null || endsAt === null || endsAt <= startedAt) {
-    return 0;
-  }
-  return clamp01((frame.clock - startedAt) / (endsAt - startedAt));
-}
-
-/** An ellipse on the ground: its centre and its two half-axes, world px. */
-export interface Ellipse {
-  readonly x: number;
-  readonly y: number;
-  readonly across: number;
-  readonly deep: number;
-}
-
-/**
- * The feet ellipse every mark at the feet keeps to: centred 0.35 r below the
- * body's centre, 1.38 r wide (past the brass ring, inside the bodies' outer
- * limit r + 6), 0.8 as tall as wide, so its sides and lower rim show round
- * a body that covers most of its own feet.
- */
-export function feetOf(frame: OnBodyFrame): Ellipse {
-  const r = frame.radius;
-  return { x: frame.at.x, y: frame.at.y + 0.35 * r, across: 1.38 * r, deep: 1.38 * r * 0.8 };
-}
-
-/** The point at `angle` on `ellipse`, `share` of the way out, `lift` px up. */
-export function on(ellipse: Ellipse, angle: number, share = 1, lift = 0): Point {
-  return {
-    x: ellipse.x + Math.cos(angle) * ellipse.across * share,
-    y: ellipse.y + Math.sin(angle) * ellipse.deep * share - lift,
-  };
-}
-
-/** `count` points along `ellipse` from angle `from` to `to`, both ends in. */
-export function along(
-  ellipse: Ellipse,
-  from: number,
-  to: number,
-  count: number,
-  share = 1,
-): Point[] {
-  return Array.from({ length: count }, (_, k) =>
-    on(ellipse, from + ((to - from) * k) / (count - 1), share),
-  );
-}
-
-/** Whether a point at `angle` round a body lies behind it: the far half, up the screen. */
-export function behind(angle: number): boolean {
-  return Math.sin(angle) < 0;
-}
-
-/** A body's box: from its head down to its centre, and `radii` of its radius and `px` past. */
-export function bodyBounds(
-  radii: number,
-  px: number,
-): (x: number, y: number, tall: number, radius: number) => Box {
-  return (x, y, tall, radius) => {
-    const reach = radii * radius + px;
-    return {
-      left: x - reach,
-      top: y - tall - reach,
-      right: x + reach,
-      bottom: y + reach,
-    };
-  };
-}
-
-/** A look that paints nothing on this layer. */
-function none(): void {
-  // Its look is all on the other layer.
-}
 
 /** The Rodgort rune at `at`, `size` px: a diamond with a bar through it and a white heart. */
 function paintRune(painter: SignaturePainter, at: Point, size: number, alpha: number): void {
@@ -158,20 +84,10 @@ function paintRune(painter: SignaturePainter, at: Point, size: number, alpha: nu
 
 // --- Mark of Rodgort ----------------------------------------------------
 
-/** The rune's size, world px, and its place over the right shoulder, in body radii. */
+/** The rune's size, world px. */
 const RODGORT_RUNE = 4.5;
-const RODGORT_SIDE = 1.05;
-const RODGORT_RISE = 0.95;
 /** How long the brand on each hexed foe plays, s (the card's 0.3 s). */
 const RODGORT_BRAND_SECONDS = 0.3;
-
-/**
- * The right (`side` 1) or left (-1) shoulder slot of a body at `at`,
- * `radius` round, `tall` high: clear of the Burning cue and the bars.
- */
-export function shoulder(at: Point, radius: number, tall: number, side: 1 | -1): Point {
-  return { x: at.x + side * radius * RODGORT_SIDE, y: at.y - tall * RODGORT_RISE };
-}
 
 export const MARK_OF_RODGORT: SkillSignature = capped({
   onBody: {

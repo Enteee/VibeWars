@@ -18,6 +18,7 @@ export default {
     "Aréna potrebuje WebGL, ale tento prehliadač ho má vypnutý. Zapni hardvérovú akceleráciu alebo skús iný prehliadač.",
   "arenaNotice.watching": "Sleduješ, oneskorenie {seconds} s…",
 
+  "buildBanner.chunkLost": "Časť hry sa nestiahla. Obnov stránku a skús to znova.",
   "buildBanner.countdown": "Vyšla nová verzia VibeWars. Obnovenie o {seconds} s.",
   "buildBanner.newVersion": "Vyšla nová verzia VibeWars. Na hranie obnov stránku.",
   "buildBanner.notNow": "Teraz nie",
@@ -76,6 +77,7 @@ export default {
   "fullscreen.leave": "Ukončiť celú obrazovku",
   "fullscreen.escHint": "Tento prehliadač opúšťa celú obrazovku klávesom Esc. ⛶ ju vráti.",
 
+  "help.docsFailed": "Stránky pomocníka sa nenačítali. Obnov stránku a skús to znova.",
   "help.label": "Pomoc",
   "help.licences": "Licencie tretích strán",
   "help.pages": "stránky pomocníka",
@@ -221,7 +223,15 @@ export default {
     many: ". {count} schopnosti ešte nie je vo VibeWars: schopnosti GW1 {skills}.",
     other: ". {count} schopností ešte nie je vo VibeWars: schopnosti GW1 {skills}.",
   },
+  "storage.moreProblems": {
+    one: "a {count} ďalší problém",
+    few: "a {count} ďalšie problémy",
+    many: "a {count} ďalšieho problému",
+    other: "a {count} ďalších problémov",
+  },
   "storage.notAList": "{field} musí byť zoznam",
+  "storage.pasteTooLong":
+    "Vložený text je na kód buildu alebo tímu príliš dlhý. Skopíruj kód znova.",
   "storage.schemaMismatch": "Importovaný build nezodpovedá schéme úložiska.",
   "storage.skillBarSlots": "skillBar musí mať presne {slots} miest",
   "storage.skillSlotInvalid": "každé miesto na schopnosť musí byť id schopnosti alebo null",

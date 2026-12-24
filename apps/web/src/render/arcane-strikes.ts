@@ -21,7 +21,6 @@
  */
 
 import { AREA_IN_THE_AREA, AREA_NEARBY } from "@vibewars/game-core";
-import { headOf } from "./air-strikes.js";
 import {
   ARCANE_PLUM,
   along,
@@ -43,9 +42,9 @@ import {
   shoutPanes,
   snap,
 } from "./arcane-vocab.js";
-import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
+import { capped, clamp01, easeOut, headOf } from "./signature-kit.js";
 import type {
   ImpactFrame,
   ImpactHit,

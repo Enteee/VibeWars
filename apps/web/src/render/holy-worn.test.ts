@@ -1,8 +1,8 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { chestOf } from "./air-strikes.js";
 import { HOLY_CORE, HOLY_MOTE } from "./holy-strikes.js";
 import { answerBloom, END_SECONDS, fillOf, heartSide, LAMP } from "./holy-worn.js";
+import { chestOf } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,

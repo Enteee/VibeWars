@@ -47,10 +47,18 @@ export interface HelpWindowOptions {
   readonly onClose?: (() => void) | undefined;
   /** None, as in a match's HUD: the action shows, disabled. */
   readonly restartTutorial?: HelpRestartTutorial | undefined;
+  /**
+   * The player docs did not load as Help opened (#5848), from any [?]: the
+   * top bar gives it for the HUD's too.
+   */
+  readonly onDocsFailed?: ((error: unknown) => void) | undefined;
 }
 
 /** The [?]s that open Help, the latest attached last: `openHelp` uses it. */
 const openers: ((pageId?: string) => void)[] = [];
+
+/** Who hears that the docs did not load: the latest `onDocsFailed` given. */
+let docsFailed: ((error: unknown) => void) | undefined;
 
 /** The page `openHelp` asks the next opening for; the first page when none. */
 let nextPage: string | undefined;
@@ -60,8 +68,8 @@ let openingPage: string | undefined;
 
 /**
  * Before Help opens: nothing to wait for once the player docs are loaded, as
- * they are soon after the menu (#5798). Without them, it opens on the pages
- * that are not docs.
+ * they are soon after the menu (#5798). Without them, it says so and opens
+ * on the pages that are not docs.
  */
 function docsReady(): Promise<void> | undefined {
   openingPage = nextPage;
@@ -73,6 +81,7 @@ function docsReady(): Promise<void> | undefined {
     () => undefined,
     (error: unknown) => {
       console.warn("[web] could not load the player docs", error);
+      docsFailed?.(error);
     },
   );
 }
@@ -87,8 +96,9 @@ let helpOpen = false;
  */
 export function attachHelpWindow(
   trigger: HTMLButtonElement,
-  { onClose, restartTutorial }: HelpWindowOptions = {},
+  { onClose, restartTutorial, onDocsFailed }: HelpWindowOptions = {},
 ): { dispose(): void } {
+  docsFailed = onDocsFailed ?? docsFailed;
   const build = (close: () => void): PopoverContent => {
     const help = helpPanel(close, openingPage, restartTutorial);
     help.panel.style.setProperty(
@@ -189,6 +199,7 @@ function helpPanel(
   };
   const rail = mountFlyoutRail({
     label: t("help.pages"),
+    note: docs === undefined ? t("help.docsFailed") : undefined,
     entries: [...pages, restartEntry(close, restartTutorial), TRAILER_PAGE, LICENCES_PAGE],
     pane,
     show,

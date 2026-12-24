@@ -3,7 +3,9 @@ import type {
   ChatChannel,
   LobbyMode,
   LobbyPhase,
+  LobbyNotice,
   LobbyRefusal,
+  LobbyStartRejection,
   LobbyTeamSize,
   WireAscentLock,
   WirePartyFormed,
@@ -213,10 +215,13 @@ export interface LobbyConnection {
   onMatchStarting(handler: (start: MatchStarting) => void): void;
   /** The match on now, to watch (#480); `undefined` while none is. */
   watchMatch(): MatchToWatch | undefined;
-  /** The host's own player alone: why the start it asked for did not happen. */
-  onStartRejected(handler: (reason: string) => void): void;
-  /** What the host did to this player's choice, or would not do (#2104), in its words. */
-  onNotice(handler: (text: string) => void): void;
+  /** The host's own player alone: why the start it asked for did not happen, and the size it names. */
+  onStartRejected(handler: (reason: LobbyStartRejection, detail?: number) => void): void;
+  /**
+   * What the host did to this player's choice, or would not do (#2104),
+   * with the count or size and the team (from 1) it names.
+   */
+  onNotice(handler: (notice: LobbyNotice, detail?: number, team?: number) => void): void;
   /** Once joined: the host refused something this player asked for, such as a bot (#1194). */
   onRefused(handler: (reason: LobbyRefusal) => void): void;
   /** A chat line reached this player. */

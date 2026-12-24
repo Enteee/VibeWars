@@ -272,7 +272,8 @@ function mock({ flyout, kind, state, long, narrow }) {
 const browser = await chromium.launch({
   executablePath: process.env.VIBEWARS_CHROMIUM || undefined,
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+// The page's policy blocks the <style> added below (#5805).
+const page = await browser.newPage({ bypassCSP: true, viewport: { width: 1280, height: 720 } });
 // A first visit on a phone starts the tutorial; the menu is what is wanted.
 await page.addInitScript(() => {
   localStorage.setItem("vibewars.tutorial", "skipped");

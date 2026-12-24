@@ -27,7 +27,8 @@
  * `scripts/assets/spirit-spend-vocab.mjs`'s `spendLid` and `spendTag`.
  */
 
-import { type Rnd, TURN } from "./dark-strikes.js";
+import { type Rnd } from "./dark-strikes.js";
+import { clamp01, TURN } from "./signature-kit.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import {
   ASH,
@@ -129,8 +130,6 @@ export const BITE_TAG = 0.8;
 const BITE_LIFT: Point = { x: 0.2 / Math.hypot(0.2, 1), y: -1 / Math.hypot(0.2, 1) };
 
 const g = (n: number): number => n * URN_UNIT;
-
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** An ellipse's outline round `c`, as points, its top and bottom among them. */
 function ellipse(c: Point, rx: number, ry: number, count = 24): Point[] {

@@ -4,15 +4,13 @@ import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/r
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import { interruptOnHit, type CombatEvent } from "../skills/effects.js";
 import { rankOf } from "../skills/tick.js";
-import type { Skill } from "../skills/types.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
-import { DT, participantOf as get, stepFor } from "../skills/testing.js";
+import { DT, participantOf as get, stepFor, skill as skillOf } from "../skills/testing.js";
 
 /**
  * Touch and trap riders (#1966): Strike as One sends the pet, Trapper's
@@ -75,14 +73,6 @@ function match(bar: string[], foeAt = vec2(300, 0), foeBar: string[] = []): Matc
       spec("a", 1, foeAt, foeBar),
     ],
   });
-}
-
-function skillOf(id: string): Skill {
-  const skill = getSkill(id);
-  if (skill === undefined) {
-    throw new Error(`no skill ${id}`);
-  }
-  return skill;
 }
 
 function pet(sim: MatchSimulation): Participant {
