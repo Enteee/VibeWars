@@ -131,9 +131,13 @@ async function wholeMap(page: Page): Promise<void> {
 
 async function holdKey(page: Page, key: string, ms: number): Promise<void> {
   await page.keyboard.down(key);
-  await page.waitForTimeout(ms);
+  await page.waitForTimeout(ms); // hold
   await page.keyboard.up(key);
 }
+
+/** Where the view stands, which follows you (#721): it changes once you walk. */
+const cameraAt = (page: Page): Promise<string | null> =>
+  page.locator(".training-stage").getAttribute("data-camera");
 
 const logRows = (page: Page): Locator => page.locator(".training-log-row");
 const meter = (page: Page, name: string): Locator => page.locator(`[data-meter="${name}"]`);
@@ -1118,8 +1122,9 @@ test("(23) Esc stops a walk to a clicked point, and the next Esc releases the ar
   // the stage of a view that follows you (#721).
   const goal = { x: 240, y: 60 };
   const corner = (await trainingView(page, canvas)).onPage(goal);
+  const start = await cameraAt(page);
   await page.mouse.click(corner.x, corner.y);
-  await page.waitForTimeout(300);
+  await expect.poll(() => cameraAt(page)).not.toBe(start);
 
   // There was a walk to stop, so Esc did not release the arena.
   await page.keyboard.press("Escape");
@@ -1191,7 +1196,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
   await expect(stage).toHaveAttribute("data-zoom-step", "Wide");
   // Each notch after the wheel's lockout, so none is swallowed.
   for (const _ of [1, 2]) {
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(200); // hold
     await page.mouse.wheel(0, -100);
   }
   await expect(stage).toHaveAttribute("data-zoom-step", "Close");
@@ -1202,7 +1207,7 @@ test("(25) the wheel over the arena steps the zoom; over the build panel it does
     throw new Error("the build panel has no box");
   }
   await page.mouse.move(editor.x + editor.width / 2, editor.y + editor.height / 2);
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(200); // hold
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(300);
   await expect(stage).toHaveAttribute("data-zoom-step", "Close");
@@ -1218,19 +1223,17 @@ test("(26) left click walks, even onto a dummy, and never targets; right click t
   await wholeMap(page);
   const [first] = LADDER;
 
-  // The cursor off the arena. Shot armed throughout, as Esc first stops
-  // the walk rather than release.
+  // The cursor off the arena, armed throughout.
   await page.mouse.move(1, 1);
-  const shot = (): Promise<Buffer> =>
-    canvas.screenshot({ mask: [page.locator(".training-overlay")] });
-  const start = await stillArena(page, canvas);
+  const start = await cameraAt(page);
 
   // A left click on the dummy walks toward it, and targets nobody.
   const dummy = (await trainingView(page, canvas)).onPage(first);
   await page.mouse.click(dummy.x, dummy.y);
   await page.mouse.move(1, 1);
-  await page.waitForTimeout(300);
-  expect((await shot()).equals(start), "the hero should be walking").toBe(false);
+  await expect
+    .poll(() => cameraAt(page), { message: "the hero should be walking" })
+    .not.toBe(start);
 
   // The view follows the walk (#721), so the walk is stopped and the
   // camera left to settle before the names are read. No name is shown:
@@ -1280,9 +1283,8 @@ test("(27) a right click on the ground moves nobody and keeps the target (#438)"
 test("(28) a left click while the right button is held still walks (#438)", async ({ page }) => {
   const canvas = await openTraining(page);
   await takeControl(page);
-  const shot = (): Promise<Buffer> =>
-    canvas.screenshot({ mask: [page.locator(".training-overlay")] });
-  const start = await shot();
+  await settleCamera(page);
+  const start = await cameraAt(page);
 
   // Empty ground in the far corner, with the right button down first.
   const corner = (await trainingView(page, canvas)).onPage({ x: 520, y: 30 });
@@ -1291,8 +1293,9 @@ test("(28) a left click while the right button is held still walks (#438)", asyn
   await page.mouse.down({ button: "left" });
   await page.mouse.up({ button: "left" });
   await page.mouse.up({ button: "right" });
-  await page.waitForTimeout(500);
-  expect((await shot()).equals(start), "the hero should be walking").toBe(false);
+  await expect
+    .poll(() => cameraAt(page), { message: "the hero should be walking" })
+    .not.toBe(start);
 });
 
 test("(29) an attack skill pressed out of reach walks in, then lands (#415)", async ({ page }) => {
@@ -1579,19 +1582,6 @@ async function inkHeight(page: Page, blank: Buffer, named: Buffer): Promise<numb
   );
 }
 
-/** Wait out a wheel's zoom ease: `data-camera` holds still. */
-async function cameraSettled(page: Page): Promise<void> {
-  const stage = page.locator(".training-stage");
-  await page.waitForTimeout(600);
-  await expect
-    .poll(async () => {
-      const before = await stage.getAttribute("data-camera");
-      await page.waitForTimeout(200);
-      return before === (await stage.getAttribute("data-camera"));
-    })
-    .toBe(true);
-}
-
 test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) => {
   // A walk and four waits for a still camera, each a second or more.
   test.setTimeout(90_000);
@@ -1622,11 +1612,11 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
   // Nobody named, at Near and at Wide.
   await page.mouse.move(1, 1);
   await expect(stage).toHaveAttribute("data-zoom-step", "Near");
-  await cameraSettled(page);
+  await settleCamera(page);
   const blankNear = await nameBand(page, canvas, first);
   await wheel(100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Wide");
-  await cameraSettled(page);
+  await settleCamera(page);
   const blankWide = await nameBand(page, canvas, first);
 
   // Target the first dummy: its name, alone, at Wide, then at Near.
@@ -1634,12 +1624,12 @@ test("(37) a name keeps its screen size at every zoom (#456)", async ({ page }) 
   await page.mouse.click(dummy.x, dummy.y, { button: "right" });
   await page.mouse.move(1, 1);
   await expect.poll(() => shownNames(page)).toEqual([LADDER_IDS[0]]);
-  await cameraSettled(page);
+  await settleCamera(page);
   const wide = await inkHeight(page, blankWide, await nameBand(page, canvas, first));
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(200); // hold
   await wheel(-100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Near");
-  await cameraSettled(page);
+  await settleCamera(page);
   const near = await inkHeight(page, blankNear, await nameBand(page, canvas, first));
 
   // An 11 px name, not one the zoom shrank to a few pixels.
@@ -1993,8 +1983,7 @@ test("(46) in Moving targets, the patroller walks on its own (#497)", async ({ p
   await expect(page.locator(".training-log")).toContainText("── Moving targets ──");
   await expect.poll(() => shownAt(page, "patroller")).toBeDefined();
   const start = await shownAt(page, "patroller");
-  // Nobody touches the keyboard: 2 s of its loop, 360 at full speed.
-  await page.waitForTimeout(2000);
+  // Nobody touches the keyboard.
   await expect.poll(() => shownAt(page, "patroller")).not.toBe(start);
 });
 
