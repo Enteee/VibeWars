@@ -297,7 +297,7 @@ describe("the command plate (#5889)", () => {
 
   it("is one plate a body, across both professions", () => {
     const skillOf = (id: string): string =>
-      PLATED.find((skill) => statusIn(skill) === id) ?? `warrior.${id}`;
+      [`paragon.${id}`, `warrior.${id}`].find((skill) => signatureOf(skill) !== undefined) ?? id;
     const ids = [...RALLY.keys()];
     for (const a of ids) {
       for (const b of ids) {
