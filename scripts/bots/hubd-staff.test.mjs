@@ -744,4 +744,21 @@ describe("hub schedule (#678)", () => {
       "release-manager",
     ]);
   }, 20_000);
+
+  it("does not bring a hired seat's spool back after a reset (#5888)", async () => {
+    const hubd = await sharedHubd();
+    await hubd.employ("developer@3");
+    await hubd.request("developer@3", "note", ["ls"]);
+    await hubd.reset();
+    const seat = path.join(hubd.hub, "developer@3");
+    expect(fs.existsSync(seat)).toBe(false);
+    await hubd.request("manager", "note", ["ls"]);
+    await hubd.request("manager", "note", ["ls"]);
+    expect(fs.existsSync(seat)).toBe(false);
+    for (const spool of ["req", "res"]) {
+      fs.mkdirSync(path.join(seat, spool), { recursive: true });
+    }
+    const late = await hubd.request("developer@3", "note", ["ls"]);
+    expect(late.reason).toBe('unknown employee "developer@3"');
+  }, 20_000);
 });
