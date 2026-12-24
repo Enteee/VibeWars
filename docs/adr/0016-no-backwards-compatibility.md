@@ -147,6 +147,8 @@ What was tried first:
 
 `PROTOCOL_VERSION` is computed when `protocol-version.ts` loads, as a
 fingerprint of `wire-schema.json`. A wire PR commits only the schema.
+The fingerprint is salted with the framing (`frame:text`, #5792), which
+the schema does not describe.
 
 Why: the committed hash changed in every PR that touched the wire, which
 is every skill PR, so each merge left all the others conflicted: a
