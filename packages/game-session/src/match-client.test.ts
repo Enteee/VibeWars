@@ -478,7 +478,30 @@ describe("the host's own player (createLocalPeer)", () => {
     const local = await match.joinLocal();
     const { connection: remote } = await match.join();
     await match.step(0.1);
-    expect(local.getSnapshot().players).toEqual(remote.getSnapshot().players);
+    // But for the energies: each is told its own side's alone (#5806).
+    const seen = (connection: typeof local) =>
+      connection
+        .getSnapshot()
+        .players.map(
+          ({ energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, ...shown }) => shown,
+        );
+    expect(seen(local)).toEqual(seen(remote));
+  });
+
+  it("is told its own energy and never its foe's, as a remote player is (#5806)", async () => {
+    const match = startMatch();
+    const local = await match.joinLocal();
+    const { connection: remote } = await match.join();
+    await match.step(0.1);
+    for (const connection of [local, remote]) {
+      const { players, selfSessionId } = connection.getSnapshot();
+      expect(players).toHaveLength(2);
+      for (const player of players) {
+        for (const field of ["energy", "maxEnergy", "overcast", "energyPips"] as const) {
+          expect(player[field] !== undefined, field).toBe(player.sessionId === selfSessionId);
+        }
+      }
+    }
   });
 
   it("sees each team's priest on its shrine, owned by nobody, on a Priest Annihilation map (#1186)", async () => {
