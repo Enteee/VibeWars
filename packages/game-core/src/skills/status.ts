@@ -3232,6 +3232,9 @@ export type BodyTrait = "fleshy" | "non-fleshy" | "spirit";
 /** The conditions only a fleshy body carries (#3881). */
 const FLESHY_ONLY: readonly StatusId[] = ["bleeding", "poison", "disease"];
 
+/** What a quiet set's drain hands back (#5795): shared, so a tick with no changes allocates nothing. */
+const NO_CHANGES: readonly StatusChange[] = Object.freeze([]);
+
 /**
  * All active statuses on one combatant, plus the lifecycle rules that
  * govern them.
@@ -3319,7 +3322,10 @@ export class StatusSet {
    * What happened to this set since the last drain (#887), oldest first,
    * and forget it: the simulation reads it once a tick for the triggers.
    */
-  public drainChanges(): StatusChange[] {
+  public drainChanges(): readonly StatusChange[] {
+    if (this.#changes.length === 0) {
+      return NO_CHANGES;
+    }
     const changes = this.#changes;
     this.#changes = [];
     return changes;

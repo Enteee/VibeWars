@@ -637,6 +637,19 @@ describe("Never Give Up!'s glint (#5890)", () => {
     expect(still(STILL_FLASH)).toEqual([]);
   });
 
+  it("stays at each ally's own hand, another standing north or south of it, clear of its bars", () => {
+    const south = { x: EAST.x, y: EAST.y + 120 };
+    const alone = [EAST, south].flatMap((at) => glints(strike(LIT, { hits: [ally(at)] })));
+    expect(near(alone, handOf(EAST)).length).toBeGreaterThan(0);
+    expect(near(alone, handOf(south)).length).toBeGreaterThan(0);
+    expect(glints(strike(LIT, { hits: [ally(EAST), ally(south)] }))).toEqual(alone);
+    // The shouter's own body, far to the south of an ally, moves nothing either.
+    const feet = shouter.casterFeet ?? FEET;
+    const north = { x: feet.x, y: feet.y - 120 };
+    const painted = glints(strike(LIT, { hits: [ally(north)] }));
+    expect(near(painted, handOf(north)).length).toBeGreaterThan(0);
+  });
+
   it("stays whole, inside its bounds and off every bar, the team packed round the shouter or an ally", () => {
     const art = impactOf(GIVE_UP);
     const alone = glints(strike(LIT, { hits: [ally(EAST)] })).length;
