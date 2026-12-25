@@ -478,11 +478,19 @@ const SADISTS_GAIN: ImpactArt = {
       return;
     }
     const band = bandOf(hers.at, hers.facing);
+    const bodies = bandsOf(frame);
     const k = frame.reducedMotion ? DROP_STILL : clamp01(frame.age / DROP_SECONDS);
     for (const off of k < 1 ? DROPS : []) {
       const way = turn(hers.facing, off);
-      const at = step(band.at, way, DROP_FROM + (DROP_TO - DROP_FROM) * k);
-      stroke(painter, [at, step(at, way, DROP_TAIL)], DROP_TAIL_WIDE, WOUND, 0.8 * alpha);
+      // It starts no farther out than its tail clears her bars, rather than show halfway in.
+      const nearest = step(band.at, way, DROP_TO);
+      const tip = reach(nearest, step(band.at, way, DROP_FROM + DROP_TAIL), bodies, DROP_STAIN);
+      const clear = Math.hypot(tip.x - band.at.x, tip.y - band.at.y);
+      const from = Math.max(DROP_TO, clear - DROP_TAIL);
+      const out = from + (DROP_TO - from) * k;
+      const at = step(band.at, way, out);
+      const tail = step(band.at, way, Math.min(out + DROP_TAIL, clear));
+      stroke(painter, [at, tail], DROP_TAIL_WIDE, WOUND, 0.8 * alpha);
       painter.fillStyle(STAIN, alpha);
       painter.fillCircle(at.x, at.y, DROP_STAIN);
       painter.fillStyle(WOUND, alpha);

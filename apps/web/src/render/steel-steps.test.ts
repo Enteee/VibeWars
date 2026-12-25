@@ -33,7 +33,7 @@ import {
   VEIN_SECONDS,
 } from "./steel-steps.js";
 import { aimedAt, STICK_SECONDS } from "./steel-thrown.js";
-import { IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
+import { CASTER_TALL, IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 
 /** The skills that step the Assassin to the foe: the three hexes, and G2's two as they fire. */
 const STEPPING = [
@@ -392,6 +392,29 @@ describe("Sadist's gain (H2)", () => {
     expect(coloured(after, WOUND)).toHaveLength(1);
     expect(coloured(after, GOLD)).toEqual([]);
     expect(landed(SADISTS, STICK_SECONDS, gained())).toEqual([]);
+  });
+
+  it("keeps every drop, ink and all, under her bars, whichever way she faces", () => {
+    const her = [{ at: { x: 200, y: 281 }, tall: CASTER_TALL, out: 0 }];
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const way = (degrees * Math.PI) / 180;
+      const facing = { x: Math.cos(way), y: Math.sin(way) };
+      for (const [age, reducedMotion] of [
+        [0, false],
+        [0.05, false],
+        [0.1, false],
+        [0, true],
+      ] as const) {
+        const painted = landed(SADISTS, age, { ...gained(facing), reducedMotion });
+        const which = `${String(degrees)} at ${String(age)}, still ${String(reducedMotion)}`;
+        expect(
+          painted.flatMap(inkOf).filter((p) => inBands(p, her)),
+          which,
+        ).toEqual([]);
+        const drops = coloured(painted, WOUND).filter(({ name }) => name === "fillCircle");
+        expect(drops, which).toHaveLength(3);
+      }
+    }
   });
 
   it("leaves the foe bare", () => {
