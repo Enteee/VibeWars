@@ -360,7 +360,7 @@ rows.push({
     tipGrid(DEADLY_HEXES.slice(6), 3, 1.6, E16, 83, 112, 42, 58, 42),
   ],
   captions: [
-    "The scar: steel's hex on a foe is the seep's charcoal (E, decision 5), a 6 u cut along the rim 4.6 u out, with E's thin iron line on it, under the renderer's violet halo. It is shorter than the hone's 7.5 u, so four fit the lower left quarter 2.4 u apart. Charcoal and iron only: the halo already says hex, the scar says whose and which.",
+    "The scar: steel's hex on a foe is the seep's charcoal (E, decision 5), a 6 u cut along the rim 4.6 u out, with E's thin iron line on it and a 0.5 u motion-grey rim round it, under the renderer's violet halo. It is shorter than the hone's 7.5 u, so four fit the lower left quarter 2.4 u apart. Charcoal, iron and the grey rim: the halo already says hex, the scar says whose and which.",
     "The slots: Seeping Wound keeps E's place at the lower right (slot 0). G's scars run left from it along the bottom, slot 1 straight under the body, 0.45 rad a step, screen-fixed. Each art finds its slot from `worn` in catalog order (`scarsOf`), so eleven arts agree without naming a neighbour. The landing draws the cut out over 300 ms, the tip last.",
     "The tips, 1 to 6: the seal (Shroud, a bar across the end), the guard parted (Expose Defenses, a gap), the drip tail (Enduring Toxin, beads off the tail), the cross-cut (Mark of Death), drawn thin with a grey streak (Siphon Speed), the hook turned in on the body (Assassin's Promise). Elites carry E's hairline: Shroud and the Promise here.",
     "The tips, 7 to 11: two ticks running off the tail (Shameful Fear), the scar frayed to three dashes (Mark of Insecurity, elite), a steel point aimed at the body (Augury of Death), the edge turned inward (Siphon Strength, elite), the wire run on to a barb (Scorpion Wire). Steel only on the two that cut and the one honed against them; the rest charcoal.",
@@ -812,7 +812,7 @@ rows.push({
     "Scar, seep, hone at 1.6x. The seep is the same charcoal, longer, at the lower right, with a red bead when it bites. The hone is on her, with a lit edge and a kind on it. The scar is on them, short, with a tip. Charcoal on a foe's lower rim is always a Deadly Arts hex.",
     "Neighbours at 2.6x, the worst case: the seep in slot 0, the seal, the toxin and the fear on a moving foe, the wire in slot 4. Every tail and the wire leave the rim outward: stretched beads, lit ticks and wire each read whole beside their cuts; nothing of one slot lies on the next. A Necromancer's leech or a Mesmer's pane on the same foe hangs at the head, not on the rim.",
     "The bar line (#5883): the dashed r+8 and the bar's column boxed. Every slot is below the body's centre, so no scar, tip, wire or tail reaches the band at any zoom; the halo above the bar is the renderer's. Eight facings change nothing: the slots are screen-fixed, as E's hones.",
-    "The eleven at game zoom, one each: the seal, the gap, the beads, the cross, the thin streak, the hook, the ticks, the dashes, the point, the lit inner edge, the wire. Each differs in shape, not tone; four carry the hairline.",
+    "The eleven at game zoom, one each: the seal, the gap, the beads, the cross, the thin streak, the hook, the ticks, the dashes, the point, the lit inner edge, the wire. Each differs in shape, not tone; four carry the hairline; the grey rim holds each on a dark floor.",
   ],
 });
 
@@ -948,22 +948,22 @@ extraRow(
   [
     [
       kitOn(),
-      `heavenly ground ${HEAVENLY.fill}: charcoal is the darkest thing on the cream and every cut reads; the thin iron line on each scar is lost here and is not needed. The grey streaks sit a step under the floor's own grey, close: the steel head on her haste carries it.`,
+      `heavenly ground ${HEAVENLY.fill}: charcoal is the darkest thing on the cream and every cut reads; the grey rim sits between the two, quiet (2 against the cream), and the iron line is lost on the charcoal here as on every floor. The grey streaks sit a step under the floor's own grey, close: the steel head on her haste carries it.`,
       HEAVENLY,
     ],
     [
       kitOn(),
-      `wet sand ${WET_SAND.fill}: the risk floor for charcoal, as on every Assassin board. The scar's 2.9 u of charcoal holds at 2 px as the seep's does; the tips are 1.3 u and over for this. The wire at 0.6 u is the one thin thing and reads by its barb and its lit snap.`,
+      `wet sand ${WET_SAND.fill}: the risk floor for charcoal, as on every Assassin board. The scar's 2.9 u of charcoal holds at 2 px as the seep's does; the tips are 1.3 u and over for this. The wire at 0.6 u is the one thin thing and reads by its barb and its lit snap. The rim is close to the sand's own grey; the charcoal carries the cut here.`,
       WET_SAND,
     ],
     [
       kitOn(),
-      `Training Ground grass ${TRAIN.fill}: everything reads. The dark cut below a body is the one piece near the grass's dark, and the iron line on it is what separates them; the steel point and the turned edge are the brightest things below a body on this floor.`,
+      `Training Ground grass ${TRAIN.fill}: the charcoal is 1.3 against the grass and the iron line 1.05 against the charcoal, so the grey rim (4.5 against the grass) is what draws each cut and each charcoal tip here. The steel point and the turned edge are the brightest things below a body on this floor.`,
       TRAIN,
     ],
     [
       kitOn(),
-      `the hall ${HALL.fill}, the darkest floor: the charcoal sinks into the stone and the iron line carries each scar alone, as the smear's rim carried F's flight. The hairlines, the steel tips and the lit ticks are untouched. A dark floor is where a tip-only difference is worth most.`,
+      `the hall ${HALL.fill}, the darkest floor: the charcoal sinks into the stone (1.3) and the grey rim carries each scar alone, as the smear's rim carried F's flight. The hairlines, the steel tips and the lit ticks are untouched and brighter than the rim. A dark floor is where a tip-only difference is worth most.`,
       HALL,
     ],
   ],

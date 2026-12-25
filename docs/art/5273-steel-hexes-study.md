@@ -41,8 +41,12 @@ violet; steel on the two that cut and the one honed against the foe.
 
 - **The scar.** Steel's hex on a foe is the seep's charcoal (E, decision
   5): a cut along the foe's rim, 6 u long and 2.9 u wide, 4.6 u out past
-  the enchantment ring, with E's thin iron line on it. Shorter than the
-  hone's 7.5 u, so four fit the lower left quarter 2.4 u apart. The four
+  the enchantment ring, with E's thin iron line on it and a 0.5 u rim of
+  the motion grey round the charcoal (A's shadow rim, quieter: the
+  charcoal is 1.3 against the hall and the grass and the iron line 1.05
+  against the charcoal, so without the rim a cut on a dark floor is a halo
+  and nothing else). Shorter than the hone's 7.5 u, so four fit the lower
+  left quarter 2.4 u apart. The four
   elites (Shroud of Silence, Assassin's Promise, Mark of Insecurity, Siphon
   Strength) carry E's gold hairline along the outer side.
 - **The slots.** Seeping Wound keeps E's place at the lower right, slot 0.
@@ -292,14 +296,16 @@ zoom with bars, a ring and a band.
   that out-and-back would meet from slot 4. Scar ends are 2.4 u apart, centre to centre 8.4 u, and the cut's 6 u
   include its round ends (the stroke is inset by its half width; uninset,
   the caps ran 1.45 u past each end, joined the cuts into one arc and
-  closed the 2.4 u). A cut in pieces, Expose's two halves and Insecurity's
+  closed the 2.4 u). The rim adds 0.5 u round each, so the rims of
+  neighbouring cuts are 1.4 u apart. A cut in pieces, Expose's two halves and Insecurity's
   three dashes, is square (butt) at every end: a round end 2.9 u wide is a
   disc spanning 2.9 of a 2.1 u half, so under round caps Expose's halves
   were two dots with a 0.2 u gap, Insecurity's dashes one bar, and both
   drew as plain scars. Square, the gap drawn is the gap seen, Expose's
   1.8 u and Insecurity's 1.2 u, and the square edges are the break. The
   renderer draws a whole cut with lineCap `round` and a cut in pieces with
-  `butt`. A tip run along the rim lay on the next cut (the
+  `butt`; a pieced cut's rim is butt as well, along the sides only, so the
+  gaps stay the gaps drawn. A tip run along the rim lay on the next cut (the
   first toxin tail did, by 1.3 u standing and 1.9 u moving, charcoal on
   charcoal; the first wire left the leading end, where the fear's ticks
   from the slot before arrive). Off the rim, every tip is clear of the
@@ -310,16 +316,24 @@ zoom with bars, a ring and a band.
 ## Floors
 
 Row 14, the kit (the seep and three scars on one foe, her haste, a wire
-snapping on a fallen body) on the four shipped floors. Heavenly ground:
-charcoal is the darkest thing on the cream, the iron line is lost and not
-needed; the grey streaks sit close to the floor's grey and the steel head
-on the haste carries it. Wet sand: the risk floor; the 2.9 u charcoal
-holds at 2 px as the seep's does, the tips are 1.3 u and over for this, and
-the 0.6 u wire reads by its barb and its lit snap. Training Ground: the
-dark cut is the one piece near the grass's dark and the iron line
-separates them. The hall: the charcoal sinks into the stone and the iron
-line carries each scar alone, as the smear's rim carried F's flight; the
-hairlines, the steel tips and the lit ticks are untouched.
+snapping on a fallen body) on the four shipped floors. The contrast
+ratios are the board's own hexes: the charcoal is 11.4 against heavenly
+ground, 4.0 against wet sand, 1.3 against the grass and 1.3 against the
+hall; the iron line is 1.05 against the charcoal, so it carries nothing on
+any floor and stays only as E's (the seep has it too; if E drops it, G
+drops it). The rim is what holds a cut on the dark floors: 4.5 against the
+grass and the hall, 6 against the charcoal. Heavenly ground: charcoal is
+the darkest thing on the cream and the rim sits between the two, quiet (2
+against the cream); the grey streaks sit close to the floor's grey and the
+steel head on the haste carries it. Wet sand: the risk floor; the rim is
+near the sand's own grey, the 2.9 u charcoal holds at 2 px as the seep's
+does, the tips are 1.3 u and over for this, and the 0.6 u wire reads by
+its barb and its lit snap. Training Ground: the rim draws each cut and
+each charcoal tip; the steel point and the turned edge are the brightest
+things below a body. The hall: the charcoal sinks into the stone and the
+rim carries each scar alone, as the smear's rim carried F's flight; the
+hairlines, the steel tips and the lit ticks are untouched and brighter
+than the rim.
 
 ## Reduced motion
 
@@ -346,8 +360,10 @@ eleven has a signature. The frames: `OnBodyFrame` (`skill-signatures.ts:537`:
   present in catalog order, four at most; the art's own index in it plus
   one is its slot, `scarPlace(at, slot)`: angle π/2 + (slot−1)·0.45 from
   the body's centre, 4.6 u out, screen-fixed. An id past the fourth draws
-  nothing. Shape: the charcoal cut 6 u, the iron line, the tip by id, the
-  hairline on the four elites. `moving` (a vector or `undefined`) stretches
+  nothing. Shape: the charcoal cut 6 u, its 0.5 u rim in the motion grey
+  under it (every charcoal piece of a tip has the same rim, drawn before
+  any charcoal so no rim crosses a joint), the iron line, the tip by id,
+  the hairline 2.2 u out on the four elites. `moving` (a vector or `undefined`) stretches
   Enduring Toxin's tail and lights Shameful Fear's ticks. `hexed` is true on
   all eleven and is not read (the halo is the renderer's). `startedAt`,
   with `renewedAt` null: the draw-out over the first 300 ms; it is the

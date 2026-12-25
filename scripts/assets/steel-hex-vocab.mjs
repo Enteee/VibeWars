@@ -22,9 +22,11 @@
 //   scorpion-wire       the wire, a thin line run off the cut's middle
 //                       to a barb
 // The elites (Shroud, Promise, Insecurity, Siphon Strength) carry E's
-// hairline. Palette: E's charcoal and iron, steel for the two blades and
-// the turned edge, the motion grey for the stolen speed, nothing violet:
-// the halo is the renderer's.
+// hairline. Palette: E's charcoal and iron, with a thin rim of the motion
+// grey round every charcoal piece so a cut holds on the hall and the grass
+// (A's shadow rim, quieter), steel for the two blades and the turned edge,
+// the motion grey for the stolen speed, nothing violet: the halo is the
+// renderer's.
 import { disc, line } from "./skill-signature-study-lib.mjs";
 import { steelCritWardVocab } from "./steel-crit-ward-vocab.mjs";
 import { steelThrownVocab } from "./steel-thrown-vocab.mjs";
@@ -82,6 +84,40 @@ export function steelHexVocab(S) {
   /** The charcoal's width and the iron line on it, u: the seep's. */
   const CHAR_W = 2.9;
   const IRON_W = 0.6;
+  /**
+   * The rim round every charcoal piece: the motion grey, 0.5 u, 0.9 alpha.
+   * The charcoal is 1.3 against the hall and the grass and the iron line
+   * 1.05 against the charcoal, so on the two dark floors a cut without it
+   * is a halo and nothing else; the rim is 4.5 against both floors and 6
+   * against the charcoal. Quieter than the lit tips, which keep the edge
+   * white (A's shadow has the edge itself, as a wide dark shape alone).
+   */
+  const RIM = STEEL.motion;
+  const RIM_W = 0.5;
+  const RIM_A = 0.9;
+  /**
+   * What a scar is drawn in: every rim, then every charcoal, then the iron
+   * lines, the hairline and the lit parts, so no rim crosses a joint.
+   * @typedef {{ rim: string, cast: string, top: string }} Layers
+   */
+  /** @param {Partial<Layers>[]} ls @returns {Layers} */
+  const merge = (...ls) => ({
+    rim: ls.map((l) => l.rim ?? "").join(""),
+    cast: ls.map((l) => l.cast ?? "").join(""),
+    top: ls.map((l) => l.top ?? "").join(""),
+  });
+  /** @param {string} s @returns {Layers} */
+  const lay = (s) => ({ rim: "", cast: "", top: s });
+  /**
+   * Charcoal pieces with their rims: polylines with their widths, u.
+   * @param {Array<[Pt[], number]>} parts @param {"round" | "butt"} [cap]
+   * @returns {Layers}
+   */
+  const charcoal = (parts, a = 1, cap = "round") => ({
+    rim: parts.map(([pts, w]) => line(pts, RIM, u(w + 2 * RIM_W), RIM_A * a, "", cap)).join(""),
+    cast: parts.map(([pts, w]) => line(pts, SHADOW.cast, u(w), a, "", cap)).join(""),
+    top: "",
+  });
   /**
    * The haste on the Assassin: her left shoulder, up-screen of the scars'
    * quarter. Her lower rim is what foes write on (E's seep at slot 0,
@@ -150,20 +186,30 @@ export function steelHexVocab(S) {
     const hi = Math.max(...pieces.map((p) => p[1]));
     const whole = pieces.length === 1;
     const cap = whole ? "round" : "butt";
-    let s = "";
+    const m = add(P.p, P.n, u(0.3));
+    /** @type {Array<[Pt[], number]>} */
+    const parts = [];
     for (const [x0 = 0, x1 = 0] of pieces) {
       let from = whole ? x0 + w / 2 : x0;
       let to = whole ? x1 - w / 2 : x1;
       if (from > to) from = to = (from + to) / 2;
-      s += run(P, from, to, 0.3, SHADOW.cast, w, a, cap);
-      s += run(P, from, to, 0.3, STEEL.ironDark, IRON_W, 0.9 * a, cap);
+      parts.push([[add(m, P.t, u(from)), add(m, P.t, u(to))], w]);
     }
-    if (elite) s += run(P, lo + w / 2, hi - w / 2, 1.9, STEEL.eliteGold, 0.35, a);
-    return s;
+    // the rim of a pieced cut is butt as its pieces: along the sides only,
+    // so the gaps stay the gaps drawn
+    const L = charcoal(parts, a, cap);
+    for (const [pts] of parts) L.top += line(pts, STEEL.ironDark, u(IRON_W), 0.9 * a, "", cap);
+    // the hairline outside the rim (the rim's outer edge is 1.95 u out)
+    if (elite) L.top += run(P, lo + w / 2, hi - w / 2, 2.2, STEEL.eliteGold, 0.35, a);
+    return L;
   };
 
-  /** @param {Pt} p @param {number} r */
-  const bead = (p, r, a = 1, fill = SHADOW.cast) => disc(p[0], p[1], u(r), fill, a);
+  /** A charcoal bead, rimmed. @param {Pt} p @param {number} r @returns {Layers} */
+  const bead = (p, r, a = 1) => ({
+    rim: disc(p[0], p[1], u(r + RIM_W), RIM, RIM_A * a),
+    cast: disc(p[0], p[1], u(r), SHADOW.cast, a),
+    top: "",
+  });
 
   // ---- the tips -----------------------------------------------------------------------------
 
@@ -171,7 +217,7 @@ export function steelHexVocab(S) {
    * The tip of hex `id` on a scar at `P` whose half length is `h`:
    * `moving` is the frame's vector or undefined; `lit` 0..1 a tip's flare.
    * @param {HexId} id @param {{ p: Pt, t: Pt, n: Pt }} P @param {number} h
-   * @param {{ moving?: Pt, lit?: number, a?: number }} o
+   * @param {{ moving?: Pt, lit?: number, a?: number }} o @returns {Layers}
    */
   const tip = (id, P, h, o) => {
     const a = o.a ?? 1;
@@ -182,7 +228,7 @@ export function steelHexVocab(S) {
       case "shroud-of-silence": {
         // the seal: a bar across the leading end
         const c = add(lead, P.t, u(0.4));
-        return line([add(c, P.n, u(1.9)), add(c, P.n, -u(1.5))], SHADOW.cast, u(1.4), a);
+        return charcoal([[[add(c, P.n, u(1.9)), add(c, P.n, -u(1.5))], 1.4]], a);
       }
       case "enduring-toxin": {
         // the drip tail: beads dripping off the tail end, outward off the
@@ -191,37 +237,39 @@ export function steelHexVocab(S) {
         const gap = o.moving ? 2.6 : 1.5;
         const drift = o.moving ? 0.45 : 0.3;
         const n = o.moving ? 4 : 3;
-        let s = "";
+        /** @type {Layers[]} */
+        const beads = [];
         for (let i = 0; i < n; i += 1) {
           const p = add(add(tail, P.n, u(1.2 + gap * i)), P.t, -u(drift * i));
-          s += bead(p, 1.05 - i * 0.2, a);
+          beads.push(bead(p, 1.05 - i * 0.2, a));
         }
-        return s;
+        return merge(...beads);
       }
       case "mark-of-death": {
         // the cross-cut through the middle
         const c = add(P.p, P.n, u(0.3));
-        return line([add(c, P.n, u(2.1)), add(c, P.n, -u(1.6))], SHADOW.cast, u(1.3), a);
+        return charcoal([[[add(c, P.n, u(2.1)), add(c, P.n, -u(1.6))], 1.3]], a);
       }
       case "siphon-speed": {
         // the streak pulled off the tail: outward and back off the rim,
         // 0.6 rad off the normal, so it ends short of the next slot's cut
         const m = add(tail, P.t, -u(0.2));
-        return line([m, add(m, rot(P.n, 0.6), u(4.2))], STEEL.motion, u(1.1), 0.85 * a);
+        return lay(line([m, add(m, rot(P.n, 0.6), u(4.2))], STEEL.motion, u(1.1), 0.85 * a));
       }
       case "assassins-promise": {
         // the hook: the leading end turned in on the body
         const c = add(lead, P.t, u(0.2));
-        return (
-          line([c, add(c, inward, u(2.6))], SHADOW.cast, u(CHAR_W * 0.8), a) +
-          line([c, add(c, inward, u(2.6))], STEEL.ironDark, u(IRON_W), 0.9 * a)
+        const e = add(c, inward, u(2.6));
+        return merge(
+          charcoal([[[c, e], CHAR_W * 0.8]], a),
+          lay(line([c, e], STEEL.ironDark, u(IRON_W), 0.9 * a)),
         );
       }
       case "shameful-fear": {
         // two ticks running off the tail, lit while the foe moves
-        const fill = o.moving ? STEEL.edge : SHADOW.cast;
         const w = o.moving ? 1.0 : 1.2;
-        let s = "";
+        /** @type {Array<[Pt[], number]>} */
+        const ticks = [];
         // both leave the tail a full unit off the rim, splayed outward and a
         // little back, so neither lies on the next slot's cap (its end is
         // 2.6 u on, 1.45 u wide): the far tick ends 1.1 u clear of it
@@ -230,23 +278,24 @@ export function steelHexVocab(S) {
           [1.0, 0.55],
         ]) {
           const r = add(add(tail, P.t, -u(k)), P.n, u(0.7));
-          s += line([r, add(r, rot(P.n, turn), u(1.7))], fill, u(w), a);
+          ticks.push([[r, add(r, rot(P.n, turn), u(1.7))], w]);
         }
-        return s;
+        if (!o.moving) return charcoal(ticks, a);
+        return lay(ticks.map(([pts]) => line(pts, STEEL.edge, u(w), a)).join(""));
       }
       case "augury-of-death": {
         // the point: steel at the leading end, aimed at the body
         const c = add(lead, P.t, u(0.2));
         const e = add(c, inward, u(2.8));
-        return (
+        return lay(
           line([c, e], STEEL.steel, u(1.2), a) +
-          line([c, e], STEEL.edge, u(0.5), a) +
-          disc(e[0], e[1], u(0.5), STEEL.edge, a)
+            line([c, e], STEEL.edge, u(0.5), a) +
+            disc(e[0], e[1], u(0.5), STEEL.edge, a),
         );
       }
       case "siphon-strength": {
         // the edge turned: lit steel along the inner side
-        return run(P, -h + 0.4, h - 0.4, -1.0, STEEL.edge, 0.8, a);
+        return lay(run(P, -h + 0.4, h - 0.4, -1.0, STEEL.edge, 0.8, a));
       }
       case "scorpion-wire": {
         // the wire: a thin line run off the cut's middle to a barb, outward
@@ -255,14 +304,19 @@ export function steelHexVocab(S) {
         const root = wireRoot(P);
         const e = add(root, WIRE_D(P), u(5.2));
         const barb = add(e, rot(WIRE_D(P), 2.3), u(1.6));
-        return (
-          line([root, e], SHADOW.cast, u(0.6), a) +
-          line([e, barb], SHADOW.cast, u(0.9), a) +
-          disc(e[0], e[1], u(0.45), STEEL.ironDark, a)
+        return merge(
+          charcoal(
+            [
+              [[root, e], 0.6],
+              [[e, barb], 0.9],
+            ],
+            a,
+          ),
+          lay(disc(e[0], e[1], u(0.45), STEEL.ironDark, a)),
         );
       }
       default:
-        return "";
+        return lay("");
     }
   };
 
@@ -293,9 +347,10 @@ export function steelHexVocab(S) {
         [0.6 * h, h],
       ];
     const w = id === "siphon-speed" ? CHAR_W * 0.6 : CHAR_W;
-    let s = scarBody(P, pieces, elite, a, w);
-    if (k >= 0.8) s += tip(id, P, h, { ...o, a: a * Math.min(1, (k - 0.8) / 0.2) });
-    return s;
+    const body = scarBody(P, pieces, elite, a, w);
+    const L =
+      k >= 0.8 ? merge(body, tip(id, P, h, { ...o, a: a * Math.min(1, (k - 0.8) / 0.2) })) : body;
+    return L.rim + L.cast + L.top;
   };
 
   /**
