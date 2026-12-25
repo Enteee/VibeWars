@@ -20,12 +20,12 @@ import {
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import { GLINT_AT } from "./steel-blows.js";
-import { BREATH_LINE } from "./steel-motivation.js";
-import { BEAD, BREAK_SECONDS, RALLY, rallyPlaces } from "./steel-shouts.js";
+import { BREATH_LINE, WIPE, WIPE_LEFT, WIPE_LINE } from "./steel-motivation.js";
+import { BEAD, BREAK_SECONDS, RALLY, rallyPlaces, SWELL, SWELL_SECONDS } from "./steel-shouts.js";
 import { BREATH, breathOf } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, ENERGY, IRON, IRON_DARK, overBand, STEEL } from "./steel-vocab.js";
+import { chestAt, ELITE_GOLD, ENERGY, IRON, IRON_DARK, overBand, STEEL } from "./steel-vocab.js";
 
 const SONG = "paragon.song-of-restoration";
 const ARIA = "paragon.aria-of-restoration";
@@ -456,6 +456,196 @@ describe("the cast test (1G2) (#5975)", () => {
       expect(strikeSent(skill, [spent]), skill).toBeUndefined();
       const answer = strikeSent(skill, [{ kind: "energy-gain", targetId: "me", amount: 7 }, spent]);
       expect(answer?.energy, skill).toBe(skill === ENERGIZING ? undefined : true);
+    }
+  });
+});
+
+const LYRIC = "paragon.lyric-of-purification";
+const PURIFICATION = "paragon.song-of-purification";
+const POWER = "paragon.song-of-power";
+const LAST_THREE = [LYRIC, PURIFICATION, POWER] as const;
+
+describe("the Purifications and Song of Power (1G3) (#5976)", () => {
+  it("are sung as Command's anthems, on a cast, an impact and an onBody from their own status", () => {
+    for (const skill of LAST_THREE) {
+      expect(Object.keys(signatureOf(skill) ?? {}).sort(), skill).toEqual([
+        "cast",
+        "impact",
+        "onBody",
+      ]);
+      expect(statusOf(skill), skill).toBe(statusIn(skill));
+      expect(findStatusDefinition(statusIn(skill))?.category, skill).toBe("chant");
+      expect(getSkill(skill)?.elite ?? false, skill).toBe(skill === PURIFICATION);
+      const twin = skill === PURIFICATION ? ELITE : PLAIN;
+      for (const reducedMotion of [false, true]) {
+        expect(held(skill, 0.6, reducedMotion), skill).toEqual(held(twin, 0.6, reducedMotion));
+        const pair = drawn(skill, 0.15, { reducedMotion });
+        expect(skins(pair), skill).toHaveLength(2);
+        expect(pair, skill).toEqual(drawn(twin, 0.15, { reducedMotion }));
+      }
+    }
+  });
+
+  it("holds Song of Purification's word at half the speed: its cast is twice as long", () => {
+    expect(getSkill(PURIFICATION)?.activationSeconds).toBe(
+      2 * (getSkill(LYRIC)?.activationSeconds ?? NaN),
+    );
+  });
+
+  it("wear the cup, Song of Purification's alone with the hairline", () => {
+    for (const skill of LAST_THREE) {
+      expect(RALLY.get(statusIn(skill)), skill).toBe("cup");
+      const painted = worn(skill, frameOf(skill, { clock: 0 }));
+      const like = skill === PURIFICATION ? SONG : ARIA;
+      expect(painted, skill).toEqual(worn(like, frameOf(like)));
+    }
+  });
+
+  it("give up the bead on their own answer alone, and Song of Power on no end", () => {
+    for (const skill of LAST_THREE) {
+      for (const spentBy of [skill, OTHER, null]) {
+        const end = ending(skill, frameOf(skill, { spentBy, clock: 0 }), 0.2);
+        const like = skill === PURIFICATION ? SONG : ARIA;
+        const taken = skill !== POWER && spentBy === skill;
+        const as = frameOf(like, { spentBy: taken ? like : null });
+        expect(end, `${skill} by ${String(spentBy)}`).toEqual(ending(like, as, 0.2));
+      }
+    }
+  });
+});
+
+describe("the wipe (1G3) (#5976)", () => {
+  const PURIFICATIONS = [LYRIC, PURIFICATION] as const;
+  const wiped = (skill: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    drawn(skill, age, { casterApplied: [], hits: [hit({ damage: 0, removed: 1 })], ...at });
+  /** The gold lines down the strokes. */
+  const lines = (painted: readonly Mark[]): Mark[] =>
+    coloured(painted, PARAGON_GOLD).filter((mark) => mark.width === WIPE_LINE);
+  /** The chips: the filled dark pieces. */
+  const chips = (painted: readonly Mark[]): Mark[] =>
+    coloured(painted, IRON).filter((mark) => mark.name === "fillPoints");
+  const bottom = (mark: Mark | undefined): number =>
+    Math.max(...(mark?.points ?? []).map((p) => p.y));
+
+  it("is a gold-lined stroke down the body and a chip off its foot, one per body cleansed", () => {
+    const at = { x: 420, y: 330 };
+    for (const skill of PURIFICATIONS) {
+      expect(signatureOf(skill)?.impact?.removalHits, skill).toBe(true);
+      const one = hit({ at, damage: 0, removed: 1 });
+      const chest = chestAt(at, one.tall);
+      const hits = [one, hit({ damage: 0, removed: 1 }), hit({ damage: 0 })];
+      expect(lines(wiped(skill, 0.15, { hits })), skill).toHaveLength(2);
+      const painted = wiped(skill, 0.6 * FADE_SECONDS, { hits: [one] });
+      const line = lines(painted)[0];
+      expect(
+        line?.points.every((p) => p.x === at.x - WIPE_LEFT),
+        skill,
+      ).toBe(true);
+      expect(bottom(line), skill).toBeGreaterThan(chest.y + WIPE - 1);
+      expect(chips(painted), skill).toHaveLength(1);
+      expect(middle(chips(painted)[0]).y, skill).toBeGreaterThan(chest.y + WIPE);
+      expect(skins(painted), skill).toEqual([]);
+    }
+  });
+
+  it("runs downward, the chip ahead of it, and is over in 300 ms", () => {
+    for (const skill of PURIFICATIONS) {
+      const ages = [0, 0.05, 0.1, 0.15];
+      const feet = ages.map((age) => bottom(lines(wiped(skill, age))[0]));
+      expect(feet, skill).toEqual([...new Set(feet)].sort((a, b) => a - b));
+      for (const age of ages) {
+        const painted = wiped(skill, age);
+        expect(middle(chips(painted)[0]).y, skill).toBeGreaterThan(bottom(lines(painted)[0]));
+      }
+      expect(wiped(skill, FADE_SECONDS + 0.01), skill).toEqual([]);
+    }
+  });
+
+  it("is the screen's: the same at every facing, and inside the ally's bounds", () => {
+    const at = { x: 900, y: 900 };
+    for (const skill of PURIFICATIONS) {
+      const box = signatureOf(skill)?.impact?.hitBounds?.(at);
+      expect(box, skill).toBeDefined();
+      for (const age of [0, 0.1, 0.2, FADE_SECONDS]) {
+        const [first, ...rest] = EIGHT.map((facing) =>
+          wiped(skill, age, { hits: [hit({ at, facing, damage: 0, removed: 1 })] }),
+        );
+        for (const other of rest) {
+          expect(other, skill).toEqual(first);
+        }
+        for (const p of (first ?? []).flatMap((mark) => mark.points)) {
+          expect(p.x >= (box?.left ?? NaN) && p.x <= (box?.right ?? NaN), skill).toBe(true);
+          expect(p.y >= (box?.top ?? NaN) && p.y <= (box?.bottom ?? NaN), skill).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("stands whole and still under reduced motion", () => {
+    for (const skill of PURIFICATIONS) {
+      const still = wiped(skill, 0, { reducedMotion: true });
+      expect(lines(still)[0]?.alpha, skill).toBe(1);
+      expect(bottom(lines(still)[0]), skill).toBeGreaterThan(
+        chestAt(FEET, hit().tall).y + WIPE - 1,
+      );
+      expect(wiped(skill, 0.1, { reducedMotion: true }), skill).toEqual(still);
+    }
+  });
+
+  it("is not painted where nothing was removed, nor by Song of Power", () => {
+    for (const skill of PURIFICATIONS) {
+      expect(wiped(skill, 0.1, { hits: [hit({ damage: 0 })] }), skill).toEqual([]);
+    }
+    expect(wiped(POWER, 0.1)).toEqual([]);
+  });
+});
+
+describe("the swell (1G3) (#5976)", () => {
+  /** The gold bead's radius on `skill`'s plate at `clock`. */
+  const beadOf = (skill: string, clock: number, reducedMotion = false): number =>
+    coloured(worn(skill, frameOf(skill, { clock, reducedMotion })), PARAGON_GOLD).find(
+      (mark) => mark.name === "fillCircle",
+    )?.width ?? NaN;
+
+  it("takes Song of Power's bead from 1 to 1.5 and back every two seconds", () => {
+    expect(SWELL).toBe(1.5);
+    expect(SWELL_SECONDS).toBe(2);
+    expect(beadOf(POWER, 0)).toBeCloseTo(BEAD, 6);
+    expect(beadOf(POWER, 0.5)).toBeCloseTo(BEAD * 1.25, 6);
+    expect(beadOf(POWER, 1)).toBeCloseTo(BEAD * 1.5, 6);
+    expect(beadOf(POWER, 2)).toBeCloseTo(BEAD, 6);
+  });
+
+  it("is still under reduced motion, and no other cup's", () => {
+    expect(beadOf(POWER, 1, true)).toBe(BEAD);
+    for (const skill of [LYRIC, PURIFICATION, ARIA]) {
+      expect(beadOf(skill, 1), skill).toBe(BEAD);
+    }
+  });
+});
+
+describe("the cast test (1G3) (#5976)", () => {
+  it("takes the cast and a condition removed, and declines a message with only the chant's end", () => {
+    for (const statusId of [
+      "lyric-of-purification",
+      "song-of-purification",
+      "song-of-power",
+    ] as const) {
+      const skill = `paragon.${statusId}`;
+      const spent = { kind: "status-expired", targetId: "me", statusId } as const;
+      const cast = strikeSent(skill, [
+        { kind: "status-applied", targetId: "me", statusId, durationSeconds: 10 },
+      ]);
+      expect(cast?.casterApplied, skill).toEqual([statusId]);
+      expect(strikeSent(skill, [spent]), skill).toBeUndefined();
+      const off = { kind: "status-removed", targetId: "me", statusId: "poison" } as const;
+      for (const events of [[off], [off, spent]]) {
+        const answer = strikeSent(skill, events);
+        expect(
+          answer?.hits.map(({ removed }) => removed),
+          skill,
+        ).toEqual(skill === POWER ? undefined : [1]);
+      }
     }
   });
 });

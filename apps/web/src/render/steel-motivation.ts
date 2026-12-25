@@ -1,5 +1,5 @@
 /**
- * The Steel motivation (1G1, #5974; 1G2, #5975), after
+ * The Steel motivation (1G1, #5974; 1G2, #5975; 1G3, #5976), after
  * `docs/art/5273-steel-motivation-study.md`: Paragon board G, Motivation, a
  * word kept for you. A chant is sung as Command's are (`steel-chants.ts`):
  * the held word, the pair and the double spine are theirs, unchanged.
@@ -28,16 +28,26 @@
  * - **Energizing Chorus** pays by a cheaper word, not by Energy: its bead goes
  *   in as that word begins, and nothing follows.
  *
- * The elite, Song of Restoration, adds A's hairline to the word, the pair and
- * the plate. No amount is drawn: the heal is in the number.
+ * The Purifications and Song of Power (slice 1G3), the cup the same:
+ *
+ * - **The wipe**: a gold-lined steel stroke down the body and a dark chip pushed
+ *   off its foot, for each condition taken. Song of Purification answers five
+ *   skills and keeps its one bead until the fifth.
+ * - **The swell** (Song of Power): the bead breathes while worn, because this
+ *   chant pays all the while. Nothing was kept, so its end is the plain fade.
+ *
+ * The elites, Song of Restoration and Song of Purification, add A's hairline to
+ * the word, the pair and the plate. No amount is drawn: the heal is in the number.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import type { Box } from "./graphics-cull.js";
 import { capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
   OnBodyFrame,
+  Point,
   SignaturePainter,
   SignatureTable,
   SkillSignature,
@@ -48,7 +58,7 @@ import { wornWord } from "./steel-commands.js";
 import { BREATH, breathOf } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { along, step, stroke } from "./steel-vocab.js";
+import { along, chestAt, IRON, STEEL, STEEL_EDGE, step, stroke } from "./steel-vocab.js";
 
 // --- The breath, sung ---------------------------------------------------------------------
 
@@ -70,6 +80,66 @@ function paintSungBreath(painter: SignaturePainter, frame: ImpactFrame): void {
     const line = [step(far, way, LINE_FAR_IN), step(near, way, -LINE_NEAR_IN)];
     stroke(painter, line, BREATH_LINE, PARAGON_GOLD, 1 - k * 0.4);
   }
+}
+
+// --- The wipe -----------------------------------------------------------------------------
+
+/** The stroke's half-length, how far left of the body's middle it runs, and its three widths, u. */
+export const WIPE = 8;
+export const WIPE_LEFT = 3;
+const WIPE_IRON = 4;
+const WIPE_STEEL = 2.6;
+export const WIPE_LINE = 1;
+/** How fast its foot runs down, in lives, and how far behind its head follows. */
+const WIPE_RUN = 1.6;
+const WIPE_BEHIND = 0.8;
+/** When, 0..1 of its life, it begins to go out, and how fast; reduced motion holds it there, whole. */
+const WIPE_WHOLE = 0.6;
+const WIPE_FADE = 1.5;
+/** The chip: how far under the foot it starts, when it is pushed off and how far, u, its corners and its lit edge. */
+const CHIP_UNDER = 2.6;
+const CHIP_FROM = 0.4;
+const CHIP_PUSH = 5;
+const CHIP: readonly Point[] = [
+  { x: -2.4, y: -1.2 },
+  { x: 1.8, y: -1.8 },
+  { x: 2.6, y: 0.8 },
+  { x: -1, y: 1.9 },
+];
+const CHIP_EDGE = 0.5;
+/** The tallest body the wipe's bounds hold, u. */
+const TALLEST = 4 * ACTOR_RADIUS;
+
+/** The wipe on a body whose chest is at `c`, `k` 0..1 through its life. The screen's, not the facing's: things fall down. */
+function paintWipe(painter: SignaturePainter, c: Point, k: number): void {
+  const x = c.x - WIPE_LEFT;
+  const foot = c.y - WIPE + 2 * WIPE * Math.min(1, k * WIPE_RUN);
+  const head = c.y - WIPE + 2 * WIPE * Math.max(0, k * WIPE_RUN - WIPE_BEHIND);
+  const alpha = 1 - Math.max(0, k - WIPE_WHOLE) * WIPE_FADE;
+  const line = [
+    { x, y: head },
+    { x, y: foot },
+  ];
+  stroke(painter, line, WIPE_IRON, IRON, alpha);
+  stroke(painter, line, WIPE_STEEL, STEEL_EDGE, alpha);
+  stroke(painter, line, WIPE_LINE, PARAGON_GOLD, alpha);
+  const y = foot + CHIP_UNDER + CHIP_PUSH * Math.max(0, k - CHIP_FROM);
+  const chip = CHIP.map((p) => ({ x: x + p.x, y: y + p.y }));
+  painter.fillStyle(IRON, alpha);
+  painter.fillPoints(chip, true);
+  painter.lineStyle(CHIP_EDGE, STEEL, alpha);
+  painter.strokePoints(chip, true);
+}
+
+/** What the wipe paints round a body with its feet at `x`, `y`, whatever its height: the stroke at its chest, and the chip under it. */
+function wipeBounds({ x, y }: Point): Box {
+  const wide = WIPE_LEFT + 3;
+  return {
+    left: x - wide,
+    top: chestAt({ x, y }, TALLEST).y - WIPE - WIPE_IRON / 2,
+    right: x + wide,
+    bottom: y + WIPE + CHIP_UNDER + CHIP_PUSH + 1,
+  };
 }
 
 // --- The answers --------------------------------------------------------------------------
@@ -111,16 +181,47 @@ function songAndGlint(status: string): ImpactArt {
   };
 }
 
+/** The pair as `status` is sung, and the wipe down each body its answer took a condition off. */
+function songAndWipe(status: string, elite: boolean): ImpactArt {
+  const pair = chantPair(elite, status);
+  return {
+    ...pair,
+    takes: (strike) =>
+      strike.casterApplied.includes(status) || strike.hits.some((hit) => hit.removed >= 1),
+    life: (frame) => Math.max(pair.life(frame), FADE_SECONDS),
+    paintAir(painter, { age, hits, reducedMotion }) {
+      if (age > FADE_SECONDS) {
+        return;
+      }
+      const k = reducedMotion ? WIPE_WHOLE : clamp01(age / FADE_SECONDS);
+      for (const hit of hits) {
+        if (hit.removed >= 1) {
+          paintWipe(painter, chestAt(hit.at, hit.tall), k);
+        }
+      }
+    },
+    hitBounds: wipeBounds,
+    removalHits: true,
+  };
+}
+
 // --- The chants ---------------------------------------------------------------------------
 
 /** Whether a use of any skill ended the chant: Song of Restoration's end is in the ally's own skill's message. */
 const spentByAny = ({ spentBy }: OnBodyFrame): boolean => spentBy !== null;
 
-/** A chant that keeps a word, by its status id; `taken`, the end that takes its bead: the answer's own, unless told. */
+/**
+ * A chant that keeps a word, by its status id; `taken`, the end that takes its
+ * bead: the answer's own, unless told; `swells`, whether the bead does.
+ */
 function keptWord(
   status: string,
   impact: ImpactArt,
-  { elite = false, taken }: { elite?: boolean; taken?: (frame: OnBodyFrame) => boolean } = {},
+  {
+    elite = false,
+    taken,
+    swells = false,
+  }: { elite?: boolean; taken?: (frame: OnBodyFrame) => boolean; swells?: boolean } = {},
 ): SkillSignature {
   return capped({
     cast: heldWord(2, elite),
@@ -128,6 +229,7 @@ function keptWord(
     onBody: wornWord("cup", {
       elite,
       sung: true,
+      swells,
       taken: taken ?? (({ spentBy }) => spentBy === `paragon.${status}`),
     }),
   });
@@ -139,6 +241,10 @@ const restoration = (status: string): SkillSignature =>
 
 /** A Zeal by its status id: the glint for its answer. */
 const zeal = (status: string): SkillSignature => keptWord(status, songAndGlint(status));
+
+/** A Purification by its status id: the wipe for its answer. */
+const purification = (status: string, elite: boolean): SkillSignature =>
+  keptWord(status, songAndWipe(status, elite), { elite });
 
 export const STEEL_MOTIVATION_SIGNATURES: SignatureTable = {
   // 1G1, the Restorations.
@@ -155,4 +261,11 @@ export const STEEL_MOTIVATION_SIGNATURES: SignatureTable = {
   "paragon.aria-of-zeal": zeal("aria-of-zeal"),
   "paragon.lyric-of-zeal": zeal("lyric-of-zeal"),
   "paragon.energizing-chorus": keptWord("energizing-chorus", chantPair(false, "energizing-chorus")),
+  // 1G3, the Purifications, and Song of Power, which keeps nothing to take.
+  "paragon.lyric-of-purification": purification("lyric-of-purification", false),
+  "paragon.song-of-purification": purification("song-of-purification", true),
+  "paragon.song-of-power": keptWord("song-of-power", chantPair(false, "song-of-power"), {
+    taken: () => false,
+    swells: true,
+  }),
 };
