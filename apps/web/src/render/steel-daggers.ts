@@ -152,7 +152,7 @@ const LANDING_REACH = 1.5;
 const SWING_STEPS = 20;
 const TAIL = 13;
 /** How far round the hilt and the blade, the tail, the blur and the shadow the bands are kept off, u. */
-const HILT_REACH = 1.6;
+export const HILT_REACH = 1.6;
 const TAIL_REACH = 1;
 const BLUR_REACH = 0.6;
 const SHADOW_REACH = 1.4;
@@ -163,7 +163,7 @@ const BLADE_SHOWN = 0.08;
 const GUARD_SHOWN = 0.3;
 /** The guard: half across, its width, and how far in from the hilt, u. */
 const GUARD_HALF = 2.2;
-const GUARD_WIDE = 1.4;
+export const GUARD_WIDE = 1.4;
 const GUARD_IN = 1.4;
 /** The blur's three strokes: side offset, length, u, and share of the blur's alpha. */
 const BLUR = [
@@ -271,7 +271,7 @@ export function inBands(p: Point, bodies: readonly BarBody[], reach = 0): boolea
 }
 
 /** The farthest point from `from` toward `to` before a band, sampled; `from` when the first step is in one. */
-function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number): Point {
+export function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number): Point {
   let last = from;
   for (let index = 1; index <= REACH_PIECES; index += 1) {
     const p = index === REACH_PIECES ? to : lerpPoint(from, to, index / REACH_PIECES);
@@ -510,14 +510,14 @@ export function paintThrust(
 }
 
 /** The guard's two ends, across the blade just past its hilt. */
-function guardEnds(hilt: Point, way: Point): Point[] {
+export function guardEnds(hilt: Point, way: Point): Point[] {
   const side = turn(way, Math.PI / 2);
   const guard = step(hilt, way, GUARD_IN);
   return [step(guard, side, GUARD_HALF), step(guard, side, -GUARD_HALF)];
 }
 
 /** The blade itself, `hilt` to `tip`: iron, steel and A's edge line, with its guard and the elite's gold hairline. */
-function paintBlade(
+export function paintBlade(
   painter: SignaturePainter,
   hilt: Point,
   tip: Point,
@@ -573,7 +573,7 @@ export function paintShadow(
 }
 
 /** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim, `rim` wide, `lit` strong. */
-function paintCloth(
+export function paintCloth(
   painter: SignaturePainter,
   points: readonly Point[],
   alpha: number,
