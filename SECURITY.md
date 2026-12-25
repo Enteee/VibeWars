@@ -856,10 +856,13 @@ runs over the source. The last full run was at `c199159c2` (2026-12-26). `pnpm a
 `osv-scanner` and `trivy` report nothing, `gitleaks` is clean, and the
 open CodeQL alerts are all triaged below. semgrep found nothing real there.
 Its default 5 s rule limit skips rules on the largest files without failing,
-`match-host.ts` and `lobby-host.ts` among them, so rescan the runtime files its
-report lists under `errors` with `--timeout 90 --timeout-threshold 0`. After
-that rescan only `game-maps/src/schema.ts`, which reads our own maps, still
-timed out.
+`match-host.ts` and `lobby-host.ts` among them. Its report lists them under
+`errors`: rescan the runtime files outside `render/` and the locales, and the
+scripts outside `scripts/assets/`, with `--timeout 90 --timeout-threshold 0`.
+Of the 43 rescanned this time only `game-maps/src/schema.ts`, which reads our
+own maps, still timed out. The timed-out files in `render/`, the locales,
+`scripts/assets/` and the tests were not rescanned, so some rules never ran on
+them.
 What it reports, and why each is not a finding:
 
 - `wildcard-postmessage-configuration` in `music/host/engine.ts` and
@@ -872,6 +875,9 @@ What it reports, and why each is not a finding:
   `echo-strip.ts` and `skill-slot-state.ts`, built from catalog ids and
   numbers only. An id the client does not know maps to the `unknown` icon,
   and the badge name is passed through `escapeAttribute`.
+- `generic_error_disclosure` in `scripts/bots/`: the messages stay on the
+  company's own host. `regex_dos` there and in `scripts/pvx/`: short patterns
+  over our own tooling's text.
 - `regex_dos` in `net/transport/` (`player-key.ts`, `relay-offer.ts`,
   `ticket-key.ts`): anchored single-character-class patterns, linear in
   their input. `relay-offer.ts` also caps the content length before
