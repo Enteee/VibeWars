@@ -45,6 +45,7 @@ jobs:
       group: pages-build-${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       sha: ${{ steps.built.outputs.sha }}
       target: ${{ env.TARGET }}
@@ -122,6 +123,7 @@ jobs:
     name: deploy
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Pushes the gh-pages branch: the only job in the repository that
     # writes. It runs no repository code (no checkout of the source, no
     # devenv, no pnpm), so nothing the build pulls in ever sees the token.
