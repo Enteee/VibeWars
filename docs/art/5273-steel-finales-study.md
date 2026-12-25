@@ -273,8 +273,8 @@ An id joins `ECHOES` or `RALLY` only in the slice that gives it a look.
 
 ## Open points
 
-1. **The bead on the arc at game zoom** is about 2 px on a 5 px arc. If it
-   is lost in the browser, grow it to 1.4 u together with G's, not alone.
+1. **The bead on the arc at game zoom** was lost in the browser at 1.15 u,
+   so it grew to 1.4 u together with G's (#5983).
 2. **Two swells on one body** (her arc and her plate) run on one clock and
    breathe together. If that reads as one large mark, offset the arc's by
    half a period.
