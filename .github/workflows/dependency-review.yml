@@ -25,6 +25,7 @@ jobs:
   dependency-review:
     name: dependency review
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       # Reads the dependency graph's diff between the base and head commits
       # through the API; nothing from the pull request is executed.
