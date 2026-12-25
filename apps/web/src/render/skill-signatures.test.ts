@@ -995,7 +995,7 @@ const STEPPED: Partial<ImpactFrame> = {
  * Wound's seep is drawn only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain readers draw on the body they were used
  * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
  * skill was used on (#5933); steel's step is drawn only when its caster stepped
- * (#6008).
+ * (#6008); Sadist's gain is drawn only on her own heal (#6009).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1006,6 +1006,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.impale": { hits: [hit({ targeted: true })] },
   "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
   "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
+  "assassin.sadists-signet": { hits: [hit({ damage: 0, healedFor: 68 })] },
   "assassin.scorpion-wire": STEPPED,
   "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
   "assassin.shadow-fang": STEPPED,
