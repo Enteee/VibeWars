@@ -142,15 +142,17 @@ const ANTHEM_IDS = [
 const CREST_IDS = ["anthem-of-flame", "anthem-of-fury", "defensive-anthem"] as const;
 /** The Paragon's Leadership shouts on it too (#5932). */
 const LEAD_IDS = ["lead-the-way", "theyre-on-fire"] as const;
-/** The Paragon's Motivation chants on it too, `steel-motivation.test.ts`. */
+/** The Paragon's chants with the cup on it too, `steel-motivation.test.ts` and `steel-remedies.test.ts`. */
 const CUP_IDS = [
   "aria-of-restoration",
   "aria-of-zeal",
   "ballad-of-restoration",
   "chorus-of-restoration",
   "energizing-chorus",
+  "hexbreaker-aria",
   "lyric-of-purification",
   "lyric-of-zeal",
+  "song-of-concentration",
   "song-of-power",
   "song-of-purification",
   "song-of-restoration",

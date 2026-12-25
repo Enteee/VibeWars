@@ -108,8 +108,8 @@ const CHIP: readonly Point[] = [
   { x: -1, y: 1.9 },
 ];
 const CHIP_EDGE = 0.5;
-/** The tallest body the wipe's bounds hold, u. */
-const TALLEST = 4 * ACTOR_RADIUS;
+/** The tallest body the bounds of an answer at the chest hold, u. */
+export const TALLEST = 4 * ACTOR_RADIUS;
 
 /** The wipe on a body whose chest is at `c`, `k` 0..1 through its life. The screen's, not the facing's: things fall down. */
 function paintWipe(painter: SignaturePainter, c: Point, k: number): void {
@@ -198,7 +198,7 @@ export function landingAndAnswer(
 }
 
 /** The pair as `status` is sung, and `answer` as it is answered. */
-function songAnd(status: string, elite: boolean, answer: Answer): ImpactArt {
+export function songAnd(status: string, elite: boolean, answer: Answer): ImpactArt {
   return landingAndAnswer(
     chantPair(elite, status),
     ({ casterApplied }) => casterApplied.includes(status),
@@ -229,7 +229,7 @@ const spentByAny = ({ spentBy }: OnBodyFrame): boolean => spentBy !== null;
  * A chant that keeps a word, by its status id; `taken`, the end that takes its
  * bead: the answer's own, unless told; `swells`, whether the bead does.
  */
-function keptWord(
+export function keptWord(
   status: string,
   impact: ImpactArt,
   {

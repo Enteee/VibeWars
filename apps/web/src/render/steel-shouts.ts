@@ -86,7 +86,8 @@ import {
  * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
  * in and bracket, the two self shouts' capped bar and sawtooth (#5630),
  * "For Great Justice!"'s crossed blades (#5650), Leadership's crest, and
- * Motivation's cup (#5974): a filled bowl open outward with a gold bead in it.
+ * the cup of a chant that waits for its bearer (#5974, #5989): a filled bowl
+ * open outward with a gold bead in it.
  */
 export type RallyKind =
   "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice" | "cup" | CrestKind;
@@ -102,9 +103,10 @@ export type CrestKind = "bare" | "hot" | "walled";
  * each one's shape. Only those with a look: an id here that paints nothing
  * would take the plate from the one that does. The Paragon's Command and
  * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
- * `steel-chants.ts`), Leadership chants (#5937) and Motivation chants (#5974,
- * #5975, #5976, `steel-motivation.ts`) share it, so a body under both professions
- * wears one plate.
+ * `steel-chants.ts`), Leadership chants (#5937), Motivation chants (#5974,
+ * #5975, #5976, `steel-motivation.ts`) and the two chants of no attribute
+ * (#5989, `steel-remedies.ts`) share it, so a body under both professions wears
+ * one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
@@ -130,6 +132,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["go-for-the-eyes", "fear"],
   ["godspeed", "charge"],
   ["help", "limit"],
+  ["hexbreaker-aria", "cup"],
   ["incoming", "charge"],
   ["lead-the-way", "charge"],
   ["lyric-of-purification", "cup"],
@@ -138,6 +141,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["song-of-concentration", "cup"],
   ["song-of-power", "cup"],
   ["song-of-purification", "cup"],
   ["song-of-restoration", "cup"],

@@ -8,6 +8,7 @@ import { STEEL_ECHOES_SIGNATURES } from "../steel-echoes.js";
 import { STEEL_FINALES_SIGNATURES } from "../steel-finales.js";
 import { STEEL_LEADERSHIP_SIGNATURES } from "../steel-leadership.js";
 import { STEEL_MOTIVATION_SIGNATURES } from "../steel-motivation.js";
+import { STEEL_REMEDIES_SIGNATURES } from "../steel-remedies.js";
 import { STEEL_SPEARS_SIGNATURES } from "../steel-spears.js";
 
 export const PARAGON_SIGNATURES: SignatureTable = {
@@ -24,6 +25,8 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_MOTIVATION_SIGNATURES,
   // Motivation, the echoes (1H1, #5983): the held arc, the call, Leadership's echo arc with the chants' bead on it, and their breath, wipe and glint as answers.
   ...STEEL_FINALES_SIGNATURES,
+  // No attribute, the two chants (1I1, #5989): Command's held word and pair, Motivation's cup and its bead taken, the cut link.
+  ...STEEL_REMEDIES_SIGNATURES,
   // The sear, from Restoration board E, the costly hands (#5619).
   "paragon.cautery-signet": CAUTERY_SIGNET,
 };
