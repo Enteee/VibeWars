@@ -34,6 +34,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+env:
+  # A fetch that carries under 1 byte/s for 60 s is dead: git aborts it and
+  # actions/checkout retries (#6052).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   plan:
     runs-on: ubuntu-latest
