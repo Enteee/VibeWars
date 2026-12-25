@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { STILL_FLASH } from "./signature-kit.js";
+import { capped, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,
@@ -20,9 +20,35 @@ import {
   strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
-import { BLADE, landingOf, notchOf, SHADOW } from "./steel-daggers.js";
-import { laneOf, onLane, STICK_SECONDS, stickOf, thrownAt } from "./steel-thrown.js";
-import { chestAt, STEEL } from "./steel-vocab.js";
+import { laidPalmOf, PALM_CAST, paintPalm } from "./steel-crits.js";
+import {
+  BLADE,
+  inBands,
+  type Landing,
+  landingOf,
+  latchOf,
+  MAIN_HAND,
+  notchOf,
+  OFF_HAND,
+  paintLatch,
+  paintOpening,
+  paintShadow,
+  SHADOW,
+  thrustAlpha,
+  thrustOn,
+} from "./steel-daggers.js";
+import { bandsOf } from "./steel-hammers.js";
+import {
+  ASP_COIL,
+  ASP_SECONDS,
+  coilOf,
+  laneOf,
+  onLane,
+  STICK_SECONDS,
+  stickOf,
+  thrownAt,
+} from "./steel-thrown.js";
+import { chestAt, STEEL, WOUND } from "./steel-vocab.js";
 
 const DANCING = "assassin.dancing-daggers";
 const DISRUPTING = "assassin.disrupting-dagger";
@@ -274,4 +300,251 @@ describe("the three landings (F1)", () => {
       expect(charcoal(landed(id, 0.02, { reducedMotion: true }))).toEqual([]);
     },
   );
+});
+
+const IRON_PALM = "assassin.iron-palm";
+const MANTIS = "assassin.mantis-touch";
+const EXPUNGE = "assassin.expunge-enchantments";
+const VAMPIRIC = "assassin.vampiric-assault";
+const IMPALE = "assassin.impale";
+const ASP = "assassin.entangling-asp";
+const PALMS = [IRON_PALM, MANTIS, EXPUNGE] as const;
+const USED = [...PALMS, IMPALE, ASP] as const;
+
+/** A strike whose one hit is the body the skill was used on. */
+const aimed = (at: Partial<ImpactHit> = {}, frame: Partial<ImpactFrame> = {}) => ({
+  ...frame,
+  hits: [hit({ targeted: true, ...at })],
+});
+const floored = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+  marks((painter) => {
+    landingArtOf(id).paintGround(painter, strike(age, at));
+  });
+function landOf(frame: ImpactFrame): Landing {
+  const land = landingOf(frame, hit());
+  if (land === undefined) {
+    throw new Error("no landing");
+  }
+  return land;
+}
+
+describe("the palms (F2)", () => {
+  const frame = strike(0.05);
+  const land = landOf(frame);
+  const bodies = bandsOf(frame);
+  const alpha = thrustAlpha(0.05, false);
+  const palm = laidPalmOf(land, bodies, false);
+  const handed = (open: number): Mark[] =>
+    marks((painter) => {
+      if (palm === undefined) {
+        throw new Error("no palm");
+      }
+      paintPalm(painter, palm.at, open, palm.thumb, alpha);
+    });
+  const opened = marks((painter) => {
+    paintOpening(painter, land, bodies, alpha);
+  });
+  const latched = marks((painter) => {
+    paintLatch(painter, land, latchOf(land, bodies), alpha, false);
+  });
+
+  it.each(PALMS)("%s: casts with Palm Strike's hand, and wears nothing", (id) => {
+    expect(signatureOf(id)?.cast).toEqual(capped({ cast: PALM_CAST }).cast);
+    expect(signatureOf(id)?.onBody).toBeUndefined();
+  });
+
+  it("lays Iron Palm's hand over A's opening, and nothing else on a clean foe", () => {
+    expect(landed(IRON_PALM, 0.05, aimed())).toEqual([...opened, ...handed(1)]);
+  });
+
+  it("lays Mantis Touch's hand over A's latch, whether or not it crippled", () => {
+    const drawn = [...opened, ...latched, ...handed(1)];
+    expect(landed(MANTIS, 0.05, aimed({ damage: 0 }))).toEqual(drawn);
+    expect(landed(MANTIS, 0.05, aimed({ damage: 0, applied: ["crippled"] }))).toEqual(drawn);
+  });
+
+  it("closes Expunge Enchantments' hand over nothing, however many it stripped", () => {
+    for (const removedEnchantments of [0, 1, 3]) {
+      expect(landed(EXPUNGE, 0.05, aimed({ damage: 0, removedEnchantments }))).toEqual(
+        handed(0.15),
+      );
+    }
+    expect(landingArtOf(EXPUNGE).emptyTarget).toBe(true);
+  });
+
+  it("shoves from her side only when Iron Palm knocked the foe down", () => {
+    const plain = landed(IRON_PALM, 0.05, aimed());
+    const knocked = landed(IRON_PALM, 0.05, aimed({ knocked: true }));
+    expect(knocked).toHaveLength(plain.length + 4);
+    const strokes = knocked.filter(({ width, colour }) => width === 1.8 && colour === SHADOW);
+    expect(strokes).toHaveLength(2);
+    for (const { points } of strokes) {
+      const [from, to] = [points[0], points.at(-1)];
+      if (from === undefined || to === undefined || palm === undefined) {
+        throw new Error("no stroke");
+      }
+      expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeCloseTo(7);
+      expect(from.x).toBeLessThan(to.x);
+      expect(to.x).toBeLessThan(palm.at.x);
+    }
+    for (const id of [MANTIS, EXPUNGE]) {
+      expect(landed(id, 0.05, aimed({ knocked: true }))).toEqual(landed(id, 0.05, aimed()));
+    }
+  });
+
+  it("leaves the shove out under reduced motion", () => {
+    const still = { reducedMotion: true };
+    expect(landed(IRON_PALM, 0.05, aimed({ knocked: true }, still))).toEqual(
+      landed(IRON_PALM, 0.05, aimed({}, still)),
+    );
+  });
+});
+
+describe("Vampiric Assault (F2)", () => {
+  /** Another of B's duals, one damage event a blow. */
+  const DUAL = "assassin.nine-tail-strike";
+  const steal = { kind: "life-stolen", targetId: "foe", amount: 34 } as const;
+  const drunk = (blows: number): ImpactHit => {
+    const events = Array.from({ length: blows }, () => [blowOn("foe"), steal]).flat();
+    return hit({
+      targeted: true,
+      damage: strikeSent(VAMPIRIC, events)?.hits[0]?.damage ?? 0,
+    });
+  };
+  const beadOf = (drawn: readonly Mark[]): Mark[] => drawn.filter(({ colour }) => colour === WOUND);
+
+  it("draws B's dual with one star for one blow, both for two, and one drop over either", () => {
+    for (const blows of [1, 2]) {
+      const got = drunk(blows);
+      expect(got.damage).toBe(2 * blows);
+      const drawn = landed(VAMPIRIC, 0.05, { hits: [got] });
+      const plain = landed(DUAL, 0.05, aimed({ damage: blows }));
+      expect(drawn.slice(0, plain.length)).toEqual(plain);
+      expect(beadOf(drawn.slice(plain.length))).toHaveLength(2);
+      expect(drawn).toHaveLength(plain.length + 3);
+    }
+  });
+
+  it("lights the second star at 3 damage events, not at 2", () => {
+    const count = (damage: number): number => landed(VAMPIRIC, 0.05, aimed({ damage })).length;
+    expect(count(3)).toBeGreaterThan(count(2));
+    expect(count(4)).toBe(count(3));
+  });
+
+  it("hangs the drop under the landing", () => {
+    const land = landOf(strike(0.05));
+    const ys = beadOf(landed(VAMPIRIC, 0.05, aimed({ damage: 2 }))).flatMap(({ points }) =>
+      points.map(({ y }) => y),
+    );
+    expect(Math.min(...ys)).toBeGreaterThan(land.at.y);
+  });
+
+  it("draws what B draws, and no drop, when it was blocked", () => {
+    const blocked = aimed({ damage: 0, blocked: true });
+    expect(landed(VAMPIRIC, 0.05, blocked)).toEqual(landed(DUAL, 0.05, blocked));
+    expect(beadOf(landed(VAMPIRIC, 0.05, blocked))).toEqual([]);
+  });
+});
+
+describe("Impale (F2)", () => {
+  it("lays the dual's two shadows again at B's places, faint", () => {
+    const frame = strike(0.05);
+    const land = landOf(frame);
+    const places = marks((painter) => {
+      for (const side of [MAIN_HAND, OFF_HAND]) {
+        const thrust = thrustOn(frame, hit(), land, side);
+        if (thrust !== undefined) {
+          paintShadow(painter, thrust, bandsOf(frame), 1);
+        }
+      }
+    });
+    const ghost = floored(IMPALE, 0.05, aimed());
+    expect(charcoal(ghost)).toHaveLength(2);
+    expect(ghost.map(({ points }) => points)).toEqual(places.map(({ points }) => points));
+    for (const [index, { alpha }] of ghost.entries()) {
+      expect(alpha).toBeLessThan(places[index]?.alpha ?? 0);
+    }
+  });
+
+  it("stands the blade straight down in the landing for 300 ms, and the ghost with it", () => {
+    const { hilt, tip } = bladeOf(landed(IMPALE, 0.05, aimed()));
+    expect(hilt.x).toBeCloseTo(tip.x);
+    expect(hilt.y).toBeLessThan(tip.y);
+    expect(Math.abs(tip.x - landOf(strike(0.05)).at.x)).toBeLessThan(2);
+    for (const paint of [landed, floored]) {
+      expect(paint(IMPALE, STICK_SECONDS - 0.01, aimed()).length).toBeGreaterThan(0);
+      expect(paint(IMPALE, STICK_SECONDS, aimed())).toEqual([]);
+    }
+  });
+});
+
+describe("Entangling Asp (F2)", () => {
+  const centre = chestAt(hit().at, hit().tall);
+  const land = landOf(strike(0));
+  /** How far round the rim from the landing a coil's end is, rad. */
+  const turned = (coil: readonly Point[]): number => {
+    const end = coil.at(-1);
+    if (end === undefined) {
+      throw new Error("no coil");
+    }
+    const by = Math.atan2(end.y - centre.y, end.x - centre.x) - land.angle;
+    return Math.abs(Math.atan2(Math.sin(by), Math.cos(by)));
+  };
+  /** The coil's own line on the frame: the wide charcoal stroke. */
+  const coilOn = (drawn: readonly Mark[]): Point[] =>
+    drawn
+      .filter(({ width, colour }) => width === 1.6 && colour === SHADOW)
+      .flatMap(({ points }) => points);
+
+  it("runs 1.7 rad round the rim, whole at 150 ms", () => {
+    expect(ASP_COIL).toBe(1.7);
+    expect(ASP_SECONDS).toBe(0.15);
+    expect(turned(coilOf(centre, land, 1, []))).toBeCloseTo(ASP_COIL);
+    expect(turned(coilOf(centre, land, 0.5, []))).toBeCloseTo(ASP_COIL / 2);
+    const early = coilOn(landed(ASP, 0.05, aimed()));
+    const whole = coilOn(landed(ASP, ASP_SECONDS, aimed()));
+    expect(early.length).toBeGreaterThan(0);
+    expect(turned(whole)).toBeGreaterThan(turned(early));
+    expect(coilOn(landed(ASP, 0.25, aimed()))).toEqual(whole);
+  });
+
+  it("is laid whole at frame 0 under reduced motion", () => {
+    const still = coilOn(landed(ASP, 0, aimed({}, { reducedMotion: true })));
+    expect(still).toEqual(coilOn(landed(ASP, ASP_SECONDS, aimed())));
+  });
+
+  it("runs by the bottom of the body from either side", () => {
+    for (const angle of [Math.PI, 0]) {
+      const coil = coilOf(centre, { ...land, angle }, 1, []);
+      expect(coil.at(-1)?.y).toBeGreaterThan(centre.y + ACTOR_RADIUS / 2);
+    }
+  });
+
+  it("comes out of A's opening with a steel head, no knockdown or Poison read", () => {
+    const drawn = landed(ASP, 0.2, aimed());
+    expect(charcoal(drawn)[0]?.points).toEqual(notchOf(land));
+    expect(() => bladeOf(drawn)).not.toThrow();
+    expect(landed(ASP, 0.2, aimed({ knocked: true, applied: ["poison"] }))).toEqual(drawn);
+  });
+});
+
+describe("the six over the bars (F2)", () => {
+  it.each(USED)("%s: draws on the body it was used on alone", (id) => {
+    expect(landed(id, 0.05, { hits: [hit()] })).toEqual([]);
+    expect(landed(id, 0.05, { hits: [] })).toEqual([]);
+  });
+
+  it.each([...USED, VAMPIRIC])("%s: keeps every point out of the bars, from any side", (id) => {
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const way = (degrees * Math.PI) / 180;
+      const casterFeet = { x: 300 - 40 * Math.cos(way), y: 300 - 40 * Math.sin(way) };
+      const at = aimed(
+        { knocked: true, damage: 4 },
+        { casterFeet, caster: { x: casterFeet.x, y: casterFeet.y - 21 } },
+      );
+      const ink = landed(id, 0.16, at).flatMap(inkOf);
+      const over = ink.filter((p) => inBands(p, bandsOf(strike(0.16, at))));
+      expect(over, `at ${String(degrees)}`).toEqual([]);
+    }
+  });
 });
