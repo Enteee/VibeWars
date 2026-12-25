@@ -557,7 +557,7 @@ import {
 } from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { BackfireBeats, GuardBeats, SpentEnds, TurnBeats } from "./guard-beats.js";
+import { BackfireBeats, FiredBeats, GuardBeats, SpentEnds, TurnBeats } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1881,6 +1881,7 @@ export class ArenaScene extends Phaser.Scene {
   /** Each body's latest reversal turn (#5394): a hook worn or just spent opens. */
   private readonly turnBeats = new TurnBeats();
   private readonly backfires = new BackfireBeats();
+  private readonly fired = new FiredBeats();
   /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
   private readonly spentEnds = new SpentEnds();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
@@ -1981,6 +1982,7 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.clear();
     this.turnBeats.clear();
     this.backfires.clear();
+    this.fired.clear();
     this.spentEnds.clear();
     this.favorDrops = [];
     this.minionBlows = [];
@@ -2695,6 +2697,10 @@ export class ArenaScene extends Phaser.Scene {
 
   public addBackfires(message: CombatMessage): void {
     this.backfires.add(message, this.clock.read(this.now));
+  }
+
+  public addFired(message: CombatMessage): void {
+    this.fired.add(message, this.clock.read(this.now));
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -6512,7 +6518,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const worn = actor.statuses.flatMap((status) => {
       const found = onBodyOf(status.id);
-      return found === undefined ? [] : [{ status, art: found.art }];
+      return found === undefined ? [] : [{ status, ...found }];
     });
     worn.sort((a, b) => (a.status.id < b.status.id ? -1 : a.status.id > b.status.id ? 1 : 0));
     const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
@@ -6537,7 +6543,7 @@ export class ArenaScene extends Phaser.Scene {
       worn.map(({ status }) => status),
       clock,
     );
-    const looks = worn.map(({ status, art }) => {
+    const looks = worn.map(({ status, art, skillId }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
         statusId: status.id,
@@ -6557,6 +6563,7 @@ export class ArenaScene extends Phaser.Scene {
         castType,
         castSkillId,
         backfiredAt,
+        firedAt: this.fired.firedAt(actor.id, skillId),
         renewedAt: renewed.get(status.id) ?? null,
         spentBy: this.spentEnds.of(actor.id, status.id, clock),
         endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),

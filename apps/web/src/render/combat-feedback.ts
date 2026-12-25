@@ -94,6 +94,8 @@ export interface FloatingTextSink {
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
   addBackfires(message: CombatMessage): void;
+  /** A skill's own message (#5951): a ward whose skill fired it flares. */
+  addFired(message: CombatMessage): void;
   /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
   addFavorDrops(drops: readonly FavorDrop[]): void;
   /** A minion's swing carried a look (#5416): its feed, its Bleeding, its master's price. */
@@ -801,6 +803,9 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "attack-backfired")) {
     scene.addBackfires(message);
+  }
+  if (message.cause === "skill") {
+    scene.addFired(message);
   }
   // Disease walks whatever gave it (#5414): a condition's look, not a skill's.
   const runs = diseaseRunsOf(message);
