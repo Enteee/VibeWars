@@ -188,7 +188,7 @@ jobs:
       shards: ${{ steps.applies.outputs.shards }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        timeout-minutes: 10
+        timeout-minutes: 4
 
       # A layered map must draw within 2.7x a frozen reference map in software GL (#3157,
       # #3164, #3243): a ratio on this runner, so a slow runner does not trip it.

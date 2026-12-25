@@ -42,7 +42,7 @@ jobs:
       maps: ${{ steps.plan.outputs.maps }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        timeout-minutes: 10
+        timeout-minutes: 8
         with:
           fetch-depth: 0
 
