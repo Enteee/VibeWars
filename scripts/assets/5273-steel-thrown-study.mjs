@@ -763,7 +763,7 @@ rows.push({
     }),
     pair({
       using: "none",
-      air: castBar(ME, 1) + ctext(FOE[0], FOE[1] - 44, "no dual mark: nothing", 8),
+      air: castBar(ME, 1) + ctext(FOE[0] + 18, FOE[1] + 44, "no dual mark: nothing", 8),
     }),
     zoomRow([
       {
@@ -828,7 +828,7 @@ rows.push({
 
 // 10. reads apart
 rows.push({
-  name: "Reads apart: three flights in the air; the stick beside A's thrust and opening; the palm beside D's Palm Strike and a thrust at touch range; the nine at game zoom",
+  name: "Reads apart: three flights in the air; the stick beside A's thrust and opening; the palm beside D's Palm Strike; the nine at game zoom",
   beats: [
     threeUp([
       { using: "main", air: (c, t, V) => V.thrown(c, t, 0.55), label: "the thrown blade" },
@@ -871,8 +871,8 @@ rows.push({
 });
 
 // 11. the stack
-const STACK_ME = /** @type {Pt} */ ([110, 72]);
-const STACK_FOE = /** @type {Pt} */ ([148, 62]);
+const STACK_ME = /** @type {Pt} */ ([110, 80]);
+const STACK_FOE = /** @type {Pt} */ ([148, 70]);
 const STACK_ALLY = south(STACK_FOE);
 rows.push({
   name: "The stack: one chain in four stills; eight facings of the flight; the bar line; a foe under three daggers from two Assassins",
@@ -911,10 +911,11 @@ rows.push({
         E.stick(STACK_FOE, STACK_ME, { k: 0.3, others: [STACK_ALLY] }) +
         E.stick(STACK_FOE, STACK_ME, { where: "across", k: 0.3, others: [STACK_ALLY] }) +
         E.stick(STACK_FOE, STACK_ME, { where: "low", k: 0.3, others: [STACK_ALLY] }) +
+        ctext(PW / 2, 198, "an ally's bars over the foe, 360 bearings:", 7.5) +
         ctext(
           PW / 2,
-          206,
-          `an ally's bars over the foe, of 360 bearings: chest turned ${String(MEASURE.turned)}, lost ${String(MEASURE.lost)}; brow covered ${String(MEASURE.browLost)}; foot ${String(MEASURE.footLost)}`,
+          208,
+          `chest turned ${String(MEASURE.turned)}, lost ${String(MEASURE.lost)}; brow covered ${String(MEASURE.browLost)}, foot ${String(MEASURE.footLost)}`,
           7.5,
         ),
     }),
@@ -1101,14 +1102,14 @@ const svg =
   text(
     LEFT,
     26,
-    "#5273 Assassin slice, board F: Deadly Arts, the thrown daggers and the palms. The thrown blade, the stick, the palm's cases, the drop, the impale, the asp",
+    "#5273 Assassin slice, board F: Deadly Arts, the thrown daggers and the palms. The thrown blade, the stick, the palms, the asp",
     15,
     "#e6edf3",
   ) +
   text(
     LEFT,
     44,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, three-ups 1.6x, game zoom 1 px/unit. F1: rows 1-3; F2: rows 4-9. Star, floats, cues, motes, lying pose, bars: the renderer's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, three-ups 1.6x, game zoom 1 px/unit. F1: rows 1-3; F2: rows 4-9. Star, floats, cues, motes, pose, bars: the renderer's.`,
     10,
     C.inkDim,
   ) +
@@ -1124,7 +1125,7 @@ const svg =
   text(
     LEFT,
     H - 17,
-    `borrowed: A's dagger, thrust, opening and answer · B's dual and second star · D's palm · the Paragon javelin and the Ranger arrow to read apart · blade 9 u, smear 14 u, lanes 2.4 u, stick a third in, 300 ms · asp 1.7 rad`,
+    `borrowed: A's dagger, thrust, opening and answer · B's dual and second star · D's palm · javelin and arrow to read apart · blade 9 u, smear 14 u, lanes 2.4 u, stick a third in, 300 ms · asp 1.7 rad`,
     10,
     C.inkDim,
   ) +

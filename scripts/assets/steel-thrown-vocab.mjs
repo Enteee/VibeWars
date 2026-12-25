@@ -384,8 +384,8 @@ export function steelThrownVocab(S) {
     const hd = dir(pts[pts.length - 2], head);
     return (
       D.opening(t, c, { others, land: L }) +
-      line(pts, SHADOW.cast, u(ASP_W), 0.95 * a, 'stroke-linecap="round" stroke-linejoin="round"') +
-      line(pts, SHADOW.rim, u(0.45), 0.7 * a, 'stroke-linecap="round" stroke-linejoin="round"') +
+      line(pts, SHADOW.cast, u(ASP_W), 0.95 * a) +
+      line(pts, SHADOW.rim, u(0.45), 0.7 * a) +
       blade(add(head, hd, u(2.4)), hd, { a, len: 3.2 })
     );
   };
