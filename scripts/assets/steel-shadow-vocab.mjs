@@ -284,8 +284,8 @@ export function steelShadowVocab(S) {
     return s;
   };
 
-  /** One caltrop at a struck body's heel, the near lower side: this one stepped on it. @param {Pt} t @param {number} [a] */
-  const heel = (t, a = 1) => caltrop([t[0] + u(7), t[1] + u(BODY + 1)], 4.2, { turn: 0.4, a });
+  /** One caltrop at a struck body's heel, the near lower side, on the ground layer: this one stepped on it. @param {Pt} t @param {number} [a] */
+  const heel = (t, a = 1) => caltrop([t[0] + u(7), t[1] + u(BODY + 3)], 4.2, { turn: 0.4, a });
 
   /**
    * Blinding Powder thrown up in the foe's face: hard grains out of the

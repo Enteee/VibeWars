@@ -777,12 +777,11 @@ const CAL_FOES = round(CAL_AT, [[-28, 22]]);
 const calScene = (/** @type {number} */ k, /** @type {boolean} */ hit) =>
   scene({
     Z: 1.6,
-    ground: E16.caltrops(CAL_AT, k),
+    ground:
+      E16.caltrops(CAL_AT, k) + (hit ? [CAL_AT, ...CAL_FOES].map((p) => E16.heel(p)).join("") : ""),
     actors: [
       her([34, 168], CAL_AT, "none", {}, E16),
-      ...[CAL_AT, ...CAL_FOES].map((p) =>
-        foe(p, { over: hit ? E16.heel(p) + caltropCues(p, 1.6) : "" }),
-      ),
+      ...[CAL_AT, ...CAL_FOES].map((p) => foe(p, { over: hit ? caltropCues(p, 1.6) : "" })),
     ],
   });
 rows.push({
@@ -798,9 +797,12 @@ rows.push({
     small([
       {
         label: "held",
-        draw: (p) => ({ ground: E1.caltrops(p, 0.5), actors: [foe(p, { over: E1.heel(p) })] }),
+        draw: (p) => ({ ground: E1.caltrops(p, 0.5) + E1.heel(p), actors: [foe(p)] }),
       },
-      { label: "going, 850 ms", draw: (p) => ({ ground: E1.caltrops(p, 0.92), actors: [foe(p)] }) },
+      {
+        label: "going, 850 ms",
+        draw: (p) => ({ ground: E1.caltrops(p, 0.92) + E1.heel(p, 0.4), actors: [foe(p)] }),
+      },
       {
         label: "Return's ring",
         draw: (p) => ({ ground: E1.parting(p, "spikes", 0.6), actors: [foe(p)] }),
@@ -809,7 +811,7 @@ rows.push({
   ],
   captions: [
     "The cast lands at once: nine caltrops drop outward from the foe over 135 ms inside a thin edge at the adjacent radius. Nothing flies from her hand, as nothing can be stepped out of.",
-    "On the ground: they lie still, each struck foe with one more under the heel and the two cues. The heel's is the only one drawn over a body.",
+    "On the ground: they lie still, each struck foe with one more under the heel and the two cues. The heel's lies on the ground too: nothing is drawn over a body.",
     "The scatter is fixed and turned by the cast, three near the middle and six out. A faint charcoal floor under it holds the circle together on bright ground.",
     "Held 720 ms, faded by 900. They harm nobody who walks in later, so they must not lie long enough to look like a trap: under a second, and no pulse.",
   ],
@@ -937,9 +939,10 @@ rows.push({
       const at = /** @type {Pt} */ ([122, 112]);
       return scene({
         Z: 1.6,
-        ground: E16.caltrops(t, 0.5) + E16.parting(c, "spikes", 0.5) + E16.left(c, t, 0.3),
+        ground:
+          E16.caltrops(t, 0.5) + E16.heel(t) + E16.parting(c, "spikes", 0.5) + E16.left(c, t, 0.3),
         actors: [
-          foe(t, { over: E16.heel(t) }),
+          foe(t),
           her(at, t, "none", { bar: false, over: E16.shut(from, at, 0.3) }, E16),
           foe([50, 150], { bar: false, over: cue([50, 150], CUE.crippled, 1.6) }),
         ],
@@ -1066,7 +1069,10 @@ const kitOn = () => {
   return scene({
     Z: 1.6,
     ground:
-      E16.parting(from, "beads", 0.55, CUE.poison) + E16.left(from, at, 0.3) + E16.caltrops(a, 0.5),
+      E16.parting(from, "beads", 0.55, CUE.poison) +
+      E16.left(from, at, 0.3) +
+      E16.caltrops(a, 0.5) +
+      E16.heel(a),
     actors: [
       her(
         at,
@@ -1075,7 +1081,7 @@ const kitOn = () => {
         { bar: false, over: E16.shut(from, at, 0.3) + E16.stitches(at, from, 0.5) },
         E16,
       ),
-      foe(a, { bar: false, over: E16.heel(a) }),
+      foe(a, { bar: false }),
       foe(b, {
         bar: false,
         hexed: true,
@@ -1123,7 +1129,7 @@ extraRow(
         ground: (a, b, V) => V.parting(a, "beads", 0.6, CUE.poison),
         more: viperFoes(true),
       }),
-      "The parting at its full radius from the start, one still for 300 ms, with H's cut and shells as their two stills. Nothing opens.",
+      "The parting at its full radius from the start, one still for 500 ms with H's cut beside it, both on the ground. H's shells are over her body: one still for 150 ms. Nothing opens.",
       STUDY,
     ],
     [
@@ -1133,7 +1139,7 @@ extraRow(
         ends: (a, b, V) => V.stitches(b, a, 0.5),
         air: float(LANDED, "+173", FLOAT_HEAL),
       }),
-      "All six stitches at once, held 400 ms and gone. The haze is its two arcs at 4 u, held 300 ms.",
+      "All six stitches at once, held 400 ms and gone, as a heal may. The haze is its two arcs at 4 u, one still for 150 ms.",
       STUDY,
     ],
     [
@@ -1144,14 +1150,14 @@ extraRow(
     [
       scene({
         Z: 1.6,
-        ground: E16.caltrops([72, 84], 0.5),
+        ground: E16.caltrops([72, 84], 0.5) + E16.heel([72, 84]),
         actors: [
-          foe([72, 84], { bar: false, over: E16.heel([72, 84]) }),
+          foe([72, 84], { bar: false }),
           foe([186, 142], { bar: false, over: E16.eyes([186, 142]) }),
         ],
         air: E16.burst([186, 142], prng(7), 0.5),
       }),
-      "The caltrops lie at their places from the start for the 900 ms; the powder is one still of the burst for 300 ms; the smear is held for 500 and goes.",
+      "The caltrops lie at their places from the start for the 900 ms. The powder is one still of the burst and of the smear, 150 ms both; the Blind cue says the rest.",
       STUDY,
     ],
   ],

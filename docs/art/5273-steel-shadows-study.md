@@ -40,7 +40,9 @@ Row 0.
   (Hidden Caltrops), a barred brass ring (Shadow Shroud), a weight (Shadowy
   Burden). Dark while it waits, steel when it harms.
 - **The powders.** Nine caltrops on the ground of the area for 0.9 s; a burst
-  of hard grains for 300 ms and a grey smear over each blinded body's eyes for 500. Nothing is seen to fly.
+  of hard grains for 300 ms and a grey smear over each blinded
+  body's eyes for 500. The caltrops lie under the bodies, the one at each struck
+  heel too. Nothing is seen to fly.
 
 Palette: H's charcoal, motion-grey rim and steel edge; the renderer's poison
 cue green on the parting's beads only; the renderer's enchantment brass on the
@@ -147,11 +149,17 @@ the work, and the lit spikes read best of all four.
 
 ## Reduced motion
 
-Row 16. The parting stands at its full radius for 300 ms; the six stitches are
-whole at once for 400; the haze is its two held arcs. Caltrops lie in place
-from the start and go without a fade. The burst is one still for 300 ms, the
-smear one for 500. Hidden Caltrops' three are on the ground at once. The scars'
-states change at once, as they do in motion.
+Row 16. What lies over a body is one still for 150 ms (`STILL_FLASH`): the
+shells, the haze, the burst and the smear. What lies on the ground stands
+longer: the cut and the parting, at its full radius, for 500 ms, and caltrops,
+the heel's too, in place from the start for 900 and gone without a fade. The
+six stitches are whole at once and held for 400 ms, the one exception, because
+they are a heal (§ For the renderer). Hidden Caltrops' three are on the ground
+at once. The scars' states change at once, as they do in motion.
+
+H holds both stills of the step for 250 ms. The shared strike tests allow
+neither: air art ends by 150 ms, and the ground must look the same at 200 ms
+as at 410. The numbers here are the ones to build.
 
 ## For the renderer
 
@@ -175,6 +183,15 @@ has a signature.
     `area`, so `radius` does not say it. `stepBounds` must cover `from` and
     40 u round it.
   - The haze paints on the targeted hit, over the body.
+- **Layers.** Ground, under every body: the cut, the parting, the nine
+  caltrops and the heel's. Air, over the bodies: the shells, the stitches, the
+  haze, the burst and the smear. All air art is gone by `AIR_CAP` (600 ms); the
+  smear is the longest, at 500.
+- **Three heals.** Death's Charge, Heart of Shadow and Death's Retreat join
+  `HEALS` in `skill-signatures.test.ts`, because the stitches need a heal and
+  outlast `STILL_FLASH`. Their own test holds the shells to 150 ms and the
+  stitches to 400 under reduced motion. So `capped` does not wrap these three;
+  it may wrap the other five strikes.
 - **The four scars: G1's `onBody` on four more status ids**, `scarsOf` over
   `SHADOW_ORDER`. The mirror is lit while `worn` holds a status whose
   definition is a stance; the weight while exactly one of `worn` is a hex,
@@ -182,9 +199,10 @@ has a signature.
 - **Hidden Caltrops' end: the scar's `OnBodyEnd`, 300 ms**, on every end;
   `spentBy` is not read. A dead body plays none (`arena-scene.ts:6244`).
 - **Caltrops: an `ImpactArt`** with `area` at the target, 40 u: the ground at
-  `at` and `radius`, 900 ms, under the bodies; the heel's caltrop on each hit.
+  `at` and `radius`, 900 ms; the heel's caltrop at each hit, 3 u below
+  the rim, on the ground layer for the same 900 ms.
 - **Blinding Powder: an `ImpactArt`** without `area`: the burst round the
-  targeted hit, the smear on each hit. No `emptyTarget`, so a cast without the
+  targeted hit, the smear on each hit, both air. No `emptyTarget`, so a cast without the
   off-hand's mark draws nothing.
 - **Declined.** Hidden Caltrops' Crippled comes as a message under the hex's
   own id and keeps the generic marks and cue. The message Mirrored Stance sends when it
