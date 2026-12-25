@@ -974,11 +974,13 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
  * Guidance and Anthem of Fury sing only when they put their status on the
- * singer (#5923, #5937). The jaws of Awe and Glowing Signet close on the
- * body the skill was used on, and no other (#5933).
+ * singer (#5923, #5937); Seeping Wound's seep is drawn only as the hex lands,
+ * not on its pulse (#5952); the jaws of Awe and Glowing Signet close only on the
+ * body the skill was used on (#5933).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },

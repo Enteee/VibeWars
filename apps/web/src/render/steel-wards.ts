@@ -3,8 +3,9 @@
  * the asset-designer's study draws them
  * (docs/art/5273-steel-crit-wards-study.md, #5936): the five worn (E1,
  * #5950), Way of the Assassin, Way of the Master, Locust's Fury, Critical
- * Defenses and Deadly Haste, and the three that fire (E2, #5951), Dark
- * Apostasy, Assassin's Remedy and Sharpen Daggers.
+ * Defenses and Deadly Haste, the three that fire (E2, #5951), Dark
+ * Apostasy, Assassin's Remedy and Sharpen Daggers, and the hex (E3, #5952),
+ * Seeping Wound.
  *
  * One shape across the board, the hone: a short bright stroke of the blade's
  * edge laid along her lower right rim, a critical's charcoal under it, the
@@ -20,11 +21,18 @@
  * refresh; the three that fire flare on their own message (`firedAt`), drawn
  * here and not as an impact, which could not tell the hone's place. How many
  * uses a Remedy has left is not on the wire, so it is not drawn.
+ *
+ * Seeping Wound lays the hone's charcoal alone, the seep, on the foe's rim:
+ * drawn out as it lands, a bead of wound red at its end while the foe holds
+ * a condition. Its pulse is the renderer's own float and burst.
  */
 
+import { findStatusDefinition } from "@vibewars/game-core";
+import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
-import { clamp01, none } from "./signature-kit.js";
+import { capped, clamp01, none } from "./signature-kit.js";
 import type {
+  ImpactArt,
   OnBodyArt,
   OnBodyFrame,
   Point,
@@ -105,6 +113,23 @@ const TURNED_WIDER = 0.2;
 const TURNED_CHAR_ASIDE = 0.9;
 /** How far past the rim a hone may reach, u: the turned edge's far end. */
 export const HONE_REACH = 9;
+/** The seep's landing, s, and the share of its length it starts at. */
+export const SEEP_SECONDS = 0.3;
+export const SEEP_FROM = 0.12;
+/** The seep's middle, how much wider than a hone's its charcoal is, and the iron line down it, u. */
+const SEEP_OUT = 0.3;
+const SEEP_WIDER = 0.3;
+const SEEP_IRON = 0.6;
+/** The motion grey round the seep's charcoal, u, without which it is lost on a dark floor. */
+export const SEEP_RIM = 0.5;
+const SEEP_RIM_ALPHA = 0.9;
+const SEEP_IRON_ALPHA = 0.9;
+/** The seep's hairline, how far out, u. */
+const SEEP_HAIR_OUT = 1.9;
+/** The seep's bead: how far past the hone's leading end, its radius and its heart's, u. */
+const SEEP_BEAD_PAST = 1;
+export const SEEP_BEAD = 1.3;
+const SEEP_BEAD_HEART = 0.42;
 
 /** How long a hone's flare runs from its ward's own message, s. */
 export const FIRED_SECONDS = 0.3;
@@ -135,18 +160,16 @@ interface HonePlace {
   readonly out: Point;
 }
 
+/** The place `index` steps up the right side of a body `radius` round, its feet at `at`. */
+function placeAt(at: Point, radius: number, index: number): HonePlace {
+  const out = turn({ x: 1, y: 0 }, HONE_AT - index * HONE_STEP);
+  return { middle: step(at, out, radius + HONE_OUT), way: turn(out, -Math.PI / 2), out };
+}
+
 /** The place of `frame`'s own hone; `undefined` past the third. */
 function placeOf(frame: OnBodyFrame): HonePlace | undefined {
   const index = honeIndex(frame.worn, frame.statusId);
-  if (index < 0 || index >= HONES_MOST) {
-    return undefined;
-  }
-  const out = turn({ x: 1, y: 0 }, HONE_AT - index * HONE_STEP);
-  return {
-    middle: step(frame.at, out, frame.radius + HONE_OUT),
-    way: turn(out, -Math.PI / 2),
-    out,
-  };
+  return index < 0 || index >= HONES_MOST ? undefined : placeAt(frame.at, frame.radius, index);
 }
 
 // --- The kinds --------------------------------------------------------------------------
@@ -187,6 +210,23 @@ function paintGlow(painter: SignaturePainter, line: readonly Point[], k: number)
   stroke(painter, line, wide, STEEL_EDGE, GLOW_ALPHA * (1 - GLOW_FADE * k));
 }
 
+/** A bead of wound red `past` the leading end and `off` further out, its `heart` darker. */
+function paintBead(
+  painter: SignaturePainter,
+  { middle, way, out }: HonePlace,
+  past: number,
+  off: number,
+  radius: number,
+  heart: number,
+  alpha: number,
+): void {
+  const at = step(step(middle, way, HONE_LONG / 2 + past), out, off);
+  painter.fillStyle(WOUND, alpha);
+  painter.fillCircle(at.x, at.y, radius);
+  painter.fillStyle(STAIN, alpha);
+  painter.fillCircle(at.x, at.y, heart);
+}
+
 /**
  * The hone laid along the rim: its charcoal, its edges, what its kind carries
  * and its hairline. `flare`, 0..1, lights it over a glow.
@@ -223,12 +263,7 @@ function paintLaid(
     stroke(painter, across, wide, colour, alpha);
   }
   if (bead) {
-    const end = step(place.middle, place.way, HONE_LONG / 2 + BEAD_PAST);
-    const at = step(end, place.out, BEAD_OUT);
-    painter.fillStyle(WOUND, alpha);
-    painter.fillCircle(at.x, at.y, BEAD_RADIUS);
-    painter.fillStyle(STAIN, alpha);
-    painter.fillCircle(at.x, at.y, BEAD_HEART);
+    paintBead(painter, place, BEAD_PAST, BEAD_OUT, BEAD_RADIUS, BEAD_HEART, alpha);
   }
   if (motion) {
     stroke(painter, tangent(place, MOTION_LONG, MOTION_OUT), MOTION_WIDE, MOTION, alpha);
@@ -294,6 +329,12 @@ function paintDefenses(painter: SignaturePainter, place: HonePlace, frame: OnBod
 
 // --- The worn art -----------------------------------------------------------------------
 
+/** Everything a hone or a seep may paint round a body. */
+function rimBounds(x: number, y: number, radius: number): Box {
+  const out = radius + HONE_REACH;
+  return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+}
+
 /**
  * How far through its flare a ward that fires is, 0..1, held at its start
  * under reduced motion; `undefined` with no message of its own just past.
@@ -339,10 +380,7 @@ export const critHone: OnBodyArt = {
       paintHone(painter, frame, 1, firedOf(frame));
     }
   },
-  bounds(x, y, _tall, radius) {
-    const out = radius + HONE_REACH;
-    return { left: x - out, top: y - out, right: x + out, bottom: y + out };
-  },
+  bounds: (x, y, _tall, radius) => rimBounds(x, y, radius),
   end: {
     seconds: FADE_SECONDS,
     paint(painter, frame, t) {
@@ -350,6 +388,74 @@ export const critHone: OnBodyArt = {
     },
   },
 };
+
+// --- Seeping Wound ----------------------------------------------------------------------
+
+const SEEPING = "seeping-wound";
+
+/** How far drawn out a seep is `since` s after it landed, 0..1; whole at once under reduced motion. */
+const drawnOut = (since: number, reducedMotion: boolean): number =>
+  reducedMotion ? 1 : clamp01(since / SEEP_SECONDS);
+
+/** The seep, `k` 0..1 drawn out: the hone's charcoal in a grey rim, a dull iron line down it and the elite's hairline. */
+function paintSeep(painter: SignaturePainter, place: HonePlace, k: number, alpha: number): void {
+  const long = CHAR_LONG * Math.max(SEEP_FROM, k);
+  const line = tangent(place, long, SEEP_OUT);
+  const wide = CHAR_WIDE + SEEP_WIDER;
+  const rim = tangent(place, long + 2 * SEEP_RIM, SEEP_OUT);
+  stroke(painter, rim, wide + 2 * SEEP_RIM, MOTION, SEEP_RIM_ALPHA * alpha);
+  stroke(painter, line, wide, SHADOW, alpha);
+  stroke(painter, line, SEEP_IRON, IRON_DARK, SEEP_IRON_ALPHA * alpha);
+  stroke(painter, tangent(place, long, SEEP_HAIR_OUT), HAIR_WIDE, ELITE_GOLD, alpha);
+}
+
+/** The worn seep and, once it is whole, its bead while the foe holds any condition. */
+function paintSeeping(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const { at, radius, worn, clock, startedAt, renewedAt, reducedMotion } = frame;
+  const place = placeAt(at, radius, 0);
+  // It grows with its landing, which a whole one would hide; a recast's is drawn over it whole.
+  const landing = startedAt !== null && renewedAt === null;
+  const k = landing ? drawnOut(clock - startedAt, reducedMotion) : 1;
+  paintSeep(painter, place, k, alpha);
+  if (k === 1 && worn.some((id) => findStatusDefinition(id)?.category === "condition")) {
+    paintBead(painter, place, SEEP_BEAD_PAST, SEEP_OUT, SEEP_BEAD, SEEP_BEAD_HEART, alpha);
+  }
+}
+
+/** The seep drawn out where the hex lands; its pulse, a message with damage alone, is declined. */
+const SEEP_LAND: ImpactArt = {
+  takes: (strike) => strike.hits.some((hit) => hit.applied.includes(SEEPING)),
+  life: () => SEEP_SECONDS,
+  paintGround: none,
+  paintAir(painter, { hits, radius, age, reducedMotion }) {
+    if (age > SEEP_SECONDS) {
+      return;
+    }
+    for (const { at, applied } of hits) {
+      if (applied.includes(SEEPING)) {
+        paintSeep(painter, placeAt(at, radius, 0), drawnOut(age, reducedMotion), 1);
+      }
+    }
+  },
+  bounds: rimBounds,
+};
+
+const SEEP_WORN: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    paintSeeping(painter, frame, 1);
+  },
+  bounds: (x, y, _tall, radius) => rimBounds(x, y, radius),
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      paintSeeping(painter, frame, 1 - t);
+    },
+  },
+};
+
+/** Seeping Wound: the seep on the foe's rim, where the Assassin wears her own first hone. */
+export const SEEPING_WOUND = capped({ impact: SEEP_LAND, onBody: SEEP_WORN });
 
 export const STEEL_WARDS_SIGNATURES: SignatureTable = {
   // Critical Strikes, the five worn (E1, #5950).
@@ -362,4 +468,6 @@ export const STEEL_WARDS_SIGNATURES: SignatureTable = {
   "assassin.dark-apostasy": { onBody: critHone },
   "assassin.assassins-remedy": { onBody: critHone },
   "assassin.sharpen-daggers": { onBody: critHone },
+  // Critical Strikes, the hex (E3, #5952).
+  "assassin.seeping-wound": SEEPING_WOUND,
 };
