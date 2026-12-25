@@ -181,7 +181,7 @@ const HOT_TIP = GROUND_ART_LOOK.fire.pool;
 /** The cup's bowl, how far its lip stands out from the plate's middle, and the bead in it, u. */
 export const BOWL = 2.1;
 export const LIP = 0.7;
-export const BEAD = 1.15;
+export const BEAD = 1.4;
 const BEAD_RIM = 0.35;
 /** The bead's lit core, as a share of it. */
 const BEAD_CORE = 0.45;

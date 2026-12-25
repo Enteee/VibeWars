@@ -26,7 +26,7 @@ that stays, Motivation's chant is a word kept for you. Motivation's echo is
 both, so it wears both marks. The board adds one thing and borrows the rest.
 
 1. **The beaded arc** (worn, the four echoes): E's closed echo arc, astern
-   on the spear side at r+4.8, with G's gold bead, r 1.15 u, in its middle.
+   on the spear side at r+4.8, with G's gold bead, r 1.4 u, in its middle.
    One look for four; the status icon names the echo.
 2. **The payoff** (a finale fires): one of G's answers on the bearer, the
    breath, the wipe or the glint, 300 ms. The arc does not flare and the
@@ -37,7 +37,7 @@ both, so it wears both marks. The board adds one thing and borrows the rest.
 4. **The bead taken** (Finale of Restoration's fifth fire): the bead runs
    from the arc to the chest, 250 ms, and the bare arc goes out behind it.
 5. **The swell** (Mending Refrain, "The Power Is Yours!"): G's breathing
-   bead, 1 to 1.3 and back every 2 s, for what pays while it is worn.
+   bead, 1 to 1.5 and back every 2 s, for what pays while it is worn.
 
 The two elites carry C's hairline on the bark and the plate's inner edge. No
 new hex is mixed. Cost, cast length and amounts size nothing.

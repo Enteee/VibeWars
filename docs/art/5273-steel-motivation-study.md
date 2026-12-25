@@ -28,7 +28,7 @@ set down beside an ally, who takes it by acting.
 
 1. **The cup** (worn, all eleven): Motivation's shape on D's plate, where
    Command cuts its strike and Leadership sets its spearhead. A filled iron
-   bowl, r 2.1 u, open outward, with one gold bead, r 1.15 u, in it. One
+   bowl, r 2.1 u, open outward, with one gold bead, r 1.4 u, in it. One
    glyph for eleven; the status icon names the chant.
 2. **The bead taken** (the end, when the ally does what the chant waits
    for): the bead runs from the cup to the chest with a short gold tail,
