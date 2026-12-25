@@ -677,10 +677,11 @@ export interface WirePlayer {
   readonly walking: boolean;
   readonly health: number;
   readonly maxHealth: number;
-  readonly energy: number;
-  readonly maxEnergy: number;
+  /** Absent for a foe (#5806), as `maxEnergy`, `overcast` and `energyPips` are: all four or none. */
+  readonly energy?: number;
+  readonly maxEnergy?: number;
   /** Maximum energy lost to overcast (#461); energy fills to `maxEnergy − overcast`. */
-  readonly overcast: number;
+  readonly overcast?: number;
   /** Morale in percent (#843): an integer in [`MIN_WIRE_MORALE`, `MAX_WIRE_MORALE`]. */
   readonly morale: number;
   readonly armor: number;
@@ -704,7 +705,7 @@ export interface WirePlayer {
    * as the host applies them (#504): integers in ±`MAX_WIRE_PIPS`, 0 dead.
    */
   readonly healthPips: number;
-  readonly energyPips: number;
+  readonly energyPips?: number;
   /**
    * The swing under way (#560): seconds into it, and its whole length, the
    * hit landing at the end. `swingTotal` is 0 when not attacking. The
@@ -2918,6 +2919,19 @@ export function parsePeerRefuse(value: unknown): PeerRefuse | undefined {
     : undefined;
 }
 
+type WireEnergy = Pick<WirePlayer, "energy" | "maxEnergy" | "overcast" | "energyPips">;
+
+/** The four energy fields of a player: none for a foe (#5806), and a mix is malformed. */
+function parseEnergy(raw: Fields): WireEnergy | undefined {
+  const { energy, maxEnergy, overcast, energyPips } = raw;
+  if ([energy, maxEnergy, overcast, energyPips].every((field) => field === undefined)) {
+    return {};
+  }
+  return isNumber(energy) && isNumber(maxEnergy) && isNumber(overcast) && isPips(energyPips)
+    ? { energy, maxEnergy, overcast, energyPips }
+    : undefined;
+}
+
 function parsePlayer(value: unknown): WirePlayer | undefined {
   const raw = fields(value);
   if (
@@ -2932,9 +2946,6 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
     typeof raw.walking !== "boolean" ||
     !isNumber(raw.health) ||
     !isNumber(raw.maxHealth) ||
-    !isNumber(raw.energy) ||
-    !isNumber(raw.maxEnergy) ||
-    !isNumber(raw.overcast) ||
     !isMorale(raw.morale) ||
     !isNumber(raw.armor) ||
     !isNullableString(raw.weaponId) ||
@@ -2951,13 +2962,13 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
     !isNumber(raw.knockdownRemaining) ||
     !isNumber(raw.invulnerableSeconds) ||
     !isNumber(raw.teleportReadyAt) ||
-    !isPips(raw.healthPips) ||
-    !isPips(raw.energyPips)
+    !isPips(raw.healthPips)
   ) {
     return undefined;
   }
+  const energy = parseEnergy(raw);
   const statuses = parseArray(raw.statuses, MAX_WIRE_STATUSES, parseStatus);
-  return statuses === undefined
+  return energy === undefined || statuses === undefined
     ? undefined
     : {
         id: raw.id,
@@ -2970,9 +2981,7 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
         walking: raw.walking,
         health: raw.health,
         maxHealth: raw.maxHealth,
-        energy: raw.energy,
-        maxEnergy: raw.maxEnergy,
-        overcast: raw.overcast,
+        ...energy,
         morale: raw.morale,
         armor: raw.armor,
         weaponId: raw.weaponId,
@@ -2988,7 +2997,6 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
         invulnerableSeconds: raw.invulnerableSeconds,
         teleportReadyAt: raw.teleportReadyAt,
         healthPips: raw.healthPips,
-        energyPips: raw.energyPips,
         statuses,
       };
 }

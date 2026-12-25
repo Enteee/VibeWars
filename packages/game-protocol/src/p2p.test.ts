@@ -272,6 +272,13 @@ const player: WirePlayer = {
 
 const minion: WirePlayer = { ...player, id: "peer-1/c1" };
 
+const ENERGY_FIELDS = ["energy", "maxEnergy", "overcast", "energyPips"] as const;
+
+/** `player` as the other team is sent it (#5806). */
+const foe = Object.fromEntries(
+  Object.entries(player).filter(([field]) => !ENERGY_FIELDS.some((hidden) => hidden === field)),
+) as unknown as WirePlayer;
+
 const playerEntry: WireRosterEntry = {
   id: "peer-1",
   name: "Mhenlo",
@@ -954,6 +961,11 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     "snapshot with an exploited corpse (#466)",
     parseWireSnapshotPart,
     { ...snapshot, players: [{ ...player, dead: true, corpseExploited: true }] },
+  ],
+  [
+    "snapshot with a foe, its energy left out (#5806)",
+    parseWireSnapshotPart,
+    { ...snapshot, players: [foe] },
   ],
   [
     "roster with every player and creature there may be",
@@ -2594,6 +2606,18 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       { ...snapshot, players: [{ ...player, [field]: undefined }] },
     ],
   ),
+  ...ENERGY_FIELDS.flatMap((field): [string, (value: unknown) => unknown, unknown][] => [
+    [
+      `snapshot with a player's energy fields but ${field} (#5806)`,
+      parseWireSnapshotPart,
+      { ...snapshot, players: [{ ...player, [field]: undefined }] },
+    ],
+    [
+      `snapshot with a foe's ${field} alone (#5806)`,
+      parseWireSnapshotPart,
+      { ...snapshot, players: [{ ...foe, [field]: player[field] }] },
+    ],
+  ]),
   ...(["healthPips", "energyPips"] as const).flatMap(
     (field): [string, (value: unknown) => unknown, unknown][] =>
       [undefined, 1.5, MAX_WIRE_PIPS + 1, -MAX_WIRE_PIPS - 1, "3"].map((value) => [

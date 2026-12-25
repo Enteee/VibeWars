@@ -679,7 +679,7 @@ function longEnough(latch: Latch): Latch | undefined {
  * it closes, or on an uncut rim, the bolt. The elite's gold hairline runs
  * along it, on the outside.
  */
-function paintLatch(
+export function paintLatch(
   painter: SignaturePainter,
   land: Landing,
   latch: Latch | undefined,
@@ -1101,7 +1101,7 @@ function struckHits(frame: ImpactFrame): ImpactHit[] {
 }
 
 /** The thrust onto `hit` from the hand on `side`, when the Assassin is on the frame and the landing clears. */
-function thrustOn(
+export function thrustOn(
   frame: ImpactFrame,
   hit: ImpactHit,
   land: Landing,
