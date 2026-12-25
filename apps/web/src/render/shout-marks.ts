@@ -52,13 +52,21 @@ export interface ShoutBody {
 
 /**
  * Whether `message` is a chant's answer (#5975), not its cast: it ends the
- * chant's own status, beside what that paid, and puts none on anyone.
+ * chant's own status, beside what that paid, or only takes statuses off, as
+ * Song of Purification's does while it is still worn (#5976), and puts none on
+ * anyone.
  */
 function isAnswer({ skillId, events }: CombatMessage): boolean {
+  const cleansed =
+    getSkill(skillId)?.type === "chant" &&
+    events.length > 0 &&
+    events.every(({ kind }) => kind === "status-removed");
   return (
-    events.some(
+    cleansed ||
+    (events.some(
       (event) => event.kind === "status-expired" && skillId.endsWith(`.${event.statusId}`),
-    ) && events.every(({ kind }) => kind !== "status-applied")
+    ) &&
+      events.every(({ kind }) => kind !== "status-applied"))
   );
 }
 

@@ -103,7 +103,7 @@ export type CrestKind = "bare" | "hot" | "walled";
  * would take the plate from the one that does. The Paragon's Command and
  * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
  * `steel-chants.ts`), Leadership chants (#5937) and Motivation chants (#5974,
- * #5975, `steel-motivation.ts`) share it, so a body under both professions
+ * #5975, #5976, `steel-motivation.ts`) share it, so a body under both professions
  * wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
@@ -132,11 +132,14 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["help", "limit"],
   ["incoming", "charge"],
   ["lead-the-way", "charge"],
+  ["lyric-of-purification", "cup"],
   ["lyric-of-zeal", "cup"],
   ["make-haste", "charge"],
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["song-of-power", "cup"],
+  ["song-of-purification", "cup"],
   ["song-of-restoration", "cup"],
   ["stand-your-ground", "shields"],
   ["theyre-on-fire", "shields"],
@@ -182,6 +185,9 @@ export const BEAD = 1.15;
 const BEAD_RIM = 0.35;
 /** The bead's lit core, as a share of it. */
 const BEAD_CORE = 0.45;
+/** A swelling bead (#5976): its size at the widest, and how long it takes there and back, s. */
+export const SWELL = 1.3;
+export const SWELL_SECONDS = 2;
 const BOWL_STEPS = 8;
 const ARC_STEPS = 6;
 /** The break's life, s; its first gap and its slide along the rim, rad; how much the halves fade. */
@@ -400,14 +406,21 @@ function fillsOf(
   return [];
 }
 
-/** The cup's bead at `p`: gold in an iron rim, its core lit. */
-function paintBead(painter: SignaturePainter, p: Point, alpha: number): void {
+/** The cup's bead at `p`, `swell` times its size: gold in an iron rim, its core lit. */
+function paintBead(painter: SignaturePainter, p: Point, alpha: number, swell = 1): void {
+  const radius = BEAD * swell;
   painter.fillStyle(IRON, alpha);
-  painter.fillCircle(p.x, p.y, BEAD + BEAD_RIM);
+  painter.fillCircle(p.x, p.y, radius + BEAD_RIM);
   painter.fillStyle(PARAGON_GOLD, alpha);
-  painter.fillCircle(p.x, p.y, BEAD);
+  painter.fillCircle(p.x, p.y, radius);
   painter.fillStyle(SPARK, alpha);
-  painter.fillCircle(p.x, p.y, BEAD * BEAD_CORE);
+  painter.fillCircle(p.x, p.y, radius * BEAD_CORE);
+}
+
+/** How large a swelling bead stands at `frame`: 1 to `SWELL` and back; at rest under reduced motion. */
+function swellOf({ clock, reducedMotion }: OnBodyFrame): number {
+  const turn = (clock / SWELL_SECONDS) * 2 * Math.PI;
+  return reducedMotion ? 1 : 1 + ((SWELL - 1) * (1 - Math.cos(turn))) / 2;
 }
 
 /** What a plate wears beside its shape, and when its end is the break. */
@@ -420,6 +433,8 @@ export interface RallyLook {
   readonly breaks: (frame: OnBodyFrame) => boolean;
   /** Whether the end `frame` takes the cup's bead to the chest (#5974): what the chant kept, received. */
   readonly taken?: (frame: OnBodyFrame) => boolean;
+  /** Whether the cup's bead swells while worn (#5976): the chant that pays all the while. */
+  readonly swells?: boolean;
   /** The line along the plate's middle, under the shape: the Paragon's (#5889). */
   readonly spine?: Spine;
   /** Whether the spine is a chant's two lines for one (#5923). */
@@ -486,7 +501,8 @@ function paintPlate(
     painter.fillPoints(points, true);
   }
   if (kind === "cup" && !emptied) {
-    paintBead(painter, plateSpot(frame, a)(0, LIP), alpha);
+    const swell = look.swells === true ? swellOf(frame) : 1;
+    paintBead(painter, plateSpot(frame, a)(0, LIP), alpha, swell);
   }
   if (look.hairline) {
     stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
