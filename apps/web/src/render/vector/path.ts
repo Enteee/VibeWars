@@ -352,7 +352,36 @@ export function boxOfPoints(points: readonly Point[]): Box {
 
 /** The box `path` stays inside. */
 export function pathBox(path: Path): Box {
-  return boxOfPoints(pathPoints(path));
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  // Point by point, not through `pathPoints`: every paint asks for its box, and the lists cost more than the box (#5955).
+  const reach = (x: number, y: number): void => {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  };
+  for (const command of path) {
+    switch (command.op) {
+      case "move":
+      case "line":
+        reach(command.x, command.y);
+        break;
+      case "quad":
+        reach(command.cx, command.cy);
+        reach(command.x, command.y);
+        break;
+      case "cubic":
+        reach(command.c1x, command.c1y);
+        reach(command.c2x, command.c2y);
+        reach(command.x, command.y);
+        break;
+      case "close":
+        break;
+    }
+  }
+  return left === Infinity
+    ? { left: 0, top: 0, right: 0, bottom: 0 }
+    : { left, top, right, bottom };
 }
 
 /** `box` grown by `by` on every side. */
@@ -656,3 +685,36 @@ export function evenOddStrips(rings: readonly (readonly Point[])[]): Strip[] {
   }
   return strips;
 }
+
+/**
+ * `insidePolygon(point, outline)` for an `outline` asked of many points, reading only
+ * the sides in the point's row: a side out of it never crosses the ray the test casts.
+ */
+export function insideOf(outline: readonly Point[]): (point: Point) => boolean {
+  const rows = new Map<number, [Point, Point][]>();
+  outline.forEach((a, i) => {
+    const b = outline[(i + outline.length - 1) % outline.length] ?? a;
+    for (let row = rowOf(Math.min(a.y, b.y)); row <= rowOf(Math.max(a.y, b.y)); row += 1) {
+      const sides = rows.get(row);
+      if (sides === undefined) {
+        rows.set(row, [[a, b]]);
+      } else {
+        sides.push([a, b]);
+      }
+    }
+  });
+  return (point) => {
+    let inside = false;
+    for (const [a, b] of rows.get(rowOf(point.y)) ?? []) {
+      if (
+        a.y > point.y !== b.y > point.y &&
+        point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
+      ) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  };
+}
+
+const rowOf = (y: number): number => Math.floor(y / NEAR_BUCKET);

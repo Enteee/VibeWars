@@ -7,7 +7,7 @@
 
 import type { Biome } from "@vibewars/game-maps/schema";
 
-import { distanceToOutline, insidePolygon, type Point, type Random } from "../../vector/path.js";
+import { insideOf, outlineNear, type Point, type Random } from "../../vector/path.js";
 import type { Category } from "../components/component.js";
 import type { MaterialId } from "../materials/library.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
@@ -74,22 +74,27 @@ export function pickVariant(
   return undefined;
 }
 
-/** What kind of ground `at` is on `scene`'s ground. */
-export function regionAt(scene: EnvironmentScene, at: Point): RegionKind {
-  if (
-    scene.decks.some(({ layer, footprint }) => layer > scene.ground && insidePolygon(at, footprint))
-  ) {
-    return "deck";
-  }
-  if (
-    scene.water.some(
-      ({ outline }) => insidePolygon(at, outline) || distanceToOutline(at, outline) < BANK,
-    )
-  ) {
-    return "bank";
-  }
-  if (!insidePolygon(at, scene.outline) || distanceToOutline(at, scene.outline) < EDGE) {
-    return "edge";
-  }
-  return "floor";
+/** What kind of ground a point is on `scene`'s ground. */
+export function regionsOf(scene: EnvironmentScene): (at: Point) => RegionKind {
+  const decks = scene.decks
+    .filter(({ layer }) => layer > scene.ground)
+    .map(({ footprint }) => insideOf(footprint));
+  const water = scene.water.map(({ outline }) => ({
+    inside: insideOf(outline),
+    near: outlineNear(outline, BANK),
+  }));
+  const inMap = insideOf(scene.outline);
+  const fromEdge = outlineNear(scene.outline, EDGE);
+  return (at) => {
+    if (decks.some((inside) => inside(at))) {
+      return "deck";
+    }
+    if (water.some(({ inside, near }) => inside(at) || near(at) < BANK)) {
+      return "bank";
+    }
+    if (!inMap(at) || fromEdge(at) < EDGE) {
+      return "edge";
+    }
+    return "floor";
+  };
 }
