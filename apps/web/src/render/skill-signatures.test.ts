@@ -975,13 +975,20 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
  * Guidance, Anthem of Fury and the Restorations sing only when they put their
- * status on the singer (#5923, #5937, #5974); Seeping Wound's seep is drawn only as the hex lands,
- * not on its pulse (#5952); the jaws of Awe and Glowing Signet close only on the
- * body the skill was used on (#5933).
+ * status on the singer (#5923, #5937, #5974); Seeping Wound's seep is drawn
+ * only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain
+ * readers draw on the body they were used on (#5964); the jaws of Awe and
+ * Glowing Signet close only on the body the skill was used on (#5933).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.entangling-asp": { hits: [hit({ targeted: true })] },
+  "assassin.expunge-enchantments": { hits: [hit({ targeted: true })] },
+  "assassin.impale": { hits: [hit({ targeted: true })] },
+  "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
+  "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
   "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
+  "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },

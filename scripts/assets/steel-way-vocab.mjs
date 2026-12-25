@@ -382,6 +382,7 @@ export function steelWayVocab(S) {
     stanceSpend: W.spend,
     stanceMark,
     stanceParted,
+    tie,
     shadePlace,
     shade,
     shades,

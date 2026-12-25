@@ -148,7 +148,7 @@ export function palmPlaceOf(at: Point, thumb: Thumb, bodies: readonly BarBody[])
 }
 
 /** The open hand, fingers up the screen: A's edge round the palm and each digit, the charcoal glove on it. */
-function paintPalm(
+export function paintPalm(
   painter: SignaturePainter,
   at: Point,
   open: number,
@@ -176,8 +176,8 @@ export function heldPalmOf(frame: Pick<CastFrame, "feet" | "facing">): Palm | un
   return palmPlaceOf(hand, thumb, [{ at: feet, tall: CASTER_TALL }]);
 }
 
-/** Palm Strike's cast: the hand drawn back, opening as the cast runs; gone once let go or stopped. */
-const PALM_CAST: CastArt = {
+/** A palm's cast, Palm Strike's and Deadly Arts' three: the hand drawn back, opening as the cast runs; gone once let go or stopped. */
+export const PALM_CAST: CastArt = {
   paintGround: none,
   paintAir(painter, frame) {
     if (frame.beat.phase !== "casting") {
