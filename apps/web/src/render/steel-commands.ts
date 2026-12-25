@@ -210,20 +210,21 @@ function ownedPlate(frame: OnBodyFrame): boolean {
 
 /**
  * What a command's plate adds: an elite's hairline, the break where the
- * bearer's attack ends the shout, the skill whose fire ends it so too, and
- * a chant's second gold line (#5923).
+ * bearer's attack ends the shout, the skill whose fire ends it so too, the
+ * ends that take a cup's bead (#5974), and a chant's second gold line (#5923).
  */
 interface CommandLook {
   readonly elite?: boolean;
   readonly breaks?: boolean;
   readonly firedAs?: string;
+  readonly taken?: (frame: OnBodyFrame) => boolean;
   readonly sung?: boolean;
 }
 
 /** A Paragon word's worn look: L's plate with the spine and `glyph`, and its end. */
 export function wornWord(
   glyph: RallyKind,
-  { elite = false, breaks = false, firedAs, sung = false }: CommandLook = {},
+  { elite = false, breaks = false, firedAs, taken, sung = false }: CommandLook = {},
 ): OnBodyArt {
   return rally(glyph, {
     hairline: elite,
@@ -231,6 +232,9 @@ export function wornWord(
     breaks: (frame) =>
       ((breaks && spentByAttack(frame)) || (firedAs !== undefined && frame.spentBy === firedAs)) &&
       ownedPlate(frame),
+    ...(taken === undefined
+      ? {}
+      : { taken: (frame: OnBodyFrame) => taken(frame) && ownedPlate(frame) }),
     spine: GOLD_SPINE,
     sung,
   });

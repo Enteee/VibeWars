@@ -1,7 +1,8 @@
 /**
  * Every workflow job states its own time limit (#6029): without one a hung
  * step holds its runner and its check for GitHub's default six hours. Read as
- * text, like runs-on.test.mjs.
+ * text, like runs-on.test.mjs. Checkout steps state a shorter one of their own
+ * (#6042), so a hung one does not use up the job's.
  */
 
 import fs from "node:fs";
@@ -45,6 +46,26 @@ function limit(block) {
 const unlimited = (text) =>
   Object.entries(jobsOf(text)).flatMap(([id, block]) => (limit(block) === null ? [id] : []));
 
+/**
+ * The checkout steps without exactly one literal limit of 1 to 30 minutes below
+ * their job's, as job#step.
+ * @param {string} text
+ */
+const unboundedCheckouts = (text) =>
+  Object.entries(jobsOf(text)).flatMap(([id, block]) =>
+    block
+      .split(/^ {6}- /m)
+      .slice(1)
+      .flatMap((step, i) => {
+        if (!step.includes("uses: actions/checkout@")) return [];
+        const lines = step.match(/^ {8}timeout-minutes:.*$/gm) ?? [];
+        const m = /^ {8}timeout-minutes: (\d+)(?: +#.*)?$/.exec(lines[0] ?? "");
+        const minutes = lines.length === 1 && m ? Number(m[1]) : 0;
+        const ok = minutes >= 1 && minutes <= 30 && minutes < (limit(block) ?? 0);
+        return ok ? [] : [id + "#" + String(i + 1)];
+      }),
+  );
+
 describe("workflow job timeouts", () => {
   it("gives every job a literal timeout-minutes", () => {
     const missing = files.flatMap((file) =>
@@ -74,5 +95,34 @@ describe("workflow job timeouts", () => {
   it.each(["ci", "render-bench", "e2e"])("keeps the %s aggregator short", (id) => {
     const jobs = jobsOf(fs.readFileSync(path.join(WORKFLOWS, "ci.yml"), "utf8"));
     expect(limit(jobs[id] ?? "")).toBeLessThanOrEqual(10);
+  });
+
+  it("gives every actions/checkout step a literal timeout-minutes below its job's", () => {
+    const unbounded = files.flatMap((file) =>
+      unboundedCheckouts(fs.readFileSync(path.join(WORKFLOWS, file), "utf8")).map(
+        (step) => file + "#" + step,
+      ),
+    );
+    expect(unbounded).toEqual([]);
+  });
+
+  it("catches a checkout without a limit below its job's", () => {
+    const uses = "      - uses: actions/checkout@v5";
+    const fixture = [
+      "jobs:",
+      "  a:",
+      "    timeout-minutes: 10",
+      "    steps:",
+      uses,
+      "        timeout-minutes: 9",
+      uses,
+      uses,
+      "        timeout-minutes: ${{ inputs.minutes }}",
+      "      - name: Code",
+      "        uses: actions/checkout@v5",
+      "        timeout-minutes: 10",
+      "",
+    ].join("\n");
+    expect(unboundedCheckouts(fixture)).toEqual(["a#2", "a#3", "a#4"]);
   });
 });
