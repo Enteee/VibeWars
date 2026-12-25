@@ -20,9 +20,9 @@ concurrency:
 # devenv.lock pins: there is no second toolchain setup to drift from it. See
 # docs/adr/0021-ci-in-devenv.md.
 env:
-  # A fetch that carries under 1 byte/s for 60 s is dead: git aborts it and
-  # actions/checkout retries (#6052).
-  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  # A fetch under 1000 byte/s for 60 s is dead (keepalives alone are 1 byte/s):
+  # git aborts it and actions/checkout retries (#6052, #6059).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
   GIT_HTTP_LOW_SPEED_TIME: 60
 
 jobs:
