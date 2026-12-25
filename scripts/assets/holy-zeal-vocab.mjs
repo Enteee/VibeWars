@@ -294,6 +294,7 @@ export const holyZealVocab = (/** @type {number} */ S) => {
     slotAngle,
     slotAt,
     slotOf,
+    seat,
     bead,
     bar,
     tongue,
