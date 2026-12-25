@@ -1,0 +1,383 @@
+// Steel hex vocabulary for the Deadly Arts board G study (#5965, epic
+// #5273): the eleven Assassin hexes that do not step on cast. Stacks on
+// the crit-ward vocabulary (E: the hone, its place, the seep and the
+// halo) and borrows the palm from the thrown vocabulary (F). Nothing is
+// copied: what G draws is new, what it draws on is theirs.
+//
+// The one shape is the scar: the seep's charcoal, shorter, laid along the
+// foe's lower rim in fixed slots that run left from the seep's own place
+// (slot 0 is Seeping Wound's, E's; G takes 1 to 4). Each hex is the scar
+// with one tip, the thing it does:
+//   shroud-of-silence   the seal, a bar across the leading end
+//   expose-defenses     the scar parted, a gap at its middle
+//   enduring-toxin      the drip tail, beads trailing; stretched while moving
+//   mark-of-death       the cross-cut through its middle
+//   siphon-speed        drawn thin, a grey streak pulled off its tail;
+//                       her haste at her own lower left
+//   assassins-promise   the hook, the leading end turned in on the body
+//   shameful-fear       two ticks running off its tail; lit while moving
+//   mark-of-insecurity  frayed, the scar in three dashes
+//   augury-of-death     the point, steel at the leading end aimed at the body
+//   siphon-strength     the edge turned, lit steel along its inner side
+//   scorpion-wire       the wire, a thin line run on from the leading end
+//                       to a barb
+// The elites (Shroud, Promise, Insecurity, Siphon Strength) carry E's
+// hairline. Palette: E's charcoal and iron, steel for the two blades and
+// the turned edge, the motion grey for the stolen speed, nothing violet:
+// the halo is the renderer's.
+import { disc, line } from "./skill-signature-study-lib.mjs";
+import { steelCritWardVocab } from "./steel-crit-ward-vocab.mjs";
+import { steelThrownVocab } from "./steel-thrown-vocab.mjs";
+
+/** @typedef {[number, number]} Pt */
+/** @typedef {typeof DEADLY_HEXES[number]} HexId */
+
+/** The eleven, in catalog order: a body's scars sit in this order. */
+export const DEADLY_HEXES = /** @type {const} */ ([
+  "shroud-of-silence",
+  "expose-defenses",
+  "enduring-toxin",
+  "mark-of-death",
+  "siphon-speed",
+  "assassins-promise",
+  "shameful-fear",
+  "mark-of-insecurity",
+  "augury-of-death",
+  "siphon-strength",
+  "scorpion-wire",
+]);
+/** The elites among them: the hairline. */
+export const ELITE_HEXES = new Set([
+  "shroud-of-silence",
+  "assassins-promise",
+  "mark-of-insecurity",
+  "siphon-strength",
+]);
+/** How many scars a body shows: slots 1 to 4; a fifth hex is worn and not drawn. */
+export const SCARS_MOST = 4;
+
+/**
+ * Which of G's hexes a body wears, in slot order, from the frame's `worn`
+ * (every status id on the body): each art finds its own slot the same way,
+ * so eleven arts agree with no neighbour named. @param {readonly string[]} worn
+ */
+export const scarsOf = (worn) =>
+  DEADLY_HEXES.filter((id) => worn.includes(id)).slice(0, SCARS_MOST);
+
+/**
+ * @param {number} S px per unit
+ */
+export function steelHexVocab(S) {
+  const W = steelCritWardVocab(S);
+  const T = steelThrownVocab(S);
+  const { u, BODY, STEEL, SHADOW, rot, add, HONE_OUT } = W;
+
+  // ---- numbers ------------------------------------------------------------------------------
+
+  /** Slot 1 sits straight under the body; each further slot this much further round to the left, rad. */
+  const SCAR_AT = Math.PI / 2;
+  const SCAR_STEP = 0.45;
+  /** The scar's length, u: a cut, shorter than the hone's 7.5, so four fit the lower left quarter 2.4 u apart. */
+  const SCAR_LEN = 6;
+  /** The charcoal's width and the iron line on it, u: the seep's. */
+  const CHAR_W = 2.9;
+  const IRON_W = 0.6;
+  /** The haste on the Assassin: her lower left, the mirror of her hone's place. */
+  const HASTE_AT = Math.PI / 2 + 0.45;
+  const HASTE_LEN = 7;
+
+  /** @param {Pt} c @param {number} r @param {number} a */
+  const on = (c, r, a) => /** @type {Pt} */ ([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]);
+
+  /**
+   * Where scar slot `i` (1..4) of a body at `t` sits: its middle, the
+   * tangent (leading end clockwise, toward the seep's slot) and the
+   * outward normal. Screen-fixed, as E's hones: the frame names no
+   * neighbour, nothing slides for a stranger. @param {Pt} t @param {number} i
+   * @returns {{ p: Pt, t: Pt, n: Pt, a: number }}
+   */
+  const scarPlace = (t, i = 1) => {
+    const a = SCAR_AT + (i - 1) * SCAR_STEP;
+    const p = on(t, u(BODY + HONE_OUT), a);
+    const n = /** @type {Pt} */ ([Math.cos(a), Math.sin(a)]);
+    return { p, t: rot(n, -Math.PI / 2), n, a };
+  };
+
+  /**
+   * A straight run along a place: from `from` to `to` along the tangent (u,
+   * signed from the middle), `out` u off the rim, width `w` u.
+   * @param {{ p: Pt, t: Pt, n: Pt }} P
+   */
+  const run = (
+    P,
+    /** @type {number} */ from,
+    /** @type {number} */ to,
+    /** @type {number} */ out,
+    /** @type {string} */ fill,
+    /** @type {number} */ w,
+    a = 1,
+  ) => {
+    const m = add(P.p, P.n, u(out));
+    return line([add(m, P.t, u(from)), add(m, P.t, u(to))], fill, u(w), a);
+  };
+
+  /**
+   * The scar's body: charcoal with the iron line, in `pieces` (pairs of
+   * signed tangent offsets, u), the elite hairline over the whole length.
+   * @param {{ p: Pt, t: Pt, n: Pt }} P @param {number[][]} pieces
+   */
+  const scarBody = (P, pieces, elite = false, a = 1, w = CHAR_W) => {
+    let s = "";
+    for (const [x0, x1] of pieces) {
+      s += run(P, x0, x1, 0.3, SHADOW.cast, w, a);
+      s += run(P, x0, x1, 0.3, STEEL.ironDark, IRON_W, 0.9 * a);
+    }
+    if (elite) {
+      const x0 = Math.min(...pieces.map((p) => p[0]));
+      const x1 = Math.max(...pieces.map((p) => p[1]));
+      s += run(P, x0, x1, 1.9, STEEL.eliteGold, 0.35, a);
+    }
+    return s;
+  };
+
+  /** @param {Pt} p @param {number} r */
+  const bead = (p, r, a = 1, fill = SHADOW.cast) => disc(p[0], p[1], u(r), fill, a);
+
+  // ---- the tips -----------------------------------------------------------------------------
+
+  /**
+   * The tip of hex `id` on a scar at `P` whose half length is `h`:
+   * `moving` is the frame's vector or undefined; `lit` 0..1 a tip's flare.
+   * @param {HexId} id @param {{ p: Pt, t: Pt, n: Pt }} P @param {number} h
+   * @param {{ moving?: Pt, lit?: number, a?: number }} o
+   */
+  const tip = (id, P, h, o) => {
+    const a = o.a ?? 1;
+    const lead = add(add(P.p, P.t, u(h)), P.n, u(0.3));
+    const tail = add(add(P.p, P.t, -u(h)), P.n, u(0.3));
+    const inward = /** @type {Pt} */ ([-P.n[0], -P.n[1]]);
+    switch (id) {
+      case "shroud-of-silence": {
+        // the seal: a bar across the leading end
+        const c = add(lead, P.t, u(0.4));
+        return line([add(c, P.n, u(1.9)), add(c, P.n, -u(1.5))], SHADOW.cast, u(1.4), a);
+      }
+      case "enduring-toxin": {
+        // the drip tail: beads off the tail end, stretched while the foe moves
+        const gap = o.moving ? 2.6 : 1.5;
+        const n = o.moving ? 4 : 3;
+        let s = "";
+        for (let i = 0; i < n; i += 1) {
+          const p = add(add(tail, P.t, -u(gap * (i + 1))), P.n, u(0.4 * i));
+          s += bead(p, 1.05 - i * 0.2, a);
+        }
+        return s;
+      }
+      case "mark-of-death": {
+        // the cross-cut through the middle
+        const c = add(P.p, P.n, u(0.3));
+        return line([add(c, P.n, u(2.1)), add(c, P.n, -u(1.6))], SHADOW.cast, u(1.3), a);
+      }
+      case "siphon-speed": {
+        // the streak pulled off the tail
+        const m = add(tail, P.t, -u(0.2));
+        return line([m, add(m, P.t, -u(4.2))], STEEL.motion, u(1.1), 0.85 * a);
+      }
+      case "assassins-promise": {
+        // the hook: the leading end turned in on the body
+        const c = add(lead, P.t, u(0.2));
+        return (
+          line([c, add(c, inward, u(2.6))], SHADOW.cast, u(CHAR_W * 0.8), a) +
+          line([c, add(c, inward, u(2.6))], STEEL.ironDark, u(IRON_W), 0.9 * a)
+        );
+      }
+      case "shameful-fear": {
+        // two ticks running off the tail, lit while the foe moves
+        const fill = o.moving ? STEEL.edge : SHADOW.cast;
+        const w = o.moving ? 1.0 : 1.2;
+        let s = "";
+        for (const [k, side] of [
+          [1, 1],
+          [2.4, -1],
+        ]) {
+          const r = add(add(tail, P.t, -u(k)), P.n, u(0.3 * side));
+          const d = rot(P.t, 0.65 * side);
+          s += line([r, add(r, d, -u(2.0))], fill, u(w), a);
+        }
+        return s;
+      }
+      case "augury-of-death": {
+        // the point: steel at the leading end, aimed at the body
+        const c = add(lead, P.t, u(0.2));
+        const e = add(c, inward, u(2.8));
+        return (
+          line([c, e], STEEL.steel, u(1.2), a) +
+          line([c, e], STEEL.edge, u(0.5), a) +
+          disc(e[0], e[1], u(0.5), STEEL.edge, a)
+        );
+      }
+      case "siphon-strength": {
+        // the edge turned: lit steel along the inner side
+        return run(P, -h + 0.4, h - 0.4, -1.0, STEEL.edge, 0.8, a);
+      }
+      case "scorpion-wire": {
+        // the wire: a thin line run on from the leading end to a barb
+        const e = add(lead, P.t, u(5.2));
+        const barb = add(e, rot(P.t, -2.3), u(1.6));
+        return (
+          line([lead, e], SHADOW.cast, u(0.6), a) +
+          line([e, barb], SHADOW.cast, u(0.9), a) +
+          disc(e[0], e[1], u(0.45), STEEL.ironDark, a)
+        );
+      }
+      default:
+        return "";
+    }
+  };
+
+  /**
+   * The scar of hex `id` on the foe at `t`, in `slot` (1..4): `k` 0..1 is
+   * the landing, the cut drawn out from nothing along the rim, its tip last;
+   * `moving` the frame's vector; `lit` a tip's flare; `a` the fade.
+   * @param {Pt} t @param {HexId} id
+   * @param {{ slot?: number, k?: number, moving?: Pt, lit?: number, a?: number }} [o]
+   */
+  const scar = (t, id, o = {}) => {
+    const P = scarPlace(t, o.slot ?? 1);
+    const k = o.k ?? 1;
+    const a = o.a ?? 1;
+    const h = (SCAR_LEN / 2) * Math.max(0.1, Math.min(1, k * 1.25));
+    const elite = ELITE_HEXES.has(id);
+    /** @type {number[][]} */
+    let pieces = [[-h, h]];
+    if (id === "expose-defenses")
+      pieces = [
+        [-h, -0.9],
+        [0.9, h],
+      ];
+    if (id === "mark-of-insecurity")
+      pieces = [
+        [-h, -h + 1.6],
+        [-0.9, 0.9],
+        [h - 1.6, h],
+      ];
+    const w = id === "siphon-speed" ? CHAR_W * 0.6 : CHAR_W;
+    let s = scarBody(P, pieces, elite, a, w);
+    if (k >= 0.8) s += tip(id, P, h, { ...o, a: a * Math.min(1, (k - 0.8) / 0.2) });
+    return s;
+  };
+
+  /**
+   * Every scar a foe at `t` wears, `ids` in slot order (`scarsOf(worn)`).
+   * @param {Pt} t @param {readonly string[]} ids @param {{ moving?: Pt, a?: number }} [o]
+   */
+  const scars = (t, ids, o = {}) =>
+    ids.map((id, i) => scar(t, /** @type {HexId} */ (id), { ...o, slot: i + 1 })).join("");
+
+  // ---- what fires ---------------------------------------------------------------------------
+
+  /**
+   * Augury of Death fired: the point drives in. `k` 0..1 over the strike:
+   * the steel runs from the scar through the rim and a spark sits where it
+   * crosses; the scar is ending (`status-expired`), so it fades under it.
+   * @param {Pt} t @param {number} slot @param {number} k
+   */
+  const auguryStrike = (t, slot, k = 0.5) => {
+    const P = scarPlace(t, slot);
+    const lead = add(add(P.p, P.t, u(SCAR_LEN / 2)), P.n, u(0.3));
+    const inward = /** @type {Pt} */ ([-P.n[0], -P.n[1]]);
+    const len = 2.8 + 5.2 * Math.min(1, k * 2);
+    const e = add(lead, inward, u(len));
+    const rim = add(lead, inward, u(HONE_OUT + 0.3));
+    const a = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
+    return (
+      scar(t, "augury-of-death", { slot, a: Math.max(0.15, a) }) +
+      line([lead, e], STEEL.steel, u(1.4), 1) +
+      line([lead, e], STEEL.edge, u(0.55), 1) +
+      (k >= 0.3 ? disc(rim[0], rim[1], u(1.4), STEEL.spark, Math.min(1, a + 0.3)) : "")
+    );
+  };
+
+  /**
+   * Scorpion Wire fired: the wire goes taut and lit, then snaps, two short
+   * ends left; the body's fall is the renderer's pose. `k` 0..1.
+   * @param {Pt} t @param {number} slot @param {number} k
+   */
+  const wireSnap = (t, slot, k = 0.5) => {
+    const P = scarPlace(t, slot);
+    const lead = add(add(P.p, P.t, u(SCAR_LEN / 2)), P.n, u(0.3));
+    const e = add(lead, P.t, u(5.2));
+    const a = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
+    let s = scar(t, "scorpion-wire", { slot, a: Math.max(0.15, a) });
+    if (k < 0.35) {
+      s += line([lead, e], STEEL.edge, u(0.7), 1);
+    } else {
+      const mid = add(lead, P.t, u(2.6));
+      s += line([lead, add(mid, P.t, -u(0.9))], STEEL.edge, u(0.7), a);
+      s += line([add(mid, P.t, u(0.9)), e], STEEL.edge, u(0.7), a);
+      s += disc(mid[0], mid[1], u(1.5), STEEL.spark, a);
+    }
+    return s;
+  };
+
+  // ---- hers ---------------------------------------------------------------------------------
+
+  /** The place of what she takes: her lower left, the mirror of the hone's. @param {Pt} c */
+  const hastePlace = (c) => {
+    const p = on(c, u(BODY + HONE_OUT), HASTE_AT);
+    const n = /** @type {Pt} */ ([Math.cos(HASTE_AT), Math.sin(HASTE_AT)]);
+    return { p, t: rot(n, -Math.PI / 2), n, a: HASTE_AT };
+  };
+
+  /**
+   * Siphon Speed's haste worn by the Assassin: a grey streak at her lower
+   * left with a steel head at its leading end, the speed she drew off.
+   * `k` 0..1 draws it in. @param {Pt} c @param {{ k?: number, a?: number }} [o]
+   */
+  const haste = (c, o = {}) => {
+    const P = hastePlace(c);
+    const k = o.k ?? 1;
+    const a = o.a ?? 1;
+    const h = (HASTE_LEN / 2) * Math.max(0.1, k);
+    const head = add(add(P.p, P.t, u(h)), P.n, u(0.3));
+    return (
+      run(P, -h, h, 0.3, STEEL.motion, 1.2, 0.9 * a) +
+      run(P, -h, h * 0.4, 0.3, SHADOW.cast, 0.5, 0.6 * a) +
+      disc(head[0], head[1], u(0.9), STEEL.steel, a)
+    );
+  };
+
+  /**
+   * Assassin's Promise paid: the hook comes to her, at the haste's place,
+   * in the energy blue going to spark, 300 ms. `k` 0..1.
+   * @param {Pt} c @param {number} k
+   */
+  const promiseSpark = (c, k = 0.5) => {
+    const P = hastePlace(c);
+    const a = k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6;
+    const lead = add(add(P.p, P.t, u(2.4)), P.n, u(0.3));
+    const inward = /** @type {Pt} */ ([-P.n[0], -P.n[1]]);
+    return (
+      run(P, -2.4, 2.4, 0.3, STEEL.energy, 1.4, a) +
+      line([lead, add(lead, inward, u(2.6))], STEEL.energy, u(1.4), a) +
+      disc(lead[0], lead[1], u(1.4 + 1.2 * k), STEEL.spark, 0.8 * a)
+    );
+  };
+
+  return {
+    ...W,
+    palmLand: T.palmLand,
+    SCAR_AT,
+    SCAR_STEP,
+    SCAR_LEN,
+    HASTE_AT,
+    scarPlace,
+    scar,
+    scars,
+    auguryStrike,
+    wireSnap,
+    hastePlace,
+    haste,
+    promiseSpark,
+  };
+}
