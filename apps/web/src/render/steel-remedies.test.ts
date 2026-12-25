@@ -329,8 +329,8 @@ function expectInHandBox(skill: string, at: Partial<ImpactFrame>): void {
   const caster = { x: 200, y: 260 };
   const box = signatureOf(skill)?.impact?.casterBounds?.(caster);
   for (const facing of EIGHT) {
-    const casterTip = { x: 200 + facing.x * 20, y: 251 + facing.y * 8 };
-    const painted = landed(skill, 0.15, { ...at, caster, casterTip });
+    const tip = { x: 200 + facing.x * 20, y: 251 + facing.y * 8 };
+    const painted = landed(skill, 0.15, { ...at, caster, casterWeapon: { tip, grip: caster } });
     expect(painted.length, skill).toBeGreaterThan(0);
     for (const p of painted.flatMap((mark) => mark.points)) {
       expect(p.x >= (box?.left ?? NaN) && p.x <= (box?.right ?? NaN), skill).toBe(true);
@@ -382,8 +382,19 @@ describe("the notches (1I2) (#5990)", () => {
   });
 
   it("need a spear in a standing hand, and stay in the hand's bounds", () => {
-    expect(notched(0.15, { casterTip: undefined })).toEqual([]);
+    expect(notched(0.15, { casterWeapon: undefined })).toEqual([]);
     expectInHandBox(AGGRESSION, { casterWordSpent: true });
+  });
+
+  it("lie on the line from the clasp to the hand that grips the spear", () => {
+    const tip = { x: 214, y: 240 };
+    const middles = (grip: Point): number[] =>
+      notched(0.15, { casterWeapon: { tip, grip } }).map(
+        ({ points: [from, to] }) => ((from?.x ?? NaN) + (to?.x ?? NaN)) / 2,
+      );
+    const [left, right] = [middles({ x: 190, y: 260 }), middles({ x: 238, y: 260 })];
+    expect(left[1]).toBeLessThan(left[0] ?? NaN);
+    expect(right[1]).toBeGreaterThan(right[0] ?? NaN);
   });
 
   it("stand whole under reduced motion", () => {

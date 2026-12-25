@@ -173,7 +173,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     source: undefined,
     shoutedFrom: { at: { x: 200, y: 281 }, facing: { x: 1, y: 0 }, radius: ACTOR_RADIUS },
     casterWordSpent: false,
-    casterTip: { x: 214, y: 251 },
+    casterWeapon: { tip: { x: 214, y: 251 }, grip: { x: 208, y: 268 } },
     casterDown: false,
     fallen: [],
     age,

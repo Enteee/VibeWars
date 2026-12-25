@@ -148,15 +148,15 @@ const SPEAR_REACH = 3 * ACTOR_RADIUS;
 /** An art on the caster's spear while `pays`: `paint` at `k` 0..1 of its life, at `alpha`. */
 function onSpear(
   painter: SignaturePainter,
-  { age, reducedMotion, casterTip, casterFeet }: ImpactFrame,
-  paint: (painter: SignaturePainter, shaft: Shaft, k: number, alpha: number) => void,
+  { age, reducedMotion, casterWeapon, casterFeet }: ImpactFrame,
+  paint: (painter: SignaturePainter, shaft: Shaft, k: number, alpha: number, grip: Point) => void,
 ): void {
-  if (age > FADE_SECONDS || casterTip === undefined || casterFeet === undefined) {
+  if (age > FADE_SECONDS || casterWeapon === undefined || casterFeet === undefined) {
     return;
   }
   const k = reducedMotion ? SPEAR_STILL : clamp01(age / FADE_SECONDS);
   const alpha = 1 - Math.max(0, k - SPEAR_WHOLE) * SPEAR_FADE;
-  paint(painter, shaftOf(casterTip, casterFeet), k, alpha);
+  paint(painter, shaftOf(casterWeapon.tip, casterFeet), k, alpha, casterWeapon.grip);
 }
 
 /** What a mark on the spear paints round the caster's hand. */
@@ -180,13 +180,18 @@ const NOTCH_OPEN = 5;
 /** A notch's slope, up toward its outer end, rad. */
 const NOTCH_SLOPE = 0.35;
 
-/** Two notches across `shaft`, the upper first. */
+/**
+ * Two notches across `shaft`, the upper first, down the line from the clasp to
+ * the hand at `grip`: this far from the tip the feet no longer give the shaft.
+ */
 function paintNotches(
   painter: SignaturePainter,
-  { clasp, up, out }: Shaft,
+  { clasp, out }: Shaft,
   k: number,
   alpha: number,
+  grip: Point,
 ): void {
+  const up = Math.atan2(clasp.y - grip.y, clasp.x - grip.x);
   const across = up + out * (Math.PI / 2 - NOTCH_SLOPE);
   NOTCHES.forEach((down, index) => {
     const half = NOTCH * clamp01(k * NOTCH_OPEN - index);

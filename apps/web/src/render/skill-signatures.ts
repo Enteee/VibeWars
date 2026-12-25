@@ -428,11 +428,11 @@ export interface ImpactFrame {
    */
   readonly casterWordSpent: boolean;
   /**
-   * Its caster's weapon tip, world px, lifted, as a cast's `hand` is, for a
-   * mark that stays on the weapon after the cast (#5990); `undefined` once it
-   * has gone, knocked down, or holding nothing.
+   * Its caster's weapon: its tip, world px, lifted, as a cast's `hand` is, and
+   * the hand that grips it, for a mark that stays on the weapon after the cast
+   * (#5990); `undefined` once it has gone, knocked down, or holding nothing.
    */
-  readonly casterTip: Point | undefined;
+  readonly casterWeapon: { readonly tip: Point; readonly grip: Point } | undefined;
   /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
   readonly casterDown: boolean;
   /**

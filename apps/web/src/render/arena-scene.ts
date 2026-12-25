@@ -1709,8 +1709,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly attackClocks = new Map<string, AttackClock>();
   /** Each caster's cast beat last frame, to tell how far its cast ran since (#4660). */
   private readonly lastCastBeats = new Map<string, CastBeat | undefined>();
-  /** Where each standing body's weapon tip was drawn (#5990), by id; none for one holding nothing. */
-  private readonly weaponTips = new Map<string, Vec2>();
+  /** Each standing body's weapon tip as drawn and the hand that grips it (#5990), by id; none for one holding nothing. */
+  private readonly weaponsDrawn = new Map<string, { readonly tip: Vec2; readonly grip: Vec2 }>();
   /** Each caster's call (#5407): the corpses its cast picked as it began, held for the whole cast. */
   private readonly castCalls = new Map<
     string,
@@ -4023,7 +4023,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         this.attackClocks.delete(id);
         this.lastCastBeats.delete(id);
-        this.weaponTips.delete(id);
+        this.weaponsDrawn.delete(id);
         this.castCalls.delete(id);
       }
     }
@@ -4437,6 +4437,13 @@ export class ArenaScene extends Phaser.Scene {
       x: tip.x + (grip.dx - main.dx) * actor.radius,
       y: tip.y + (grip.dy - main.dy) * actor.radius,
     };
+  }
+
+  /** Where the figure's weapon hand is, standing at `heading` in `pose` (#5990). */
+  private weaponGrip(actor: RenderableActor, heading: number, pose: StackPose): Vec2 {
+    const definition = bodyDefinition(this.characterDefinitions, actor.profession);
+    const { dx, dy } = characterGrip(definition, heading, pose, "r");
+    return { x: actor.position.x + dx * actor.radius, y: actor.position.y + dy * actor.radius };
   }
 
   /**
@@ -5567,7 +5574,7 @@ export class ArenaScene extends Phaser.Scene {
       step: live.step,
       shoutedFrom: live.shoutedFrom,
       casterWordSpent: live.casterWordSpent ?? false,
-      casterTip: caster === undefined ? undefined : this.weaponTips.get(caster.id),
+      casterWeapon: caster === undefined ? undefined : this.weaponsDrawn.get(caster.id),
       casterDown: strike.casterDown,
       fallen: strike.fallen.flatMap((id) => {
         // A corpse raised or gone drops its thread (#5503).
@@ -6258,7 +6265,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawActor(band: (typeof this.bands)[number], actor: RenderableActor): void {
     const { body: g, marks, bar } = band;
     const { x, y } = actor.position;
-    this.weaponTips.delete(actor.id);
+    this.weaponsDrawn.delete(actor.id);
 
     if (actor.dead) {
       this.bodyMotion.delete(actor.id);
@@ -6351,7 +6358,7 @@ export class ArenaScene extends Phaser.Scene {
         : this.weaponTip(actor, frame, held, heading, pose);
       this.drawCastGlow(marks, actor, tip);
       if (tip !== undefined) {
-        this.weaponTips.set(actor.id, tip);
+        this.weaponsDrawn.set(actor.id, { tip, grip: this.weaponGrip(actor, heading, pose) });
       }
       cueFacing = bucketFacing(heading);
       cueTip = tip;
