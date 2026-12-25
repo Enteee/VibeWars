@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 import type { Box } from "./graphics-cull.js";
+import type * as SkillSignatures from "./skill-signatures.js";
 import type { StructureHost } from "./structure-painter.js";
 
 // Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
@@ -30,7 +31,12 @@ vi.mock("phaser", () => ({
 /** A view that holds every zone, so drawZones culls none of them (#5267). */
 const EVERYWHERE: Box = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
 
-/** Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`. */
+/**
+ * Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`.
+ * Of two loads that overlap, vitest gives the second the real env2: it cannot mock
+ * one module for two imports at once. That one needs the maps loaded below, so no
+ * test here may reset the modules (#5969).
+ */
 const env2Chunk = vi.hoisted(() => ({ imports: 0, maps: [] as string[] }));
 const NO_MAP = vi.hoisted(() => "no-such-map");
 vi.mock("./environment/env2.js", () => {
@@ -69,6 +75,15 @@ vi.mock("./texture-pack/ground-textures.js", async (original) => ({
     return { mapId: bake.mapId };
   },
 }));
+/** The look every skill has while a test sets one, in place of its own. */
+const signature = vi.hoisted(() => ({ look: undefined as object | undefined }));
+vi.mock("./skill-signatures.js", async (original) => {
+  const actual = await original<typeof SkillSignatures>();
+  return {
+    ...actual,
+    signatureOf: (skillId: string) => signature.look ?? actual.signatureOf(skillId),
+  };
+});
 
 const { ArenaScene, DIAGRAM_RING_SCALE, MAX_QUEUED_EFFECTS, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
@@ -1623,31 +1638,21 @@ describe("the passing effects of a hidden tab (#5814)", () => {
 describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.doUnmock("./skill-signatures.js");
-    vi.resetModules();
+    signature.look = undefined;
   });
 
   /** Draws one frame of a shot carrying `attackSkillId`, `art` added to its look; its images, which graphics each hook painted on, and its sprite's shadow. */
-  async function drawn(
-    attackSkillId: string | undefined,
-    art: { noSprite?: true } = {},
-  ): Promise<string[]> {
+  function drawn(attackSkillId: string | undefined, art: { noSprite?: true } = {}): string[] {
     const calls: string[] = [];
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
-    vi.resetModules();
-    vi.doMock("./skill-signatures.js", async (original) => ({
-      ...(await original<Record<string, unknown>>()),
-      signatureOf: () => ({
-        projectile: {
-          ...art,
-          paintGround: () => undefined,
-          paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
-          paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
-        },
-      }),
-    }));
-    const { ArenaScene } = await import("./arena-scene.js");
-    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+    signature.look = {
+      projectile: {
+        ...art,
+        paintGround: () => undefined,
+        paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
+        paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
+      },
+    };
     const graphics = (name: string): unknown => ({ name, clear: () => undefined });
     const image: Record<string, unknown> = { scaleX: 1, x: 0, y: 0 };
     for (const set of ["setDepth", "setRotation", "setTint", "setAlpha", "setPosition"]) {
@@ -1694,8 +1699,8 @@ describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
     return calls;
   }
 
-  it("paints its look under the sprite and what sits on the head over it, once a frame", async () => {
-    expect(await drawn("paragon.barbed-spear")).toEqual([
+  it("paints its look under the sprite and what sits on the head over it, once a frame", () => {
+    expect(drawn("paragon.barbed-spear")).toEqual([
       "image",
       "image",
       "air on trails",
@@ -1704,12 +1709,12 @@ describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
     ]);
   });
 
-  it("paints neither round a weapon's plain shot", async () => {
-    expect(await drawn(undefined)).toEqual(["image", "image", "shadow"]);
+  it("paints neither round a weapon's plain shot", () => {
+    expect(drawn(undefined)).toEqual(["image", "image", "shadow"]);
   });
 
-  it("creates no image and casts no shadow for a shot that flies without its sprite, a plain weapon's never one", async () => {
-    expect(await drawn("paragon.spear-swipe", { noSprite: true })).toEqual(["air on trails"]);
-    expect(await drawn(undefined, { noSprite: true })).toEqual(["image", "image", "shadow"]);
+  it("creates no image and casts no shadow for a shot that flies without its sprite, a plain weapon's never one", () => {
+    expect(drawn("paragon.spear-swipe", { noSprite: true })).toEqual(["air on trails"]);
+    expect(drawn(undefined, { noSprite: true })).toEqual(["image", "image", "shadow"]);
   });
 });
