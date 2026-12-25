@@ -46,6 +46,12 @@ function player(id: string, x = 0): WirePlayer {
   };
 }
 
+/** `player` as the other team is sent it (#5806). */
+function foe(id: string): WirePlayer {
+  const { energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, ...shown } = player(id);
+  return shown;
+}
+
 function snapshot(tick: number, players: readonly WirePlayer[]): WireSnapshot {
   return {
     tick,
@@ -168,6 +174,30 @@ describe("a snapshot as a delta from the last (#5797)", () => {
       ]);
       expect(second?.[0]?.players.map(({ id }) => id)).toEqual(ids);
     }
+  });
+
+  it("is a keyframe when a body that stayed lost its energy, and a patch when it got it back (#5806)", () => {
+    const shown = player("a");
+    const hidden = foe("a");
+    const ticks = [snapshot(1, [shown]), snapshot(2, [hidden]), snapshot(3, [shown])];
+    const sent = sentFor(ticks);
+    expect(sent.map((parts) => parts[0]?.since)).toEqual([null, null, 2]);
+    expect(sent[2]?.[0]?.patches).toEqual([
+      { id: "a", energy: 25, maxEnergy: 25, overcast: 0, energyPips: 0 },
+    ]);
+    const apply = snapshotApplier();
+    expect(sent.map((parts) => parts.map((part) => apply(part)).at(-1))).toEqual(ticks);
+  });
+
+  it("drops a change that gives a foe part of its energy (#5806)", () => {
+    const [first] = sentFor([snapshot(1, [foe("a")])]);
+    const [, second] = sentFor([
+      snapshot(1, [player("a")]),
+      snapshot(2, [{ ...player("a"), energy: 9 }]),
+    ]);
+    const apply = snapshotApplier();
+    first?.forEach((part) => apply(part));
+    expect(second?.map((part) => apply(part))).toEqual([undefined]);
   });
 
   it("shows nothing after a missed tick until the next keyframe", () => {

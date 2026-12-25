@@ -8,6 +8,7 @@ import {
   type PeerHello,
   type PeerRejoinChallenge,
   type PeerRejoinProof,
+  type WireSnapshotPart,
 } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
@@ -42,6 +43,9 @@ import type { Transport } from "./transport.js";
  * "at once" really is at one match time, and the budget's refill is
  * exact rather than scheduling-dependent.
  */
+
+/** What only a player's own team is sent of it (#5806). */
+const ENERGY_FIELDS = ["energy", "maxEnergy", "overcast", "energyPips"];
 
 /**
  * Values chosen to break naive parsers: the server's corpus, less
@@ -332,6 +336,40 @@ describe("a P2P host survives hostile peers (#375)", () => {
     expect(Math.abs((me?.y ?? 0) - spawnY)).toBeLessThan(1000);
     expect(connection.getSnapshot().elapsedSeconds).toBeGreaterThan(0.4);
     expect(match.host.phase).toBe("active");
+  });
+
+  it("sends no team a foe's energy, and each its own (#5806)", async () => {
+    const match = startMatch();
+    const peers = [await match.join(), await match.join()];
+    const heard = peers.map(({ transport }) => {
+      const parts: WireSnapshotPart[] = [];
+      transport.on("snapshot", (data) => {
+        parts.push(data as WireSnapshotPart);
+      });
+      return parts;
+    });
+    const energyOf = (player: object): string[] =>
+      ENERGY_FIELDS.filter((field) => Object.hasOwn(player, field));
+    await match.step(20 * TICK);
+
+    peers.forEach(({ connection }, i) => {
+      const ownId = connection.selfSessionId;
+      const parts = heard[i] ?? [];
+      expect(parts.length).toBeGreaterThanOrEqual(20);
+      const whole = parts.flatMap(({ players }) => players);
+      expect(new Set(whole.map(({ id }) => id)).size).toBe(2);
+      for (const player of whole) {
+        expect(energyOf(player)).toEqual(player.id === ownId ? ENERGY_FIELDS : []);
+      }
+      for (const patch of parts.flatMap(({ patches }) => patches)) {
+        expect(patch.id === ownId ? [] : energyOf(patch)).toEqual([]);
+      }
+      const shown = connection.getSnapshot().players;
+      expect(new Set(shown.map(({ team }) => team))).toEqual(new Set([0, 1]));
+      for (const player of shown) {
+        expect(energyOf(player)).toEqual(player.sessionId === ownId ? ENERGY_FIELDS : []);
+      }
+    });
   });
 
   it("seats no malformed hello, and still seats an honest peer", async () => {

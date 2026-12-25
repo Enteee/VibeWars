@@ -42,8 +42,9 @@ function patchOf(before: WirePlayer, now: WirePlayer): WirePlayerPatch | undefin
  * What to send for `full` to whoever has `previous` (#5797): the players
  * who are new, and the fields that changed of the others. Fields, not
  * players: whoever walks, casts or swings changes every tick. A keyframe
- * when there is no `previous`, or when `full` does not list who stayed
- * first and in the order they were sent, which a delta cannot say.
+ * when there is no `previous`, or for what a delta cannot say: who stayed
+ * is not first in `full` in the order they were sent, or lost a field, as
+ * a body that changes sides loses its energy (#5806).
  */
 export function diffPlayers(
   full: WireSnapshot,
@@ -56,7 +57,12 @@ export function diffPlayers(
   }
   const before = [...previous.players.values()];
   const stayed = before.filter(({ id }) => players.has(id));
-  if (stayed.some(({ id }, i) => full.players[i]?.id !== id)) {
+  if (
+    stayed.some((old, i) => {
+      const now = full.players[i];
+      return now?.id !== old.id || Object.keys(old).some((field) => !Object.hasOwn(now, field));
+    })
+  ) {
     return { delta: keyframeOf(full), sent };
   }
   const patches = stayed.flatMap((old, i) => {
@@ -76,10 +82,16 @@ export function diffPlayers(
   };
 }
 
+/** Whether `player` has all four energy fields or none (#5806). */
+function wholeEnergy({ energy, maxEnergy, overcast, energyPips }: WirePlayer): boolean {
+  const has = energy !== undefined;
+  return [maxEnergy, overcast, energyPips].every((field) => (field !== undefined) === has);
+}
+
 /**
  * `players` with `delta` applied: the gone left out, the changed in place,
  * the new at the end. `undefined` for a change of nobody there, or one
- * that leaves the living an exploited corpse.
+ * that leaves the living an exploited corpse, or a foe part of its energy (#5806).
  */
 function applyDelta(
   players: readonly WirePlayer[],
@@ -92,7 +104,7 @@ function applyDelta(
   for (const patch of delta.patches) {
     const old = byId.get(patch.id);
     const now = old === undefined ? undefined : { ...old, ...patch };
-    if (now === undefined || (now.corpseExploited && !now.dead)) {
+    if (now === undefined || (now.corpseExploited && !now.dead) || !wholeEnergy(now)) {
       return undefined;
     }
     byId.set(now.id, now);

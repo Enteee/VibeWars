@@ -446,7 +446,10 @@ interface Challenge {
   readonly hello: PeerHello;
 }
 
-/** One tick as the players were sent it, held for the observers (#480). */
+/** Who one snapshot is for (#5806): a team's players, or `"all"`, the observers, who see every energy. */
+type Audience = WireTeam | "all";
+
+/** One tick as the players were sent it, every energy shown, held for the observers (#480). */
 interface Delayed {
   /** `streamTick` when it was played. */
   readonly at: number;
@@ -454,11 +457,17 @@ interface Delayed {
   /** The players were sent `roster` on this tick (#5797). */
   readonly rosterSent: boolean;
   readonly snapshot: readonly WireSnapshotPart[];
-  /** What `snapshot` leaves every player with: the keyframe of a fresh observer. */
+  /** What `snapshot` leaves every observer with: the keyframe of a fresh observer. */
   readonly full: WireSnapshot;
   readonly combat: readonly WireCombatBatch[];
   /** The match ended on this tick. */
   readonly ended: WireEnded | undefined;
+}
+
+/** `player` as a foe is sent it (#5806): GW1 shows no foe's energy. */
+function withoutEnergy(player: WirePlayer): WirePlayer {
+  const { energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, ...shown } = player;
+  return shown;
 }
 
 function round(value: number, places: number): number {
@@ -801,8 +810,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   let streamTick = 0;
   /** The entries of the last `"roster"` sent the players (#5797), as JSON. */
   let sentRoster: string | undefined;
-  /** The players' last snapshot, which the next is a delta from. */
-  let lastSent: SentPlayers | undefined;
+  /** Each audience's last snapshot, which its next is a delta from; none for one not sent the last tick. */
+  let lastSent: ReadonlyMap<Audience, SentPlayers> = new Map();
   /** A peer was welcomed since: the next snapshot is a keyframe, and the roster goes with it. */
   let keyframeDue = true;
 
@@ -1049,9 +1058,11 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       callCandidateOf(targetId, (id) => sim.get(id)?.combatant, sim.breakables),
     );
 
-  /** The seated peers, every one connected: who is sent the match as it is played. */
-  const players = (): string[] =>
-    [...seats.values()].flatMap((seat) => (seat.peerId === undefined ? [] : [seat.peerId]));
+  /** The seated peers, every one connected, or only `team`'s: who is sent the match as it is played. */
+  const players = (team?: WireTeam): string[] =>
+    [...seats.values()].flatMap((seat) =>
+      seat.peerId === undefined || (team !== undefined && seat.team !== team) ? [] : [seat.peerId],
+    );
 
   /**
    * Send the observers every held tick at least `delayTicks` old (#480).
@@ -1743,7 +1754,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }),
   });
 
-  /** The match as it stands, with the bodies `named` in the roster. */
+  /** The match as it stands, with the bodies `named` in the roster and every energy. */
   const snapshot = (named: ReadonlySet<string>): WireSnapshot => ({
     tick: sim.tick,
     elapsedSeconds: sim.elapsedSeconds,
@@ -1937,8 +1948,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       sendRespawns(team);
     }
     // To the players, never the room (#480): a spectator in it watches
-    // through `delayed` alone. One send to them all, so each part is
-    // serialized once, not once per player.
+    // through `delayed` alone. One send to them all, or to a team, so each
+    // part is serialized once, not once per player.
     const live = players();
     const who = roster();
     const whoJson = JSON.stringify(who.entries);
@@ -1955,13 +1966,32 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     const full = snapshot(new Set(who.entries.map(({ id }) => id)));
     // By the tick, so every run of a match sends the same bytes.
     const keyframe = keyframeDue || sim.tick % KEYFRAME_TICKS === 0;
-    const { delta, sent } = diffPlayers(full, keyframe ? undefined : lastSent);
-    keyframeDue = false;
-    lastSent = sent;
-    const parts = packSnapshot(delta, MAX_MESSAGE_BYTES);
-    for (const part of parts) {
-      transport.send("snapshot", part, live);
+    const sentNow = new Map<Audience, SentPlayers>();
+    const packFor = (audience: Audience, seen: WireSnapshot): WireSnapshotPart[] => {
+      const { delta, sent } = diffPlayers(seen, keyframe ? undefined : lastSent.get(audience));
+      sentNow.set(audience, sent);
+      return packSnapshot(delta, MAX_MESSAGE_BYTES);
+    };
+    // A foe's energy is left out, never hidden by the client (#5806).
+    const teamOf = new Map(who.entries.map(({ id, team }) => [id, team]));
+    for (const team of TEAMS) {
+      const peers = players(team);
+      if (peers.length === 0) {
+        continue;
+      }
+      const seen = {
+        ...full,
+        players: full.players.map((player) =>
+          teamOf.get(player.id) === team ? player : withoutEnergy(player),
+        ),
+      };
+      for (const part of packFor(team, seen)) {
+        transport.send("snapshot", part, peers);
+      }
     }
+    const watched = observers.size > 0 ? packFor("all", full) : [];
+    keyframeDue = false;
+    lastSent = sentNow;
     tally.add(result.log);
     chart.add(result.log, sim);
     const batches = packCombat(wireCombat(result.log), MAX_MESSAGE_BYTES, MAX_WIRE_COMBATS);
@@ -2008,7 +2038,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         at: streamTick,
         roster: rosterParts,
         rosterSent,
-        snapshot: parts,
+        snapshot: watched,
         full,
         combat: batches,
         ended,
