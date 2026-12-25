@@ -13,7 +13,7 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_COMMANDS_SIGNATURES,
   // Command, the anthems (1D1, #5923): the held word, the pair, the anthem plate; the refrain (1D2, #5924): the held arc, the call, the edge and its pulse.
   ...STEEL_CHANTS_SIGNATURES,
-  // Leadership, the chants (1E1, #5937): Command's held word and pair, the crest on the anthem plate.
+  // Leadership, the chants (1E1, #5937): Command's held word and pair, the crest on the anthem plate; the echoes (1E2, #5938): the held arc, the call, the echo arc, the embers.
   ...STEEL_ECHOES_SIGNATURES,
   // The sear, from Restoration board E, the costly hands (#5619).
   "paragon.cautery-signet": CAUTERY_SIGNET,
