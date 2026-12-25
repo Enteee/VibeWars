@@ -142,6 +142,13 @@ const ANTHEM_IDS = [
 const CREST_IDS = ["anthem-of-flame", "anthem-of-fury", "defensive-anthem"] as const;
 /** The Paragon's Leadership shouts on it too (#5932). */
 const LEAD_IDS = ["lead-the-way", "theyre-on-fire"] as const;
+/** The Paragon's Motivation chants on it too, `steel-motivation.test.ts`. */
+const CUP_IDS = [
+  "aria-of-restoration",
+  "ballad-of-restoration",
+  "chorus-of-restoration",
+  "song-of-restoration",
+] as const;
 /** A shout with no plate of its own: C2's stitches. */
 const UNREGISTERED = "i-will-avenge-you";
 
@@ -243,7 +250,7 @@ describe("the party shouts (#5629)", () => {
     }
     // The owner list holds only those with a look: these seven, the Paragon's shouts and its chants.
     expect([...RALLY.keys()]).toEqual(
-      [...RALLY_IDS, ...COMMAND_IDS, ...ANTHEM_IDS, ...CREST_IDS, ...LEAD_IDS].sort(),
+      [...RALLY_IDS, ...COMMAND_IDS, ...ANTHEM_IDS, ...CREST_IDS, ...LEAD_IDS, ...CUP_IDS].sort(),
     );
   });
 });
