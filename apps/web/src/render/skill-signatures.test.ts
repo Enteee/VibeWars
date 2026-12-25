@@ -990,12 +990,13 @@ const STEPPED: Partial<ImpactFrame> = {
 /**
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
- * Guidance, Anthem of Fury and the Restorations sing only when they put their
- * status on the singer (#5923, #5937, #5974); Seeping Wound's seep is drawn
- * only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain
- * readers draw on the body they were used on (#5964); the jaws of Awe and
- * Glowing Signet close only on the body the skill was used on (#5933); steel's
- * step is drawn only when its caster stepped (#6008).
+ * Guidance, Anthem of Fury, the Restorations, the Zeals and Energizing Chorus
+ * sing only when they put their status on the singer (#5923, #5937, #5974,
+ * #5975); Seeping Wound's seep is drawn only as the hex lands, not on its pulse
+ * (#5952); Deadly Arts' palms and chain readers draw on the body they were used
+ * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
+ * skill was used on (#5933); steel's step is drawn only when its caster stepped
+ * (#6008).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1014,12 +1015,16 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },
+  "paragon.aria-of-zeal": { casterApplied: ["aria-of-zeal"] },
   "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },
   "paragon.ballad-of-restoration": { casterApplied: ["ballad-of-restoration"] },
   "paragon.burning-shield": { hits: [hit({ applied: ["burning"] })] },
   "paragon.chorus-of-restoration": { casterApplied: ["chorus-of-restoration"] },
+  "paragon.energizing-chorus": { casterApplied: ["energizing-chorus"] },
   "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
+  "paragon.lyric-of-zeal": { casterApplied: ["lyric-of-zeal"] },
   "paragon.song-of-restoration": { casterApplied: ["song-of-restoration"] },
+  "paragon.zealous-anthem": { casterApplied: ["zealous-anthem"] },
 };
 
 /** `id`'s strike whose hit is the body it was used on: some draw only from that one. */
