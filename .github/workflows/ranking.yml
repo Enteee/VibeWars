@@ -4,7 +4,8 @@ name: Ranking
 # log.txt) on gh-pages every hour from the receipts on the relays (#3574,
 # ADR-0055). Same two-job split as pages.yml: `build` runs repository code
 # with a read-only token and the network, `deploy` holds contents: write
-# and runs nothing but this file's shell over the built artifact.
+# and runs nothing but this file's shell over the built artifact. Its
+# `ranking` environment accepts only main (#5803).
 
 on:
   schedule:
@@ -81,6 +82,9 @@ jobs:
     # Pushes the gh-pages branch; runs no repository code.
     permissions:
       contents: write
+    environment:
+      name: ranking
+      url: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/ranking/
     # Not a group of pages.yml: a pending run here would cancel a pending
     # deploy. The push below starts over when it loses a race for gh-pages.
     concurrency:

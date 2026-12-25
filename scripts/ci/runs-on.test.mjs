@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { split } from "./workflow-split.mjs";
+
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WORKFLOWS = path.join(ROOT, ".github", "workflows");
 
@@ -21,25 +23,9 @@ const CANONICAL =
   "runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('[\"self-hosted\",\"vibewars-company\"]') || 'ubuntu-latest' }}";
 
 /** Security tooling and deploys stay on clean hosts. */
-const HOSTED_ONLY = ["dependency-review.yml", "pages.yml"];
+const HOSTED_ONLY = ["dependency-review.yml", "pages.yml", "ranking.yml", "trailer.yml"];
 
 const files = fs.readdirSync(WORKFLOWS).filter((n) => n.endsWith(".yml") || n.endsWith(".yaml"));
-
-/** The text before `jobs:` and each job's block, keyed by job id. */
-/**
- * @param {string} text
- * @returns {{ head: string, jobs: Record<string, string> }}
- */
-function split(text) {
-  const at = text.search(/^jobs:\s*$/m);
-  const head = text.slice(0, at);
-  const body = text.slice(at).replace(/^jobs:\s*\n/, "");
-  /** @type {Record<string, string>} */
-  const jobs = {};
-  const parts = body.split(/^ {2}([\w-]+):\s*$/m);
-  for (let i = 1; i < parts.length; i += 2) jobs[String(parts[i])] = String(parts[i + 1]);
-  return { head, jobs };
-}
 
 /**
  * The indented lines under a top-level or job-level `permissions:` key.
