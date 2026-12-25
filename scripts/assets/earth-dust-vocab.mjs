@@ -1,5 +1,5 @@
 // The Earth dust vocabulary: Earth Prayers board C (#5982, the Dervish's
-// seven flash enchantments and Mystic Sandstorm). It stacks on the worn
+// seven dust enchantments and Mystic Sandstorm). It stacks on the worn
 // Earth marks (`earth-status-vocab.mjs`, and through it the whole Earth kit)
 // and takes the sand pair, the scythe and the release from Scythe Mastery
 // (`steel-release-vocab.mjs`), all unchanged. It adds:

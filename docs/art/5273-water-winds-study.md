@@ -111,6 +111,15 @@ among `worn` paints the collar and tail, as `arcane-burden.ts` `ownerOf`.
 | Attacker's Insight's end     | `impact` | a hit's `applied` holds `weakness`                                                                      |
 | Enchanted Haste cut short    | `impact` | `casterRemoved`, no hit: `casterRemovedOnly`                                                            |
 
+- **No message here carries an area.** None of the thirteen has a
+  `skill.area` and none of their triggers sets `logsArea`, so `frame.at` is a
+  hit and `frame.radius` the actor's, and no generic area flash plays. Lyssa's
+  ring draws from `casterFeet` at `AREA_ADJACENT`, and `bounds` covers it.
+- **She is a hit of her own cast.** `signatureStrikeOf` marks the target of
+  any applied status with an `onBody` look (`combat-feedback.ts:435`), so once
+  the collar ships she is in `frame.hits`, `marked`. Nothing drawn per hit
+  lands on her: skip `hit.marked`, as `arcane-burden.ts:748` does. Lyssa's
+  cast with no foe near is the ring alone.
 - **Whirling Charge ends as `status-expired`** in the swing's message
   (`countHit`, `weapon-attack.ts:940`), not as a removal.
 - **Guiding Hands' last attack** ends it the same way
