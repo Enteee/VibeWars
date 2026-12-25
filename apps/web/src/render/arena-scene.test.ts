@@ -1620,15 +1620,18 @@ describe("the passing effects of a hidden tab (#5814)", () => {
   });
 });
 
-describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
+describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.doUnmock("./skill-signatures.js");
     vi.resetModules();
   });
 
-  /** Draws one frame of a shot carrying `attackSkillId`; which graphics each hook painted on. */
-  async function drawn(attackSkillId: string | undefined): Promise<string[]> {
+  /** Draws one frame of a shot carrying `attackSkillId`, `art` added to its look; its images, which graphics each hook painted on, and its sprite's shadow. */
+  async function drawn(
+    attackSkillId: string | undefined,
+    art: { noSprite?: true } = {},
+  ): Promise<string[]> {
     const calls: string[] = [];
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
     vi.resetModules();
@@ -1636,6 +1639,7 @@ describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
       ...(await original<Record<string, unknown>>()),
       signatureOf: () => ({
         projectile: {
+          ...art,
           paintGround: () => undefined,
           paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
           paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
@@ -1653,9 +1657,17 @@ describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
       clock: { read: () => 0.1 },
       shotTrails: graphics("trails"),
       shotCores: graphics("cores"),
-      add: { image: () => image },
+      add: {
+        image: () => {
+          calls.push("image");
+          return image;
+        },
+      },
       cameraView: () => EVERYWHERE,
       waterAt: () => undefined,
+      bandOf: () => ({
+        body: { lineStyle: () => undefined, lineBetween: () => calls.push("shadow") },
+      }),
       snapshot: {
         structure: FLAT_STRUCTURE,
         lifts: [],
@@ -1676,16 +1688,28 @@ describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
           },
         ],
       },
-    }) as unknown as { updateProjectiles(now: number): void };
+    }) as unknown as { updateProjectiles(now: number): void; drawShotShadows(now: number): void };
     scene.updateProjectiles(0);
+    scene.drawShotShadows(0);
     return calls;
   }
 
   it("paints its look under the sprite and what sits on the head over it, once a frame", async () => {
-    expect(await drawn("paragon.barbed-spear")).toEqual(["air on trails", "over on cores"]);
+    expect(await drawn("paragon.barbed-spear")).toEqual([
+      "image",
+      "image",
+      "air on trails",
+      "over on cores",
+      "shadow",
+    ]);
   });
 
   it("paints neither round a weapon's plain shot", async () => {
-    expect(await drawn(undefined)).toEqual([]);
+    expect(await drawn(undefined)).toEqual(["image", "image", "shadow"]);
+  });
+
+  it("creates no image and casts no shadow for a shot that flies without its sprite, a plain weapon's never one", async () => {
+    expect(await drawn("paragon.spear-swipe", { noSprite: true })).toEqual(["air on trails"]);
+    expect(await drawn(undefined, { noSprite: true })).toEqual(["image", "image", "shadow"]);
   });
 });
