@@ -1,8 +1,8 @@
 /**
  * The Assassin's Deadly Arts board G, the hexes (epic #5273), as the
  * asset-designer's study draws them (docs/art/5273-steel-hexes-study.md,
- * #5965): the scar and its eleven tips (G1, #5991), and the three that fire
- * (G2, #5992).
+ * #5965): the scar and its eleven tips (G1, #5991), the three that fire
+ * (G2, #5992), and the touch and her own (G3, #5993).
  *
  * One shape across the board, the scar: Seeping Wound's charcoal cut along
  * the foe's rim, a thin iron line on it and a rim of the motion grey round
@@ -21,10 +21,14 @@
  * one by `spentBy`: Augury of Death's point drives in and Scorpion Wire's wire
  * snaps, each in its own slot. Assassin's Promise pays the Assassin, so that
  * one is an impact, at her.
+ *
+ * Shroud of Silence is a touch, so it has a hand too: drawn back, then laid
+ * flat over nothing. Siphon Speed's haste is worn by the Assassin, where the
+ * Promise pays.
  */
 
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, clamp01, none, STILL_FLASH } from "./signature-kit.js";
+import { boundsAround, capped, clamp01, none, STILL_FLASH } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -33,9 +37,11 @@ import type {
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
+import { PALM_CAST } from "./steel-crits.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
+import { palmLand } from "./steel-thrown.js";
 import {
   ELITE_GOLD,
   ENERGY,
@@ -337,14 +343,14 @@ function cutOf(statusId: string, { middle, way, out }: ScarPlace, half: number):
     .map(([from, to]) => ({ from: step(at, way, from), to: step(at, way, to), wide, flat: true }));
 }
 
-/** How far drawn out `frame`'s scar is, 0..1: whole on a renewal, and at once under reduced motion. */
+/** How far drawn out `frame`'s scar or haste is, 0..1: whole on a renewal, and at once under reduced motion. */
 function drawnOut({ clock, startedAt, renewedAt, reducedMotion }: OnBodyFrame): number {
   return startedAt === null || renewedAt !== null || reducedMotion
     ? 1
     : clamp01((clock - startedAt) / SCAR_SECONDS);
 }
 
-/** Where `frame`'s scar lies; `undefined` past the fourth, and for Siphon Speed's haste on her, G3's (#5993). */
+/** Where `frame`'s scar lies; `undefined` past the fourth. */
 function placeOf({ at, radius, statusId, worn }: OnBodyFrame): ScarPlace | undefined {
   const index = scarsOf(worn).indexOf(statusId);
   return index < 0 ? undefined : scarPlace(at, radius, index + 1);
@@ -543,13 +549,59 @@ export const SCAR: OnBodyArt = {
   },
 };
 
+// --- Deadly Arts, the touch and her own (G3, #5993) -------------------------------------
+
+/** Shroud of Silence's landing: the flat palm alone. The scar comes out from under it by itself. */
+export const SHROUD_PALM: ImpactArt = palmLand("none");
+
+/** Siphon Speed's haste, u: its length and width, the shadow down it and its steel head's radius. */
+export const HASTE_LONG = 7;
+const HASTE_WIDE = 1.2;
+const HASTE_SHADE = 0.5;
+const HASTE_HEAD = 0.9;
+/** How far toward its head the shadow runs, of half its length; and the two alphas. */
+const SHADE_TO = 0.4;
+const HASTE_ALPHA = 0.9;
+const SHADE_ALPHA = 0.6;
+
+/** Her haste at `alpha`: a grey streak with a steel head, the speed she drew off the foe. */
+function paintHaste(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const { middle, way, out } = hastePlace(frame.at, frame.radius);
+  const half = (HASTE_LONG / 2) * Math.max(SCAR_FROM, drawnOut(frame));
+  const line = step(middle, out, CUT_OUT);
+  const tail = step(line, way, -half);
+  const head = step(line, way, half);
+  paintPiece(painter, { from: tail, to: head, wide: HASTE_WIDE }, MOTION, HASTE_ALPHA * alpha);
+  const shade = { from: tail, to: step(line, way, half * SHADE_TO), wide: HASTE_SHADE };
+  paintPiece(painter, shade, SHADOW, SHADE_ALPHA * alpha);
+  painter.fillStyle(STEEL, alpha);
+  painter.fillCircle(head.x, head.y, HASTE_HEAD);
+}
+
+/** Siphon Speed's haste on the Assassin, where the Promise pays: clear of the scars she may wear herself. */
+export const HASTE: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    paintHaste(painter, frame, 1);
+  },
+  bounds: scarBounds,
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      paintHaste(painter, frame, 1 - t);
+    },
+  },
+};
+
 export const STEEL_HEXES_SIGNATURES: SignatureTable = {
   // Deadly Arts, the hexes (G1, #5991).
-  "assassin.shroud-of-silence": { onBody: SCAR },
+  // Its hand, drawn back and laid, is G3's (#5993).
+  "assassin.shroud-of-silence": capped({ cast: PALM_CAST, impact: SHROUD_PALM, onBody: SCAR }),
   "assassin.expose-defenses": { onBody: SCAR },
   "assassin.enduring-toxin": { onBody: SCAR },
   "assassin.mark-of-death": { onBody: SCAR },
-  "assassin.siphon-speed": { onBody: SCAR },
+  // Her haste is G3's (#5993).
+  "assassin.siphon-speed": { onBody: SCAR, onBodyCaster: HASTE },
   // Its `impact` is the pay (G2, #5992).
   "assassin.assassins-promise": { onBody: SCAR, impact: PROMISE_PAID },
   "assassin.shameful-fear": { onBody: SCAR },

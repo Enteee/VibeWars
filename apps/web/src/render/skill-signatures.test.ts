@@ -315,6 +315,17 @@ describe("the signature registry (#5272)", () => {
     },
   );
 
+  it("follows a hex's caster status only for a skill that declares its look (#5993)", () => {
+    expect(onBodyOf("siphon-speed-haste")).toEqual({
+      skillId: "assassin.siphon-speed",
+      art: signatureOf("assassin.siphon-speed")?.onBodyCaster,
+    });
+    for (const id of ["life-siphon", "life-transfer"]) {
+      expect(onBodyOf(id)?.skillId).toBe(`necromancer.${id}`);
+      expect(onBodyOf(`${id}-regen`)).toBeUndefined();
+    }
+  });
+
   it("resolves Channeling's ashes and the offering to their hooks (#5661)", () => {
     for (const id of [
       "ritualist.grasping-was-kuurong",
