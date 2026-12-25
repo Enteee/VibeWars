@@ -352,7 +352,36 @@ export function boxOfPoints(points: readonly Point[]): Box {
 
 /** The box `path` stays inside. */
 export function pathBox(path: Path): Box {
-  return boxOfPoints(pathPoints(path));
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  // Point by point, not through `pathPoints`: every paint asks for its box, and the lists cost more than the box (#5955).
+  const reach = (x: number, y: number): void => {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  };
+  for (const command of path) {
+    switch (command.op) {
+      case "move":
+      case "line":
+        reach(command.x, command.y);
+        break;
+      case "quad":
+        reach(command.cx, command.cy);
+        reach(command.x, command.y);
+        break;
+      case "cubic":
+        reach(command.c1x, command.c1y);
+        reach(command.c2x, command.c2y);
+        reach(command.x, command.y);
+        break;
+      case "close":
+        break;
+    }
+  }
+  return left === Infinity
+    ? { left: 0, top: 0, right: 0, bottom: 0 }
+    : { left, top, right, bottom };
 }
 
 /** `box` grown by `by` on every side. */
