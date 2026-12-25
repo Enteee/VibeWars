@@ -231,8 +231,8 @@ const LINE_FROM = -0.85;
 const LINE_TO = 0.75;
 /** The pulse: its life, s, half its run as a share of the line, and its width, u. */
 export const PULSE_SECONDS = 0.3;
-const PULSE_HALF = 0.2;
-const PULSE_WIDE = SPINE + 0.7;
+export const PULSE_HALF = 0.2;
+export const PULSE_WIDE = SPINE + 0.7;
 
 /**
  * Where the edge sits for a body facing `facing`, rad: astern on the shield
@@ -245,7 +245,7 @@ export function edgeAngle(facing: Point): number {
 }
 
 /** How far through its pulse `frame`'s echo is, 0..1; `undefined` with no renewal under way. */
-function pulseOf({ renewedAt, clock }: OnBodyFrame): number | undefined {
+export function pulseOf({ renewedAt, clock }: OnBodyFrame): number | undefined {
   const since = renewedAt === null ? Infinity : clock - renewedAt;
   return since >= 0 && since < PULSE_SECONDS ? since / PULSE_SECONDS : undefined;
 }
