@@ -30,7 +30,7 @@
 import { findStatusDefinition } from "@vibewars/game-core";
 import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
-import { clamp01, none, STILL_FLASH } from "./signature-kit.js";
+import { capped, clamp01, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -38,7 +38,6 @@ import type {
   Point,
   SignaturePainter,
   SignatureTable,
-  SkillSignature,
 } from "./skill-signatures.js";
 import { PULSE_SECONDS } from "./steel-chants.js";
 import { SHADOW } from "./steel-daggers.js";
@@ -417,16 +416,13 @@ function paintSeeping(painter: SignaturePainter, frame: OnBodyFrame, alpha: numb
   }
 }
 
-/**
- * The seep drawn out where the hex lands, or a still flash of it under reduced
- * motion; its pulse, a message with damage alone, is declined.
- */
+/** The seep drawn out where the hex lands; its pulse, a message with damage alone, is declined. */
 const SEEP_LAND: ImpactArt = {
   takes: (strike) => strike.hits.some((hit) => hit.applied.includes(SEEPING)),
-  life: ({ reducedMotion }) => (reducedMotion ? STILL_FLASH : SEEP_SECONDS),
+  life: () => SEEP_SECONDS,
   paintGround: none,
   paintAir(painter, { hits, radius, age, reducedMotion }) {
-    if (reducedMotion ? age >= STILL_FLASH : age > SEEP_SECONDS) {
+    if (age > SEEP_SECONDS) {
       return;
     }
     for (const { at, applied } of hits) {
@@ -453,7 +449,7 @@ const SEEP_WORN: OnBodyArt = {
 };
 
 /** Seeping Wound: the seep on the foe's rim, where the Assassin wears her own first hone. */
-export const SEEPING_WOUND: SkillSignature = { impact: SEEP_LAND, onBody: SEEP_WORN };
+export const SEEPING_WOUND = capped({ impact: SEEP_LAND, onBody: SEEP_WORN });
 
 export const STEEL_WARDS_SIGNATURES: SignatureTable = {
   // Critical Strikes, the five worn (E1, #5950).
