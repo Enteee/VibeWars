@@ -103,8 +103,8 @@ export type CrestKind = "bare" | "hot" | "walled";
  * would take the plate from the one that does. The Paragon's Command and
  * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
  * `steel-chants.ts`), Leadership chants (#5937) and Motivation chants (#5974,
- * `steel-motivation.ts`) share it, so a body under both professions wears one
- * plate.
+ * #5975, `steel-motivation.ts`) share it, so a body under both professions
+ * wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
@@ -114,6 +114,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-guidance", "fear"],
   ["anthem-of-weariness", "fear"],
   ["aria-of-restoration", "cup"],
+  ["aria-of-zeal", "cup"],
   ["ballad-of-restoration", "cup"],
   ["brace-yourself", "shields"],
   ["cant-touch-this", "shields"],
@@ -121,6 +122,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["chorus-of-restoration", "cup"],
   ["crippling-anthem", "fear"],
   ["defensive-anthem", "walled"],
+  ["energizing-chorus", "cup"],
   ["fall-back", "charge"],
   ["fear-me", "fear"],
   ["find-their-weakness", "fear"],
@@ -130,6 +132,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["help", "limit"],
   ["incoming", "charge"],
   ["lead-the-way", "charge"],
+  ["lyric-of-zeal", "cup"],
   ["make-haste", "charge"],
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
@@ -140,6 +143,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],
   ["we-shall-return", "limit"],
+  ["zealous-anthem", "cup"],
 ]);
 
 /** The plate's half-width round the rim, rad. */
