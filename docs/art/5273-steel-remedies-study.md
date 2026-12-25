@@ -128,9 +128,11 @@ edit of that study corrects it. All five stay here: nothing moves.
 - **The cut link from the Monk's** (row 7, panel 3): a violet pane lifted
   off the shoulder in soft light, against dark iron opened at the chest by
   an edge.
-- **The wipe from Assassin's Remedy** (`5273-steel-crit-wards-study.md`) and
-  from the Ritualist's cleanse: only the Paragon's has the gold line, and
-  only it runs the length of the body.
+- **The wipe from Assassin's Remedy** (`5273-steel-crit-wards-study.md`):
+  that one flares the edge worn on the rim at each cleanse and draws nothing
+  on the body. The wipe is on the body and nothing is worn. **From the
+  Ritualist's cleanse**: two ash flakes lifted off, against one edged stroke
+  down.
 - **Cautery's fire from a foe's** (row 7, panel 4): Burning is one cue on
   all three bodies. The hot line on the spear is there for her first 300 ms
   and on nobody else.
@@ -184,7 +186,7 @@ will leave them. Paths are under `apps/web/src/render` and
 | --------------------- | ----------------------- | ------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------- |
 | Hexbreaker Aria       | `heldWord(2, false)`    | the pair: `casterApplied`; the cut: `hit.removedHexes`        | `removalHits`, `hitBounds`                 | a message with only its own expiry             |
 | Song of Concentration | `heldWord(2, false)`    | the pair: `casterApplied`                                     | D's own                                    | every message but the cast                     |
-| Signet of Aggression  | the clasp               | a shout or chant worn by the caster, from the snapshot        | `emptyTarget`, `casterBounds`              | nothing; it paints nothing with no word on her |
+| Signet of Aggression  | the clasp               | a shout or chant worn by the caster, from the snapshot        | `casterBounds`                             | nothing; it paints nothing with no word on her |
 | Remedy Signet         | the clasp               | `hit.removed` on the caster                                   | `removalHits`, `hitBounds`                 | nothing; it paints nothing on a clean body     |
 | Cautery Signet        | the clasp, the hairline | `hit.removed` a body; the heat: `casterApplied` has `burning` | `removalHits`, `hitBounds`, `casterBounds` | nothing; it paints nothing for a clean party   |
 
@@ -206,7 +208,7 @@ will leave them. Paths are under `apps/web/src/render` and
   `status-expired` alone under `paragon.song-of-concentration`. A cancel
   after that does not give it back.
 - **Signet of Aggression has no event to key on.** `adrenaline-gained` and
-  `effect-skipped` are both dropped at `game-session/src/wire.ts:485-487`,
+  `effect-skipped` are both dropped at `game-session/src/wire.ts:482-484`,
   so a client gets `skill-used` alone whether the signet paid or not. An
   `adrenalineGained` on `ImpactHit` would therefore stay empty online. The
   slice reads the caster's worn statuses instead, any whose
@@ -218,6 +220,10 @@ will leave them. Paths are under `apps/web/src/render` and
   that comes with it.
 - **The clasp** lights on `released`, F's rule. The payoffs are impacts and
   follow it.
+- **The empty casts** need no flag: all three signets are cast on herself, so
+  the impact plays at her with no hit (`playsAtCaster`,
+  `combat-feedback.ts:245`). Each art's `life` is 0 when it has nothing to
+  draw, as the ash Cautery's is now (`costly`, `spirit-heals.ts:269`).
 - **Remedy's wipe**: the strip makes a hit of the caster only with
   `removalHits` (`combat-feedback.ts:489`).
 - **Cautery's message** is one, holding every party member's
