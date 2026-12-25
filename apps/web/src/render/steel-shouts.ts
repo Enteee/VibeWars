@@ -186,7 +186,7 @@ const BEAD_RIM = 0.35;
 /** The bead's lit core, as a share of it. */
 const BEAD_CORE = 0.45;
 /** A swelling bead (#5976): its size at the widest, and how long it takes there and back, s. */
-export const SWELL = 1.3;
+export const SWELL = 1.5;
 export const SWELL_SECONDS = 2;
 const BOWL_STEPS = 8;
 const ARC_STEPS = 6;

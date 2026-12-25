@@ -607,12 +607,12 @@ describe("the swell (1G3) (#5976)", () => {
       (mark) => mark.name === "fillCircle",
     )?.width ?? NaN;
 
-  it("takes Song of Power's bead from 1 to 1.3 and back every two seconds", () => {
-    expect(SWELL).toBe(1.3);
+  it("takes Song of Power's bead from 1 to 1.5 and back every two seconds", () => {
+    expect(SWELL).toBe(1.5);
     expect(SWELL_SECONDS).toBe(2);
     expect(beadOf(POWER, 0)).toBeCloseTo(BEAD, 6);
-    expect(beadOf(POWER, 0.5)).toBeCloseTo(BEAD * 1.15, 6);
-    expect(beadOf(POWER, 1)).toBeCloseTo(BEAD * 1.3, 6);
+    expect(beadOf(POWER, 0.5)).toBeCloseTo(BEAD * 1.25, 6);
+    expect(beadOf(POWER, 1)).toBeCloseTo(BEAD * 1.5, 6);
     expect(beadOf(POWER, 2)).toBeCloseTo(BEAD, 6);
   });
 

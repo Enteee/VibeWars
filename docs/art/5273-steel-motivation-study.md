@@ -41,7 +41,7 @@ set down beside an ally, who takes it by acting.
 5. **The wipe** (a condition lost): one gold-lined steel stroke, 16 u, drawn
    down the body, and one dark iron chip pushed off its foot. 300 ms. The
    blade cleaned.
-6. **The swell** (Song of Power only): the bead breathes, 1 to 1.3 and back
+6. **The swell** (Song of Power only): the bead breathes, 1 to 1.5 and back
    every 2 s, for as long as the song is worn.
 
 The two elites, Song of Restoration and Song of Purification, add C's
@@ -289,8 +289,8 @@ nothing would take the plate from one that does.
 2. **The breath and the bead together** run into the chest from two sides
    within 300 ms. If it reads as clutter, start the breath 80 ms after the
    bead; do not drop the bead.
-3. **The swell** is 0.35 u of radius. If nobody sees it, raise it to 1.5
-   before adding any second mark.
+3. **The swell** was 1.3, 0.35 u of radius. It did not read at game zoom, so
+   1G3 (#5976) raised it to 1.5.
 4. **The wipe and a removed condition's own cue** end in the same frame. The
    cue simply goes; if that looks abrupt, it is the cue's end to soften.
 
