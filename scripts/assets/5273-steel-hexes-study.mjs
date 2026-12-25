@@ -155,7 +155,7 @@ const bands = (c, Z = S) => {
   const x1 = c[0] + u(BODY + 8);
   return (
     `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(u(BODY + 8))}" fill="none" stroke="#e6e6e6" stroke-width="0.8" stroke-dasharray="3 3" stroke-opacity="0.75"/>` +
-    `<path d="M${f(x0)} ${f(lineY - u(90))} V${f(lineY)} H${f(x1)} V${f(lineY - u(90))}" fill="#ffb3b3" fill-opacity="0.07" stroke="#ffb3b3" stroke-width="0.8" stroke-opacity="0.8"/>`
+    `<path d="M${f(x0)} ${f(lineY - u(34))} V${f(lineY)} H${f(x1)} V${f(lineY - u(34))}" fill="#ffb3b3" fill-opacity="0.07" stroke="#ffb3b3" stroke-width="0.8" stroke-opacity="0.8"/>`
   );
 };
 const ctext = (
@@ -317,8 +317,8 @@ const tipGrid = (ids, cols, Z, V, dx, dy, x0, y0, ly) => {
     air: ids.map((id, i) => ctext(at(i)[0], at(i)[1] + ly, SHORT[id], 7.5)).join(""),
   });
 };
-/** Where she stands after a step to the bearer: beside the foe, up-screen. */
-const ARRIVED = /** @type {Pt} */ ([94, 86]);
+/** Where she stands after a step to the bearer: beside the foe, down-screen right, clear of its bar. */
+const ARRIVED = /** @type {Pt} */ ([208, 166]);
 /** The four quiet ones on one foe, decision 7's stack. @type {HexId[]} */
 const QUIET = ["expose-defenses", "mark-of-death", "augury-of-death", "siphon-strength"];
 
@@ -334,7 +334,7 @@ rows.push({
       them: { hexed: true },
       air: (c, t, V) =>
         V.scar(t, "expose-defenses", { slot: 1 }) +
-        ctext(125, 206, "the scar, 2.6x: the seep's charcoal, 6 u, slot 1 under the body", 8),
+        ctext(125, 206, "scar, 2.6x: charcoal, 6 u, slot 1 under the body", 8),
     }),
     threeUp([
       {
@@ -353,14 +353,14 @@ rows.push({
         label: "four slots, left",
       },
     ]),
-    tipGrid(DEADLY_HEXES.slice(0, 6), 3, 1.6, E16, 83, 96, 42, 60, 48),
-    tipGrid(DEADLY_HEXES.slice(6), 3, 1.6, E16, 83, 96, 42, 60, 48),
+    tipGrid(DEADLY_HEXES.slice(0, 6), 3, 1.6, E16, 83, 112, 42, 58, 42),
+    tipGrid(DEADLY_HEXES.slice(6), 3, 1.6, E16, 83, 112, 42, 58, 42),
   ],
   captions: [
     "The scar: steel's hex on a foe is the seep's charcoal (E, decision 5), a 6 u cut along the rim 4.6 u out, with E's thin iron line on it, under the renderer's violet halo. It is shorter than the hone's 7.5 u, so four fit the lower left quarter 2.4 u apart. Charcoal and iron only: the halo already says hex, the scar says whose and which.",
     "The slots: Seeping Wound keeps E's place at the lower right (slot 0). G's scars run left from it along the bottom, slot 1 straight under the body, 0.45 rad a step, screen-fixed. Each art finds its slot from `worn` in catalog order (`scarsOf`), so eleven arts agree without naming a neighbour. The landing draws the cut out over 300 ms, the tip last.",
     "The tips, 1 to 6: the seal (Shroud, a bar across the end), the guard parted (Expose Defenses, a gap), the drip tail (Enduring Toxin, beads off the tail), the cross-cut (Mark of Death), drawn thin with a grey streak (Siphon Speed), the hook turned in on the body (Assassin's Promise). Elites carry E's hairline: Shroud and the Promise here.",
-    "The tips, 7 to 11: the two ticks running off the tail (Shameful Fear), the scar frayed to three dashes (Mark of Insecurity, elite), the steel point aimed at the body (Augury of Death), the edge turned on the inner side (Siphon Strength, elite), the wire run on from the end to a barb (Scorpion Wire). Steel appears on the two that cut and the one that is honed against them; the rest are charcoal.",
+    "The tips, 7 to 11: two ticks running off the tail (Shameful Fear), the scar frayed to three dashes (Mark of Insecurity, elite), a steel point aimed at the body (Augury of Death), the edge turned inward (Siphon Strength, elite), the wire run on to a barb (Scorpion Wire). Steel only on the two that cut and the one honed against them; the rest charcoal.",
   ],
 });
 
@@ -473,7 +473,7 @@ rows.push({
   captions: [
     "The cast: a quarter second, the scar drawn out over 300 ms at the landing, as every spell hex on this board. No earth, no green: degeneration has no colour of its own here, the health bar draining is the renderer's.",
     "Worn still: the scar with three charcoal beads dripping off its tail, 1.5 u apart, shrinking. The foe standing still is the foe letting it run out: five seconds.",
-    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`) and the tail stretches to four beads 2.6 u apart, the toxin drawn along behind them. The renewal itself sends nothing (`status.ts:5174` resets the clock); `renewedAt` ticks only when the foe moves again after standing a second (`status-renewals.ts:43`), so the stretch is the live read and the tick is not used.",
+    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`); the tail stretches to four beads 2.6 u apart, the toxin drawn behind them. The renewal sends nothing (`status.ts:5174` resets the clock), so the stretch is the live read.",
     "Game zoom: still, moving, and beside Shameful Fear in slot 2 (both have tails: the toxin's beads and the fear's two ticks sit off opposite ends of their own scars, so two tails in neighbouring slots never touch).",
   ],
 });
@@ -584,7 +584,7 @@ rows.push({
   captions: [
     "The cast: 0.75 s, the scar drawn out at the landing, with the elite hairline.",
     "Worn: the scar's leading end turned in on the body, a 2.6 u charcoal hook: the promise set, waiting on the death. Thirteen seconds; if the foe lives, the plain fade, nothing paid.",
-    "Paid: the bearer dies, the trigger fires one message under the hex's id with her as source and `energy-gain` on her alone (`triggers.ts:433`, `#logFired` `simulation.ts:7102`). That message has no hits (`combat-feedback.ts:444`), so the art sets `energyOnly` (`skill-signatures.ts:488`) to play at her: the hook in energy blue flaring to spark at her lower left, 300 ms. The recharge has no event (`effects.ts:3245`) and is the bar's refilling. The body is the renderer's; the scar went with it.",
+    "Paid: the bearer dies, the trigger fires one message under the hex's id, `energy-gain` on her alone (`triggers.ts:433`). No hits in it (`combat-feedback.ts:444`), so the art sets `energyOnly` (`skill-signatures.ts:488`): the hook in energy blue flaring to a spark at her lower left, 300 ms. The recharge has no event; the body is the renderer's.",
     "Game zoom: the hook worn, the spark paid over a fallen foe, the hook lapsing. The spark is the one blue on an Assassin board, where it belongs: energy is the renderer's blue already.",
   ],
 });
@@ -674,7 +674,7 @@ rows.push({
         her(ARRIVED, FOE, "none", {}),
         foe(FOE, { hexed: true, health: 0.42, over: E.auguryStrike(FOE, 1, 0.5) }),
       ],
-      air: cue(FOE, CUE.deepWound) + float(FOE, "Deep Wound", CUE.deepWound),
+      air: cue(FOE, CUE.deepWound) + float(FOE, "Deep Wound", CUE.deepWound, S, -8),
     }),
     zoomRow([
       {
@@ -697,7 +697,7 @@ rows.push({
   captions: [
     "The cast: 1 s at half range, the scar drawn out at the far landing. Twenty-nine seconds of waiting is most of what this hex is.",
     "Worn: a steel point 2.8 u long at the scar's leading end, aimed at the body: the blade waiting under the rim. The one scar with steel on it before anything fires (Siphon Strength's edge is the other).",
-    "Fired: the health drop (`triggers.ts:342`) sends one message under the hex's id: Deep Wound applied, `shadow-stepped` of her to them, the hex expired. G drives the point in: steel from the scar through the rim with a spark, 300 ms, the scar fading under it. The step is not drawn: there is no renderer step cue, her body is moved, and board I owns the steel step (decision 3). The cue is the renderer's.",
+    "Fired: the health drop (`triggers.ts:342`) sends one message under the hex's id: Deep Wound applied, `shadow-stepped` of her to them, the hex expired. G drives the point in: steel from the scar through the rim with a spark, 300 ms, the scar fading under it. The step is not drawn; board I owns the steel step (decision 3).",
     "Game zoom: the point worn, the point driven in with the cue, and the strike's end with the halo already gone (the hex expired on the same message). The strike is the one upright steel on a hexed foe, as Impale's blade is on a marked one.",
   ],
 });
@@ -808,7 +808,7 @@ rows.push({
       },
       air: bands(FOE),
     }),
-    tipGrid(DEADLY_HEXES, 4, 1, E1, 60, 62, 35, 40, 31),
+    tipGrid(DEADLY_HEXES, 4, 1, E1, 60, 66, 35, 38, 30),
   ],
   captions: [
     "Scar, seep, hone at 1.6x. The seep is the same charcoal, longer, at the lower right, with a red bead when it bites. The hone is on her, with a lit edge and a kind on it. The scar is on them, short, with a tip. Charcoal on a foe's lower rim is always a Deadly Arts hex.",
@@ -926,10 +926,10 @@ const extraRow = (ri, title, extras) => {
 };
 /** The kit on a floor: three scars and the seep on one foe, her haste, a wire snapping on another. */
 const kitOn = () => {
-  const a = /** @type {Pt} */ ([44, 72]);
-  const b = /** @type {Pt} */ ([150, 56]);
-  const c = /** @type {Pt} */ ([62, 176]);
-  const d = /** @type {Pt} */ ([150, 150]);
+  const a = /** @type {Pt} */ ([44, 88]);
+  const b = /** @type {Pt} */ ([150, 76]);
+  const c = /** @type {Pt} */ ([62, 186]);
+  const d = /** @type {Pt} */ ([150, 160]);
   return scene({
     actors: [
       her(a, b, "none", { bar: false, over: E.haste(a) }),
@@ -1019,7 +1019,7 @@ const svg =
   text(
     LEFT,
     44,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, three-ups 1.6x, game zoom 1 px/unit. G1: the scar worn on all eleven and the ten landings; G2: rows 6, 9, 11 fire; G3: row 1 and her haste. Halo, floats, cues, pose, bars: the renderer's`,
+    `${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, three-ups 1.6x, game 1 px/unit. G1: scar on all eleven, ten landings; G2: rows 6, 9, 11 fire; G3: row 1, her haste. Halo, floats, cues, pose, bars: the renderer's`,
     10,
     C.inkDim,
   ) +
