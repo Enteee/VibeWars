@@ -90,6 +90,27 @@ describe("shoutMarksFor", () => {
     }
   });
 
+  it("gives a chant spent under its own id nothing, and one that also puts a status on its marks (#5937)", () => {
+    const statusId = "anthem-of-fury";
+    const spent = { kind: "status-expired", targetId: "ally", statusId } as const;
+    const fired: CombatMessage = {
+      ...message("paragon.anthem-of-fury", []),
+      casterSessionId: "ally",
+      events: [spent],
+    };
+    expect(shoutMarksFor(fired, bodyOf)).toEqual([]);
+    const sung = {
+      kind: "status-applied",
+      targetId: "ally",
+      statusId,
+      durationSeconds: 10,
+    } as const;
+    expect(shown(shoutMarksFor({ ...fired, events: [spent, sung] }, bodyOf))).toEqual([
+      "ring ally",
+      "chevron ally",
+    ]);
+  });
+
   it("gives a shout that interrupts a foe its ring", () => {
     const interrupting: CombatMessage = {
       ...message(skillOf("shout"), []),

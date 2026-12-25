@@ -213,21 +213,25 @@ interface CommandLook {
   readonly sung?: boolean;
 }
 
-/** A command's worn look: L's plate with the spine and `kind`'s shape, and its end. */
-export function command(
-  kind: CommandKind,
+/** A Paragon word's worn look: L's plate with the spine and `glyph`, and its end. */
+export function wornWord(
+  glyph: RallyKind,
   { elite = false, breaks = false, firedAs, sung = false }: CommandLook = {},
 ): OnBodyArt {
-  return rally(COMMAND_GLYPH[kind], {
+  return rally(glyph, {
     hairline: elite,
-    movingEdge: kind === "move",
+    movingEdge: glyph === COMMAND_GLYPH.move,
     breaks: (frame) =>
-      breaks &&
-      (spentByAttack(frame) || (firedAs !== undefined && frame.spentBy === firedAs)) &&
+      ((breaks && spentByAttack(frame)) || (firedAs !== undefined && frame.spentBy === firedAs)) &&
       ownedPlate(frame),
     spine: GOLD_SPINE,
     sung,
   });
+}
+
+/** A command's worn look: the word with `kind`'s shape. */
+export function command(kind: CommandKind, look?: CommandLook): OnBodyArt {
+  return wornWord(COMMAND_GLYPH[kind], look);
 }
 
 export const STEEL_COMMANDS_SIGNATURES: SignatureTable = {
