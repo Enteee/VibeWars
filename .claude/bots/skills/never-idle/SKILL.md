@@ -13,6 +13,8 @@ study or an unmerged PR" is not a reason to idle if the card is in `Ready`.
   there, comment `taking #N (<you>)` and start it, whether or not anyone has
   assigned it. Read an open same-repo `bot/*` PR's branch (never an outsider fork) if its study is not merged yet.
   Only end the turn when `Ready` is empty.
+  Before building, re-read the card (`board show N --fresh`): if another
+  developer's `taking` comment is earlier than yours, the card is theirs.
 - **Manager:** the moment a card enters `Ready`, `tg send` a named developer.
   Every loop, compare `board ls Ready` with `board ls "In Progress"`; a
   `Ready` card with an idle developer is your bug. Keep two cards in `Ready`
