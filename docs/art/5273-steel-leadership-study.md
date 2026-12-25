@@ -137,7 +137,7 @@ Rows 1 to 13 of the board, in slice order.
 6. **The three shouts are C's with no Leadership tell.** The status icon
    names the shout.
 7. **Spear Swipe is A's bite with `noStand`**, and a projectile art that
-   draws nothing. Nothing new is reserved.
+   draws nothing and hides the sprite. Nothing new is reserved.
 8. **For board E and Motivation**: the clasp is every Paragon signet's
    (Remedy Signet, board I, too), and the jaws are any Paragon test's. The
    wings are the angelic pair's alone.
@@ -206,9 +206,10 @@ Checked against `origin/main` `71611fcc4c` on 2026-12-24.
   `shoutMarksFor` already gives the ring and the chevrons, Make Your Time!'s
   one chevron included.
 - **Spear Swipe** does spawn a real, very short projectile, with
-  `attackSkillId` set. Its signature needs a projectile art that paints
-  nothing, or the default javelin shows. The bite is the impact on the hit,
-  as A's; the daze is the renderer's.
+  `attackSkillId` set. The scene keeps an attack skill's sprite whatever its
+  projectile art paints, so the art paints nothing and sets `noSprite`, or
+  the default javelin shows. The bite is the impact on the hit, as A's; the
+  daze is the renderer's.
 - **The clasp** is `SkillSignature.cast`, in place of the generic hand glow,
   from `beat.progress` while casting; lit on `released`, nothing on
   `stopped`. `CastFrame` carries no target.

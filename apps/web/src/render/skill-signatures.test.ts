@@ -945,6 +945,9 @@ const HEALS: readonly string[] = [
   "ranger.heal-as-one",
 ];
 
+/** Swung at arm's length (#5932): the one shot that draws nothing of its flight. */
+const SWUNG = "paragon.spear-swipe";
+
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
 const STRIKE_SKILLS = Object.keys(SKILL_SIGNATURES).filter(
   (id) =>
@@ -969,10 +972,12 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
  * Guidance and Anthem of Fury sing only when they put their status on the
- * singer (#5923, #5937).
+ * singer (#5923, #5937); Seeping Wound's seep is drawn only as the hex lands,
+ * not on its pulse (#5952).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
 };
@@ -1055,6 +1060,12 @@ describe("every strike (#5279)", () => {
         art.paintGround(painter, frame);
         art.paintAir(painter, frame);
       };
+      if (id === SWUNG) {
+        expect(art.noSprite).toBe(true);
+        expect(seen(paint(shot(3)))).toEqual([]);
+        return;
+      }
+      expect(art.noSprite).toBeUndefined();
       expect(seen(paint(shot(3))).length).toBeGreaterThan(0);
       expect(seen(paint(shot(3, { reducedMotion: true })))).toEqual(
         seen(paint(shot(3.37, { reducedMotion: true }))),

@@ -287,6 +287,8 @@ export interface ProjectileArt {
   paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
   /** Paints over the shot's sprite (#5756): what sits on the head itself. Only for an attack skill's shot, which keeps its sprite. */
   paintOver?(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /** Whether an attack skill's shot flies without its sprite (#5932): a swing sent as a shot. `paintAir` is then all of it. */
+  readonly noSprite?: true;
   /**
    * The box it draws in past its flown line, world px (#5499): a lob's apex
    * or a call to its target, so the scene does not cull it while on screen.

@@ -98,10 +98,10 @@ export type CrestKind = "bare" | "hot" | "walled";
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
  * each one's shape. Only those with a look: an id here that paints nothing
- * would take the plate from the one that does. The Paragon's Command shouts
- * (#5889, `steel-commands.ts`), anthems (#5923, `steel-chants.ts`) and
- * Leadership chants (#5937) share it, so a body under both professions wears
- * one plate.
+ * would take the plate from the one that does. The Paragon's Command and
+ * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
+ * `steel-chants.ts`) and Leadership chants (#5937) share it, so a body under
+ * both professions wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
@@ -123,11 +123,13 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["godspeed", "charge"],
   ["help", "limit"],
   ["incoming", "charge"],
+  ["lead-the-way", "charge"],
   ["make-haste", "charge"],
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
   ["stand-your-ground", "shields"],
+  ["theyre-on-fire", "shields"],
   ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],
   ["we-shall-return", "limit"],
