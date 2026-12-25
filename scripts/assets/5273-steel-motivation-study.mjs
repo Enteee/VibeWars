@@ -256,7 +256,7 @@ const rows = [];
           paragon(SH, add(SH, SHF, 60), L.kept(SH, SHF)),
           ally(A2, L.taken(A2, RIGHT, 0.4) + L.sungBreath(A2, RIGHT, 0.4)),
         ],
-        air: note(18, 206, "the pair is the song's; the answer is the ally's"),
+        air: note(18, 18, "the pair is the song's; the answer is the ally's"),
       }),
     ],
     captions: [
@@ -324,9 +324,7 @@ rows.push({
         ally(A2, L.anthem(A2, RIGHT)),
       ],
       air:
-        chevrons([SH, A1, A2]) +
-        float(SH, "+78", HEALED) +
-        note(130, 206, "a chant answers a chant"),
+        chevrons([SH, A1, A2]) + float(SH, "+78", HEALED) + note(18, 18, "a chant answers a chant"),
     }),
     answers(L.taken(MID, RIGHT, 0.4), "at full Health: the bead, no breath"),
   ],
@@ -635,9 +633,9 @@ extraRow(
     air: plates.map(([s], i) => label(cell(i), s)).join(""),
   });
   const close = /** @type {Array<[string, Pt, (c: Pt) => string]>} */ ([
-    ["D's strike", [46, 104], (c) => L2.anthem(c, v)],
+    ["D's strike", [42, 104], (c) => L2.anthem(c, v)],
     ["E's spearhead", [125, 104], (c) => L2.lead(c, v, "fury")],
-    ["G's cup", [204, 104], (c) => L2.kept(c, v)],
+    ["G's cup", [208, 104], (c) => L2.kept(c, v)],
   ]);
   const shapes = scene({
     Z: 2.6,
@@ -804,14 +802,14 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `steel ${STEEL.steel} · edge ${STEEL.edge} · iron ${STEEL.iron} (the plate, the cup, the chip) · spark ${STEEL.spark} (the bead's core) · elite ${STEEL.eliteGold} (the two elites) · Paragon gold ${PARAGON.gold} (the spines, the bead, the breath's and the wipe's line)`,
+    `steel ${STEEL.steel} · edge ${STEEL.edge} · iron ${STEEL.iron} (the plate, the cup, the chip) · spark ${STEEL.spark} (the bead's core) · elite ${STEEL.eliteGold} (the two elites)`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    `energy ${STEEL.energy}, board A's glint · shout ${L.SHOUT} is the renderer's ring and chevron · floats, icons: existing looks · no new hex`,
+    `Paragon gold ${PARAGON.gold} (the spines, the bead, the answers' line) · energy ${STEEL.energy} (A's glint) · shout ${L.SHOUT} (the renderer's ring, chevron) · no new hex`,
     10,
     C.inkDim,
   ) +
