@@ -2,7 +2,9 @@
  * The Assassin's Deadly Arts board G, the hexes (epic #5273), as the
  * asset-designer's study draws them (docs/art/5273-steel-hexes-study.md,
  * #5965): the scar and its eleven tips (G1, #5991), the three that fire
- * (G2, #5992), and the touch and her own (G3, #5993).
+ * (G2, #5992), and the touch and her own (G3, #5993). Board H's three
+ * stepping hexes wear the scar too (H1, #6008), with tips of their own from
+ * docs/art/5273-steel-steps-study.md; their step is steel-steps.ts.
  *
  * One shape across the board, the scar: Seeping Wound's charcoal cut along
  * the foe's rim, a thin iron line on it and a rim of the motion grey round
@@ -28,7 +30,7 @@
  */
 
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, capped, clamp01, none, STILL_FLASH } from "./signature-kit.js";
+import { boundsAround, capped, clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -40,6 +42,7 @@ import type {
 import { PALM_CAST } from "./steel-crits.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
+import { STEEL_STEP } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
 import { palmLand } from "./steel-thrown.js";
 import {
@@ -49,6 +52,7 @@ import {
   SPARK,
   STEEL,
   STEEL_EDGE,
+  star,
   step,
   stroke,
   turn,
@@ -57,7 +61,7 @@ import { HONE_OUT } from "./steel-wards.js";
 
 // --- The scar's place -------------------------------------------------------------------
 
-/** The eleven, in catalog order: a body's scars sit in this order. */
+/** Board G's eleven, in catalog order. */
 export const DEADLY_HEXES: readonly string[] = [
   "shroud-of-silence",
   "expose-defenses",
@@ -71,12 +75,17 @@ export const DEADLY_HEXES: readonly string[] = [
   "siphon-strength",
   "scorpion-wire",
 ];
+/** Board H's three that step the Assassin to the foe, in catalog order. */
+export const STEP_HEXES: readonly string[] = ["shadow-prison", "shadow-fang", "dark-prison"];
+/** All fourteen: a body's scars sit in this order. */
+export const SCAR_ORDER: readonly string[] = [...DEADLY_HEXES, ...STEP_HEXES];
 /** The elites among them. */
 export const ELITE_HEXES: ReadonlySet<string> = new Set([
   "shroud-of-silence",
   "assassins-promise",
   "mark-of-insecurity",
   "siphon-strength",
+  "shadow-prison",
 ]);
 
 /** How many scars one body shows. */
@@ -98,16 +107,19 @@ const IRON_ALPHA = 0.9;
 /** The elite's hairline, u: how far out it lies, past the rim, and its width. */
 const HAIR_OUT = 2.2;
 const HAIR_WIDE = 0.35;
-/** How far past the body's rim a tip may reach, u: Enduring Toxin's last bead, stretched. */
-export const SCAR_REACH = 16;
+/** How far past the body's rim a tip may reach, u: Shadow Prison's second link. */
+export const SCAR_REACH = 17;
 /** The landing, s; the share of its length the cut starts at; and when its tip starts to show, 0..1. */
 export const SCAR_SECONDS = 0.3;
 const SCAR_FROM = 0.1;
 const TIP_FROM = 0.8;
+/** A stepping hex's landing, s: it waits for the step to land her, then springs open. */
+export const STEP_WAIT = 0.12;
+export const STEP_SPRING = 0.1;
 
 /** The hexes in `worn` a body shows, in slot order: each scar finds its own place the same way. */
 export function scarsOf(worn: readonly string[]): string[] {
-  return DEADLY_HEXES.filter((id) => worn.includes(id)).slice(0, SCARS_MOST);
+  return SCAR_ORDER.filter((id) => worn.includes(id)).slice(0, SCARS_MOST);
 }
 
 /** Where a scar lies: its middle, the way along it, toward the slot before, and the way out from the body. */
@@ -146,15 +158,24 @@ interface Piece {
   readonly flat?: true;
 }
 
-/** A piece in a colour of its own, over all the charcoal. */
-interface Lit extends Piece {
+/** A closed outline: a line `wide` along it, or solid when `filled`. */
+interface Outline {
+  readonly points: readonly Point[];
+  readonly wide: number;
+  readonly filled?: true;
+}
+
+type Shape = Piece | Outline;
+
+/** A shape in a colour of its own, over all the charcoal. */
+type Lit = Shape & {
   readonly colour: number;
   readonly alpha: number;
-}
+};
 
 /** What a scar is drawn in: every rim, then every charcoal, then the lit parts, so no rim crosses a joint. */
 interface Ink {
-  readonly charcoal: readonly Piece[];
+  readonly charcoal: readonly Shape[];
   readonly lit: readonly Lit[];
 }
 
@@ -173,13 +194,22 @@ function pill({ from, to, wide }: Piece): Point[] {
 
 function paintPiece(
   painter: SignaturePainter,
-  piece: Piece,
+  piece: Shape,
   colour: number,
   alpha: number,
   wider = 0,
 ): void {
   const wide = piece.wide + wider;
-  if (piece.flat) {
+  if ("points" in piece) {
+    if (piece.filled) {
+      painter.fillStyle(colour, alpha);
+      painter.fillPoints([...piece.points], true);
+    }
+    if (wide > 0) {
+      painter.lineStyle(wide, colour, alpha);
+      painter.strokePoints([...piece.points], true);
+    }
+  } else if (piece.flat) {
     stroke(painter, [piece.from, piece.to], wide, colour, alpha);
   } else {
     painter.fillStyle(colour, alpha);
@@ -257,6 +287,46 @@ function wire(scar: Scar): Ink {
 const POINT_ON = 0.2;
 const POINT_LONG = 2.8;
 
+/** A Prison's link, u: half as wide and as long down its line, its iron, and how far out the first hangs and the next. */
+const LINK_X = 1.9;
+const LINK_Y = 2.6;
+const LINK_WIDE = 1.3;
+const LINK_OUT = 3.6;
+const LINK_STEP = 4.6;
+const LINK_POINTS = 16;
+
+/** The Prisons' links, `count` of them hung off the cut's middle, each with its hole open. */
+const links =
+  (count: number) =>
+  ({ middle, way, out }: Scar): Ink => ({
+    charcoal: Array.from({ length: count }, (_, index): Outline => {
+      const at = step(middle, out, LINK_OUT + LINK_STEP * index);
+      const points = Array.from({ length: LINK_POINTS }, (_point, turned) => {
+        const angle = (TURN * turned) / LINK_POINTS;
+        return step(step(at, way, Math.cos(angle) * LINK_X), out, Math.sin(angle) * LINK_Y);
+      });
+      return { points, wide: LINK_WIDE };
+    }),
+    lit: [],
+  });
+
+/** Shadow Fang's tooth, u: its length, and how far out its root stands. */
+const TOOTH_LONG = 7;
+const TOOTH_OUT = 0.8;
+
+/** Shadow Fang's tooth: a curved charcoal wedge `long` from `root` along `way`, its last third steel. */
+function tooth(root: Point, way: Point, long: number): Ink {
+  const side = turn(way, Math.PI / 2);
+  const at = (on: number, across: number): Point => step(step(root, way, on * long), side, across);
+  const tip = at(1, 1.6);
+  const wedge = [at(0, 2), at(0.45, 2.3), tip, at(0.5, -0.6), at(0, -2)];
+  const steel = [at(0.6, 2.1), tip, at(0.62, 0)];
+  return {
+    charcoal: [{ points: wedge, wide: 0, filled: true }],
+    lit: [{ points: steel, wide: 0, filled: true, colour: STEEL_EDGE, alpha: 1 }],
+  };
+}
+
 /** What each hex's scar carries; Expose Defenses and Mark of Insecurity tell themselves by their cut alone. */
 const TIPS: Readonly<Record<string, (scar: Scar) => Ink>> = {
   // The seal: a bar across the leading end.
@@ -305,6 +375,10 @@ const TIPS: Readonly<Record<string, (scar: Scar) => Ink>> = {
     return { charcoal: [], lit: [{ from, to, wide: 0.8, colour: STEEL_EDGE, alpha: 1 }] };
   },
   "scorpion-wire": wire,
+  "shadow-prison": links(2),
+  // The tooth, pointing away: a blade not yet turned.
+  "shadow-fang": ({ middle, out }) => tooth(step(middle, out, TOOTH_OUT), out, TOOTH_LONG),
+  "dark-prison": links(1),
 };
 
 // --- The cut ----------------------------------------------------------------------------
@@ -344,16 +418,41 @@ function cutOf(statusId: string, { middle, way, out }: ScarPlace, half: number):
 }
 
 /** How far drawn out `frame`'s scar or haste is, 0..1: whole on a renewal, and at once under reduced motion. */
-function drawnOut({ clock, startedAt, renewedAt, reducedMotion }: OnBodyFrame): number {
-  return startedAt === null || renewedAt !== null || reducedMotion
-    ? 1
-    : clamp01((clock - startedAt) / SCAR_SECONDS);
+function drawnOut(frame: OnBodyFrame): number {
+  const { clock, startedAt, renewedAt, reducedMotion, statusId } = frame;
+  if (startedAt === null || renewedAt !== null || reducedMotion) {
+    return 1;
+  }
+  const age = clock - startedAt;
+  return STEP_HEXES.includes(statusId)
+    ? clamp01((age - STEP_WAIT) / STEP_SPRING)
+    : clamp01(age / SCAR_SECONDS);
 }
 
 /** Where `frame`'s scar lies; `undefined` past the fourth. */
 function placeOf({ at, radius, statusId, worn }: OnBodyFrame): ScarPlace | undefined {
   const index = scarsOf(worn).indexOf(statusId);
   return index < 0 ? undefined : scarPlace(at, radius, index + 1);
+}
+
+/** Charcoal shapes at one alpha. */
+interface Layer {
+  readonly charcoal: readonly Shape[];
+  readonly alpha: number;
+}
+
+/** Every layer's rims, then every layer's charcoal. */
+function paintCharcoal(painter: SignaturePainter, layers: readonly Layer[]): void {
+  for (const { charcoal, alpha } of layers) {
+    for (const piece of charcoal) {
+      paintPiece(painter, piece, MOTION, RIM_ALPHA * alpha, 2 * SCAR_RIM);
+    }
+  }
+  for (const { charcoal, alpha } of layers) {
+    for (const piece of charcoal) {
+      paintPiece(painter, piece, SHADOW, alpha);
+    }
+  }
 }
 
 /** `frame`'s scar at `alpha`, in its own slot; without its tip when `bare`. */
@@ -365,11 +464,12 @@ function paintScar(
 ): void {
   const { statusId, moving } = frame;
   const place = placeOf(frame);
-  if (place === undefined) {
+  const drawn = drawnOut(frame);
+  // A stepping hex waits for her to land.
+  if (place === undefined || (drawn === 0 && STEP_HEXES.includes(statusId))) {
     return;
   }
   const { middle, way, out } = place;
-  const drawn = drawnOut(frame);
   const half = (SCAR_LONG / 2) * Math.max(SCAR_FROM, drawn);
   const cut = cutOf(statusId, place, half);
 
@@ -388,16 +488,7 @@ function paintScar(
     { charcoal: cut, alpha },
     { charcoal: tip.charcoal, alpha: alpha * tipAlpha },
   ];
-  for (const layer of layers) {
-    for (const piece of layer.charcoal) {
-      paintPiece(painter, piece, MOTION, RIM_ALPHA * layer.alpha, 2 * SCAR_RIM);
-    }
-  }
-  for (const layer of layers) {
-    for (const piece of layer.charcoal) {
-      paintPiece(painter, piece, SHADOW, layer.alpha);
-    }
-  }
+  paintCharcoal(painter, layers);
   for (const { from, to } of cut) {
     stroke(painter, [from, to], IRON_WIDE, IRON_DARK, IRON_ALPHA * alpha);
   }
@@ -447,7 +538,6 @@ type FiredBeat = (
 
 /** Augury of Death fired: its point driven in through the rim, a spark at the crossing. */
 const auguryStrike: FiredBeat = (painter, frame, { middle, way, out }, t) => {
-  // step: steel's step is H1's; adopt when it ships
   const still = frame.reducedMotion;
   const gone = still ? 1 : heldThenGone(t, HOLD);
   paintScar(painter, frame, gone);
@@ -465,7 +555,6 @@ const auguryStrike: FiredBeat = (painter, frame, { middle, way, out }, t) => {
 
 /** Scorpion Wire fired: its wire taut and lit, then snapped at its middle, two lit ends. */
 const wireSnap: FiredBeat = (painter, frame, place, t) => {
-  // step: steel's step is H1's; adopt when it ships
   const still = frame.reducedMotion;
   const gone = still ? 1 : heldThenGone(t, HOLD);
   const { root, line, end } = wireLine(place);
@@ -482,14 +571,53 @@ const wireSnap: FiredBeat = (painter, frame, place, t) => {
   paintDot(painter, snap, 1.5, gone);
 };
 
+/** Shadow Fang's bite: the end's share its tooth takes to turn, and to be driven in by; when its spark shows. */
+const TURNED_BY = 0.2;
+const DRIVEN_BY = 0.4;
+const BITE_SPARK = 0.28;
+/** The turned tooth, u: how far out its root stands, how far in it ends, and how long it ends. */
+const TURNED_OUT = TOOTH_OUT + TOOTH_LONG;
+const DRIVEN_OUT = -2;
+const DRIVEN_LONG = 10;
+
+/** Shadow Fang's end: its tooth turned on the body and driven in through the rim, a spark at the crossing. */
+const fangBite: FiredBeat = (painter, frame, { middle, out }, t) => {
+  const still = frame.reducedMotion;
+  const gone = still ? 1 : heldThenGone(t, HOLD);
+  paintScar(painter, frame, gone, true);
+  const turned = still ? 1 : clamp01(t / TURNED_BY);
+  const driven = still ? 1 : clamp01((t - TURNED_BY) / (DRIVEN_BY - TURNED_BY));
+  const long = TOOTH_LONG + (DRIVEN_LONG - TOOTH_LONG) * driven;
+  // It turns about its own middle, so its root ends where its tip was.
+  const way = turn(out, Math.PI * turned);
+  const root =
+    driven > 0
+      ? step(middle, out, TURNED_OUT + (DRIVEN_OUT - TURNED_OUT) * driven)
+      : step(step(middle, out, (TOOTH_OUT + TURNED_OUT) / 2), way, -TOOTH_LONG / 2);
+  const { charcoal, lit } = tooth(root, way, long);
+  paintCharcoal(painter, [{ charcoal, alpha: gone }]);
+  for (const piece of lit) {
+    paintPiece(painter, piece, piece.colour, piece.alpha * gone);
+  }
+  if (still || t >= BITE_SPARK) {
+    star(painter, step(middle, out, -HONE_OUT), 3, SPARK, gone);
+  }
+};
+
 /** The beats of the hexes that fire on the foe, by the skill their `status-expired` came with. */
 const FIRED: Readonly<Record<string, FiredBeat>> = {
   "assassin.augury-of-death": auguryStrike,
   "assassin.scorpion-wire": wireSnap,
 };
 
-/** `frame`'s beat when its own hex fired; `undefined` for one run out, stripped or ended by another skill. */
+/**
+ * `frame`'s beat when its own hex fired; `undefined` for one run out, stripped
+ * or ended by another skill. Shadow Fang bites at any end, as its skill does.
+ */
 function firedBeat({ statusId, spentBy }: OnBodyFrame): FiredBeat | undefined {
+  if (statusId === "shadow-fang") {
+    return fangBite;
+  }
   return spentBy === `assassin.${statusId}` ? FIRED[spentBy] : undefined;
 }
 
@@ -606,7 +734,12 @@ export const STEEL_HEXES_SIGNATURES: SignatureTable = {
   "assassin.assassins-promise": { onBody: SCAR, impact: PROMISE_PAID },
   "assassin.shameful-fear": { onBody: SCAR },
   "assassin.mark-of-insecurity": { onBody: SCAR },
-  "assassin.augury-of-death": { onBody: SCAR },
+  // The step as it fires, here and for Scorpion Wire, is H1's (#6008).
+  "assassin.augury-of-death": { onBody: SCAR, impact: STEEL_STEP },
   "assassin.siphon-strength": { onBody: SCAR },
-  "assassin.scorpion-wire": { onBody: SCAR },
+  "assassin.scorpion-wire": { onBody: SCAR, impact: STEEL_STEP },
+  // The three that step (H1, #6008).
+  "assassin.shadow-prison": { impact: STEEL_STEP, onBody: SCAR },
+  "assassin.shadow-fang": { impact: STEEL_STEP, onBody: SCAR },
+  "assassin.dark-prison": { impact: STEEL_STEP, onBody: SCAR },
 };
