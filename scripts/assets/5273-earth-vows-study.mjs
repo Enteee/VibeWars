@@ -51,6 +51,8 @@ const PH = 220;
 const L = earthVowsVocab(S);
 const L2 = earthVowsVocab(2.6); // the close-ups
 const L1 = earthVowsVocab(1); // game zoom
+const WIDE = 1.15; // the panels that hold her among nearby foes, C's zoom
+const LW = earthVowsVocab(WIDE);
 const { BODY, EARTH, SAND, TRAIN, HALL, WET_SAND, SANDSTONE, TAU } = L;
 const R = BODY * S;
 const BAR_BG = "#11161d";
@@ -60,7 +62,7 @@ const STUDY = { fill: C.floor, dark: C.floorDark, light: C.floorLight };
 const EAST = /** @type {Pt} */ ([1, 0]);
 
 /** The kit at a scale. @param {number} Z */
-const kitAt = (Z) => (Z === S ? L : Z === 1 ? L1 : L2);
+const kitAt = (Z) => (Z === S ? L : Z === 1 ? L1 : Z === WIDE ? LW : L2);
 
 // ---- the body as the renderer draws it ---------------------------------------
 
@@ -119,8 +121,12 @@ const scene = (o) =>
   (o.air ?? "");
 
 const over = (/** @type {string} */ s) => /** @type {Mark} */ ({ under: "", over: s });
-const note = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ s) =>
-  text(x, y, s, 9, C.ink);
+/** @type {string[]} */
+const longNotes = [];
+const note = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ s) => {
+  if (x + s.length * 4.75 > PW - 4) longNotes.push(s);
+  return text(x, y, s, 9, C.ink);
+};
 /** A label centred under a body at `c`. @param {Pt} c @param {string} s */
 const label = (c, s, drop = 34) => note(c[0] - s.length * 2.6, c[1] + drop, s);
 const foe = (/** @type {Pt} */ at, /** @type {Mark[]} */ ...marks) =>
@@ -160,7 +166,15 @@ const ADJ = /** @type {Pt[]} */ ([
   [60, 150],
   [142, 170],
 ]);
-const FAR = /** @type {Pt} */ ([222, 44]);
+const FAR = /** @type {Pt} */ ([36, 54]);
+/** The quiet casts at WIDE: C's layout, her among three nearby foes and one out of reach. */
+const HERW = /** @type {Pt} */ ([118, 112]);
+const NEARW = /** @type {Pt[]} */ ([
+  [184, 86],
+  [60, 88],
+  [146, 172],
+]);
+const FARW = /** @type {Pt} */ ([228, 180]);
 const toward = (/** @type {Pt} */ a, /** @type {Pt} */ b) => L.dir(a, b);
 const ALL = /** @type {Vow[]} */ (["cap", "built", "brow", "knuckle", "shards", "buckler", "sole"]);
 const SIX = /** @type {Vow[]} */ (["cap", "built", "brow", "knuckle", "shards"]);
@@ -186,10 +200,11 @@ const wearing = (vows, seed, s, o = {}) =>
 /** The quiet cast at 2x: her mid-cast among foes, the hem and the sign forming, no ring. @param {Vow[]} vows @param {number} k @param {number} cast @param {number} seed @param {string} s */
 const quietCast = (vows, k, cast, seed, s) =>
   scene({
+    Z: WIDE,
     actors: [
-      her(HER, vows, seed, { k, cast, scythe: [HER[0] + 40, HER[1]] }),
-      ...ADJ.map((t) => foe(t)),
-      foe(FAR),
+      her(HERW, vows, seed, { Z: WIDE, k, cast, scythe: [HERW[0] + 40, HERW[1]] }),
+      ...NEARW.map((t) => foe(t)),
+      foe(FARW),
     ],
     air: note(10, 16, "no ring, nothing lands") + note(18, 206, s),
   });
@@ -225,8 +240,8 @@ const rows = [];
     note(150, 62, "brow") +
     note(196, 100, "knuckle") +
     note(20, 100, "buckler") +
-    note(150, 136, "shards") +
-    note(150, 150, "built") +
+    note(204, 140, "shards") +
+    note(204, 156, "built") +
     note(150, 178, "sole");
   rows.push({
     name: "Earth on a Dervish, board D: the quiet prayers crusted on in their places; no ring at the cast; the swing throws, the end gives",
@@ -238,7 +253,8 @@ const rows = [];
           her(b, ["built", "shards"], 3, { bar: false, dust: ["adrift", "barbs"] }),
         ],
         air:
-          note(18, 30, "crown r0.85 · brow r0.55 · rims r+1..r+5 · under the feet r+3.4") +
+          note(18, 30, "crown 0.85 r · brow 0.55 r · rims r+1..r+5") +
+          note(18, 42, "the sole under the feet, r+1.4..r+3.4") +
           label(a, "outside and above", 50) +
           label(b, "on the hem, with C's", 50),
       }),
@@ -273,17 +289,13 @@ const rows = [];
   rows.push({
     name: "Mystic Regeneration (15e, 1/4 s, 15 s): 17 s, 3 pips of regeneration per enchantment on her, capped; the quietest of the nine",
     beats: [
-      quietCast(["cap"], 0.55, 0.6, 100, "the cast, 0.25 s: the cap forms, the middle lobe first"),
-      wearing(["cap"], 101, "the cap: three lobes on the crown, 0.85 r, the hem's mirror"),
+      quietCast(["cap"], 0.55, 0.6, 100, "the cast: the cap forms, the middle lobe first"),
+      wearing(["cap"], 101, "the cap: three lobes on the crown at 0.85 r"),
       scene({
         actors: [her(a, ["cap"], 102), her(b, ["cap", "built", "brow", "knuckle"], 103)],
         air: label(a, "one enchantment", 56) + label(b, "four", 56),
       }),
-      ending(
-        (c, k, rnd) => L.capFall(c, k, rnd),
-        110,
-        "the end: the cap comes off in three, the hem crumbles",
-      ),
+      ending((c, k, rnd) => L.capFall(c, k, rnd), 110, "the end: the cap comes off in three"),
     ],
     captions: [
       "The cast is 0.25 s and strikes nobody: the cast bar, then the hem and the cap crust on over 400 ms. No ring, no landing, nothing on the foes. Her status-applied is the only event, and her own marked hit of it draws nothing.",
@@ -309,13 +321,14 @@ const rows = [];
           {
             at: w,
             enchanted: true,
+            float: ["-38", HURT],
             marks: [over(L.hem(w, prng(202)) + L.soleSplit(w, 0.5, prng(203)))],
           },
         ],
         air:
           L.swingFlash(hammer, w) +
-          L.guardFlare(w, toward(w, hammer), [hammer]) +
-          note(18, 206, "a knockdown stopped: the sole breaks, she stays up"),
+          note(10, 16, "the hit lands; the knockdown does not") +
+          note(18, 206, "a knockdown stopped: the sole breaks"),
       }),
       ending((c, k, rnd) => L.soleCrumble(c, k, rnd), 210, "run out: the sole crumbles in three"),
     ],
@@ -330,12 +343,11 @@ const rows = [];
 
 // 3 Vital Boon ------------------------------------------------------------------------
 {
-  const a = /** @type {Pt} */ ([108, 112]);
   rows.push({
     name: "Vital Boon (5e, 1 s, 8 s): 20 s, +88 maximum health; when it ends she is healed 175, a message of its own under this id",
     beats: [
       quietCast(["built"], 0.6, 0.6, 300, "the cast, 1 s: the hem builds up"),
-      wearing(["built"], 301, "the lip at 0.66 r, three lumps on the middle lobes"),
+      wearing(["built"], 301, "the lip at 0.66 r, lumps on the middle lobes"),
       scene({
         Z: 2.6,
         actors: [
@@ -347,18 +359,20 @@ const rows = [];
             marks: [over(L2.hem(MID, prng(302)) + L2.builtFall(MID, 0.5, prng(303)))],
           },
         ],
-        air: note(18, 206, "the end, the heal: the build-up sinks into the hem"),
+        air: note(18, 206, "the heal: the build-up sinks into the hem"),
       }),
       scene({
+        Z: WIDE,
         actors: [
           {
-            at: a,
+            at: HERW,
             enchanted: false,
             float: ["+175", HEAL],
-            marks: [over(L.crumbled(a, prng(304), 0.5) + L.builtFall(a, 0.5, prng(305)))],
-            scythe: [a[0] + 40, a[1]],
+            marks: [over(LW.crumbled(HERW, prng(304), 0.5) + LW.builtFall(HERW, 0.5, prng(305)))],
+            scythe: [HERW[0] + 40, HERW[1]],
           },
-          ...ADJ.map((t) => foe(t)),
+          ...NEARW.map((t) => foe(t)),
+          foe(FARW),
         ],
         air:
           note(10, 16, "nothing flies") +
@@ -384,7 +398,7 @@ const rows = [];
     name: "Conviction (5e, flash, 10 s): 10 s, 2.6 pips per condition on her, +10 armor while she has one; when it ends 1.8 of her conditions are cured",
     beats: [
       quietCast(["brow"], 0.6, 0, 400, "the flash: the brow sets"),
-      wearing(["brow"], 402, "the brow at 0.55 r; here Blind on her, the condition's own cue", {
+      wearing(["brow"], 402, "the brow at 0.55 r; Blind on her beside it", {
         extra: [over(blindOn(MID, 1, 2.6))],
       }),
       scene({
@@ -401,7 +415,7 @@ const rows = [];
             ],
           },
         ],
-        air: note(18, 206, "the end, the cure: the brow drops, the cue goes with it"),
+        air: note(18, 206, "the cure: the brow drops, the cue with it"),
       }),
       scene({
         actors: [her(a, ["brow"], 405, { extra: [over(blindOn(a, 1, S))] }), her(b, ["brow"], 406)],
@@ -425,7 +439,7 @@ const rows = [];
       ground: L.sandArc(HER, v, 0.6, prng(seed)),
       actors: [
         her(HER, ["knuckle"], seed + 1, { bar: true }),
-        ...ADJ.map((t, i) => foe(t, over(i === 0 && hit ? L.reapBite(HER, [t], 1) : ""))),
+        ...ADJ.map((t, i) => foe(t, over(i === 0 && hit ? L.reapBite(HER, [t], t) : ""))),
         foe(FAR),
       ],
       air:
@@ -437,11 +451,7 @@ const rows = [];
   rows.push({
     name: "Vow of Strength (elite, 5e, 1/4 s, 20 s): 15 s; every scythe attack, hit, miss or block, deals 22 slashing to the adjacent foes, a message under this id",
     beats: [
-      wearing(
-        ["knuckle"],
-        500,
-        "the knuckle off the strong-side rim, r+1 to r+3.5, the elite's glint",
-      ),
+      wearing(["knuckle"], 500, "the knuckle off the strong-side rim, r+1..r+3.5"),
       swing(true, 510),
       swing(false, 520),
       scene({
@@ -484,7 +494,7 @@ const rows = [];
       scene({
         actors: [
           her(HER, ["shards"], 601, { bar: true }),
-          foe(hit, over(L.reapBite(HER, [hit], 1))),
+          foe(hit, over(L.reapBite(HER, [hit], hit))),
           ...others.map((t) => foe(t)),
           foe(FAR),
         ],
@@ -513,14 +523,14 @@ const rows = [];
             extra: [over(L.shardsFall(HER, 0.5, prng(604)))],
             enchanted: false,
           }),
-          foe(hit, over(L.reapBite(HER, [hit], 1))),
+          foe(hit, over(L.reapBite(HER, [hit], hit))),
           ...others.map((t) => foe(t)),
         ],
         air:
           L.reap(HER, [hit], { others }) +
           L.shardFlight(hit, others, 0.4, prng(605)) +
           note(10, 16, "the fourth hit") +
-          note(18, 206, "the fourth hit: the shards fly and the mark comes loose"),
+          note(18, 206, "the fourth hit: shards fly, the mark comes loose"),
       }),
     ],
     captions: [
@@ -542,7 +552,7 @@ const rows = [];
   rows.push({
     name: "Shield of Force (10e, flash, 12 s): 13 s, blocks the next attack; at the block the adjacent attackers are knocked down and Weakened 17 s, a message under this id",
     beats: [
-      wearing(["buckler"], 702, "the buckler off the shield-side rim, r+1.5 to r+5"),
+      wearing(["buckler"], 702, "the buckler off the shield-side rim, r+1.5..r+5"),
       scene({
         actors: [
           her(HER, ["buckler"], 703, { bar: true }),
@@ -560,7 +570,7 @@ const rows = [];
         Z: 2.6,
         ground: burstB.ground,
         actors: [{ at: MID, team: C.foe, bar: true, marks: [] }],
-        air: note(18, 206, "the attacker: Earth's knockdown, the crack and the dust ring"),
+        air: note(18, 206, "the attacker: Earth's knockdown, crack and dust"),
       }),
       scene({
         Z: 1,
@@ -583,7 +593,7 @@ const rows = [];
           L1.guardFlare(g2, toward(g2, [g2[0] + 62, g2[1] - 40])) +
           label(g1, "melee: knocked", 30) +
           label(g2, "ranged: no one adjacent", 30) +
-          note(18, 206, "game zoom: the shield coming off, with or without a catch"),
+          note(18, 206, "game zoom: the shield off, caught or run out"),
       }),
     ],
     captions: [
@@ -597,7 +607,7 @@ const rows = [];
 
 // 8 Signet of Pious Light -------------------------------------------------------------
 {
-  const ally = /** @type {Pt} */ ([196, 76]);
+  const ally = /** @type {Pt} */ ([192, 88]);
   const a = /** @type {Pt} */ ([108, 112]);
   rows.push({
     name: "Signet of Pious Light (0e, 1 s, 20 s): one Dervish enchantment comes off her; the target ally is healed 126; it recharges 75% faster if one came off",
@@ -608,7 +618,7 @@ const rows = [];
           { at: ally },
           foe(FAR),
         ],
-        air: note(18, 206, "the cast, 1 s: she wears Vital Boon; the ally waits"),
+        air: note(18, 206, "the cast, 1 s: Vital Boon on her; the ally waits"),
       }),
       scene({
         actors: [
@@ -636,7 +646,7 @@ const rows = [];
             marks: [over(L2.settle(MID, [40, 200], 0.4, prng(802)))],
           },
         ],
-        air: note(18, 206, "the gift lands: a piece of her hem settles on the ally and sinks in"),
+        air: note(18, 206, "the gift lands: a piece of her hem sinks in"),
       }),
       scene({
         actors: [
@@ -689,7 +699,7 @@ const rows = [];
         ],
         air:
           note(10, 16, "an interrupt swallowed: her cast goes on") +
-          note(18, 206, "Vital Boon comes off under the band; no interrupt cue"),
+          note(18, 206, "Vital Boon comes off; no interrupt cue"),
       }),
       scene({
         Z: 1,
@@ -707,8 +717,8 @@ const rows = [];
         ],
         air:
           L1.spend(g2, EAST, mark1, 0.5) +
-          label(g1, "moving: the streaks", 30) +
-          label(g2, "nothing to lose: it ends", 30) +
+          label(g1, "moving: streaks", 30) +
+          label(g2, "none to lose: it ends", 30) +
           note(18, 206, "game zoom"),
       }),
     ],
@@ -726,7 +736,7 @@ const rows = [];
 const LEFT = 20;
 const TOP = 64;
 const GAP = 12;
-const CAPTION_LINES = 7; // the longest caption on this board; a line past the budget lands on the next row's title
+const CAPTION_LINES = 9; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12;
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 4;
@@ -771,10 +781,10 @@ rows.forEach((row, ri) => {
     [182, 100],
   ]);
   const de = /** @type {Pt} */ ([125, 108]);
-  const p = /** @type {Pt} */ ([66, 112]),
-    q = /** @type {Pt} */ ([184, 112]);
-  const pf = /** @type {Pt} */ ([p[0] + 60, p[1] - 40]);
-  const qa = /** @type {Pt} */ ([q[0] + 50, q[1] - 44]);
+  const p = /** @type {Pt} */ ([66, 118]),
+    q = /** @type {Pt} */ ([176, 134]);
+  const pf = /** @type {Pt} */ ([p[0] + 60, p[1] - 44]);
+  const qa = /** @type {Pt} */ ([q[0] + 38, q[1] - 56]);
   boardRow(
     rows.length,
     "Reads apart: D's seven against C's seven at game zoom, Earth's own armour on a D/E, the sand tooth among steel teeth, an end that strikes against an end that gives",
@@ -813,11 +823,7 @@ rows.forEach((row, ri) => {
               ],
             },
           ],
-          air: note(
-            18,
-            206,
-            "D/E with Armor of Earth, Mystic Regeneration, Vital Boon, Conviction",
-          ),
+          air: note(18, 206, "D/E: Armor of Earth over the cap, brow and lip"),
         }),
         "Earth's own armour on a Dervish with an Elementalist secondary: Armor of Earth's ochre plates on the shoulders, chest and nape, the hem in sand at the feet, the cap on the crown above the nape plate, the brow between. Ochre is the Elementalist's, sand hers; they share no pixel.",
         STUDY,
@@ -836,11 +842,7 @@ rows.forEach((row, ri) => {
               seed: 1005,
             },
           ],
-          air: note(
-            18,
-            206,
-            "the band: Frenzy's three steel points, Pious Concentration's sand tooth",
-          ),
+          air: note(18, 206, "the band: Frenzy's steel points, the sand tooth"),
         }),
         "On the band: steel points are the Warrior's (a point, a claw, a hammer head), and one round dark-edged lump of sand is the Dervish's. Material, not shape, tells them apart, as everywhere on this body: steel is the weapon's, sand is the prayer's.",
         STUDY,
@@ -896,7 +898,7 @@ rows.forEach((row, ri) => {
               ],
             },
           ],
-          air: note(18, 206, "everything: seven, two of C's, Armor of Earth; all inside r+6"),
+          air: note(18, 206, "all seven, two of C's, Armor of Earth; in r+6"),
         }),
         "Everything at once, 2x: D's seven, C's cracks and grains, and Armor of Earth. The buckler reaches r+5, the knuckle r+3.5, the sole r+3.4, the cap and the plates stay inside the rim; nothing touches the brass ring at r+3.25 but the buckler and the knuckle, which pass under it. Nothing above r+6.",
         STUDY,
@@ -912,11 +914,7 @@ rows.forEach((row, ri) => {
               scythe: [c[0] + Math.cos(ang) * 30, c[1] + Math.sin(ang) * 30],
             });
           }),
-          air: note(
-            18,
-            206,
-            "eight facings, game zoom: the marks are the screen's, the scythe turns",
-          ),
+          air: note(18, 206, "eight facings: the marks stay, the scythe turns"),
         }),
         "Eight facings: the hem and D's signs never turn (C's rule: the hem and its signs are the screen's), so the knuckle is always east and the buckler west, whichever way she faces; only the scythe turns with facing. The strong side and the shield side are the screen's, not hers.",
         STUDY,
@@ -927,7 +925,7 @@ rows.forEach((row, ri) => {
           actors: [her(b8, ALL, 1120, { Z: 2.6, bar: true })],
           air:
             `<circle cx="${f(b8[0])}" cy="${f(b8[1])}" r="${f(r8)}" fill="none" stroke="${C.inkDim}" stroke-width="1" stroke-dasharray="4 4"/>` +
-            note(18, 206, "r+8 dashed; the bar above it; nothing of D crosses"),
+            note(18, 206, "r+8 dashed, the bar above; nothing crosses"),
         }),
         "The bands (#5883, #5652): the bar line at r+8, the body height r+8. The buckler stops at r+5, the knuckle at r+3.5, the sole at r+3.4; the cap is inside the rim. Only the swing's arc and the shards cross r+8, on the ground and in the air between bodies, and they are gone in 300 ms.",
         STUDY,
@@ -954,7 +952,7 @@ rows.forEach((row, ri) => {
         ground: L.sandArc(c, toward(c, t), 0.7, prng(1200 + i)),
         actors: [
           her(c, ["cap", "built", "knuckle", "shards", "sole"], 1210 + i, { bar: true }),
-          foe(t, over(L.reapBite(c, [t], 1))),
+          foe(t, over(L.reapBite(c, [t], t))),
         ],
         air: L.reap(c, [t]) + note(18, 206, name),
       }),
@@ -999,7 +997,7 @@ rows.forEach((row, ri) => {
           air:
             L1.reap(d1, [t1]) +
             L1.reap(d2, [t2]) +
-            note(18, 206, "8v8, two Vow Dervishes, one swing each in flight"),
+            note(18, 206, "8v8: two Vow Dervishes mid-swing"),
         }),
         "An 8v8 with two Vow Dervishes swinging every 1.75 s: at most two arcs alive at once, each 45 grains and one open line for 300 ms, and a shard flight per Sand Shards hit. Nothing of D persists on the ground; the worn marks are stills.",
         STUDY,
@@ -1011,7 +1009,7 @@ rows.forEach((row, ri) => {
           air:
             L.shardFlight(ADJ[0] ?? HER, ADJ.slice(1), 1, prng(1322)) +
             note(10, 16, "the last frame") +
-            note(18, 206, "a swing's cost: one arc, two shards, gone together"),
+            note(18, 206, "a swing's cost: one arc, two shards"),
         }),
         "A swing's cost: one arc (a path and 45 discs), two shard flights (two lines, two slivers), the renderer's own reap. Per worn mark: three to nine small polygons, drawn once and cached as every onBody still. The dearest thing is the buckler, nine points and three studs.",
         STUDY,
@@ -1020,7 +1018,7 @@ rows.forEach((row, ri) => {
         scene({
           ground: L.sandArc(still, EAST, 1, prng(1330)),
           actors: [her(still, ["knuckle", "sole"], 1331, { bar: true })],
-          air: note(18, 206, "reduced motion: the arc at rest at 40 u, the marks laid whole"),
+          air: note(18, 206, "reduced motion: arc at rest, marks laid whole"),
         }),
         "Reduced motion as Earth's: the marks laid whole at once, no forming; the arc at rest at its reach, 40 u, for 300 ms, no run; the shards already landed; no fade on ground art (rm-ground-art: the crack and the dust ring hold, then go).",
         STUDY,
@@ -1054,6 +1052,9 @@ rows.forEach((row, ri) => {
 
 if (longCaptions.length > 0) {
   throw new Error(`captions over ${String(CAPTION_LINES)} lines:\n  ${longCaptions.join("\n  ")}`);
+}
+if (longNotes.length > 0) {
+  throw new Error(`notes past their panel edge:\n  ${longNotes.join("\n  ")}`);
 }
 
 const svg =

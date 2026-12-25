@@ -225,17 +225,19 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The sole's trail while she moves: four grains dropped behind the slab
-   * along `-v`, 3 to 10 u back. @param {Pt} b @param {Pt} v @param {Rnd} rnd
+   * The sole's trail while she moves: five grains dropped behind the slab
+   * along `-v`, 3.5 to 17 u back, smaller the farther. @param {Pt} b @param {Pt} v @param {Rnd} rnd
    */
   const trail = (b, v, rnd, a = 1) => {
     const y = b[1] + R + u(2.4);
     let s = "";
-    for (let i = 0; i < 4; i++) {
-      const d = u(3 + i * 2.3 + rnd() * 1.2);
-      const p = /** @type {Pt} */ ([b[0] - v[0] * d, y - v[1] * d + u((rnd() - 0.5) * 2)]);
-      s += disc(p[0], p[1] + u(0.5), u(0.6), sand.dark, 0.6 * a * (1 - i * 0.18));
-      s += disc(p[0], p[1], u(0.7), sand.face, 0.9 * a * (1 - i * 0.18));
+    for (let i = 0; i < 5; i++) {
+      const d = u(3.5 + i * 3 + rnd() * 1.4);
+      const p = /** @type {Pt} */ ([b[0] - v[0] * d, y - v[1] * d + u((rnd() - 0.5) * 2.4)]);
+      const g = 1 - i * 0.14;
+      s += disc(p[0] + u(0.3), p[1] + u(0.5), u(1.1) * g, sand.dark, 0.7 * a * g);
+      s += disc(p[0], p[1], u(1) * g, sand.face, a * g);
+      s += disc(p[0] - u(0.3), p[1] - u(0.3), u(0.35), sand.lit, 0.8 * a * g);
     }
     return s;
   };
@@ -284,15 +286,17 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
     const span = 0.55 * TAU;
     const r = u(BODY + (ADJACENT - BODY) * k);
     const fade = (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * a;
-    const n = Math.max(6, Math.round((span * r) / u(3.2)));
-    const arc = Array.from({ length: 11 }, (_, i) => on(c, r, a0 - span / 2 + (i / 10) * span));
-    let s = line(arc, sand.dark, u(1.3), 0.5 * fade, "", "butt");
+    const n = Math.max(6, Math.round((span * r) / u(3.4)));
+    const arc = Array.from({ length: 15 }, (_, i) => on(c, r, a0 - span / 2 + (i / 14) * span));
+    let s =
+      line(arc, sand.edge, u(2.6), 0.35 * fade, "", "butt") +
+      line(arc, sand.dark, u(1.5), 0.8 * fade, "", "butt");
     for (let i = 0; i <= n; i++) {
       const ang = a0 - span / 2 + (i / n) * span + (rnd() - 0.5) * 0.03;
-      const q = r + u((rnd() - 0.5) * 3);
+      const q = r + u((rnd() - 0.5) * 3.4);
       if (i % 2 === 0 && k < 1)
-        s += line([on(c, q - u(4), ang), on(c, q, ang)], sand.dark, u(0.7), 0.7 * fade);
-      s += disc(...on(c, q, ang), u(0.7 + rnd() * 0.45), sand.face, fade);
+        s += line([on(c, q - u(5), ang), on(c, q, ang)], sand.dark, u(0.7), 0.7 * fade);
+      s += disc(...on(c, q, ang), u(0.75 + rnd() * 0.45), sand.face, fade);
     }
     return s;
   };
@@ -318,7 +322,7 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
             sand.face,
             0.9,
           );
-        return s + sliver(on(p, -u(1.6), ang), on(p, u(2), ang), 1, 1);
+        return s + sliver(on(p, -u(2.2), ang), on(p, u(3.4), ang), 1.3, 1);
       })
       .join("");
 
@@ -328,8 +332,8 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
    */
   const shardStuck = (t, v, a = 1) => {
     const ang = Math.atan2(v[1], v[0]);
-    const p = on(t, R * 0.92, ang);
-    return sliver(on(p, u(1.4), ang), on(p, -u(2.6), ang), 1, a);
+    const p = on(t, R * 0.9, ang);
+    return sliver(on(p, u(2.2), ang), on(p, -u(4.6), ang), 1.5, a);
   };
 
   // ---- the shield's catch -----------------------------------------------------------------
@@ -361,8 +365,9 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
       if (k < 0.5) air += fly(from, t, k * 2, rnd);
       else {
         const kk = (k - 0.5) * 2;
-        ground += D.crackDecal(t, u(26), 5, rnd, Math.min(1, kk * 2));
-        ground += D.dustRing(t, u(6 + 9 * kk), rnd, 0.85 * (1 - kk * 0.4));
+        const feet = /** @type {Pt} */ ([t[0], t[1] + u(9)]);
+        ground += D.crackDecal(feet, u(26), 6, rnd, Math.min(1, kk * 2));
+        ground += D.dustRing(feet, u(12 + 18 * kk), rnd, 0.85 * (1 - kk * 0.3));
       }
     }
     return { ground, air };
@@ -437,10 +442,19 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
     const hw = R * 0.62;
     const hh = u(1);
     let s = "";
+    s += line(
+      [
+        [b[0], y - hh - u(1.2)],
+        [b[0], y + hh + u(1.2)],
+      ],
+      sand.edge,
+      u(1.2),
+      Math.min(1, k * 3),
+    );
     for (const side of [-1, 1]) {
-      const tilt = side * 0.28 * k;
-      const ox = b[0] + side * hw;
-      const oy = y + u(2.5) * k;
+      const tilt = side * 0.55 * k;
+      const ox = b[0] + side * (hw + u(2.2) * k);
+      const oy = y + u(2.8) * k;
       const q = (/** @type {number} */ x, /** @type {number} */ yy) =>
         /** @type {Pt} */ ([
           ox + Math.cos(tilt) * x - Math.sin(tilt) * yy,
@@ -453,8 +467,8 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
         q(-side * 0.08 * hw, hh),
       ];
       s +=
-        poly(pts, sand.face, 1 - 0.8 * k, edged) +
-        line([pts[2], pts[3]], sand.dark, u(0.9), 1 - 0.8 * k);
+        poly(pts, sand.face, 1 - 0.6 * k, edged) +
+        line([pts[2], pts[3]], sand.dark, u(0.9), 1 - 0.6 * k);
     }
     for (let j = 0; j < 5; j++)
       s += disc(
