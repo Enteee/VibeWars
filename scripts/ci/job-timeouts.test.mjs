@@ -4,6 +4,7 @@
  * text, like runs-on.test.mjs. Checkout steps state a shorter one of their own
  * (#6042), so a hung one does not use up the job's. A workflow that checks out
  * also has git abort a stalled fetch, so that checkout retries it (#6052).
+ * Only the jobs that format the whole repository check out `docs/art` (#6062).
  */
 
 import fs from "node:fs";
@@ -160,5 +161,63 @@ describe("stalled checkout fetches", () => {
     expect(abortsStalls(workflow("jobs:", "  a:", "    env:", "    " + limit, "    " + time))).toBe(
       false,
     );
+  });
+});
+
+/** The only jobs that read `docs/art`, through repo-wide format checks. */
+const FULL_TREE = ["ci.yml:hooks", "ci.yml:check"];
+
+const SPARSE = [
+  "          sparse-checkout: |",
+  "            /*",
+  "            !/docs/art/",
+  "          sparse-checkout-cone-mode: false",
+  "",
+].join("\n");
+
+/**
+ * The checkout steps, as `job#ordinal`, that neither leave out `docs/art` nor
+ * are an allow-listed full-tree step saying why.
+ * @param {string} file
+ * @param {string} text
+ */
+function wrongTrees(file, text) {
+  return Object.entries(jobsOf(text)).flatMap(([name, job]) =>
+    job
+      .split(/^(?= {6}- )/m)
+      .filter((step) => step.includes("uses: actions/checkout@"))
+      .flatMap((step, i) => {
+        const ok = FULL_TREE.includes(file + ":" + name)
+          ? /^ {8}# full tree:/m.test(step) && !step.includes("sparse-checkout")
+          : step.includes(SPARSE) && !/^ {12}(?!\/\*$|!\/docs\/art\/$)/m.test(step);
+        return ok ? [] : [name + "#" + String(i + 1)];
+      }),
+  );
+}
+
+describe("sparse checkouts", () => {
+  it("leave docs/art out everywhere but the jobs that format it", () => {
+    const wrong = files.flatMap((file) =>
+      wrongTrees(file, fs.readFileSync(path.join(WORKFLOWS, file), "utf8")).map(
+        (step) => file + " " + step,
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("catches a missing block and an unlisted full-tree step", () => {
+    const uses = "      - uses: actions/checkout@v5\n";
+    const why = "        # full tree: why\n";
+    const sparse = "        with:\n" + SPARSE;
+    const fixture = [
+      "jobs:\n  hooks:\n    steps:\n",
+      uses + why,
+      "  other:\n    steps:\n",
+      uses + sparse,
+      uses,
+      uses + why,
+      uses + sparse.replace("!/docs/art/", "!/docs/"),
+    ].join("");
+    expect(wrongTrees("ci.yml", fixture)).toEqual(["other#2", "other#3", "other#4"]);
   });
 });
