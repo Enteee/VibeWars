@@ -985,10 +985,9 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
 /**
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
- * Guidance, Anthem of Fury, the Restorations, the Zeals and Energizing Chorus
- * sing only when they put their status on the singer (#5923, #5937, #5974,
- * #5975); Seeping Wound's seep is drawn only as the hex lands, not on its pulse
- * (#5952); Deadly Arts' palms and chain readers draw on the body they were used
+ * Guidance, Anthem of Fury and the Motivation chants sing only when they put
+ * their status on the singer (#5923, #5937, #5974, #5975, #5976); Seeping
+ * Wound's seep is drawn only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain readers draw on the body they were used
  * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
  * skill was used on (#5933).
  */
@@ -1011,7 +1010,10 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.chorus-of-restoration": { casterApplied: ["chorus-of-restoration"] },
   "paragon.energizing-chorus": { casterApplied: ["energizing-chorus"] },
   "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
+  "paragon.lyric-of-purification": { casterApplied: ["lyric-of-purification"] },
   "paragon.lyric-of-zeal": { casterApplied: ["lyric-of-zeal"] },
+  "paragon.song-of-power": { casterApplied: ["song-of-power"] },
+  "paragon.song-of-purification": { casterApplied: ["song-of-purification"] },
   "paragon.song-of-restoration": { casterApplied: ["song-of-restoration"] },
   "paragon.zealous-anthem": { casterApplied: ["zealous-anthem"] },
 };

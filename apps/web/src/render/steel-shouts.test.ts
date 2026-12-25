@@ -149,7 +149,10 @@ const CUP_IDS = [
   "ballad-of-restoration",
   "chorus-of-restoration",
   "energizing-chorus",
+  "lyric-of-purification",
   "lyric-of-zeal",
+  "song-of-power",
+  "song-of-purification",
   "song-of-restoration",
   "zealous-anthem",
 ] as const;

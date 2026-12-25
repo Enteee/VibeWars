@@ -131,6 +131,19 @@ describe("shoutMarksFor", () => {
     expect(shown(shoutMarksFor(other, bodyOf))).toEqual(["ring ally", "chevron ally"]);
   });
 
+  it("gives a chant's answer that only takes a condition off nothing, the chant still worn, but a shout its marks (#5976)", () => {
+    const wiped: CombatMessage = {
+      ...message("paragon.song-of-purification", []),
+      casterSessionId: "ally",
+      events: [{ kind: "status-removed", targetId: "ally", statusId: "poison" }],
+    };
+    expect(shoutMarksFor(wiped, bodyOf)).toEqual([]);
+    expect(shown(shoutMarksFor({ ...wiped, skillId: skillOf("shout") }, bodyOf))).toEqual([
+      "ring ally",
+      "chevron ally",
+    ]);
+  });
+
   it("gives a shout that interrupts a foe its ring", () => {
     const interrupting: CombatMessage = {
       ...message(skillOf("shout"), []),
