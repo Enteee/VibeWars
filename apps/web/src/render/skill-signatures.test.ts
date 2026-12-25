@@ -968,10 +968,12 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
 /**
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
- * Guidance sings only when it put its status on the singer (#5923).
+ * Guidance and Anthem of Fury sing only when they put their status on the
+ * singer (#5923, #5937).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
 };
 

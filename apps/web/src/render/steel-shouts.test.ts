@@ -138,6 +138,8 @@ const ANTHEM_IDS = [
   "anthem-of-weariness",
   "crippling-anthem",
 ] as const;
+/** The Paragon's Leadership chants on it too, `steel-echoes.test.ts`. */
+const CREST_IDS = ["anthem-of-flame", "anthem-of-fury", "defensive-anthem"] as const;
 /** A shout with no plate of its own: C2's stitches. */
 const UNREGISTERED = "i-will-avenge-you";
 
@@ -237,8 +239,10 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only those with a look: these seven, the Paragon's shouts and its anthems.
-    expect([...RALLY.keys()]).toEqual([...RALLY_IDS, ...COMMAND_IDS, ...ANTHEM_IDS].sort());
+    // The owner list holds only those with a look: these seven, the Paragon's shouts and its chants.
+    expect([...RALLY.keys()]).toEqual(
+      [...RALLY_IDS, ...COMMAND_IDS, ...ANTHEM_IDS, ...CREST_IDS].sort(),
+    );
   });
 });
 
@@ -548,9 +552,9 @@ describe("the rally plate (#5629)", () => {
     expect(shouted(["soldiers-stance"])).toBe(false);
     expect(coloured(drill(["soldiers-stance"]), SPARK)).toEqual([]);
     expect(rallyOwner(["soldiers-stance"])).toBeUndefined();
-    // A chant lights the drill and draws no plate (the study's named gap).
+    // A chant lights the drill and owns the plate too (#5937).
     expect(shouted(["defensive-anthem", "soldiers-stance"])).toBe(true);
-    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBeUndefined();
+    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBe("defensive-anthem");
   });
 
   it("changes with no amount: the same plate however long it has left", () => {

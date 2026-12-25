@@ -52,8 +52,9 @@ export interface ShoutBody {
 
 /**
  * The ring and chevrons `message` shows: none unless it is a shout or
- * chant the client knows, used by a body in the state, and not one the
- * caster gave up mid-cast (#5944). A chevron for each body of the
+ * chant the client knows, used by a body in the state, not one the
+ * caster gave up mid-cast (#5944), and not one spent on a body that wore
+ * it, which only ends statuses (#5937). A chevron for each body of the
  * caster's side an event targets, the caster included.
  */
 export function shoutMarksFor(
@@ -61,6 +62,9 @@ export function shoutMarksFor(
   bodyOf: (id: string) => ShoutBody | undefined,
 ): readonly ShoutMark[] {
   if (message.cause !== "skill" || message.events.some(({ kind }) => kind === "cancelled")) {
+    return [];
+  }
+  if (message.events.length > 0 && message.events.every(({ kind }) => kind === "status-expired")) {
     return [];
   }
   const type = getSkill(message.skillId)?.type;
