@@ -217,7 +217,7 @@ const rows = [];
       ],
       [
         landing(L2.waterline(MID, 1, prng(4)), "a heal: the waterline", { team: C.friend }),
-        "A heal is meltwater. Clear water fills the body from the feet to the chest, a white wave on top, and drains. It is the same height for any amount.",
+        "A heal is meltwater. Clear water fills the body from the feet to the chest, a white wave on top, and drains. The height never tells the amount.",
       ],
     ],
   });
@@ -466,7 +466,7 @@ rows.push({
   const caps = [
     "Natural Healing is the plain one. A crust of rime at the feet melts first: ice that mends has to thaw.",
     "Clear water climbs the body, drops running up ahead of the wave. Up, where Holy comes down.",
-    "Full, just over the chest and always there: 53 and 204 fill to the same line. The Health bar has the number.",
+    "Full, just over the chest, however much it healed: a skill has one line and always fills to it. The Health bar has the number.",
     "It drains back out at the feet, fainter as it goes, and leaves nothing on the ground.",
   ];
   rows.push({
@@ -623,7 +623,7 @@ const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
           ],
           air: label(a, "Water", 52) + label(b, "Holy", 52) + label(c, "Ritualist", 52),
         }),
-        "Water fills from the feet and has a surface. Holy pours from the sky and has no edge. The Ritualist's ash climbs round the outside.",
+        "Water fills from the feet and has a surface. Holy pours from the sky and has no edge. The Ritualist's climbs too, but as dark ash gathering in to a thread at the chest, with no surface.",
       ],
       [
         scene({
@@ -703,7 +703,7 @@ const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
               ],
             },
           ],
-          air: foot("Grenth's Aura, Rending Aura, Harrier's Haste, Dust Cloak"),
+          air: foot("two colds, Harrier's Haste, Dust Cloak"),
         }),
         "One collar, one brass ring. The colds are on the collar, the talon at the front, Earth's hem at the south. Nothing reaches the bar.",
       ],
