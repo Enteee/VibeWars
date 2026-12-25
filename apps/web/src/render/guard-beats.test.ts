@@ -1,3 +1,4 @@
+import type { StatusId } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import {
@@ -263,7 +264,7 @@ describe("SpentEnds (#5476)", () => {
 
   it("lists the statuses a skill's use ended on a body, for 500 ms (#5990)", () => {
     const ends = new SpentEnds();
-    const expired = (statusId: string, targetId = "foe") =>
+    const expired = (statusId: StatusId, targetId = "foe") =>
       ({ kind: "status-expired", targetId, statusId }) as const;
     ends.add(used("paragon.signet-of-aggression", [expired("lyric-of-zeal")]), 10);
     ends.add(used("paragon.signet-of-aggression", [expired("song-of-power", "ally")]), 10);
