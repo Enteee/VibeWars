@@ -1,7 +1,8 @@
 /**
  * Every workflow job states its own time limit (#6029): without one a hung
  * step holds its runner and its check for GitHub's default six hours. Read as
- * text, like runs-on.test.mjs.
+ * text, like runs-on.test.mjs. Checkout steps state a shorter one of their own
+ * (#6042), so a hung one does not use up the job's.
  */
 
 import fs from "node:fs";
@@ -45,6 +46,19 @@ function limit(block) {
 const unlimited = (text) =>
   Object.entries(jobsOf(text)).flatMap(([id, block]) => (limit(block) === null ? [id] : []));
 
+/**
+ * Each checkout step, and whether it has a literal limit of at most 10 minutes.
+ * @param {string} text
+ */
+const checkouts = (text) =>
+  text
+    .split(/^ {6}- /m)
+    .filter((step) => /^(?: {8})?uses: actions\/checkout@/m.test(step))
+    .map((step) => {
+      const m = /^ {8}timeout-minutes: (\d+)(?: +#.*)?$/m.exec(step);
+      return m !== null && Number(m[1]) >= 1 && Number(m[1]) <= 10;
+    });
+
 describe("workflow job timeouts", () => {
   it("gives every job a literal timeout-minutes", () => {
     const missing = files.flatMap((file) =>
@@ -74,5 +88,30 @@ describe("workflow job timeouts", () => {
   it.each(["ci", "render-bench", "e2e"])("keeps the %s aggregator short", (id) => {
     const jobs = jobsOf(fs.readFileSync(path.join(WORKFLOWS, "ci.yml"), "utf8"));
     expect(limit(jobs[id] ?? "")).toBeLessThanOrEqual(10);
+  });
+
+  it("gives every checkout step its own short limit", () => {
+    for (const file of files) {
+      const text = fs.readFileSync(path.join(WORKFLOWS, file), "utf8");
+      const found = checkouts(text);
+      // A checkout written some other way must not slip past the split.
+      const written = text.match(/uses: *["']?actions\/checkout@/g) ?? [];
+      expect(found.length, file).toBe(written.length);
+      expect(found, file).not.toContain(false);
+    }
+  });
+
+  it("catches a checkout without a short limit", () => {
+    const fixture = [
+      "    steps:",
+      "      - uses: actions/checkout@v5",
+      "        timeout-minutes: 10",
+      "      - uses: actions/checkout@v5",
+      "      - name: Code",
+      "        uses: actions/checkout@v5",
+      "        timeout-minutes: 30",
+      "",
+    ].join("\n");
+    expect(checkouts(fixture)).toEqual([true, false, false]);
   });
 });
