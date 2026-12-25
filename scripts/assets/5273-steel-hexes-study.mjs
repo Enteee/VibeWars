@@ -661,7 +661,7 @@ rows.push({
     "The cast: 1 s, the scar drawn out at the landing, hairline on. Her non-Assassin skills disabled 5 s is the bar's lock, as Shroud's (gap).",
     "Worn: the scar frayed into three dashes under one continuous hairline: what the foe wears is coming apart faster. Twenty-one seconds, the longest hex on the board, so the fray will be seen on most bodies that carry it.",
     "What it does: the foe's enchantment ring and stance band run down at half their life. No message for that; the rings are the renderer's and their shorter life is not drawn. The fray is the only sign, and it is enough: a dashed cut under a brass ring reads 'this ring is in trouble'.",
-    "Game zoom: landing, frayed, frayed under a ring. Three dashes of 1.6, 1.8 and 1.6 u: at 1 px/unit still three marks, the hairline joining them so they do not read as three hexes.",
+    "Game zoom: landing, frayed, frayed under a ring. Three 1.2 u dashes with 1.2 u gaps, cut square: at 1 px/unit still three marks, the hairline joining them so they do not read as three hexes.",
   ],
 });
 

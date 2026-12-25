@@ -125,9 +125,10 @@ export function steelHexVocab(S) {
     /** @type {string} */ fill,
     /** @type {number} */ w,
     a = 1,
+    /** @type {"round" | "butt"} */ cap = "round",
   ) => {
     const m = add(P.p, P.n, u(out));
-    return line([add(m, P.t, u(from)), add(m, P.t, u(to))], fill, u(w), a);
+    return line([add(m, P.t, u(from)), add(m, P.t, u(to))], fill, u(w), a, "", cap);
   };
 
   /**
@@ -136,19 +137,26 @@ export function steelHexVocab(S) {
    * @param {{ p: Pt, t: Pt, n: Pt }} P @param {number[][]} pieces
    */
   const scarBody = (P, pieces, elite = false, a = 1, w = CHAR_W) => {
-    // the stroke's round ends are inset by its half width at the outer
-    // ends, so a cut's 6 u include them: neighbouring cuts, 2.4 u apart,
-    // never join (uninset, the caps ran 1.45 u past each end and four
-    // scars read as one arc)
+    // A whole cut is a pill: round ends, inset by the half width so its 6 u
+    // include them and neighbouring cuts, 2.4 u apart, never join (uninset,
+    // the caps ran 1.45 u past each end and four scars read as one arc).
+    // A cut in pieces (Expose, Insecurity) is square at every end: a round
+    // end 2.9 u wide is a disc spanning 2.9 of a 2.1 u half, so under round
+    // caps Expose's halves were two dots with a 0.2 u gap and Insecurity's
+    // dashes one bar, and both drew as plain scars. Square, the gap drawn
+    // is the gap seen, and the square edges are the break. The renderer:
+    // lineCap "round" for one piece, "butt" for several.
     const lo = Math.min(...pieces.map((p) => p[0]));
     const hi = Math.max(...pieces.map((p) => p[1]));
+    const whole = pieces.length === 1;
+    const cap = whole ? "round" : "butt";
     let s = "";
     for (const [x0 = 0, x1 = 0] of pieces) {
-      let from = x0 === lo ? x0 + w / 2 : x0;
-      let to = x1 === hi ? x1 - w / 2 : x1;
+      let from = whole ? x0 + w / 2 : x0;
+      let to = whole ? x1 - w / 2 : x1;
       if (from > to) from = to = (from + to) / 2;
-      s += run(P, from, to, 0.3, SHADOW.cast, w, a);
-      s += run(P, from, to, 0.3, STEEL.ironDark, IRON_W, 0.9 * a);
+      s += run(P, from, to, 0.3, SHADOW.cast, w, a, cap);
+      s += run(P, from, to, 0.3, STEEL.ironDark, IRON_W, 0.9 * a, cap);
     }
     if (elite) s += run(P, lo + w / 2, hi - w / 2, 1.9, STEEL.eliteGold, 0.35, a);
     return s;
@@ -280,9 +288,9 @@ export function steelHexVocab(S) {
       ];
     if (id === "mark-of-insecurity")
       pieces = [
-        [-h, -h + 1.6],
-        [-0.9, 0.9],
-        [h - 1.6, h],
+        [-h, -0.6 * h],
+        [-0.2 * h, 0.2 * h],
+        [0.6 * h, h],
       ];
     const w = id === "siphon-speed" ? CHAR_W * 0.6 : CHAR_W;
     let s = scarBody(P, pieces, elite, a, w);

@@ -63,7 +63,8 @@ violet; steel on the two that cut and the one honed against the foe.
   motion-grey streak pulled off the tail (Siphon Speed); the hook, the
   leading end turned 2.6 u in on the body (Assassin's Promise); two ticks
   running off the tail, lit while the foe moves (Shameful Fear); the scar
-  frayed to three dashes under one hairline (Mark of Insecurity); a steel
+  frayed to three 1.2 u dashes with 1.2 u gaps under one hairline (Mark of
+  Insecurity); a steel
   point 2.8 u long at the leading end aimed at the body (Augury of Death);
   the edge turned, lit steel along the inner side (Siphon Strength); a thin
   wire run 5.2 u off the cut's middle, outward and forward, to a barb
@@ -291,7 +292,14 @@ zoom with bars, a ring and a band.
   that out-and-back would meet from slot 4. Scar ends are 2.4 u apart, centre to centre 8.4 u, and the cut's 6 u
   include its round ends (the stroke is inset by its half width; uninset,
   the caps ran 1.45 u past each end, joined the cuts into one arc and
-  closed the 2.4 u). A tip run along the rim lay on the next cut (the
+  closed the 2.4 u). A cut in pieces, Expose's two halves and Insecurity's
+  three dashes, is square (butt) at every end: a round end 2.9 u wide is a
+  disc spanning 2.9 of a 2.1 u half, so under round caps Expose's halves
+  were two dots with a 0.2 u gap, Insecurity's dashes one bar, and both
+  drew as plain scars. Square, the gap drawn is the gap seen, Expose's
+  1.8 u and Insecurity's 1.2 u, and the square edges are the break. The
+  renderer draws a whole cut with lineCap `round` and a cut in pieces with
+  `butt`. A tip run along the rim lay on the next cut (the
   first toxin tail did, by 1.3 u standing and 1.9 u moving, charcoal on
   charcoal; the first wire left the leading end, where the fear's ticks
   from the slot before arrive). Off the rim, every tip is clear of the
