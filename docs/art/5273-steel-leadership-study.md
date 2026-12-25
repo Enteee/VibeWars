@@ -191,7 +191,9 @@ light is one per refusal. `MAX_SHOUT_MARKS` (64) caps the chevrons.
 ## Reduced motion
 
 As A and C (row 16, panel 4). The clasp stands closed through the cast. The
-raised line stands upright, 0.6 s. The jaws are drawn shut or open, 0.5 s.
+raised line stands upright, 0.6 s. The jaws are drawn shut or open, 0.5 s:
+over the bodies for the still flash (0.15 s), then on the ground, where a
+foe lying down may hide part of one.
 The gathering is its first frame, 300 ms. The refusal is the opened wings
 and their light, still, 0.6 s, then a fade with no feathers; the other wings
 fade in place. The hot rim's block is the spark on the cold rim, and no
@@ -212,13 +214,15 @@ Checked against `origin/main` `71611fcc4c` on 2026-12-24.
   daze is the renderer's.
 - **The clasp** is `SkillSignature.cast`, in place of the generic hand glow,
   from `beat.progress` while casting; lit on `released`, nothing on
-  `stopped`. `CastFrame` carries no target.
+  `stopped`. `CastFrame` carries no target. Its `hand` is the spear's tip,
+  not the grip, so the clasp sits 7 u down the shaft from there (#5933).
 - **The raised line** is an impact on `hit.raised`.
 - **The jaws** are an impact with `emptyTarget: true`: a failed test still
   sends `skill-used` with its target and no other event. Shut when
   `frame.energy` is set (Glowing Signet) or the hit's `applied` holds
   `dazed` (Awe). `hit.knocked` is no test for Awe: it is set by a knock-down
-  in that message, not by one already there.
+  in that message, not by one already there. They are drawn over the
+  bodies: a foe lying down would hide one of them (#5933).
 - **The gathering** is an impact on the caster's `hit.healed`.
 - **The tempers** are `onBody` on the first worn id of the four slivers.
   Natural Temper is out while any id in `OnBodyFrame.worn` has
