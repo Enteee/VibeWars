@@ -16,6 +16,7 @@ import {
   CELL,
   CELL_REACH,
   CELL_PASSES,
+  GROUND_FLOOR,
   type CellArt,
   type Composition,
   type Plane,
@@ -33,6 +34,12 @@ export const BAKE_SCALES = [0.75, 0.875, 1, 1.25, 1.5, 1.75, 2] as const;
 const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
+/**
+ * How long at least a frame may spend while the player sees the map before
+ * its first view is baked, ms (#5945): a visible hole is worth more of a
+ * frame than a bake no one waits for.
+ */
+export const HOLE_BUDGET_MS = 48;
 /**
  * The part of a frame's budget a stale tile's rebake may spend: one shown
  * already, at another scale or level, can wait where a hole cannot, so a
@@ -278,6 +285,21 @@ export function clippedTo(box: Box, pieces: readonly Box[], scale: number): Box 
   };
 }
 
+/** `box` filled flat with `colour`. */
+function boxFill({ left, top, right, bottom }: Box, colour: number): Placed {
+  return placed(
+    fill(
+      polygonPath([
+        { x: left, y: top },
+        { x: right, y: top },
+        { x: right, y: bottom },
+        { x: left, y: bottom },
+      ]),
+      colour,
+    ),
+  );
+}
+
 /**
  * A plane's underlay as vector shapes at `depth`: no texture, so no bytes
  * and no bake. Only floors have one, and floors are lit by the light map,
@@ -358,6 +380,8 @@ interface Painting {
 export class EnvironmentLayer {
   private steps: Iterator<void, Composition> | undefined;
   private drawn: TileLayer | undefined;
+  /** The world in the ground's floor colour, while the map is shown still composing (#5945). */
+  private bed: Phaser.GameObjects.Graphics | undefined;
   private tint = 0xffffff;
   private composeMs = 0;
   /** Each frame of the load: composing, then baking until the first view. */
@@ -367,20 +391,23 @@ export class EnvironmentLayer {
   private readonly coverAlpha = new Map<number, number>();
 
   private readonly scene: Phaser.Scene;
+  private readonly bedColour: number;
   private readonly world: Box;
   private readonly covers: readonly GroundCover[];
-  /** How long a frame may spend composing or baking, ms. */
+  /** How long a frame may spend composing or baking, ms, but while the player sees holes. */
   private readonly budget: number;
 
   public constructor(
     scene: Phaser.Scene,
     steps: Iterator<void, Composition>,
+    bedColour: number,
     world: Box,
     covers: readonly GroundCover[],
     budget: number,
   ) {
     this.scene = scene;
     this.steps = steps;
+    this.bedColour = bedColour;
     this.world = world;
     this.covers = covers;
     this.budget = budget;
@@ -432,7 +459,9 @@ export class EnvironmentLayer {
    * Composes on, or once composed shows the tiles in `view` at a camera
    * of `zoom` easing toward `targetZoom` on a `ratio` px display, baking
    * what is missing, and what moves in it posed at `seconds`, or at rest
-   * under `reducedMotion`.
+   * under `reducedMotion`. `shown` is whether the player sees the map:
+   * until its first view is baked, a frame then spends more, and the
+   * ground's floor colour stands in for what is not composed (#5945).
    */
   public update(
     view: Box,
@@ -441,9 +470,11 @@ export class EnvironmentLayer {
     ratio: number,
     seconds: number,
     reducedMotion: boolean,
+    shown: boolean,
   ): void {
+    const budget = shown && !this.viewBaked() ? Math.max(HOLE_BUDGET_MS, this.budget) : this.budget;
     if (this.drawn !== undefined) {
-      this.drawn.update(view, zoom, targetZoom, ratio, seconds, reducedMotion);
+      this.drawn.update(view, zoom, targetZoom, ratio, seconds, reducedMotion, budget);
       return;
     }
     const steps = this.steps;
@@ -462,14 +493,22 @@ export class EnvironmentLayer {
           this.world,
           this.covers,
           this.coverAlpha,
-          this.budget,
           this.loadedAt,
           this.loadFrames,
         );
         this.drawn.setTint(this.tint);
         break;
       }
-    } while (performance.now() - started <= this.budget);
+    } while (performance.now() - started <= budget);
+    if (this.drawn !== undefined) {
+      this.dropBed();
+    } else if (shown) {
+      this.bed ??= underlay(
+        this.scene,
+        [boxFill(this.world, this.bedColour)],
+        renderOrder(GROUND_FLOOR),
+      );
+    }
     const spent = performance.now() - started;
     this.composeMs += spent;
     this.loadFrames.push(spent);
@@ -477,7 +516,13 @@ export class EnvironmentLayer {
 
   public destroy(): void {
     this.steps = undefined;
+    this.dropBed();
     this.drawn?.destroy();
+  }
+
+  private dropBed(): void {
+    this.bed?.destroy();
+    this.bed = undefined;
   }
 }
 
@@ -538,8 +583,6 @@ class TileLayer {
   /** By tunnel: its cover's alpha, shared with the layer that composed. */
   private readonly coverAlpha: ReadonlyMap<number, number>;
 
-  /** How long a frame may spend baking, ms. */
-  private readonly budget: number;
   /** When the map began to load, a `performance.now()`. */
   private readonly loadedAt: number;
   /** The load's frames, ms, shared with the layer that composed: pushed to until the first view. */
@@ -551,12 +594,10 @@ class TileLayer {
     world: Box,
     covers: readonly GroundCover[],
     coverAlpha: ReadonlyMap<number, number>,
-    budget: number,
     loadedAt: number,
     loadFrames: number[],
   ) {
     this.scene = scene;
-    this.budget = budget;
     this.composition = composition;
     this.world = world;
     this.coverAlpha = coverAlpha;
@@ -582,19 +623,7 @@ class TileLayer {
             ...ground,
             key: `cover-${String(at)}`,
             item,
-            underlay: pieces.map(({ left, top, right, bottom }) =>
-              placed(
-                fill(
-                  polygonPath([
-                    { x: left, y: top },
-                    { x: right, y: top },
-                    { x: right, y: bottom },
-                    { x: left, y: bottom },
-                  ]),
-                  floor,
-                ),
-              ),
-            ),
+            underlay: pieces.map((piece) => boxFill(piece, floor)),
           },
           world,
           { tunnel, pieces },
@@ -676,6 +705,7 @@ class TileLayer {
    * Shows the tiles in `view` at a camera of `zoom` easing toward
    * `targetZoom` on a `ratio` px display, baking what is missing, and
    * what moves in it posed at `seconds`, or at rest under `reducedMotion`.
+   * It bakes for at most `budget` ms.
    */
   public update(
     view: Box,
@@ -684,6 +714,7 @@ class TileLayer {
     ratio: number,
     seconds: number,
     reducedMotion: boolean,
+    budget: number,
   ): void {
     const started = performance.now();
     this.frame += 1;
@@ -795,12 +826,9 @@ class TileLayer {
     for (const tile of missing) {
       const { index, place, key, tx, ty, stale } = tile;
       if (late(tile)) {
-        lateDeadline ??= Math.min(
-          started + this.budget,
-          performance.now() + this.budget * STALE_SHARE,
-        );
+        lateDeadline ??= Math.min(started + budget, performance.now() + budget * STALE_SHARE);
       }
-      const deadline = lateDeadline ?? started + this.budget;
+      const deadline = lateDeadline ?? started + budget;
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
         performance.now() > deadline ||
@@ -855,7 +883,7 @@ class TileLayer {
       finest,
       seconds,
       reducedMotion,
-      started + this.budget,
+      started + budget,
     );
     this.notePeak();
     this.pending = pending || moving;
