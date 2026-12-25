@@ -80,9 +80,13 @@ const shadowOf = (id: string, at: Partial<ProjectileFrame> = {}): Mark[] =>
   marks((painter) => {
     flightOf(id).paintGround(painter, shot(0, at));
   });
+/** Each frame painted its own strike, unless a test names the seed: a landing's turn is kept by strike. */
+let seeds = 1000;
+const struck = (age: number, at: Partial<ImpactFrame>): ImpactFrame =>
+  strike(age, { seed: (seeds += 1), ...at });
 const landed = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
   marks((painter) => {
-    landingArtOf(id).paintAir(painter, strike(age, at));
+    landingArtOf(id).paintAir(painter, struck(age, at));
   });
 
 /** The one blade among `painted`: its steel, hilt then tip. */
@@ -318,7 +322,7 @@ const aimed = (at: Partial<ImpactHit> = {}, frame: Partial<ImpactFrame> = {}) =>
 });
 const floored = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
   marks((painter) => {
-    landingArtOf(id).paintGround(painter, strike(age, at));
+    landingArtOf(id).paintGround(painter, struck(age, at));
   });
 function landOf(frame: ImpactFrame): Landing {
   const land = landingOf(frame, hit());

@@ -184,9 +184,9 @@ const SHADOW_LEAST = 1.5;
 const NOTCH_OUT = 3;
 const NOTCH_HALF = 2.7;
 const NOTCH_IN = 1.8;
-/** The latch: half its length across the mouth, how far round it the bands are kept off, its least length, u. */
+/** The latch: half its length across the mouth, how far round it the bands are kept off (half its iron), its least length, u. */
 const LATCH_HALF = 4.2;
-const LATCH_REACH = 1;
+const LATCH_REACH = 1.3;
 const LATCH_LEAST = 3;
 /** The latch's lit line, in from its ends, and the elite's gold line, out from it, u. */
 const LATCH_LIT_IN = 0.8;
