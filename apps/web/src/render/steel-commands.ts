@@ -55,6 +55,7 @@
 
 import { getSkill } from "@vibewars/game-core";
 import { CAST_BAR_RISE } from "./cast-badge.js";
+import type { Box } from "./graphics-cull.js";
 import { capped, CASTER_HAND } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -94,9 +95,14 @@ function commandBark(elite: boolean): ImpactArt {
 const CALL = bark("take", false, GOLD_SPINE);
 
 /** What tells a cast from a later fire, a message's or a frame's. */
-interface Heard {
+export interface Heard {
   readonly hits: readonly { readonly targeted: boolean }[];
   readonly casterApplied: readonly string[];
+}
+
+/** Whether a message, or its frame, is the cast of the word that puts `castStatus` on: used on a body, or on the shouter. */
+export function isCastOf(castStatus: string, { hits, casterApplied }: Heard): boolean {
+  return hits.some((hit) => hit.targeted) || casterApplied.includes(castStatus);
 }
 
 /**
@@ -109,8 +115,7 @@ export function commandCall(castStatus?: string): ImpactArt {
   if (castStatus === undefined) {
     return CALL;
   }
-  const isCast = (strike: Heard): boolean =>
-    strike.hits.some((hit) => hit.targeted) || strike.casterApplied.includes(castStatus);
+  const isCast = (strike: Heard): boolean => isCastOf(castStatus, strike);
   return {
     ...CALL,
     takes: isCast,
@@ -145,7 +150,7 @@ interface Gifted extends BarBody {
 }
 
 /** Who got Energy: the shouter, and each living hit that did. */
-function giftedOf(frame: ImpactFrame): Gifted[] {
+export function giftedOf(frame: ImpactFrame): Gifted[] {
   const gifted: Gifted[] = [];
   if (frame.energy && frame.caster !== undefined && frame.casterFeet !== undefined) {
     const at = frame.casterFeet;
@@ -159,6 +164,9 @@ function giftedOf(frame: ImpactFrame): Gifted[] {
   }
   return gifted;
 }
+
+/** Where the glint at a gifted body's hand may paint, its feet at `at`. */
+export const giftedHandBounds = (at: Point): Box => handBounds(chestAt(at, CASTER_TALL));
 
 const ORDER = commandBark(false);
 
@@ -193,7 +201,7 @@ const COMMAND_GLINT: ImpactArt = {
       paintGlintAt(painter, held, to, alpha);
     }
   },
-  hitBounds: (at) => handBounds(chestAt(at, CASTER_TALL)),
+  hitBounds: giftedHandBounds,
 };
 
 /** Whether the bearer's own attack ended the shout: a strip's skill is not one, and a run-out names none. */

@@ -319,7 +319,9 @@ describe("the six echoes (1E2) (#5938)", () => {
       expect(getSkill(skill)?.elite ?? false, skill).toBe(skill === SOLDIERS);
       expect(RALLY.has(statusIn(skill)), skill).toBe(false);
     }
-    expect([...ECHOES.keys()]).toEqual(SIX.map(statusIn).sort());
+    expect([...ECHOES].filter(([, kind]) => kind !== "bead").map(([id]) => id)).toEqual(
+      SIX.map(statusIn).sort(),
+    );
   });
 
   it("are cast as Command's refrain, the elite with the hairline", () => {

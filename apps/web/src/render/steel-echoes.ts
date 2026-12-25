@@ -35,6 +35,9 @@
  *   Blazing Finale or Burning Refrain set alight. The message names no
  *   bearer, so nothing is drawn on one.
  *
+ * Motivation's four echoes (#5983, `steel-finales.ts`) wear the arc closed,
+ * with their own chants' bead in its middle.
+ *
  * Nothing here says the Burning, the block, the adrenaline, the speed or the
  * armor: the first two have their own cues, the others no field.
  */
@@ -55,6 +58,7 @@ import type {
 } from "./skill-signatures.js";
 import { chantPair, heldWord, PULSE_HALF, PULSE_WIDE, pulseOf } from "./steel-chants.js";
 import { commandCall, SPINE, wornWord } from "./steel-commands.js";
+import { BREAK_FADE, BREAK_SECONDS, paintBead, paintBeadRun, swellOf } from "./steel-shouts.js";
 import { arc, on, UP, wrap } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
@@ -62,8 +66,8 @@ import { ELITE_GOLD, IRON, SPARK, STEEL, stroke } from "./steel-vocab.js";
 
 // --- The echo arc -------------------------------------------------------------------------
 
-/** What a worn echo is: a rhythm of the singer's own, or one of the four gifts. */
-type EchoKind = "rhythm" | "finale" | "brand" | "harmony" | "haste";
+/** What a worn echo is: a rhythm of the singer's own, one of the four gifts, or Motivation's (#5983). */
+type EchoKind = "rhythm" | "finale" | "brand" | "harmony" | "haste" | "bead";
 
 /** The echoes by status id, sorted: the first one worn owns the body's one arc. */
 export const ECHOES: ReadonlyMap<string, EchoKind> = new Map<string, EchoKind>([
@@ -71,7 +75,11 @@ export const ECHOES: ReadonlyMap<string, EchoKind> = new Map<string, EchoKind>([
   ["blazing-finale", "finale"],
   ["burning-refrain", "brand"],
   ["enduring-harmony", "harmony"],
+  ["energizing-finale", "bead"],
+  ["finale-of-restoration", "bead"],
   ["hasty-refrain", "haste"],
+  ["mending-refrain", "bead"],
+  ["purifying-finale", "bead"],
   ["soldiers-fury", "rhythm"],
 ]);
 
@@ -133,13 +141,14 @@ function hearsWord({ worn }: OnBodyFrame): boolean {
   });
 }
 
-/** `frame`'s arc at `alpha`, with `pulse` the bright run along it: the whole line, still, under reduced motion. */
+/** `frame`'s arc at `alpha`, with `pulse` the bright run along it: the whole line, still, under reduced motion; `emptied`, one whose bead has gone. */
 function paintArc(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   kind: EchoKind,
   pulse: number | undefined,
   alpha: number,
+  emptied = false,
 ): void {
   const fury = frame.statusId === "soldiers-fury";
   const lit = fury && hearsWord(frame);
@@ -186,10 +195,20 @@ function paintArc(
       : run(at(pulse - PULSE_HALF), at(pulse + PULSE_HALF));
     stroke(painter, bright, PULSE_WIDE, SPARK, shown);
   }
+  if (kind === "bead" && !emptied) {
+    // Mending Refrain pays all the while, as Song of Power does.
+    const swell = frame.statusId === "mending-refrain" ? swellOf(frame) : 1;
+    paintBead(painter, on(frame.at, r, a), shown, swell);
+  }
 }
 
-/** A worn echo of `kind`: the arc while it owns the body's, its pulse, and its fade. */
-function echoArc(kind: EchoKind): OnBodyArt {
+/** Whether the end `frame` takes the arc's bead (#5983): the finale's own last fire, which names it. */
+function beadTaken({ statusId, spentBy }: OnBodyFrame, kind: EchoKind): boolean {
+  return kind === "bead" && spentBy === `paragon.${statusId}`;
+}
+
+/** A worn echo of `kind`: the arc while it owns the body's, its pulse, and its end: the bead taken, or the fade. */
+export function echoArc(kind: EchoKind): OnBodyArt {
   return {
     paintUnder: none,
     paintOver(painter, frame) {
@@ -204,9 +223,18 @@ function echoArc(kind: EchoKind): OnBodyArt {
     end: {
       seconds: FADE_SECONDS,
       paint(painter, frame, t) {
-        if (!frame.reducedMotion && ownsArc(frame)) {
-          paintArc(painter, frame, kind, undefined, 1 - t);
+        if (frame.reducedMotion || !ownsArc(frame)) {
+          return;
         }
+        if (beadTaken(frame, kind)) {
+          const k = (t * FADE_SECONDS) / BREAK_SECONDS;
+          if (k <= 1) {
+            paintArc(painter, frame, kind, undefined, 1 - k * BREAK_FADE, true);
+            paintBeadRun(painter, frame.at, frame.radius + ARC_OUT, echoAngle(frame.facing), k, 1);
+          }
+          return;
+        }
+        paintArc(painter, frame, kind, undefined, 1 - t);
       },
     },
   };

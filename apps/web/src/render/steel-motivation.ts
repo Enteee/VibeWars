@@ -41,6 +41,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import type { SignatureStrike } from "./combat-feedback.js";
 import type { Box } from "./graphics-cull.js";
 import { capped, clamp01 } from "./signature-kit.js";
 import type {
@@ -54,7 +55,7 @@ import type {
 } from "./skill-signatures.js";
 import { handBounds, TRIGGER_GLINT } from "./steel-blows.js";
 import { chantPair, heldWord } from "./steel-chants.js";
-import { wornWord } from "./steel-commands.js";
+import { type Heard, wornWord } from "./steel-commands.js";
 import { BREATH, breathOf } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
@@ -144,66 +145,80 @@ function wipeBounds({ x, y }: Point): Box {
 
 // --- The answers --------------------------------------------------------------------------
 
-/** The pair as `status` is sung, and the breath as its answer heals: two messages under one skill id. */
-function songAndBreath(status: string, elite: boolean): ImpactArt {
-  const pair = chantPair(elite, status);
+/** What a word gives back, on its own: the art of the answer, and whether a message pays it. */
+export interface Answer extends Omit<ImpactArt, "takes" | "paintGround" | "bounds"> {
+  readonly paid: (strike: SignatureStrike) => boolean;
+}
+
+/** The breath, sung, at who was healed. */
+export const BREATH_ANSWER: Answer = {
+  paid: ({ hits }) => hits.some((hit) => hit.healed >= 1),
+  life: (frame) => BREATH.life(frame),
+  paintAir: paintSungBreath,
+  // The answer is at the ally, wherever the singer stands.
+  hitBounds: ({ x, y }) => BREATH.bounds(x, y, ACTOR_RADIUS),
+};
+
+/** The wipe, down each body a condition was taken off. */
+export const WIPE_ANSWER: Answer = {
+  paid: ({ hits }) => hits.some((hit) => hit.removed >= 1),
+  life: () => FADE_SECONDS,
+  paintAir(painter, { age, hits, reducedMotion }) {
+    if (age > FADE_SECONDS) {
+      return;
+    }
+    const k = reducedMotion ? WIPE_WHOLE : clamp01(age / FADE_SECONDS);
+    for (const hit of hits) {
+      if (hit.removed >= 1) {
+        paintWipe(painter, chestAt(hit.at, hit.tall), k);
+      }
+    }
+  },
+  hitBounds: wipeBounds,
+  removalHits: true,
+};
+
+/** `landing` as a word is cast, and `answer` as it pays: two messages under one skill id, any other declined. */
+export function landingAndAnswer(
+  landing: ImpactArt,
+  isCast: (strike: Heard) => boolean,
+  { paid, ...answer }: Answer,
+): ImpactArt {
   return {
-    ...pair,
-    takes: (strike) =>
-      strike.casterApplied.includes(status) || strike.hits.some((hit) => hit.healed >= 1),
-    life: (frame) => Math.max(pair.life(frame), BREATH.life(frame)),
-    paintAir: paintSungBreath,
-    // The answer is at the ally, wherever the singer stands.
-    hitBounds: ({ x, y }) => BREATH.bounds(x, y, ACTOR_RADIUS),
+    ...landing,
+    ...answer,
+    takes: (strike) => isCast(strike) || paid(strike),
+    life: (frame) => Math.max(landing.life(frame), answer.life(frame)),
+    paintAir(painter, frame) {
+      if (!isCast(frame)) {
+        answer.paintAir(painter, frame);
+      }
+    },
   };
+}
+
+/** The pair as `status` is sung, and `answer` as it is answered. */
+function songAnd(status: string, elite: boolean, answer: Answer): ImpactArt {
+  return landingAndAnswer(
+    chantPair(elite, status),
+    ({ casterApplied }) => casterApplied.includes(status),
+    answer,
+  );
 }
 
 /**
- * The pair as `status` is sung, and the glint as its answer gives Energy, at
- * the ally who answered: that message's caster. The cast's own message may
- * hold Energy too, Leadership's, which is not the chant's.
+ * The glint at the ally who answered: that message's caster. The cast's own
+ * message may hold Energy too, Leadership's, which is not the chant's.
  */
-function songAndGlint(status: string): ImpactArt {
-  const pair = chantPair(false, status);
-  const isCast = (strike: Pick<ImpactFrame, "casterApplied">): boolean =>
-    strike.casterApplied.includes(status);
-  return {
-    ...pair,
-    takes: (strike) => isCast(strike) || strike.energy,
-    life: (frame) => Math.max(pair.life(frame), TRIGGER_GLINT.life(frame)),
-    paintAir(painter, frame) {
-      if (!isCast(frame)) {
-        TRIGGER_GLINT.paintAir(painter, frame);
-      }
-    },
-    casterBounds: handBounds,
-    energyOnly: true,
-  };
-}
-
-/** The pair as `status` is sung, and the wipe down each body its answer took a condition off. */
-function songAndWipe(status: string, elite: boolean): ImpactArt {
-  const pair = chantPair(elite, status);
-  return {
-    ...pair,
-    takes: (strike) =>
-      strike.casterApplied.includes(status) || strike.hits.some((hit) => hit.removed >= 1),
-    life: (frame) => Math.max(pair.life(frame), FADE_SECONDS),
-    paintAir(painter, { age, hits, reducedMotion }) {
-      if (age > FADE_SECONDS) {
-        return;
-      }
-      const k = reducedMotion ? WIPE_WHOLE : clamp01(age / FADE_SECONDS);
-      for (const hit of hits) {
-        if (hit.removed >= 1) {
-          paintWipe(painter, chestAt(hit.at, hit.tall), k);
-        }
-      }
-    },
-    hitBounds: wipeBounds,
-    removalHits: true,
-  };
-}
+const CHANT_GLINT: Answer = {
+  paid: ({ energy }) => energy,
+  life: (frame) => TRIGGER_GLINT.life(frame),
+  paintAir: (painter, frame) => {
+    TRIGGER_GLINT.paintAir(painter, frame);
+  },
+  casterBounds: handBounds,
+  energyOnly: true,
+};
 
 // --- The chants ---------------------------------------------------------------------------
 
@@ -237,20 +252,21 @@ function keptWord(
 
 /** A Restoration by its status id: the breath for its answer. */
 const restoration = (status: string): SkillSignature =>
-  keptWord(status, songAndBreath(status, false));
+  keptWord(status, songAnd(status, false, BREATH_ANSWER));
 
 /** A Zeal by its status id: the glint for its answer. */
-const zeal = (status: string): SkillSignature => keptWord(status, songAndGlint(status));
+const zeal = (status: string): SkillSignature =>
+  keptWord(status, songAnd(status, false, CHANT_GLINT));
 
 /** A Purification by its status id: the wipe for its answer. */
 const purification = (status: string, elite: boolean): SkillSignature =>
-  keptWord(status, songAndWipe(status, elite), { elite });
+  keptWord(status, songAnd(status, elite, WIPE_ANSWER), { elite });
 
 export const STEEL_MOTIVATION_SIGNATURES: SignatureTable = {
   // 1G1, the Restorations.
   "paragon.song-of-restoration": keptWord(
     "song-of-restoration",
-    songAndBreath("song-of-restoration", true),
+    songAnd("song-of-restoration", true, BREATH_ANSWER),
     { elite: true, taken: spentByAny },
   ),
   "paragon.aria-of-restoration": restoration("aria-of-restoration"),
