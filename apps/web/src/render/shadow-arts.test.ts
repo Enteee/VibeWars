@@ -4,13 +4,21 @@ import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
 import { playsAtCaster } from "./combat-feedback.js";
-import { HAZE_SECONDS, PARTING_SECONDS, STITCH_SECONDS } from "./shadow-arts.js";
+import {
+  BURST_SECONDS,
+  CALTROPS_SECONDS,
+  HAZE_SECONDS,
+  PARTING_SECONDS,
+  SMEAR_SECONDS,
+  STITCH_SECONDS,
+} from "./shadow-arts.js";
 import { AIR_CAP, CASTER_HAND, STILL_FLASH } from "./signature-kit.js";
 import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
 import { hit, inkOf, marks, strike, strikeSent, type Mark } from "./signatures/test-support.js";
 import { SHADOW } from "./steel-daggers.js";
 import { paintStepLanded, paintStepLeft, STEP_STILL } from "./steel-steps.js";
-import { CASTER_TALL, ELITE_GOLD, STEEL_EDGE } from "./steel-vocab.js";
+import { MOTION } from "./steel-swords.js";
+import { CASTER_TALL, ELITE_GOLD, headAt, STEEL_EDGE } from "./steel-vocab.js";
 
 const CHARGE = "assassin.deaths-charge";
 const HEART = "assassin.heart-of-shadow";
@@ -274,5 +282,124 @@ describe("the haze (I1)", () => {
 
   it("stays on the foe though she did not move", () => {
     expect(golds({ step: undefined })).toEqual(golds());
+  });
+});
+
+/** The foe a powder is used on, and one beside it. */
+const FOE = hit({ at: THEM, damage: 0, targeted: true });
+const BESIDE = hit({ at: { x: THEM.x + 30, y: THEM.y }, damage: 0 });
+const POWDERED = { at: THEM, step: undefined, hits: [FOE, BESIDE] };
+
+describe("Caltrops (I3)", () => {
+  const CALTROPS = "assassin.caltrops";
+  const AREA = { ...POWDERED, radius: AREA_ADJACENT };
+  const lying = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    ground(CALTROPS, age, { ...AREA, ...at });
+  /** Each caltrop's middle: the bend of its two charcoal lines. */
+  const middles = (painted: readonly Mark[]): Point[] =>
+    coloured(painted, SHADOW)
+      .filter(({ points }) => points.length === 3)
+      .flatMap(({ points }, index) => (index % 2 === 0 ? points.slice(1, 2) : []));
+
+  it.each([0.1, 0.7])("lays nine inside the area and one at each struck heel, at %s s", (age) => {
+    const all = middles(lying(age));
+    expect(all).toHaveLength(11);
+    for (const { x, y } of all.slice(0, 9)) {
+      expect(Math.hypot(x - THEM.x, y - THEM.y)).toBeLessThan(AREA_ADJACENT);
+    }
+    for (const [index, { at }] of [FOE, BESIDE].entries()) {
+      expect(all[9 + index]?.y).toBe(at.y + ACTOR_RADIUS + 3);
+      expect(Math.abs((all[9 + index]?.x ?? 0) - at.x)).toBeLessThan(ACTOR_RADIUS);
+    }
+    expect(middles(lying(age, { hits: [FOE] }))).toHaveLength(10);
+  });
+
+  it("holds them without a pulse, fades them last, gone by 900 ms", () => {
+    expect(lying(0.7)).toEqual(lying(0.2));
+    const alpha = (age: number) => Math.max(...lying(age).map((mark) => mark.alpha));
+    expect(alpha(0.85)).toBeLessThan(alpha(0.7));
+    expect(lying(CALTROPS_SECONDS)).toEqual([]);
+    expect(lying(0.95)).toEqual([]);
+  });
+
+  it("draws nothing in the air, and plays only where a foe was struck", () => {
+    for (const age of [0, 0.1, 0.5, 0.85]) {
+      expect(air(CALTROPS, age, AREA)).toEqual([]);
+    }
+    expect(artOf(CALTROPS).emptyTarget).toBeUndefined();
+  });
+
+  it("stays in the box it is culled by, a heel at the area's edge too", () => {
+    const edge = hit({ at: { x: THEM.x, y: THEM.y + AREA_ADJACENT } });
+    const box = artOf(CALTROPS).bounds(THEM.x, THEM.y, AREA_ADJACENT);
+    for (const { x, y } of lying(0.5, { hits: [FOE, edge] }).flatMap(inkOf)) {
+      expect(x).toBeGreaterThan(box.left);
+      expect(x).toBeLessThan(box.right);
+      expect(y).toBeGreaterThan(box.top);
+      expect(y).toBeLessThan(box.bottom);
+    }
+  });
+
+  it("lies in place from the start under reduced motion, and goes without a fade", () => {
+    expect(middles(lying(0, STILL))).toEqual(middles(lying(0.5)));
+    for (const age of [0.2, 0.41, 0.89]) {
+      expect(lying(age, STILL)).toEqual(lying(0, STILL));
+    }
+    expect(lying(0.95, STILL)).toEqual([]);
+  });
+});
+
+describe("Blinding Powder (I3)", () => {
+  const POWDER = "assassin.blinding-powder";
+  const thrown = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    air(POWDER, age, { ...POWDERED, ...at });
+  const filled = (painted: readonly Mark[], corners: number): Mark[] =>
+    painted.filter(({ name, points }) => name === "fillPoints" && points.length === corners);
+  const grains = (painted: readonly Mark[]): Mark[] => filled(painted, 4);
+  const smears = (painted: readonly Mark[]): Mark[] => filled(painted, 11);
+
+  it("bursts round the foe it was used on alone, every third grain grey, gone by 300 ms", () => {
+    const burst = grains(thrown(0.1));
+    expect(burst).toHaveLength(30);
+    expect(coloured(burst, MOTION)).toHaveLength(10);
+    const middle = middleOf(burst.map(({ points }) => middleOf(points)));
+    expect(Math.abs(middle.x - THEM.x)).toBeLessThan(6);
+    expect(grains(thrown(0.29))).toHaveLength(30);
+    expect(grains(thrown(BURST_SECONDS))).toEqual([]);
+  });
+
+  it("smears the eyes of each body it blinded, gone by 500 ms", () => {
+    for (const age of [0.1, 0.45]) {
+      const bands = smears(thrown(age));
+      expect(bands).toHaveLength(2);
+      for (const [index, { at, tall }] of [FOE, BESIDE].entries()) {
+        const { x, y } = middleOf(bands[index]?.points ?? []);
+        expect(Math.hypot(x - at.x, y - headAt(at, tall).y)).toBeLessThan(4);
+      }
+    }
+    expect(thrown(SMEAR_SECONDS)).toEqual([]);
+  });
+
+  it("has no burst when the foe it was used on took nothing", () => {
+    const painted = thrown(0.1, { hits: [BESIDE] });
+    expect(grains(painted)).toEqual([]);
+    expect(smears(painted)).toHaveLength(1);
+  });
+
+  it("draws nothing without the off-hand's mark, and nothing on the ground", () => {
+    const art = artOf(POWDER);
+    expect(art.emptyTarget).toBeUndefined();
+    const lost = strikeSent(POWDER, [
+      { kind: "skill-used", casterId: "me", skillId: POWDER, targetId: "them" },
+    ]);
+    expect(lost?.hits ?? []).toEqual([]);
+    expect(lost !== undefined && playsAtCaster(lost, art)).toBe(false);
+    expect(ground(POWDER, 0.1, POWDERED)).toEqual([]);
+  });
+
+  it("is one still under reduced motion, gone after 150 ms", () => {
+    expect(grains(thrown(0.1, STILL))).toHaveLength(30);
+    expect(thrown(0.1, STILL)).toEqual(thrown(0, STILL));
+    expect(thrown(0.16, STILL)).toEqual([]);
   });
 });
