@@ -265,11 +265,14 @@ export const gatheringBounds = (x: number, y: number): Box =>
 
 /**
  * A gathering round the leader's feet, where `leaderAt` says it paid her;
- * its first frame held, off the body, under reduced motion.
+ * its first frame held for `held` seconds, off the body, under reduced motion.
  */
-export function gathering(leaderAt: (frame: ImpactFrame) => Point | undefined): ImpactArt {
+export function gathering(
+  leaderAt: (frame: ImpactFrame) => Point | undefined,
+  held = FADE_SECONDS,
+): ImpactArt {
   const gathered = (frame: ImpactFrame): Point | undefined =>
-    frame.age > FADE_SECONDS ? undefined : leaderAt(frame);
+    frame.age > (frame.reducedMotion ? held : FADE_SECONDS) ? undefined : leaderAt(frame);
   return {
     life: () => FADE_SECONDS,
     paintGround(painter, frame) {

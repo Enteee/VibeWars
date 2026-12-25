@@ -108,13 +108,17 @@ const CALL_AND_WIPE: ImpactArt = {
 
 /** When Leader's Zeal's glint starts, s: half through the gathering, which it ends. */
 export const ZEAL_GLINT_AT = FADE_SECONDS / 2;
-const ZEAL_GATHERING = gathering(({ energy, casterFeet }) => (energy ? casterFeet : undefined));
+const ZEAL_SECONDS = ZEAL_GLINT_AT + BLOW_SECONDS;
+const ZEAL_GATHERING = gathering(
+  ({ energy, casterFeet }) => (energy ? casterFeet : undefined),
+  ZEAL_SECONDS,
+);
 
 /** Leader's Zeal's land, at the leader: the gathering, then the glint. */
 const GATHERED_GLINT: ImpactArt = {
   ...ZEAL_GATHERING,
   takes: ({ energy }) => energy,
-  life: () => ZEAL_GLINT_AT + BLOW_SECONDS,
+  life: () => ZEAL_SECONDS,
   paintAir(painter, frame) {
     ZEAL_GATHERING.paintAir(painter, frame);
     paintGlint(painter, { ...frame, age: frame.age - ZEAL_GLINT_AT + GLINT_AT });

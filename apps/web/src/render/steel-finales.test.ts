@@ -483,6 +483,8 @@ describe("Leader's Zeal (1H2) (#5984)", () => {
     expect(coloured(still(0), PARAGON_GOLD)).toHaveLength(GATHERED);
     expect(coloured(still(0), ENERGY).length).toBeGreaterThan(0);
     expect(still(0.1)).toEqual(still(0));
+    // Past the glint's flash the strokes hold to the strike's end.
+    expect(coloured(still(0.41), PARAGON_GOLD)).toHaveLength(GATHERED);
   });
 
   it("takes the Energy, and declines a bare use: nobody near, or a full bar", () => {
