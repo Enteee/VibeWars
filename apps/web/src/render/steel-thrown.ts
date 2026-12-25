@@ -367,7 +367,10 @@ function paintShove(
   }
 }
 
-/** A palm's land: `open` wide, over the `mark` its skill places, the shove behind it when it knocked the foe down. */
+/**
+ * A palm's land: `open` wide, over the `mark` its skill places, the shove behind
+ * it when it knocked the foe down; no shove under reduced motion, being motion.
+ */
 function palmLand(mark: "opening" | "latch" | "none", open = 1): ImpactArt {
   return {
     // A strip that found nothing sends no event, and the hand still grasps.
@@ -392,7 +395,7 @@ function palmLand(mark: "opening" | "latch" | "none", open = 1): ImpactArt {
       if (palm === undefined) {
         return;
       }
-      if (mark === "opening" && hit.knocked) {
+      if (mark === "opening" && hit.knocked && !frame.reducedMotion) {
         const way = along(chestAt(swingOf(frame, hit).from, CASTER_TALL), palm.at);
         paintShove(painter, palm.at, way, bodies, heldAlpha(frame));
       }
