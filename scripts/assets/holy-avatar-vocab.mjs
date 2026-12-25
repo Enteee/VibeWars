@@ -9,7 +9,7 @@
 //   - the renderer's generic form cue as a stand-in: the 1.35x body, the
 //     cold aura in its two steps, the cape toned to ash (`formAura`,
 //     `ashCape`), so a panel can show what #3229 already draws;
-//   - THE GOD'S ASH: one ash tone per god for the cape (`GODS[god].ash`);
+//   - THE GOD'S ASH: one ash per god, mixed `ASH_SHARE` into the player's cape (`mixAsh`), a tint and not a tell;
 //   - THE SIGN: a 6 u Holy-gold glyph per god, worn twice, in the cold
 //     aura at her right and left (`sign`, `signs`), its flare on an answer,
 //     its rise at the end (`signsEnd`), its lighting at the change (`arrive`);
@@ -45,6 +45,18 @@ export const AURA = {
 /** The renderer's one ash today (`body-painter.ts:279`) and its share. */
 export const ASH = "#7a7672";
 export const ASH_SHARE = 0.7;
+/**
+ * The renderer's `towardsAsh` (`body-painter.ts`): `wear`, the cape the
+ * player picked, moved `ASH_SHARE` of the way to `ash`. The other 0.3 stays
+ * the player's, so the result is a tint of their cape and never a tell of the
+ * god on its own. @param {string} wear @param {string} ash
+ */
+export const mixAsh = (wear, ash, share = ASH_SHARE) => {
+  const ch = (/** @type {string} */ h, /** @type {number} */ i) =>
+    parseInt(h.slice(1 + i, 3 + i), 16);
+  const hex = (/** @type {number} */ v) => Math.round(v).toString(16).padStart(2, "0");
+  return `#${[0, 2, 4].map((i) => hex(ch(wear, i) + (ch(ash, i) - ch(wear, i)) * share)).join("")}`;
+};
 
 /**
  * The five gods in catalog order: the god's name, the sign at her sides,
@@ -157,8 +169,9 @@ export const holyAvatarVocab = (/** @type {number} */ S) => {
       `${f(c[0] + side[0] * k)} ${f(c[1] + side[1] * k)}`;
     return `<path d="M${p(root, -w)} L${p(hem, -w * 0.8)} Q${p(add(hem, back, r * 0.12), 0)} ${p(hem, w * 0.8)} L${p(root, w)} Z" fill="${tone}" fill-opacity="${f(a)}" stroke="#08080a" stroke-width="${f(0.6 * S)}" stroke-opacity="${f(0.6 * a)}"/>`;
   };
-  /** The ash cape of a formed body: the god's ash, or the renderer's one ash today. @param {Pt} b @param {Pt} t @param {GodId | undefined} god */
-  const ashCape = (b, t, god, r = formR) => cape(b, t, god ? GODS[god].ash : ASH, r);
+  /** The ash cape of a formed body: `wear`, the player's cape, toned `ASH_SHARE` to the god's ash, or to the renderer's one ash today. @param {Pt} b @param {Pt} t @param {GodId | undefined} god @param {string} wear */
+  const ashCape = (b, t, god, wear, r = formR) =>
+    cape(b, t, mixAsh(wear, god ? GODS[god].ash : ASH), r);
 
   // ---- the sign --------------------------------------------------------------------------
   /** A soft halo under a glyph, Holy's light, no edge. @param {Pt} c */
@@ -412,6 +425,7 @@ export const holyAvatarVocab = (/** @type {number} */ S) => {
     formAura,
     cape,
     ashCape,
+    mixAsh,
     sign,
     signPoints,
     signs,

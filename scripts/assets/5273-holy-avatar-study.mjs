@@ -1,7 +1,7 @@
 // Holy avatar study (#5997): Mysticism board F of #5273, the five avatars
 // and the four guards, on a Dervish. The renderer's generic form cue (#3229:
 // the 1.35x body, the ash cape, the cold aura) is kept; the study says what
-// tells the five gods apart on it (the god's ASH on the cape, the god's SIGN
+// tells the five gods apart on it (the god's SIGN beside the body, the god's ASH a tint on the cape
 // worn twice in the aura at her sides), what the change and the return are
 // (Holy's ray on her at the change, the signs going out upward at the end),
 // what each god answers with when a Dervish enchantment ends on her (the
@@ -127,7 +127,14 @@ const figure = (o, Z) => {
   const facing = o.facing ?? /** @type {Pt} */ ([x + 10, y - 4]);
   let s = "";
   if (formed) s += K.formAura(c, o.breath ?? 1, r);
-  if (formed) s += K.ashCape(c, facing, o.form === "plain" ? undefined : o.form, r);
+  if (formed)
+    s += K.ashCape(
+      c,
+      facing,
+      o.form === "plain" ? undefined : o.form,
+      o.cape ?? (o.team === C.foe ? CAPE.foe : CAPE.friend),
+      r,
+    );
   else if (o.cape && !o.down) s += K.cape(c, facing, o.cape, r);
   s += o.under ?? "";
   if (o.down) s += K.fallen(c, o.team);
@@ -401,28 +408,37 @@ const legend = () => {
   const K = holyAvatarVocab(5);
   const y = 58;
   const xs = [30, 78, 126, 174, 222];
-  let s = ctext(125, 18, "the five signs at 5 px/unit, 6 u, worn at her right and left", 8);
+  let s = ctext(125, 18, "the five signs, 6 u, at 5 px/unit; the ashes", 8);
   GOD_IDS.forEach((g, i) => {
     s += K.sign([xs[i], y], g, 1);
     s += ctext(xs[i], y + 34, GODS[g].god, 8);
     s += ctext(xs[i], y + 45, GODS[g].sign, 8);
-    s += `<rect x="${f(xs[i] - 12)}" y="${f(y + 52)}" width="24" height="10" fill="${GODS[g].ash}" stroke="#08080a" stroke-width="0.6"/>`;
+    // the god's ash, then what the renderer draws: 0.7 of it over the friend's blue and over the foe's red
+    [GODS[g].ash, K.mixAsh(CAPE.friend, GODS[g].ash), K.mixAsh(CAPE.foe, GODS[g].ash)].forEach(
+      (tone, k) => {
+        s += `<rect x="${f(xs[i] - 12 + k * 8)}" y="${f(y + 52)}" width="8" height="10" fill="${tone}"/>`;
+      },
+    );
+    s += `<rect x="${f(xs[i] - 12)}" y="${f(y + 52)}" width="24" height="10" fill="none" stroke="#08080a" stroke-width="0.6"/>`;
     s += ctext(xs[i], y + 72, GODS[g].ashName, 7);
   });
-  const y2 = 158;
+  s += ctext(125, y + 82, "ash · over blue · over red: a tint; the sign is the tell", 7);
+  const y2 = 166;
   /** A knot drawn at `p` itself: the body it would hang on is back along its angle. @param {Pt} p @param {GuardId} id */
   const knotAt = (p, id) => {
     const a = GUARDS[id].angle;
     const d = 14 * 5 + 3.25 * 5;
     return K.knot([p[0] - Math.cos(a) * d, p[1] - Math.sin(a) * d], id);
   };
-  s += K.sign([xs[0], y2], "grenth", 1, 1, 1) + ctext(xs[0], y2 + 30, "flared: answered", 7);
-  s += knotAt([xs[1], y2], "intimidating-aura") + ctext(xs[1], y2 + 30, "post: more", 7);
-  s += knotAt([xs[2], y2], "faithful-intervention") + ctext(xs[2], y2 + 30, "bar: held", 7);
+  /** Two short label lines under a piece. @param {number} x @param {string} top @param {string} bottom */
+  const two = (x, top, bottom) => ctext(x, y2 + 32, top, 7) + ctext(x, y2 + 41, bottom, 7);
   s +=
-    knotAt([xs[3], y2], "watchful-intervention") + ctext(xs[3], y2 + 30, "hearted: for another", 7);
+    holyAvatarVocab(3.4).sign([xs[0], y2], "grenth", 1, 1, 1) + two(xs[0], "flared:", "answered");
+  s += knotAt([xs[1], y2], "intimidating-aura") + two(xs[1], "post:", "more");
+  s += knotAt([xs[2], y2], "faithful-intervention") + two(xs[2], "bar:", "held");
+  s += knotAt([xs[3], y2], "watchful-intervention") + two(xs[3], "hearted:", "for another");
   s += `<rect x="${f(xs[4] - 12)}" y="${f(y2 - 8)}" width="24" height="10" fill="#7a7672" stroke="#08080a" stroke-width="0.6"/>`;
-  s += ctext(xs[4], y2 + 18, "today's ash", 7) + ctext(xs[4], y2 + 30, "#7a7672", 7);
+  s += two(xs[4], "today's ash", "#7a7672");
   return s;
 };
 row(
@@ -444,19 +460,36 @@ row(
     wornPanel("dwayna", {}, (c, _K) => ctext(c[0], 14, "Avatar of Dwayna: dove ash, two wings", 8)),
     scene({
       Z: 1,
-      actors: GOD_IDS.map((g, i) =>
-        avatar([30 + i * 48, i % 2 ? 128 : 84], [30 + i * 48 + 30, 60], g, { bar: true }, V1),
-      ),
-      air: GOD_IDS.map((g, i) =>
-        ctext(30 + i * 48, i % 2 ? 128 + 44 : 84 - 42, GODS[g].god, 8),
-      ).join(""),
+      actors: [
+        ...GOD_IDS.map((g, i) =>
+          avatar(
+            [30 + i * 46.5, i % 2 ? 100 : 76],
+            [60 + i * 46.5, i % 2 ? 76 : 52],
+            g,
+            { bar: true },
+            V1,
+          ),
+        ),
+        ...GOD_IDS.map((g, i) =>
+          avatar(
+            [30 + i * 46.5, i % 2 ? 182 : 158],
+            [60 + i * 46.5, i % 2 ? 158 : 134],
+            g,
+            { bar: true, team: C.foe },
+            V1,
+          ),
+        ),
+      ],
+      air:
+        GOD_IDS.map((g, i) => ctext(30 + i * 46.5, 40, GODS[g].god, 8)).join("") +
+        ctext(125, 214, "a foe's five, over red: the tint moves, the sign stays", 7),
     }),
   ],
   [
     "What exists today (#3229): every form is the body at FORM_SCALE 1.35, the cape toned 0.7 to one ash #7a7672, no emblem frame, and the cold aura #c8def2 under the disc in two steps (7 u at 0.12, 3.5 u at 0.18), breathing. Nothing says which god. F keeps all three; the aura stays cold: the cue every form shares, and a hue there would be a side's or the hex's for three gods of five.",
-    "What F adds. The ash: each god has its own, a grey leaning the god's way, never a team colour's saturation: moss, dove, ember, bone, violet. The sign: a 6 u Holy-gold glyph in the aura at her right and left, r+3 to r+9, on the body's centre line, in a soft seat so it carries on pale floors: leaf, wing, sword, skull, twins (Grenth's skull and Lyssa's twins are the wiki's).",
+    "What F adds. The ash: each god's own (moss, dove, ember, bone, violet), mixed 0.7 into the player's cape: a tint that leans, never the tell (swatches: ash, over blue, over red). The sign: a 6 u Holy-gold glyph in the aura at her right and left, r+3 to r+9, on the body's centre line, in a soft seat so it carries on pale floors: leaf, wing, sword, skull, twins.",
     "Avatar of Dwayna worn at 3.4x: the grown body, the dove ash cape, the aura, two wings at her sides, nothing on the body itself: a form is no enchantment, so no brass ring, no wash, no tell, no mark in any Monk place. The sign is Holy's gold, not elite gold: it stands on the cold aura, not on the body's dark, and every form is an elite already by its size.",
-    "Game zoom, 1 px per unit, bars on: the five side by side. At a glance a form is the big body with the pale aura; which god is the pair of gold points at its sides and the cape's grey; at a zoom the glyph. Dwayna and Balthazar both deal holy: wing against sword, dove against ember, and a heal on her against Burning on the foes when a zeal ends.",
+    "Game zoom, 1 px per unit, bars on: the five side by side. At a glance a form is the big body with the pale aura; which god is the pair of gold points at its sides; at a zoom the glyph. The tint over blue, and over red on the foes below, only confirms it. Dwayna and Balthazar both deal holy: wing against sword, and a heal on her against Burning on the foes when a zeal ends.",
   ],
 );
 
@@ -490,7 +523,7 @@ const GOD_CAPTIONS = /** @type {Record<GodId, string[]>} */ ({
     "The change: the ray, the grown body, violet ash, the twins. Violet ash is a grey; the hex halo's violet #a77bff is saturated and outside a foe's rim, and nothing of Lyssa is either.",
     "Worn, 74 s: violet ash and two pairs of crescents, the twins in their dance. Dervish enchantments recharge 50% faster (the bar's) and chaos damage (nothing on the steel). The form that makes the most ends happen is the one whose answer is the smallest.",
     "The answer: the light leaves her to nearby and takes 1 Energy from each foe it reaches; she gains what they lost. Not silent: a foe's energy-loss is its hit's energyLost, her energy-gain the frame's energy flag (combat-feedback.ts:412, :446). The twins flare, three motes rise off each sign (energy back, E's rule, whatever the amount); floats are the renderer's.",
-    "Game zoom: the ring, the flared twins, the motes, a foe's -1. Keyed under avatar-of-lyssa on hits with energyLost for the ring and energy for the motes; the message is never energy-only (it has hits), so no opt-in is needed.",
+    "Game zoom: the ring, the flared twins, the motes, a foe's -1. Keyed under avatar-of-lyssa on hits with energyLost for the ring and energy for the motes; the message has no hits of its own: energy-steal emits only energy-loss and energy-gain, and a drained body becomes a hit only when the art sets energyLossHits: true (ImpactArt, #5426). Without it nothing draws.",
   ],
 });
 for (const god of GOD_IDS) {
@@ -535,7 +568,7 @@ row(
     "The end, 0.6 s, from the last worn frame (OnBodyEnd): the signs go out upward, Holy's way, rising a quarter radius and fading, no motes, no ring: a form's end pays nothing and strikes nobody (the gods answer enchantments ending, never their own). The aura dims with them. #endForm cancels her action and stops her input the same tick: the cast bar empties, the renderer's.",
     "Close-up, 0.7 of the end: the swords two thirds gone, the aura at a third. The body drops back to its own radius and the cape to its colours on the next frame (both are the snapshot's, not this study's); the signs leaving upward are the one thing the end adds, and they alone say 'the god left' rather than 'she died'.",
     "Her death ends the form with her: the fallen pose, no aura, no sign, no rise. A corpse has no upward light. Nothing of the god lingers over a body, and no answer fires: the status-removed of her enchantments at death is the sim's, and the form is gone before it.",
-    "Game zoom: worn, the end with the empty cast bar, her own body back with its team cape. A form that ends is never a spend: no grains, no releasedBy; the end plays every time, including under a death where it does not (the fallen pose takes everything).",
+    "Game zoom: worn, the end with the empty cast bar, her own body back with its team cape. A form that ends is never a spend: no grains, no releasedBy; the end plays on every end but her death, where the fallen pose takes everything and nothing rises.",
   ],
 );
 
@@ -580,13 +613,13 @@ row(
       {
         me: { form: "grenth", over: zealsOn(1).zealEnd([108, 118], "mystic-vigor", 0.5) },
         them: null,
-        label: "a strip: plain end, no god",
+        label: "a strip: plain end",
       },
       {
         me: { form: "grenth", flare: 1 },
         them: null,
         air: (c, _t, K) => K.godRing(c, REACH.adjacent, 0.9),
-        label: "a strip of a zeal: the god still answers",
+        label: "a zeal stripped: god answers",
       },
     ]),
   ],
@@ -619,8 +652,8 @@ row(
       air:
         castBar(ALLY, 0.6) +
         `<line x1="${f(ALLY[0] + 12)}" y1="${f(ALLY[1] - 10)}" x2="${f(ME[0] - 22)}" y2="${f(ME[1] + 8)}" stroke="#e6e6e6" stroke-width="0.8" stroke-dasharray="2 3" stroke-opacity="0.5"/>` +
-        ctext(ME[0], ME[1] + 48, "a Monk's cast at her: refused before any event", 8) +
-        ctext(ME[0], ME[1] + 60, "nothing is drawn; the veil was the message", 8),
+        ctext(ME[0] + 42, ME[1] + 62, "a Monk's cast at her: refused, no event", 8) +
+        ctext(ME[0] + 42, ME[1] + 74, "nothing drawn; the veil was the message", 8),
     }),
     zoomRow([
       { me: { ring: true, over: V1.vow([30, 118]) }, label: "worn, 9 s" },
@@ -709,7 +742,7 @@ row(
         }),
         foe(NEAR_A),
       ],
-      air: V.payBloom(ME, 150, 0.8, rnd) + float(ME, "+150", FLOAT_HEAL),
+      air: V.payBloom(ME, 126, 0.8, rnd) + float(ME, "+126", FLOAT_HEAL),
     }),
     zoomRow([
       {
@@ -722,21 +755,21 @@ row(
           health: 0.48,
           over: V1.guardEnd([108, 118], "faithful-intervention", 0.5),
         },
-        air: (c, _t, K) => K.payBloom(c, 150, 0.8, rnd),
+        air: (c, _t, K) => K.payBloom(c, 126, 0.8, rnd),
         label: "under half: bar up, bloom",
       },
       {
         me: { ring: false, over: V1.spend([186, 118], 0.6) },
         them: null,
-        air: (c, _t, K) => K.payBloom(c, 150, 0.6, rnd),
+        air: (c, _t, K) => K.payBloom(c, 126, 0.6, rnd),
         label: "a B scythe spends it: grains, bloom",
       },
     ]),
   ],
   [
     "The cast, 2 s: the wash and the bar lighting on the ring at 67.5 degrees, right of the bottom. No duration: it has no clock, and endsAt is null on its frame; the mark counts nothing down. A bar lying along the ring is E's bar, health back, held outside the rim: a heal that is waiting.",
-    "Worn: the bar on the ring, 2.6 u, in a seat. It ends when damage drops her under half, or on any end at all: a foe's strip, a B scythe's spend, a Signet of Pious Light. Every end heals 150 (rank 12), in its own message under this id: status-removed on her, then healed on her own hit with healedFor.",
-    "The end at half health: the bar goes out upward (OnBodyEnd), and the heal is the Monk's answer bloom on her chest, 4 u and a unit per 18: 12.3 u for 150, the largest bloom on any Dervish board, under the renderer's float. The bloom is an impact under this id on healed; the rise is the body's end; two hooks, one second.",
+    "Worn: the bar on the ring, 2.6 u, in a seat. It ends when damage drops her under half, or on any end at all: a foe's strip, a B scythe's spend, a Signet of Pious Light. Every end heals 126 (rank 12; 30 at rank 0), in its own message under this id: status-removed on her, then healed on her own hit with healedFor.",
+    "The end at half health: the bar goes out upward (OnBodyEnd), and the heal is the Monk's answer bloom on her chest, 4 u and a unit per 18: 11.0 u for 126, under the renderer's float. The bloom is an impact under this id on healed; the rise is the body's end; two hooks, one second.",
     "Game zoom: worn; the end under half; spent by a B scythe: fourteen grains leaving her under B's ring, the bar's own end declining on releasedBy, and the bloom all the same, because the heal fires on any end. A strip by a foe: no grains, the bar rises, the bloom plays: a strip of Faithful Intervention heals her, and the art shows it.",
   ],
 );
@@ -904,7 +937,7 @@ row(
     "An Avatar of Melandru wearing Pious Renewal and Mystic Vigor (E's washes summed, the tells in their slots on the grown rim), board C's Dust Cloak (the crust standing in) and Faithful Intervention's bar on the brass ring at the grown r+3.25. Inside the rim is E's and C's; the ring is the guards'; the aura is the god's. Nothing sits on anything.",
     "The same under a hex: the halo scales with the body (1.35x, 3191-skill-visuals.md:40) and floats above the bar; the signs are on the centre line, 1.5 r below the halo's top and outside the ring. Violet outside, gold on the sides, brass between, gold inside: four radii, four meanings.",
     "A D/Mo as Avatar of Lyssa with a Monk's lamp at the heart side, a guard arc on the top rim and Heart of Holy Flame's tongue: the Monk's places are the Monk's, scaled with the body; the twins are in the aura and touch none of them. The Monk's arc and the sign are both soft gold; the arc is on the rim's top, the sign at the sides, and a Dervish is never confused with a Monk.",
-    "Game zoom: Avatar of Balthazar and Avatar of Dwayna side by side, then a plain Dervish wearing the same zeal as Dwayna. Two gods are told by their sign pairs and their greys, never by a hue in the light. The dashed r+8 and the bar's column on the grown body: the signs at r+3 to r+9 lie on the centre line, below the r+8 line and outside the column.",
+    "Game zoom: Avatar of Balthazar and Avatar of Dwayna side by side, then a plain Dervish wearing the same zeal as Dwayna. Two gods are told by their sign pairs, never by the cape's tint or a hue in the light. The dashed r+8 and the bar's column on the grown body: the signs at r+3 to r+9 lie on the centre line, below the r+8 line and outside the column.",
   ],
 );
 
@@ -985,7 +1018,7 @@ row(
   [
     "Eight facings of Avatar of Dwayna at game zoom: the signs are fixed in view coordinates, right and left, like E's slots and the Monk's places; the scythe's haft lies over whichever side she faces, and the other wing shows. That is why the sign is worn twice, and why it is never one glyph at the crown: the crown is under the sprite in play.",
     "The sign against the Monk's marks on one body (a D/Mo as Avatar of Grenth): the lamp at the heart side (a disc with a heart, inside), the upkeep mote on the ring (a mote with the warm edge, upper right), Mystic Corruption's hollow (a ring of gold, inside, lower half) and the skull (a glyph in the aura, outside, at the sides). Four places, four shapes; nothing here is violet or edged.",
-    "Load: an 8v8 with four avatars up. Each costs what #3229 already draws plus two static glyphs; an answer is one ring for 0.3 s and one flare for 0.4 s, a few times in ten seconds across the field. Four forms losing an enchantment every few seconds is at most eight rings a minute: less than one flash board's casts.",
+    "Load: an 8v8 with four avatars up. Each costs what #3229 already draws plus two static glyphs; an answer is one ring for 0.3 s and one flare for 0.4 s, a few times in ten seconds across the field. Four forms each losing an enchantment every 5 s is 48 rings a minute across the field, 0.3 s each: a ring is on screen for 14 s of every 60, under one at a time on average.",
     "Reduced motion: the aura still and full (formAuraBreath returns 1 today), the signs laid whole at the change and dimming in place at the end with no rise, the answer ring at rest at its reach for 0.3 s, the flare a still white core for 0.4 s, the motes standing at the signs, the bloom open at full size. The veil formed whole; the knots lit at once.",
   ],
 );
@@ -1084,7 +1117,7 @@ extraRow(rows.length, "Floors: the kit on grass, hall, snow and the heavenly flo
   ],
   [
     kitOn(),
-    "Hall: the same on warm grey. The aura is the one cold thing on a body here and says 'a form' by itself; the ashes read against the grey as five greys with a lean, moss and ember the clearest, dove the faintest.",
+    "Hall: the same on warm grey. The aura is the one cold thing on a body here and says 'a form' by itself; the cape's tint leans the god's way against the grey, 0.3 of it still the player's blue: a hint, not a read; the sign is the read.",
     HALL,
   ],
   [
@@ -1094,7 +1127,7 @@ extraRow(rows.length, "Floors: the kit on grass, hall, snow and the heavenly flo
   ],
   [
     kitOn(),
-    "The heavenly floor, pale cream, the worst case: the aura is gone, the veil's cap is gone, the wash is gone off the sprite. What stays: the body's size, the ashes (five greys on cream, all darker than it), the signs and the knots in their seats, the elite hem, the ring's warm edge. The god is still read.",
+    "The heavenly floor, pale cream, the worst case: the aura is gone, the veil's cap is gone, the wash is gone off the sprite. What stays: the body's size, the toned cape (darker than cream), the signs and the knots in their seats, the elite hem, the ring's warm edge. The god is still read.",
     HEAVENLY,
   ],
 ]);
@@ -1109,7 +1142,7 @@ extraRow(
     ],
     [
       ladderOn(),
-      "Hall: the same. The aura's inner step shows round the sprite's foot; the skulls sit in their seats on the aura; the bone ash cape is the darkest thing behind the sprite.",
+      "Hall: the same. The aura's inner step shows round the sprite's foot; the skulls sit in their seats on the aura; the cape toned to bone is the darkest thing behind the sprite.",
       HALL,
     ],
     [
@@ -1148,7 +1181,7 @@ const svg =
   text(
     LEFT,
     H - 30,
-    `signs: gold ${HOLY.gold}, flared ${HOLY.core}, 6 u at r+3 to r+9 · ashes ${GOD_IDS.map((g) => GODS[g].ash).join(" ")} · aura ${V.AURA.colour} unchanged · knots on the ring at r+3.25 · vow hem ${HOLY.eliteGold}`,
+    `signs: gold ${HOLY.gold}, flared ${HOLY.core}, 6 u at r+3 to r+9 · ashes, 0.7 into the cape, ${GOD_IDS.map((g) => GODS[g].ash).join(" ")} · aura ${V.AURA.colour} unchanged · knots on the ring at r+3.25 · vow hem ${HOLY.eliteGold}`,
     10,
     C.inkDim,
   ) +

@@ -51,14 +51,20 @@ energy. F changes none of it and adds two things.
 (#3229): the body at `FORM_SCALE` 1.35, the cape toned to ash, a cold
 aura under the disc. F keeps all three and puts the god on top:
 
-- **The god's ash.** The cape is the one piece of the body a form
-  already changes, and it becomes the god's: each god has its own ash,
-  a grey leaning the god's way, the 0.7 share kept. Melandru's moss
-  `#6e7a5e`, Dwayna's dove `#b4b9bf`, Balthazar's ember `#8a625a`,
-  Grenth's bone `#4a4b52`, Lyssa's violet `#86728f`. None has a team
-  colour's saturation, so none reads as a side; dove and bone are the
-  two ends of the grey, ember and moss the two warm and cold leans,
-  violet the odd one.
+- **The god's ash, a tint.** The cape is the one piece of the body a
+  form already changes, and the ash it is toned to becomes the god's:
+  Melandru's moss `#6e7a5e`, Dwayna's dove `#b4b9bf`, Balthazar's ember
+  `#8a625a`, Grenth's bone `#4a4b52`, Lyssa's violet `#86728f`. None
+  has a team colour's saturation. But the renderer mixes the ash
+  `ASH_SHARE` 0.7 into the cape the player picked (`towardsAsh`,
+  `body-painter.ts:288`), and the 0.3 that stays is bigger than the
+  lean between two ashes: Melandru over a crimson cape `#c03030` comes
+  out `#876450`, beside Balthazar's pure ember `#8a625a`; over the
+  friend's blue `#2f6fa8` the five are `#5b7774`, `#8ca3b8`,
+  `#6f6671`, `#42566c`, `#6c7197`. So the ash is a tint that leans
+  the god's way on a cape the player knows, kept because it costs
+  nothing, and never the tell: the sign is. The share stays 0.7,
+  because the owner must still read their cape as theirs.
 - **The god's sign.** A 6 u Holy-gold glyph (`#e8c060`, white `#fffaf0`
   when it flares), worn twice, in the cold aura at her right and left on
   the body's centre line, r+3 to r+9 outside the rim, fixed in view
@@ -74,7 +80,7 @@ aura under the disc. F keeps all three and puts the god on top:
 change: it is the one cue every form shares, as the brass ring is every
 enchantment's, and a hue there would be the foe's red for Balthazar,
 the friend's blue for Dwayna and the hex's violet for Lyssa. The god is
-only ever in the ash and the sign, never in the light.
+only ever in the sign, and as a tint in the ash, never in the light.
 
 **A guard is a Mysticism enchantment** and lays E's wash, and E's nine
 slots are full. The four guards take a place of their own: three of
@@ -88,8 +94,8 @@ Vow of Silence, wears the Monk's veil (`5273-holy-vow-study.md`, § Family
 language, "The veil"): no spell finds the face under it, which is
 exactly what the vow does; its hem is elite gold.
 
-The palette is the Holy family's plus the five ashes, which are the
-cape's and the renderer's: light `#ffe9b0`, gold `#e8c060`, elite gold
+The palette is the Holy family's plus the five ashes, which the
+renderer mixes into the cape: light `#ffe9b0`, gold `#e8c060`, elite gold
 `#d4a72c`, core `#fffaf0`, mote `#ffd978`, the warm edge `#a87a2a` on
 the rings only. The aura's `#c8def2`, the brass `#e8c27a`, the halo's
 violet and the condition cues are the renderer's.
@@ -145,7 +151,7 @@ it.
 | `avatar-of-lyssa` (:995)        | Dervish enchantments recharge 50% faster, chaos attacks (S:514)                            | `bearer-loses-enchantment` → splash `nearby` `energy-steal` 1: each foe hit's `energyLost` (`combat-feedback.ts:412`), her `energy` flag (`:446`)                   | violet ash, two twins; the answer: twins flare, the ring to 81 u, three motes a sign       |
 | `vow-of-silence` (:2194)        | elite enchantment, 5e / 0.25 s / 10 s; 9 s: untargetable by spells, no spells (S:850)      | nothing: a spell at her, or hers, is refused at `activation.ts:405-413` before any event                                                                            | the wash and the veil, hem elite gold; the end: the veil lifts                             |
 | `intimidating-aura` (:2143)     | 10e / 0.75 s / 20 s; 60 s: +88 max Health, 8.2 less from weaker foes (S:817)               | nothing: the bar's length and smaller floats                                                                                                                        | the wash and the post on the ring at the bottom; the end: out upward                       |
-| `faithful-intervention` (:1963) | 5e / 2 s / 20 s; no duration: ends under half Health, any end heals 150 (S:724)            | `status-removed` under this id, then `healed` on her own hit with `healedFor`                                                                                       | the wash and the bar on the ring at 67.5°; the end: the bar up, the bloom 12.3 u           |
+| `faithful-intervention` (:1963) | 5e / 2 s / 20 s; no duration: ends under half Health, any end heals 126 at rank 12 (S:724) | `status-removed` under this id, then `healed` on her own hit with `healedFor`                                                                                       | the wash and the bar on the ring at 67.5°; the end: the bar up, the bloom 11.0 u           |
 | `watchful-intervention` (:1943) | 10e / 1 s / 15 s, `single-ally`; 60 s on the ally: ends under a quarter, heals 170 (S:702) | `status-removed` on the ally + `healed` on the ally's hit, the Dervish as source                                                                                    | on the ally: the wash and the hearted bar at 112.5°; the end: the bar up, the bloom 13.4 u |
 
 What is true of a form and of nothing else: no B scythe spends it, no
@@ -197,8 +203,9 @@ angle.
    others, and a cape at rest is folded under the disc
    (`body-painter.ts:162`); not a mark a player can count on. Not
    taken; but the cape's tone, which shows on every facing to some
-   degree and which #3229 already changes, is taken: **the god's ash**,
-   five greys for one, `ASH_SHARE` 0.7 kept. _E's wash in the god's
+   degree and which #3229 already changes, is taken as a tint: **the god's ash**,
+   five for one, `ASH_SHARE` 0.7 kept, 0.3 of the player's cape under
+   it (§ Family language: a lean, never the tell). _E's wash in the god's
    tone_: the wash says "a Mysticism enchantment worn", and a form is
    none; and Holy's light has one colour. Not taken. **The sign**: a 6 u
    gold glyph worn twice at her sides in the aura, r+3 to r+9, because
@@ -211,9 +218,9 @@ angle.
    both. The seat under it is E's device (the body's dark carried under
    a piece), lighter here at 0.55, because the sign stands on the aura
    and not on the body. **Which god by what**: at a glance the body's
-   size (a form), the cape's grey and the pair of gold points (which
-   god); at a zoom the glyph. Dwayna and Balthazar both deal holy: wing
-   against sword, dove against ember, a heal on her against Burning on
+   size (a form) and the pair of gold points (a god); at a zoom the
+   glyph; the cape's tint only confirms what the sign said. Dwayna and
+   Balthazar both deal holy: wing against sword, a heal on her against Burning on
    the foes. What GW1 gives: the Form page says the forms "change the
    appearance of the user" and fix an animation set per god; no page
    describes a look in words. Grenth's page: a man's body with a beast's
@@ -239,7 +246,7 @@ angle.
    than "she died". Her death ends the form with her: the fallen pose,
    no aura, no sign, no rise; a corpse has no upward light. A form that
    ends is never a spend: `releasedBy` never applies, the end plays
-   every time.
+   on every end but her death.
 3. **The god's answers.** Each fires on `bearer-loses-enchantment`, a
    message of its own under the avatar's id. On every answer the signs
    flare white for 0.4 s (E's engine flare, on the sign). Then: Melandru,
@@ -303,8 +310,8 @@ angle.
    Intervention_: the wash and the bar lying on the ring at 67.5°, right
    of the bottom; no duration, `endsAt` null, nothing counts down. It
    ends under half Health or on any end at all, and every end heals
-   150: the bar goes out upward (`OnBodyEnd`) and the bloom opens on her
-   chest, 12.3 u, the largest on any Dervish board. A B scythe's spend:
+   126 at rank 12: the bar goes out upward (`OnBodyEnd`) and the bloom
+   opens on her chest, 4 + 126/18 = 11.0 u. A B scythe's spend:
    grains, the bar's own end declining on `releasedBy`, the bloom all
    the same. A foe's strip: no grains, the bar up, the bloom: a strip of
    it heals her and the art shows it. _Watchful Intervention_: on the
@@ -324,8 +331,9 @@ angle.
 7. **Floors and load.** Rows 13 to 15 (§ Floors, § Reduced motion). An
    8v8 with four avatars up costs what #3229 already draws plus two
    static glyphs per avatar; an answer is one ring for 0.3 s and one
-   flare for 0.4 s; four forms losing an enchantment every few seconds
-   is at most eight rings a minute, fewer than one flash board's casts.
+   flare for 0.4 s; four forms each losing an enchantment every 5 s is
+   48 rings a minute across the field, 0.3 s each: a ring on screen for
+   14 s of every 60, under one at a time on average.
 
 ## Reads apart
 
@@ -333,7 +341,8 @@ angle.
   against the brass ring; a form has no ring of its own, no wash, no
   tell.
 - **One god from another**: the sign's glyph (leaf, wing, sword, skull,
-  twins) and the cape's grey; never a hue in the light. Two gods never
+  twins); the cape's tint only confirms it, and never a hue in the
+  light. Two gods never
   share a body (one elite per bar).
 - **The change from the answer from the end**: a ray on her means she
   changed; a ring from the aura's edge with flared signs means the god
@@ -383,8 +392,8 @@ the shadow lower right, a stand-in sprite 0.9 r wide and 2 r tall over
 the body. The signs at the sides and the knots below the ring are clear
 of the sprite on every facing. What a pale floor takes: the aura
 (`#c8def2` is nearly snow's tone and gone on cream), the veil's cap, the
-wash off the sprite. What stays: the body's size, the five ashes (all
-darker than cream), the signs and the knots in their seats, the elite
+wash off the sprite. What stays: the body's size, the toned cape (darker
+than cream), the signs and the knots in their seats, the elite
 hem, the rings' warm edge. Accepted as E accepted the wash: the aura is
 a form's colour and never a god's only tell, and every god keeps its
 seated signs.
@@ -423,7 +432,8 @@ All of F keys on what `origin/main` `53951fb8ff` already sends, but
   `FORM_AURA_BREATH_SECONDS` (`body-painter.ts:235-244`) and
   `FORM_SCALE` (`arena-snapshot.ts:1045`): unchanged, with the reason in
   Decision 1. `ASH` (`body-painter.ts:274`, one `0x7a7672`): becomes an
-  ash per god, `FORM_ASH[statusId]` or the like, `ASH_SHARE` 0.7 kept;
+  ash per god, `FORM_ASH[statusId]` or the like, `ASH_SHARE` 0.7 kept,
+  so the result is a tint of the player's cape and no tell (Decision 1);
   `ashCape(look)` takes the god. The ash is chosen where `formed` is
   set (`body-rings.ts:36`), which walks the statuses and so has the
   id. The emblem frame stays off a form's cape (`arena-scene.ts:1123`).
@@ -441,13 +451,19 @@ All of F keys on what `origin/main` `53951fb8ff` already sends, but
   no hit without it. Dwayna: `healed` on her own hit, the bloom sized by
   `healedFor`; her strip, a hit on her whose `removedIds` holds a hex
   id, `hexLift` (also `removalHits`). Balthazar: hits carrying `applied`
-  with `burning`, the ring from `casterFeet` at `radius` + 7 u out to
+  with `burning`, the ring from `casterFeet` at `ACTOR_RADIUS * FORM_SCALE` + 7 u (her
+  grown rim; `frame.radius` is the first hit's, a foe's here) out to
   81 u. Grenth: hits carrying `applied` with `disease`, the ring to
   40 u. Lyssa: hits with `energyLost` for the ring, `energy` (`:381`)
-  for the motes at the sign points; the message has hits, so no
-  `energyOnly`. The sign points for the flare and the motes come from
-  `casterFeet` and the caster's radius, as E's slot point does (feet are
-  0.85 r below the centre). Grenth's steal has no hook: the hit is the
+  for the motes at the sign points. Her message has no hits of its own:
+  `energy-steal` emits only `energy-loss` and `energy-gain`, and
+  `combat-feedback.ts:501` makes a hit of a drained body only when the
+  art sets **`energyLossHits: true`** (`ImpactArt`, `:520`; #5426).
+  Without it `hits` is empty, `energyOnly` is off, and nothing draws.
+  The sign points for the flare and the motes come from `casterFeet`
+  and `ACTOR_RADIUS * FORM_SCALE`, her grown radius (the frame carries
+  no caster radius; E's slot point uses `ACTOR_RADIUS`; feet are 0.85 r
+  below the centre). Grenth's steal has no hook: the hit is the
   attack's message.
 - **The four guards are `onBody`** with an `end`: Vow of Silence (the
   wash and the veil; `end` the veil lifting), Intimidating Aura (the
@@ -491,13 +507,13 @@ None is added here; one, `releasedBy`, is C1's.
   frame's `energy` (`combat-feedback.ts:412-416, :446`). The amount is a
   count, and the art shows three motes whatever it is.
 - **A per-god body or sprite set**: a character card, if wanted. This
-  study does not want it: the ash and the sign tell the five apart on
+  study does not want it: the sign tells the five apart on
   the body we have, and a sprite swap would still need a mark the
   sprite can carry at 1 px per unit.
 - **The cape at rest**: how much of the god's ash shows on a standing
   body is a read, not data: the cape's root is under the disc
   (`body-painter.ts:162`) and unfolds with motion. The sign is the read
-  that does not depend on it; F1's screenshots confirm the ash.
+  that does not depend on it; F1's screenshots confirm the tint.
 - **The grow**: `FORM_SCALE` applies at the frame today; no tween asked.
 - **The aura on pale floors**: not data, a read (§ Floors). It goes; the
   body's size and the seated signs carry "a form" there.
@@ -511,7 +527,7 @@ Lane `area:render-5`, after E's slices (E1 after C1), two slices:
   the seat, the glow, the flare, the rise); `onBody` with `end` for the
   five form status ids; the ray on the cast; the five answers as
   `impact` under the avatar ids with `removalHits` on Melandru's and
-  Dwayna's; the per-god ash in `body-painter.ts` (`ASH` to a table,
+  Dwayna's and `energyLossHits` on Lyssa's; the per-god ash in `body-painter.ts` (`ASH` to a table,
   `ashCape` taking the id) and nothing else of the generic cue. Needs
   nothing of C1.
 - **F2, the four guards** (rows 8 to 11): the knot kit (the bar, the
