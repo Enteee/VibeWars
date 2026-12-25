@@ -181,7 +181,7 @@ const HOT_TIP = GROUND_ART_LOOK.fire.pool;
 /** The cup's bowl, how far its lip stands out from the plate's middle, and the bead in it, u. */
 export const BOWL = 2.1;
 export const LIP = 0.7;
-export const BEAD = 1.15;
+export const BEAD = 1.4;
 const BEAD_RIM = 0.35;
 /** The bead's lit core, as a share of it. */
 const BEAD_CORE = 0.45;
@@ -194,7 +194,7 @@ const ARC_STEPS = 6;
 export const BREAK_SECONDS = 0.25;
 const BREAK_GAP = 0.04;
 export const BREAK_SLIDE = 0.2;
-const BREAK_FADE = 0.8;
+export const BREAK_FADE = 0.8;
 const CRACK = 0.9;
 /** The bead taken: how far behind it its tail reaches, as a share of its run, and the tail's width, u, and alpha. */
 const TAIL = 0.35;
@@ -406,8 +406,8 @@ function fillsOf(
   return [];
 }
 
-/** The cup's bead at `p`, `swell` times its size: gold in an iron rim, its core lit. */
-function paintBead(painter: SignaturePainter, p: Point, alpha: number, swell = 1): void {
+/** The cup's bead at `p`, `swell` times its size: gold in an iron rim, its core lit. The Motivation echoes' arc wears it too (#5983). */
+export function paintBead(painter: SignaturePainter, p: Point, alpha: number, swell = 1): void {
   const radius = BEAD * swell;
   painter.fillStyle(IRON, alpha);
   painter.fillCircle(p.x, p.y, radius + BEAD_RIM);
@@ -418,7 +418,7 @@ function paintBead(painter: SignaturePainter, p: Point, alpha: number, swell = 1
 }
 
 /** How large a swelling bead stands at `frame`: 1 to `SWELL` and back; at rest under reduced motion. */
-function swellOf({ clock, reducedMotion }: OnBodyFrame): number {
+export function swellOf({ clock, reducedMotion }: OnBodyFrame): number {
   const turn = (clock / SWELL_SECONDS) * 2 * Math.PI;
   return reducedMotion ? 1 : 1 + ((SWELL - 1) * (1 - Math.cos(turn))) / 2;
 }
@@ -575,6 +575,20 @@ function paintBreak(
   }
 }
 
+/** The bead run in to `at` from `from` u out at angle `a`, `k` 0..1 through its way, its gold tail behind it. */
+export function paintBeadRun(
+  painter: SignaturePainter,
+  at: Point,
+  from: number,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  const run = (share: number): Point => on(at, from * (1 - Math.max(0, share)), a);
+  stroke(painter, [run(k - TAIL), run(k)], TAIL_WIDE, PARAGON_GOLD, TAIL_ALPHA * alpha);
+  paintBead(painter, run(k), alpha);
+}
+
 /**
  * The bead taken from the plate at `a`, `k` 0..1 through its 250 ms: the
  * bead runs from the cup to the chest with a gold tail, the empty plate going
@@ -590,10 +604,7 @@ function paintTaken(
   alpha: number,
 ): void {
   paintPlate(painter, frame, kind, look, a, alpha * (1 - k * BREAK_FADE), true);
-  const run = (share: number): Point =>
-    on(frame.at, (frame.radius - GLYPH_AT + LIP) * (1 - Math.max(0, share)), a);
-  stroke(painter, [run(k - TAIL), run(k)], TAIL_WIDE, PARAGON_GOLD, TAIL_ALPHA * alpha);
-  paintBead(painter, run(k), alpha);
+  paintBeadRun(painter, frame.at, frame.radius - GLYPH_AT + LIP, a, k, alpha);
 }
 
 /** Whether the end frame's `worn` holds a rally id besides its own: the next owner takes the plate. */
