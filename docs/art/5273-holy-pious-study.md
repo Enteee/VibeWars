@@ -1,7 +1,7 @@
 # Holy: the pious: signature study (Dervish, Mysticism board G)
 
-Draft (#6012): the facts and the decisions. The script, the vocabulary, the
-png and the sections named under "Left to do" are not written yet.
+Draft (#6012): the facts, the decisions and the vocabulary
+(`scripts/assets/holy-pious-vocab.mjs`). The script, the png and the sections named under "Left to do" are not written yet.
 
 ## Facts checked on `origin/main` `53951fb8ff`
 
@@ -32,6 +32,12 @@ png and the sections named under "Left to do" are not written yet.
 - **Rending Touch's order** is damage, her loss, the foe's loss. The foe is a
   hit through its damage, so `removedEnchantments` counts with no
   `removalHits`.
+- **Taking a stance over another logs nothing for the old one.** The
+  exclusive category is cleared inside `apply` (`skills/status.ts:3899`) and
+  what it removed is dropped; `status-removed` is pushed by the
+  `remove-status` effect (`effects.ts:2801`). So `casterRemoved` on Pious
+  Haste and Pious Fury is the enchantment alone, and the release needs no
+  filter.
 - **Imbue Health** is `min(300, 41 % of her Health)`; a heal that did nothing
   sends no event, so the art needs `emptyTarget` to play on a full ally.
 
@@ -53,8 +59,9 @@ png and the sections named under "Left to do" are not written yet.
    upward off its rim (E's end beat), not A's steel strip and not the Monk's
    wipe, which is help. The adrenaline is accepted as undrawn; the bar's fill
    is its cue.
-4. **Imbue Health.** The light comes from her body, not from the sky: her
-   wash dims for a beat, motes cross from her chest to the ally's, and the
+4. **Imbue Health.** The light comes from her body, not from the sky: a
+   wash lights on her for the beat, whether or not she wears a zeal, and goes
+   out as motes cross from her chest to the ally's, and the
    answer bloom opens there, sized by `healedFor`. No pour.
 5. **The three stances.** Warrior's marks on the renderer's band with the
    sand accent on their edge. Heart of Fury and Pious Fury are teeth, Pious
@@ -81,12 +88,7 @@ Touch and Imbue Health, G3 the three stances and the charge.
 
 ## Left to do
 
-- Check whether taking a stance over another logs a `status-removed` for the
-  old one. If it does, `casterRemoved` on Pious Haste and Pious Fury holds a
-  stance, and the release must count enchantments only.
-- `scripts/assets/holy-pious-vocab.mjs` over `holy-zeal-vocab.mjs` (which
-  already carries the release) and `steel-stance-vocab.mjs`;
-  `scripts/assets/5273-holy-pious-study.mjs` on the scaffold of
+- `scripts/assets/5273-holy-pious-study.mjs` on the scaffold of
   `5273-holy-zeal-study.mjs` (lines 1-330 the helpers, from "layout" the
   output); the png.
 - The sections Family language, Beside boards, The nine, Reads apart, The
