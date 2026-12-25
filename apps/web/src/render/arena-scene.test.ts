@@ -1,3 +1,4 @@
+import type { CombatMessage } from "@vibewars/game-session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
@@ -1488,6 +1489,70 @@ describe("the leech's hook on a spirit (#5604)", () => {
     expect(colours).toContain(ASH);
     expect(colours.some((colour) => colour === IRON_LIT || colour === SPIRIT_CORE)).toBe(true);
     expect(drawn([])).toEqual([]);
+  });
+});
+
+const { SPARK } = await import("./steel-vocab.js");
+
+describe("a worn ward's own message (E2)", () => {
+  /** The strokes' colours on a body wearing `worn` at 10.1 s, `skillId` fired by `caster` at 10 s. */
+  function strokes(worn: readonly string[], skillId: string, caster = "her"): number[] {
+    const colours: number[] = [];
+    const nothing = (): void => undefined;
+    const band = {
+      fillStyle: nothing,
+      fillCircle: nothing,
+      lineStyle: (_width: number, colour: number) => {
+        colours.push(colour);
+      },
+      strokePoints: nothing,
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      now: 10,
+      reducedMotion: false,
+      drawnActors: [],
+      cameraView: () => EVERYWHERE,
+    }) as unknown as {
+      now: number;
+      addFired(message: CombatMessage): void;
+      drawOnBody(bands: unknown, actor: unknown, tip: undefined): void;
+    };
+    scene.addFired({
+      casterSessionId: caster,
+      cause: "skill",
+      skillId,
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "status-applied", targetId: "foe", statusId: "bleeding", durationSeconds: 15 },
+      ],
+    });
+    scene.now = 10.1;
+    const actor = {
+      id: "her",
+      position: { x: 40, y: 60 },
+      radius: 14,
+      facing: 0,
+      layer: 0,
+      dead: false,
+      knockedDown: false,
+      hexed: false,
+      statuses: worn.map((id) => ({ id, endsAt: 30, durationSeconds: 25 })),
+    };
+    scene.drawOnBody({ body: band, marks: band }, actor, undefined);
+    return colours;
+  }
+
+  it("flares the hone of the skill that fired, on its own caster alone", () => {
+    const worn = ["assassins-remedy", "sharpen-daggers"];
+    const lit = (skillId: string, caster?: string): number =>
+      strokes(worn, skillId, caster).filter((colour) => colour === SPARK).length;
+    // The Remedy's edge and its nick, or the beaded edge alone.
+    expect(lit("assassin.assassins-remedy")).toBe(2);
+    expect(lit("assassin.sharpen-daggers")).toBe(1);
+    expect(lit("assassin.dark-apostasy")).toBe(0);
+    expect(lit("assassin.sharpen-daggers", "foe")).toBe(0);
   });
 });
 

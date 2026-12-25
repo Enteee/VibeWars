@@ -7,15 +7,17 @@ import { PULSE_SECONDS } from "./steel-chants.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
-import { ELITE_GOLD, SPARK, STEEL_EDGE } from "./steel-vocab.js";
+import { ELITE_GOLD, IRON_DARK, SPARK, STAIN, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 import {
   CRIT_WARDS,
+  FIRED_SECONDS,
   HONE_AT,
   HONE_LONG,
   HONE_OUT,
   HONE_REACH,
   HONE_STEP,
   honeIndex,
+  NICK_HALF,
   STEEL_WARDS_SIGNATURES,
   TURNED_FROM,
   TWIN_OUT,
@@ -27,6 +29,11 @@ const LOCUST = "assassin.locusts-fury";
 const DEFENSES = "assassin.critical-defenses";
 const HASTE = "assassin.deadly-haste";
 const FIVE = [ASSASSIN, MASTER, LOCUST, DEFENSES, HASTE] as const;
+const APOSTASY = "assassin.dark-apostasy";
+const REMEDY = "assassin.assassins-remedy";
+const SHARPEN = "assassin.sharpen-daggers";
+/** The three that fire a message of their own (E2). */
+const THREE = [APOSTASY, REMEDY, SHARPEN] as const;
 /** The four whose stroke lies along the rim. */
 const LAID = [ASSASSIN, MASTER, LOCUST, HASTE] as const;
 
@@ -83,8 +90,8 @@ describe("the five worn wards' hooks (E1)", () => {
     expect(onBodyOf(statusOf(id))?.skillId).toBe(id);
   });
 
-  it("registers these five, and paints nothing under her", () => {
-    expect(Object.keys(STEEL_WARDS_SIGNATURES).sort()).toEqual([...FIVE].sort());
+  it("registers these five and E2's three, and paints nothing under her", () => {
+    expect(Object.keys(STEEL_WARDS_SIGNATURES).sort()).toEqual([...FIVE, ...THREE].sort());
     for (const id of FIVE) {
       const under = marks((painter) => {
         bodyArt(id).paintUnder(painter, wearing(id));
@@ -277,5 +284,103 @@ describe("the end (E1)", () => {
     expect(ended(id, 0.5, { spentBy: "assassin.critical-strike" })).toEqual(half);
     expect(ended(id, 0.5, { endedBySwing: true })).toEqual(half);
     expect(ended(id, 0.5, { reducedMotion: true })).toEqual(half);
+  });
+});
+
+describe("the three that fire (E2)", () => {
+  it.each(THREE)("%s: a worn look alone, on the status its skill puts on her", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["onBody"]);
+    expect(CRIT_WARDS).toContain(statusOf(id));
+    expect(onBodyOf(statusOf(id))?.skillId).toBe(id);
+  });
+
+  it("Dark Apostasy: a dark stroke on the charcoal, no edge, the elite's hairline", () => {
+    expect(over(APOSTASY).map((mark) => mark.colour)).toEqual([SHADOW, IRON_DARK, ELITE_GOLD]);
+    expect(getSkill(APOSTASY)?.elite).toBe(true);
+  });
+
+  it("Assassin's Remedy: the edge with a nick straight across its middle", () => {
+    const [edge, nick, ...more] = coloured(over(REMEDY), STEEL_EDGE);
+    expect(more).toEqual([]);
+    expect(nick === undefined ? 0 : lengthOf(nick)).toBeCloseTo(2 * NICK_HALF);
+    expect(middleOf(nick).x).toBeCloseTo(middleOf(edge).x);
+    expect(middleOf(nick).y).toBeCloseTo(middleOf(edge).y);
+    for (const end of nick?.points ?? []) {
+      expect(rightOfDown(end)).toBeCloseTo(0.45);
+    }
+    expect(coloured(over(REMEDY), ELITE_GOLD)).toEqual([]);
+  });
+
+  it("Sharpen Daggers: the edge with a bead of wound red past its leading end", () => {
+    const painted = over(SHARPEN);
+    expect(coloured(painted, STEEL_EDGE)).toHaveLength(1);
+    expect(coloured(painted, WOUND)).toHaveLength(1);
+    expect(coloured(painted, STAIN)).toHaveLength(1);
+    expect(coloured(painted, ELITE_GOLD)).toEqual([]);
+  });
+
+  it.each(THREE)("%s: flares 300 ms from its own message, then rests", (id) => {
+    expect(FIRED_SECONDS).toBe(0.3);
+    const plain = over(id);
+    expect(coloured(plain, SPARK)).toEqual([]);
+    for (const age of [0, 0.15, 0.29]) {
+      const lit = over(id, { firedAt: CLOCK - age });
+      expect(coloured(lit, SPARK).length).toBeGreaterThan(0);
+      expect(lit[0]?.colour).toBe(STEEL_EDGE);
+      expect(lit[0]?.alpha).toBeLessThan(0.5);
+    }
+    for (const firedAt of [null, CLOCK - 0.31, CLOCK + 1]) {
+      expect(over(id, { firedAt })).toEqual(plain);
+    }
+  });
+
+  it.each(THREE)("%s: the edge swells and settles as it flares", (id) => {
+    const [start, half, late] = [0, 0.15, 0.299].map(
+      (age) => coloured(over(id, { firedAt: CLOCK - age }), SPARK)[0]?.width ?? 0,
+    );
+    expect(half).toBeCloseTo((start ?? 0) + 0.4);
+    expect(late).toBeCloseTo(start ?? 0, 1);
+  });
+
+  it.each(THREE)("%s: a still of the lit hone under reduced motion, 300 ms", (id) => {
+    const still = (age: number) => over(id, { reducedMotion: true, firedAt: CLOCK - age });
+    expect(coloured(still(0), SPARK).length).toBeGreaterThan(0);
+    expect(still(0.15)).toEqual(still(0));
+    expect(still(0.29)).toEqual(still(0));
+    expect(still(0.31)).toEqual(over(id));
+  });
+
+  it("lights the hone that fired and never its neighbour's", () => {
+    const worn = [APOSTASY, REMEDY, SHARPEN].map(statusOf);
+    const lit = over(APOSTASY, { worn, firedAt: CLOCK - 0.1 });
+    expect(coloured(lit, SPARK)).toHaveLength(1);
+    expect(rightOfDown(middleOf(coloured(lit, SPARK)[0]))).toBeCloseTo(0.45);
+    const nicked = over(REMEDY, { worn, firedAt: null });
+    expect(coloured(nicked, SPARK)).toEqual([]);
+    expect(rightOfDown(middleOf(coloured(nicked, STEEL_EDGE)[0]))).toBeCloseTo(0.95);
+  });
+
+  it.each(FIVE)("%s: has no flare of its own message", (id) => {
+    expect(over(id, { firedAt: CLOCK - 0.1 })).toEqual(over(id));
+  });
+
+  it.each(THREE)("%s: has no other beat, and stays inside its bounds", (id) => {
+    const beats = { guardBeat: beatAgo("blocked", 0.1), renewedAt: CLOCK - 0.1 };
+    expect(over(id, beats)).toEqual(over(id));
+    const box = bodyArt(id).bounds(FEET.x, FEET.y, 40, R);
+    for (const worn of [[statusOf(id)], ["way-of-the-assassin", statusOf(id)]]) {
+      for (const p of over(id, { worn, firedAt: CLOCK - 0.15 }).flatMap(inkOf)) {
+        expect(p.x).toBeGreaterThanOrEqual(box.left);
+        expect(p.x).toBeLessThanOrEqual(box.right);
+        expect(p.y).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+  });
+
+  it.each(THREE)("%s: ends in the plain fade, unlit though it fired that tick", (id) => {
+    const worn = over(id);
+    expect(ended(id, 0, { firedAt: CLOCK })).toEqual(worn);
+    const half = worn.map((mark) => ({ ...mark, alpha: mark.alpha / 2 }));
+    expect(ended(id, 0.5, { firedAt: CLOCK })).toEqual(half);
   });
 });

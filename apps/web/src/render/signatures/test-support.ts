@@ -279,6 +279,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     castType: null,
     castSkillId: null,
     backfiredAt: null,
+    firedAt: null,
     renewedAt: null,
     spentBy: null,
     endedBySwing: false,

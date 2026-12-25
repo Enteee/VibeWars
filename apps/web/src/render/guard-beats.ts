@@ -137,6 +137,38 @@ export class BackfireBeats {
   }
 }
 
+/**
+ * The fired map (#5951): when each body's own message under a skill last
+ * fired, so the ward that skill put on it can flare. The cast's message, and
+ * every recast's, applies a status to its caster and is not one: it puts the
+ * ward on.
+ */
+export class FiredBeats {
+  /** The match clock of each last firing, s, by body and skill. */
+  readonly #byKey = new Map<string, number>();
+
+  /** Forget every firing: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take `message`, if a skill's and no cast on its own caster, as that skill's firing at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (
+      cause === "skill" &&
+      !events.some((event) => event.kind === "status-applied" && event.targetId === casterSessionId)
+    ) {
+      this.#byKey.set(`${casterSessionId}\u0000${skillId}`, clock);
+    }
+  }
+
+  /** When `actorId`'s `skillId` last fired, match clock s; `null` if it never did. */
+  public firedAt(actorId: string, skillId: string): number | null {
+    return this.#byKey.get(`${actorId}\u0000${skillId}`) ?? null;
+  }
+}
+
 /** How long an end by use stands after its message, s: the message and the snapshot's end may land either way round. */
 export const SPENT_END_SECONDS = 0.5;
 

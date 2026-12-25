@@ -594,6 +594,12 @@ export interface OnBodyFrame {
    */
   readonly backfiredAt: number | null;
   /**
+   * When the body's own message under this status's skill last fired, its
+   * cast and recasts aside, match clock s; `null` if it never did (#5951):
+   * Dark Apostasy's strip flares its hone.
+   */
+  readonly firedAt: number | null;
+  /**
    * When this status's end last moved forward by a second or more while it
    * stayed worn, match clock s; `null` if it never did (#5421): Recurring
    * Insecurity's silent reapply.
