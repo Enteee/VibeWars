@@ -66,6 +66,7 @@ import {
   SHADOW,
 } from "./steel-daggers.js";
 import { bandsOf } from "./steel-hammers.js";
+import { lies } from "./steel-strikes.js";
 import { MOTION } from "./steel-swords.js";
 import { type Aimed, aimedAt, heldAlpha, paintDualGhost, STICK_SECONDS } from "./steel-thrown.js";
 import {
@@ -628,11 +629,15 @@ function paintStreaks(
   }
 }
 
-/** Deadly Paradox worn: both daggers corded, then the cord hanging loose off each grip. */
+/** Deadly Paradox worn: both daggers corded, then the cord hanging loose off each grip; nothing while she lies. */
 const PARADOX: OnBodyArt = {
   ...wornMark(
     "deadly-paradox",
     (painter, frame, alpha) => {
+      if (lies(frame.tall, frame.radius)) {
+        // Knocked down, her daggers are on the floor beside her.
+        return;
+      }
       const quick = !frame.reducedMotion && hastened(frame.castSkillId);
       for (const hand of [MAIN_HAND, OFF_HAND]) {
         const dagger = daggerOf(frame.at, frame.facing, hand);

@@ -37,6 +37,7 @@ import {
   stepBox,
   VEIN_SECONDS,
 } from "./steel-steps.js";
+import { LYING_LIFTS, STACK_STEP } from "./sprite-stack.js";
 import { aimedAt, STICK_SECONDS } from "./steel-thrown.js";
 import { CASTER_TALL, ELITE_GOLD, IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 
@@ -563,6 +564,20 @@ describe("her two own's stills, boxes and bars (H3)", () => {
       });
     expect(ended(0.5, false)[0]?.alpha).toBeLessThan(ended(0, false)[0]?.alpha ?? 0);
     expect(ended(0, true)).toEqual([]);
+  });
+
+  it("Paradox paints nothing while she lies knocked down, worn or ending", () => {
+    const tall = LYING_LIFTS * STACK_STEP * ACTOR_RADIUS;
+    for (const seconds of [1, 11]) {
+      expect(worn(PARADOX, seconds, { tall, castSkillId: "assassin.shadow-prison" })).toEqual([]);
+    }
+    const ending = (height: number): Mark[] =>
+      marks((painter) => {
+        const frame = onBody(23, { statusId: "deadly-paradox", tall: height });
+        bodyArt(PARADOX).end?.paint(painter, frame, 0);
+      });
+    expect(ending(CASTER_TALL).length).toBeGreaterThan(0);
+    expect(ending(tall)).toEqual([]);
   });
 
   it.each(OWN)("%s: stays in its box and under her bars, whichever way she faces", (id) => {
