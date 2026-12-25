@@ -2257,6 +2257,22 @@ describe("playsAtCaster (#5386)", () => {
     });
     expect(struck !== undefined && playsAtCaster(struck, other)).toBe(false);
   });
+
+  it("plays a strike that only stepped its caster for an art that draws it, and only then (#6008)", () => {
+    const back = signatureStrikeOf({
+      ...beat,
+      skillId: "assassin.shadow-fang",
+      events: [{ kind: "shadow-stepped-back", targetId: "me" }],
+    });
+    const art = signatureOf("assassin.shadow-fang")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (back === undefined || art === undefined || other === undefined) {
+      throw new Error("Shadow Fang and Mind Burn have impacts");
+    }
+    expect(playsAtCaster(back, art)).toBe(true);
+    expect(playsAtCaster(back, other)).toBe(false);
+    expect(playsAtCaster({ ...back, stepped: false }, art)).toBe(false);
+  });
 });
 
 describe("the rider preparations' messages (#5517)", () => {

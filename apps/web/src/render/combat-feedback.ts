@@ -212,7 +212,11 @@ export interface SignatureStrike {
   readonly casterRemoved: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
-  /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
+  /**
+   * Whether it shadow stepped its caster (#5411), as Consume Corpse does: its
+   * `shadow-stepped` event on the caster, or `shadow-stepped-back` (#6008) as
+   * Shadow Fang returns her.
+   */
   readonly stepped: boolean;
   /**
    * Whether its caster was knocked down in the snapshot it arrived with
@@ -239,7 +243,8 @@ export interface SignatureStrike {
  * that (#5386), an Ether sash's beat, only lengthened its recharge (#5502),
  * Rage of the Ntouka's flick, or only took Energy from it (#5517), Marksman's
  * Wager lost, or only took a status off it, for an art that draws that
- * (#5757): a Dervish attack that missed but spent its enchantment.
+ * (#5757): a Dervish attack that missed but spent its enchantment, or only
+ * stepped it (#6008): Shadow Fang's return.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
@@ -248,7 +253,8 @@ export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean 
       (strike.energy && art.energyOnly === true) ||
       (strike.lengthened && art.lengthenOnly === true) ||
       (strike.casterLost && art.casterLostOnly === true) ||
-      (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true))
+      (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true) ||
+      (strike.stepped && art.steppedOnly === true))
   );
 }
 
@@ -457,7 +463,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "sacrifice" && event.targetId === message.casterSessionId) {
       // What the caster paid is the frame's, never a hit on the caster (#5383).
       casterPaid += event.amount;
-    } else if (event.kind === "shadow-stepped" && event.targetId === message.casterSessionId) {
+    } else if (
+      (event.kind === "shadow-stepped" || event.kind === "shadow-stepped-back") &&
+      event.targetId === message.casterSessionId
+    ) {
       // The step is read off the caster's feet jumping, its art from where it stood (#5411).
       stepped = true;
     } else if (event.kind === "creature-destroyed") {

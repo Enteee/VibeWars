@@ -982,6 +982,11 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
   };
 }
 
+/** A caster that shadow stepped to the strike's body. */
+const STEPPED: Partial<ImpactFrame> = {
+  step: { from: { x: 200, y: 200 }, to: { x: 272, y: 300 } },
+};
+
 /**
  * What a strike needs to draw at all: Flashing Blades' counter thrusts no
  * further than its reach, so its caster stands beside the body; Anthem of
@@ -989,16 +994,22 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
  * status on the singer (#5923, #5937, #5974); Seeping Wound's seep is drawn
  * only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain
  * readers draw on the body they were used on (#5964); the jaws of Awe and
- * Glowing Signet close only on the body the skill was used on (#5933).
+ * Glowing Signet close only on the body the skill was used on (#5933); steel's
+ * step is drawn only when its caster stepped (#6008).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.augury-of-death": STEPPED,
+  "assassin.dark-prison": STEPPED,
   "assassin.entangling-asp": { hits: [hit({ targeted: true })] },
   "assassin.expunge-enchantments": { hits: [hit({ targeted: true })] },
   "assassin.impale": { hits: [hit({ targeted: true })] },
   "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
   "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
+  "assassin.scorpion-wire": STEPPED,
   "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
+  "assassin.shadow-fang": STEPPED,
+  "assassin.shadow-prison": STEPPED,
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },

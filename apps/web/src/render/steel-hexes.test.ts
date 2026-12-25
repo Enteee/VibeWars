@@ -30,12 +30,16 @@ import {
   PROMISE_PAID,
   SCAR,
   SCAR_LONG,
+  SCAR_ORDER,
   SCAR_RIM,
   SCAR_SECONDS,
   scarPlace,
   SCARS_MOST,
   scarsOf,
   STEEL_HEXES_SIGNATURES,
+  STEP_HEXES,
+  STEP_SPRING,
+  STEP_WAIT,
 } from "./steel-hexes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
@@ -56,6 +60,9 @@ const FEAR = "shameful-fear";
 const PROMISE = "assassins-promise";
 const AUGURY = "augury-of-death";
 const WIRE = "scorpion-wire";
+const PRISON = "shadow-prison";
+const FANG = "shadow-fang";
+const DARK = "dark-prison";
 const skillOf = (id: string): string => `assassin.${id}`;
 
 /** A frame of the hex `id`, worn alone unless `at` says what else is. */
@@ -88,17 +95,22 @@ function cutLong(painted: readonly Mark[]): number {
   return to - from;
 }
 
-/** What a hex has besides its worn look: the Promise's pay (G2), the Shroud's hand and her haste (G3). */
+/** What a hex has besides its worn look: the Promise's pay (G2), the Shroud's hand and her haste (G3), the five that step (H1). */
 const HOOKS: Readonly<Record<string, readonly string[]>> = {
   [PROMISE]: ["impact", "onBody"],
   [SHROUD]: ["cast", "impact", "onBody"],
   [SIPHON]: ["onBody", "onBodyCaster"],
+  [AUGURY]: ["impact", "onBody"],
+  [WIRE]: ["impact", "onBody"],
+  [PRISON]: ["impact", "onBody"],
+  [FANG]: ["impact", "onBody"],
+  [DARK]: ["impact", "onBody"],
 };
 
 describe("the scar's hooks (G1)", () => {
-  it("registers the eleven, each a worn look alone on the status its skill puts on the foe", () => {
-    expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(DEADLY_HEXES.map(skillOf));
-    for (const id of DEADLY_HEXES) {
+  it("registers the fourteen, each a worn look alone on the status its skill puts on the foe", () => {
+    expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(SCAR_ORDER.map(skillOf));
+    for (const id of SCAR_ORDER) {
       expect(Object.keys(signatureOf(skillOf(id)) ?? {}).sort()).toEqual(HOOKS[id] ?? ["onBody"]);
       expect(statusOf(skillOf(id))).toBe(id);
       expect(onBodyOf(id)).toEqual({ skillId: skillOf(id), art: SCAR });
@@ -207,20 +219,21 @@ describe("the scar and its tips (G1)", () => {
     });
   });
 
-  it("tells the eleven apart by shape alone", () => {
-    const shapes = DEADLY_HEXES.map((id) =>
+  it("tells the fourteen apart by shape alone", () => {
+    const shapes = SCAR_ORDER.map((id) =>
       JSON.stringify(over(id).map(({ name, points }) => [name, points])),
     );
-    expect(new Set(shapes).size).toBe(DEADLY_HEXES.length);
+    expect(new Set(shapes).size).toBe(SCAR_ORDER.length);
   });
 
-  it("puts the elite's hairline on the four elites", () => {
-    const gold = DEADLY_HEXES.filter((id) => coloured(over(id), ELITE_GOLD).length > 0);
+  it("puts the elite's hairline on the five elites", () => {
+    const gold = SCAR_ORDER.filter((id) => coloured(over(id), ELITE_GOLD).length > 0);
     expect(gold).toEqual([
       "shroud-of-silence",
       "assassins-promise",
       "mark-of-insecurity",
       "siphon-strength",
+      PRISON,
     ]);
     expect(new Set(gold)).toEqual(ELITE_HEXES);
   });
@@ -254,8 +267,8 @@ describe("the scar and its tips (G1)", () => {
 
   it("stays inside its bounds in every slot, walking and standing", () => {
     const box = SCAR.bounds(FEET.x, FEET.y, 40, R);
-    for (const id of DEADLY_HEXES) {
-      const before = DEADLY_HEXES.slice(0, DEADLY_HEXES.indexOf(id));
+    for (const id of SCAR_ORDER) {
+      const before = SCAR_ORDER.slice(0, SCAR_ORDER.indexOf(id));
       for (let others = 0; others <= Math.min(before.length, 3); others += 1) {
         for (const moving of [undefined, WALKING]) {
           for (const p of over(id, { worn: [...before.slice(0, others), id], moving }).flatMap(
@@ -567,6 +580,93 @@ describe("Siphon Speed's haste on her (G3)", () => {
     const streak = hasted({ worn }).flatMap(inkOf);
     for (const p of streak) {
       expect(Math.min(...scars.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))).toBeGreaterThan(1);
+    }
+  });
+});
+
+describe("the three that step (H1)", () => {
+  /** `painted`'s ink off the rim at slot 1, u out from the scar's middle: nearest and farthest. */
+  const runOut = (painted: readonly Mark[]): [number, number] => {
+    const { middle, out } = scarPlace(FEET, R, 1);
+    const far = painted
+      .flatMap(inkOf)
+      .map((p) => (p.x - middle.x) * out.x + (p.y - middle.y) * out.y);
+    return [Math.min(...far), Math.max(...far)];
+  };
+  const tips = (painted: readonly Mark[]): Mark[] => coloured(painted, SHADOW).slice(1);
+
+  it("takes its slots after G's eleven, so none of those moves", () => {
+    expect(SCAR_ORDER).toEqual([...DEADLY_HEXES, PRISON, FANG, DARK]);
+    expect(scarsOf([DARK, WIRE, FANG, TOXIN])).toEqual([TOXIN, WIRE, FANG, DARK]);
+    expect(scarsOf([PRISON, ...DEADLY_HEXES.slice(0, 4)])).toEqual(DEADLY_HEXES.slice(0, 4));
+  });
+
+  it("hangs one link off Dark Prison's cut and two off Shadow Prison's, holes open", () => {
+    const [dark, prison] = [tips(over(DARK)), tips(over(PRISON))];
+    expect(dark).toHaveLength(1);
+    expect(prison).toHaveLength(2);
+    expect(prison[0]).toEqual(dark[0]);
+    for (const link of prison) {
+      expect(link.name).toBe("strokePoints");
+    }
+    // The first hangs from the cut, and the second from the first.
+    const [first, second] = prison.map((link) => runOut([link]));
+    expect(first?.[0]).toBeLessThan(1.8);
+    expect(second?.[0]).toBeLessThan(first?.[1] ?? 0);
+  });
+
+  it("points Shadow Fang's tooth away from the body, its end steel", () => {
+    const steel = runOut(coloured(over(FANG), STEEL_EDGE));
+    expect(steel[0]).toBeGreaterThan(4);
+    expect(steel[1]).toBeCloseTo(7.8);
+  });
+
+  it.each(STEP_HEXES)("%s: waits 120 ms for her to land, then springs open in 100", (id) => {
+    expect([STEP_WAIT, STEP_SPRING]).toEqual([0.12, 0.1]);
+    const at = (age: number, more: Partial<OnBodyFrame> = {}): Mark[] =>
+      over(id, { clock: LANDED + age, ...more });
+    expect(at(0)).toEqual([]);
+    expect(at(0.119)).toEqual([]);
+    expect(cutLong(at(0.17))).toBeCloseTo(SCAR_LONG / 2);
+    expect(at(0.221)).toEqual(over(id));
+    expect(at(0, { renewedAt: LANDED })).toEqual(over(id));
+    expect(at(0, { reducedMotion: true })).toEqual(over(id));
+  });
+
+  it.each([PRISON, DARK])("%s: fades plain at any end", (id) => {
+    const worn = over(id);
+    for (const spentBy of [null, skillOf(id), "monk.smite-hex"]) {
+      const fading = ended(id, 0.5, { spentBy });
+      expect(fading.map(({ points }) => points)).toEqual(worn.map(({ points }) => points));
+      expect(ended(id, 1, { spentBy }).every(({ alpha }) => alpha === 0)).toBe(true);
+    }
+  });
+
+  it("turns Shadow Fang's tooth and drives it in through the rim, whatever ended it", () => {
+    const bite = (t: number, at: Partial<OnBodyFrame> = {}): Mark[] => ended(FANG, t, at);
+    for (const spentBy of [skillOf(FANG), "monk.smite-hex"]) {
+      for (const t of [0, 0.3, 0.8]) {
+        expect(bite(t, { spentBy })).toEqual(bite(t));
+      }
+    }
+    // Turned about its middle from where it was worn, then in past the rim.
+    expect(runOut(coloured(bite(0), STEEL_EDGE))[1]).toBeCloseTo(7.8);
+    expect(runOut(coloured(bite(0.2), STEEL_EDGE))[0]).toBeCloseTo(0.8);
+    expect(runOut(coloured(bite(0.4), STEEL_EDGE))[0]).toBeCloseTo(-12);
+    expect(coloured(bite(0.27), SPARK)).toEqual([]);
+    expect(coloured(bite(0.29), SPARK)).toHaveLength(1);
+    expect(bite(1).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
+  it("bites as one still under reduced motion, inside its bounds", () => {
+    const still = ended(FANG, 0, { reducedMotion: true });
+    expect(ended(FANG, 0.9, { reducedMotion: true })).toEqual(still);
+    expect(runOut(coloured(still, STEEL_EDGE))[0]).toBeCloseTo(-12);
+    const box = SCAR.bounds(FEET.x, FEET.y, 40, R);
+    for (const t of [0, 0.1, 0.2, 0.4]) {
+      for (const p of ended(FANG, t).flatMap(inkOf)) {
+        expect(p.x > box.left && p.x < box.right && p.y > box.top && p.y < box.bottom).toBe(true);
+      }
     }
   });
 });
