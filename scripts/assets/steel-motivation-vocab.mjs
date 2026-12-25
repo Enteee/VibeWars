@@ -91,7 +91,8 @@ export const steelMotivationVocab = (/** @type {number} */ S) => {
    * The Motivation plate: D's sung plate with the cup for Command's shape.
    * `elite` adds L's hairline, `full: false` is the cup its bead has left.
    * @param {Pt} c @param {Pt} v the facing
-   * @param {{ elite?: boolean, full?: boolean, swell?: number, a?: number }} [o]
+   * `sung: false` is a shout's one spine (board H).
+   * @param {{ elite?: boolean, full?: boolean, swell?: number, sung?: boolean, a?: number }} [o]
    */
   const kept = (c, v, o = {}) =>
     E.atPlaces(
@@ -101,7 +102,7 @@ export const steelMotivationVocab = (/** @type {number} */ S) => {
           hi = a0 + PLATE_HALF;
         const r = /** @type {Pt} */ ([Math.cos(a0), Math.sin(a0)]);
         const t = /** @type {Pt} */ ([-Math.sin(a0), Math.cos(a0)]);
-        let s = E.plateOf(c, lo, hi) + E.spine(c, lo + 0.03, hi - 0.03, 1, true);
+        let s = E.plateOf(c, lo, hi) + E.spine(c, lo + 0.03, hi - 0.03, 1, o.sung ?? true);
         s += line(rimArc(c, u(RIM_OUT - 0.5), a0 - 0.19, a0 + 0.19, 6), STEEL.edge, u(0.5), 1);
         s += cup(on(c, u(RIM_MID), a0), r, t, o);
         if (o.elite)
@@ -205,5 +206,5 @@ export const steelMotivationVocab = (/** @type {number} */ S) => {
     );
   };
 
-  return { ...E, cup, kept, taken, sungBreath, zeal, wipe };
+  return { ...E, bead, cup, kept, taken, sungBreath, zeal, wipe };
 };

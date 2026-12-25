@@ -219,5 +219,5 @@ export const steelEchoVocab = (/** @type {number} */ S) => {
   /** A finale's ring of embers: one at each foe's feet, all at the same beat. @param {Pt[]} ts @param {number} k */
   const embers = (ts, k) => ts.map((t) => ember(t, k)).join("");
 
-  return { ...D, EMBER, crest, lead, echo, ember, embers, arcAngle };
+  return { ...D, EMBER, ARC_AT, crest, lead, echo, ember, embers, arcAngle };
 };
