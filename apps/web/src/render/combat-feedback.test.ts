@@ -2273,6 +2273,25 @@ describe("playsAtCaster (#5386)", () => {
     expect(playsAtCaster(back, other)).toBe(false);
     expect(playsAtCaster({ ...back, stepped: false }, art)).toBe(false);
   });
+
+  it("knows its caster stepped away, and not another body's step (#6023)", () => {
+    const away = (targetId: string) =>
+      signatureStrikeOf({
+        ...beat,
+        skillId: "assassin.heart-of-shadow",
+        events: [
+          {
+            kind: "skill-used",
+            casterId: "me",
+            skillId: "assassin.heart-of-shadow",
+            targetId: "me",
+          },
+          { kind: "shadow-stepped-away", targetId },
+        ],
+      });
+    expect(away("me")).toMatchObject({ stepped: true, onCaster: true, hits: [] });
+    expect(away("them")).toMatchObject({ stepped: false });
+  });
 });
 
 describe("the rider preparations' messages (#5517)", () => {

@@ -1,0 +1,278 @@
+import { AREA_ADJACENT } from "@vibewars/game-core";
+import { describe, expect, it } from "vitest";
+
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { BUBBLE_COLOUR } from "./body-conditions.js";
+import { playsAtCaster } from "./combat-feedback.js";
+import { HAZE_SECONDS, PARTING_SECONDS, STITCH_SECONDS } from "./shadow-arts.js";
+import { AIR_CAP, CASTER_HAND, STILL_FLASH } from "./signature-kit.js";
+import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
+import { hit, inkOf, marks, strike, strikeSent, type Mark } from "./signatures/test-support.js";
+import { SHADOW } from "./steel-daggers.js";
+import { paintStepLanded, paintStepLeft, STEP_STILL } from "./steel-steps.js";
+import { CASTER_TALL, ELITE_GOLD, STEEL_EDGE } from "./steel-vocab.js";
+
+const CHARGE = "assassin.deaths-charge";
+const HEART = "assassin.heart-of-shadow";
+const VIPERS = "assassin.vipers-defense";
+const RETREAT = "assassin.deaths-retreat";
+const HAZE = "assassin.beguiling-haze";
+const RETURN = "assassin.return";
+const HEALING = [CHARGE, HEART, RETREAT] as const;
+const PARTING = [VIPERS, RETURN] as const;
+const AIMED = [CHARGE, RETREAT, HAZE, RETURN] as const;
+const SELF = [HEART, VIPERS] as const;
+const SIX = [...AIMED, ...SELF] as const;
+
+/** Where she leaves and lands, level, and the body she steps to. */
+const FROM = { x: 80, y: 281 };
+const TO = { x: 200, y: 281 };
+const THEM = { x: 228, y: 281 };
+const HAND = { x: TO.x, y: TO.y - CASTER_HAND * CASTER_TALL };
+const STILL = { reducedMotion: true };
+
+const her = hit({ at: TO, damage: 0, healed: 1, healedFor: 173 });
+const them = hit({ at: THEM, damage: 0, targeted: true });
+const LEVEL = { from: FROM, to: TO };
+
+const artOf = (id: string): ImpactArt => {
+  const art = signatureOf(id)?.impact;
+  if (art === undefined) {
+    throw new Error(`${id} has no impact`);
+  }
+  return art;
+};
+/** A step from the left, her healed beside the body she stepped to. */
+const frame = (age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+  strike(age, { at: TO, caster: HAND, casterFeet: TO, step: LEVEL, hits: [her, them], ...at });
+const ground = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+  marks((painter) => {
+    artOf(id).paintGround(painter, frame(age, at));
+  });
+const air = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+  marks((painter) => {
+    artOf(id).paintAir(painter, frame(age, at));
+  });
+const middleOf = (points: readonly Point[]): Point => ({
+  x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+  y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+});
+/** The stitches' steel: the straight steel lines, the shells' being curves. */
+const stitches = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ colour, points }) => colour === STEEL_EDGE && points.length === 2);
+const coloured = (painted: readonly Mark[], colour: number): Mark[] =>
+  painted.filter((mark) => mark.colour === colour);
+/** The parting's ring pieces, charcoal and drawn through seven points, and how far off `centre` they run. */
+const pieces = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(
+    ({ name, colour, points }) =>
+      name === "strokePoints" && colour === SHADOW && points.length === 7,
+  );
+const ringAt = (painted: readonly Mark[], centre: Point): number[] =>
+  pieces(painted).flatMap(({ points }) =>
+    points.map((p) => Math.hypot(p.x - centre.x, p.y - centre.y)),
+  );
+/** The steel of the caltrops' spikes, four each. */
+const spikes = (painted: readonly Mark[]): number =>
+  painted.filter(({ colour, width }) => colour === STEEL_EDGE && width < 0.9).length;
+
+describe("Shadow Arts' six steps (I1)", () => {
+  it.each(SIX)("%s: takes every message under its id, and steps as board H does", (id) => {
+    expect("takes" in artOf(id)).toBe(false);
+    const plain = { hits: [them] };
+    const left = marks((painter) => {
+      paintStepLeft(painter, frame(0.05));
+    });
+    const landed = marks((painter) => {
+      paintStepLanded(painter, frame(0.05));
+    });
+    expect(ground(id, 0.05, plain).slice(-left.length)).toEqual(left);
+    expect(air(id, 0.05, plain).slice(0, landed.length)).toEqual(landed);
+  });
+
+  it("plays the four that aim though nothing happened, and the two on herself where she is", () => {
+    for (const id of AIMED) {
+      expect(artOf(id).emptyTarget, id).toBe(true);
+      const sent = strikeSent(id, [
+        { kind: "skill-used", casterId: "me", skillId: id, targetId: "them" },
+        { kind: "shadow-stepped", targetId: "me", toId: "them" },
+      ]);
+      expect(sent?.hits, id).toMatchObject([{ id: "them", targeted: true, healedFor: 0 }]);
+    }
+    for (const id of SELF) {
+      expect(artOf(id).emptyTarget, id).toBeUndefined();
+      const sent = strikeSent(id, [
+        { kind: "skill-used", casterId: "me", skillId: id, targetId: "me" },
+        { kind: "shadow-stepped-away", targetId: "me" },
+      ]);
+      expect(sent !== undefined && playsAtCaster(sent, artOf(id)), id).toBe(true);
+    }
+  });
+
+  it.each(SIX)("%s: is gone by its life and the cap, in motion and still", (id) => {
+    for (const at of [{}, STILL]) {
+      const life = artOf(id).life(frame(0, at));
+      expect(life).toBeLessThan(AIR_CAP);
+      expect([...ground(id, life, at), ...air(id, life, at)]).toEqual([]);
+    }
+  });
+
+  it.each(SIX)("%s: under reduced motion, a shell's still and a cut held whole", (id) => {
+    const alone = { ...STILL, hits: [them] };
+    expect(air(id, 0.1, alone).length).toBeGreaterThan(0);
+    expect(air(id, STILL_FLASH + 0.01, alone)).toEqual([]);
+    expect(ground(id, 0.2, STILL).length).toBeGreaterThan(0);
+    expect(ground(id, 0.41, STILL)).toEqual(ground(id, 0.2, STILL));
+    expect(ground(id, STEP_STILL + 0.01, STILL)).toEqual([]);
+  });
+
+  it.each(SIX)("%s: stays inside the boxes it is culled by, at both ends", (id) => {
+    const art = artOf(id);
+    const here = { step: undefined };
+    for (const age of [0, 0.05, 0.12, 0.18, 0.29]) {
+      for (const [painted, box] of [
+        [ground(id, age), art.stepBounds?.(FROM)],
+        [ground(id, age, here), art.casterBounds?.(HAND)],
+        [air(id, age, { hits: [her] }), art.casterBounds?.(HAND)],
+        [air(id, age, { at: THEM, hits: [them], step: undefined }), art.bounds(THEM.x, THEM.y, 14)],
+      ] as const) {
+        const out = painted
+          .flatMap(inkOf)
+          .filter(
+            (p) =>
+              box === undefined ||
+              p.x < box.left ||
+              p.x > box.right ||
+              p.y < box.top ||
+              p.y > box.bottom,
+          );
+        expect(out, `${id} at ${String(age)}`).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("the stitches (I1)", () => {
+  it.each(HEALING)("%s: sews her only where it healed her", (id) => {
+    expect(stitches(air(id, 0.12))).toHaveLength(6);
+    expect(stitches(air(id, 0.12, { hits: [them] }))).toEqual([]);
+    expect(stitches(air(id, 0.12, { hits: [hit({ at: TO }), them] }))).toEqual([]);
+    const theirs = hit({ at: THEM, healedFor: 50, targeted: true });
+    expect(stitches(air(id, 0.12, { hits: [theirs] }))).toEqual([]);
+  });
+
+  it("sews none on the other three", () => {
+    for (const id of [VIPERS, HAZE, RETURN]) {
+      expect(stitches(air(id, 0.12)), id).toEqual([]);
+    }
+  });
+
+  it("goes in one by one, whole by 100 ms, held, gone by 400", () => {
+    expect(stitches(air(CHARGE, 0))).toHaveLength(2);
+    expect(stitches(air(CHARGE, 0.05))).toHaveLength(4);
+    expect(stitches(air(CHARGE, 0.1))).toHaveLength(6);
+    expect(stitches(air(CHARGE, 0.23))[0]?.alpha).toBe(1);
+    expect(stitches(air(CHARGE, 0.39))[0]?.alpha).toBeLessThan(0.1);
+    expect(air(CHARGE, STITCH_SECONDS)).toEqual([]);
+  });
+
+  it("lies three before her and three behind, along the way she came; upright with no step", () => {
+    const offs = (at: Partial<ImpactFrame>): Point[] =>
+      stitches(air(HEART, 0.12, at)).map(({ points }) => {
+        const { x, y } = middleOf(points);
+        return { x: x - TO.x, y: y - TO.y };
+      });
+    const level = offs({});
+    expect(level.every(({ y }) => Math.abs(y) < 0.001)).toBe(true);
+    expect(level.filter(({ x }) => x > 0)).toHaveLength(3);
+    expect(level.filter(({ x }) => x < 0)).toHaveLength(3);
+    const upright = offs({ step: undefined });
+    expect(upright.every(({ x }) => Math.abs(x) < 0.001)).toBe(true);
+    expect(upright.filter(({ y }) => y < 0)).toHaveLength(3);
+  });
+
+  it("draws no cut and no shells when she did not move", () => {
+    expect(ground(HEART, 0.05, { step: undefined })).toEqual([]);
+    expect(air(HEART, 0.05, { step: undefined, hits: [them] })).toEqual([]);
+  });
+
+  it("is whole at once under reduced motion, held for 400 ms and cut", () => {
+    const held = air(CHARGE, 0.39, STILL);
+    expect(stitches(air(CHARGE, 0, STILL))).toHaveLength(6);
+    expect(stitches(held)).toEqual(stitches(air(CHARGE, 0, STILL)));
+    expect(held.every(({ alpha }) => alpha > 0.85)).toBe(true);
+    expect(air(CHARGE, 0.41, STILL)).toEqual([]);
+  });
+});
+
+describe("the parting (I1)", () => {
+  it.each(PARTING)(
+    "%s: opens to the adjacent radius round where she stood, whoever is there",
+    (id) => {
+      const lone = { hits: [them], radius: 14 };
+      for (const at of [{}, lone, { radius: 200 }]) {
+        const ring = ringAt(ground(id, 0.18, at), FROM);
+        expect(ring).toHaveLength(56);
+        for (const out of ring) {
+          expect(out).toBeCloseTo(AREA_ADJACENT);
+        }
+      }
+      expect(ringAt(ground(id, 0), FROM)[0]).toBeCloseTo(ACTOR_RADIUS);
+      expect(pieces(ground(id, 0.29))[0]?.alpha).toBeLessThan(0.1);
+      expect(pieces(ground(id, PARTING_SECONDS))).toEqual([]);
+    },
+  );
+
+  it.each(PARTING)("%s: opens round her feet when she did not move", (id) => {
+    for (const out of ringAt(ground(id, 0.18, { step: undefined, hits: [] }), TO)) {
+      expect(out).toBeCloseTo(AREA_ADJACENT);
+    }
+    expect(ground(id, 0.18, { step: undefined, casterFeet: undefined })).toEqual([]);
+  });
+
+  it("carries eight beads for Viper's Defense, eight caltrops for Return", () => {
+    const vipers = ground(VIPERS, 0.18, { hits: [them] });
+    const back = ground(RETURN, 0.18, { hits: [them] });
+    expect(coloured(vipers, BUBBLE_COLOUR)).toHaveLength(8);
+    expect(spikes(vipers)).toBe(0);
+    expect(coloured(back, BUBBLE_COLOUR)).toEqual([]);
+    expect(spikes(back)).toBe(32);
+  });
+
+  it("is not drawn by the other four", () => {
+    for (const id of [...HEALING, HAZE]) {
+      expect(pieces(ground(id, 0.18)), id).toEqual([]);
+    }
+  });
+
+  it("stands at its full radius under reduced motion", () => {
+    expect(ringAt(ground(VIPERS, 0, STILL), FROM)[0]).toBeCloseTo(AREA_ADJACENT);
+  });
+});
+
+describe("the haze (I1)", () => {
+  const golds = (at: Partial<ImpactFrame> = {}, age = 0.15): Mark[] =>
+    coloured(air(HAZE, age, at), ELITE_GOLD);
+
+  it("doubles the outline of the foe it was used on, an arc off each side, and of no other", () => {
+    const [right, left] = golds().map(({ points }) => middleOf(points));
+    expect(right?.x).toBeGreaterThan(THEM.x + ACTOR_RADIUS);
+    expect(left?.x).toBeLessThan(THEM.x - ACTOR_RADIUS);
+    expect(golds({ hits: [her, hit({ at: THEM })] })).toEqual([]);
+    for (const id of [...HEALING, ...PARTING]) {
+      expect(coloured(air(id, 0.15), ELITE_GOLD), id).toEqual([]);
+    }
+  });
+
+  it("is gone by 300 ms, and is one still of 150 under reduced motion", () => {
+    expect(golds({}, 0.29)).toHaveLength(2);
+    expect(golds({}, HAZE_SECONDS)).toEqual([]);
+    expect(golds(STILL, 0.1)).toEqual(golds(STILL, 0));
+    expect(golds(STILL, 0.1)).toHaveLength(2);
+    expect(golds(STILL, 0.16)).toEqual([]);
+  });
+
+  it("stays on the foe though she did not move", () => {
+    expect(golds({ step: undefined })).toEqual(golds());
+  });
+});
