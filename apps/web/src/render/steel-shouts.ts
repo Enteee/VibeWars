@@ -104,9 +104,9 @@ export type CrestKind = "bare" | "hot" | "walled";
  * would take the plate from the one that does. The Paragon's Command and
  * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
  * `steel-chants.ts`), Leadership chants (#5937), Motivation chants (#5974,
- * #5975, #5976, `steel-motivation.ts`) and the two chants of no attribute
- * (#5989, `steel-remedies.ts`) share it, so a body under both professions wears
- * one plate.
+ * #5975, #5976, `steel-motivation.ts`) and shouts (#5984, `steel-finales.ts`)
+ * and the two chants of no attribute (#5989, `steel-remedies.ts`) share it, so
+ * a body under both professions wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
@@ -134,6 +134,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["help", "limit"],
   ["hexbreaker-aria", "cup"],
   ["incoming", "charge"],
+  ["its-just-a-flesh-wound", "charge"],
   ["lead-the-way", "charge"],
   ["lyric-of-purification", "cup"],
   ["lyric-of-zeal", "cup"],
@@ -146,6 +147,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["song-of-purification", "cup"],
   ["song-of-restoration", "cup"],
   ["stand-your-ground", "shields"],
+  ["the-power-is-yours", "cup"],
   ["theyre-on-fire", "shields"],
   ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],

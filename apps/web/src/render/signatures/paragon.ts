@@ -23,7 +23,7 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_LEADERSHIP_SIGNATURES,
   // Motivation, the Restorations (1G1, #5974): Command's held word and pair, the cup on the anthem plate, the bead taken, the breath with its gold line; the Zeals and Energizing Chorus (1G2, #5975): the glint; the Purifications and Song of Power (1G3, #5976): the wipe, the swell.
   ...STEEL_MOTIVATION_SIGNATURES,
-  // Motivation, the echoes (1H1, #5983): the held arc, the call, Leadership's echo arc with the chants' bead on it, and their breath, wipe and glint as answers.
+  // Motivation, the echoes (1H1, #5983): the held arc, the call, Leadership's echo arc with the chants' bead on it, and their breath, wipe and glint as answers; the signet, the shouts and the skills (1H2, #5984): the clasp, the breath per hit, the elite order and call, the cup on one spine, the gathering with the glint.
   ...STEEL_FINALES_SIGNATURES,
   // No attribute, the two chants (1I1, #5989): Command's held word and pair, Motivation's cup and its bead taken, the cut link.
   ...STEEL_REMEDIES_SIGNATURES,

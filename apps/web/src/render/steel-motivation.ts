@@ -56,7 +56,7 @@ import type {
 import { handBounds, TRIGGER_GLINT } from "./steel-blows.js";
 import { chantPair, heldWord } from "./steel-chants.js";
 import { type Heard, wornWord } from "./steel-commands.js";
-import { BREATH, breathOf } from "./steel-signets.js";
+import { BREATH, breathAge, breathOf, paintBreath } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { along, chestAt, IRON, STEEL, STEEL_EDGE, step, stroke } from "./steel-vocab.js";
@@ -68,18 +68,19 @@ export const BREATH_LINE = 0.8;
 const LINE_FAR_IN = 0.6;
 const LINE_NEAR_IN = 0.4;
 
-/** Lion's Comfort's breath at who was healed, with the gold line down each stroke. */
+/** Lion's Comfort's breath at each body healed, all in one beat, with the gold line down each stroke. */
 function paintSungBreath(painter: SignaturePainter, frame: ImpactFrame): void {
-  const healed = frame.hits.find((hit) => hit.healed >= 1);
-  if (healed === undefined || frame.age > BREATH.life(frame)) {
+  if (frame.age > BREATH.life(frame)) {
     return;
   }
-  BREATH.paintAir(painter, frame);
-  const k = frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
-  for (const { far, near } of breathOf(healed.at, healed.facing, k)) {
-    const way = along(far, near);
-    const line = [step(far, way, LINE_FAR_IN), step(near, way, -LINE_NEAR_IN)];
-    stroke(painter, line, BREATH_LINE, PARAGON_GOLD, 1 - k * 0.4);
+  const k = breathAge(frame);
+  for (const healed of frame.hits.filter((hit) => hit.healed >= 1)) {
+    paintBreath(painter, healed, k);
+    for (const { far, near } of breathOf(healed.at, healed.facing, k)) {
+      const way = along(far, near);
+      const line = [step(far, way, LINE_FAR_IN), step(near, way, -LINE_NEAR_IN)];
+      stroke(painter, line, BREATH_LINE, PARAGON_GOLD, 1 - k * 0.4);
+    }
   }
 }
 
@@ -150,7 +151,7 @@ export interface Answer extends Omit<ImpactArt, "takes" | "paintGround" | "bound
   readonly paid: (strike: SignatureStrike) => boolean;
 }
 
-/** The breath, sung, at who was healed. */
+/** The breath, sung, at each body healed. */
 export const BREATH_ANSWER: Answer = {
   paid: ({ hits }) => hits.some((hit) => hit.healed >= 1),
   life: (frame) => BREATH.life(frame),

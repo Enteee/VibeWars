@@ -259,34 +259,46 @@ function paintGathering(painter: SignaturePainter, c: Point, k: number): void {
   }
 }
 
-/** The leader's own hit, if its heal gave it health. */
-function leaderHealed(frame: ImpactFrame): ImpactHit | undefined {
-  return frame.age > FADE_SECONDS
-    ? undefined
-    : frame.hits.find((hit) => hit.healed >= 1 && !hit.targeted);
+/** What the gathering paints round a body with its feet at `x`, `y`. */
+export const gatheringBounds = (x: number, y: number): Box =>
+  square(x, y, ACTOR_RADIUS + GATHER_FAR + 2);
+
+/**
+ * A gathering round the leader's feet, where `leaderAt` says it paid her;
+ * its first frame held for `held` seconds, off the body, under reduced motion.
+ */
+export function gathering(
+  leaderAt: (frame: ImpactFrame) => Point | undefined,
+  held = FADE_SECONDS,
+): ImpactArt {
+  const gathered = (frame: ImpactFrame): Point | undefined =>
+    frame.age > (frame.reducedMotion ? held : FADE_SECONDS) ? undefined : leaderAt(frame);
+  return {
+    life: () => FADE_SECONDS,
+    paintGround(painter, frame) {
+      const at = gathered(frame);
+      if (at !== undefined && frame.reducedMotion) {
+        paintGathering(painter, at, 0);
+      }
+    },
+    paintAir(painter, frame) {
+      const at = gathered(frame);
+      if (at === undefined || frame.reducedMotion) {
+        return;
+      }
+      const k = clamp01(frame.age / FADE_SECONDS);
+      painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
+      painter.fillCircle(at.x, at.y, 3 + 3 * k);
+      paintGathering(painter, at, k);
+    },
+    bounds: gatheringBounds,
+  };
 }
 
-/** Leader's Comfort's land; its first frame held, off the body, under reduced motion. */
-export const GATHERING: ImpactArt = {
-  life: () => FADE_SECONDS,
-  paintGround(painter, frame) {
-    const leader = leaderHealed(frame);
-    if (leader !== undefined && frame.reducedMotion) {
-      paintGathering(painter, leader.at, 0);
-    }
-  },
-  paintAir(painter, frame) {
-    const leader = leaderHealed(frame);
-    if (leader === undefined || frame.reducedMotion) {
-      return;
-    }
-    const k = clamp01(frame.age / FADE_SECONDS);
-    painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
-    painter.fillCircle(leader.at.x, leader.at.y, 3 + 3 * k);
-    paintGathering(painter, leader.at, k);
-  },
-  bounds: (x, y) => square(x, y, ACTOR_RADIUS + GATHER_FAR + 2),
-};
+/** Leader's Comfort's land: at the leader's own hit, if its heal gave it health. */
+export const GATHERING = gathering(
+  ({ hits }) => hits.find((hit) => hit.healed >= 1 && !hit.targeted)?.at,
+);
 
 // --- The temper ---------------------------------------------------------------------------
 

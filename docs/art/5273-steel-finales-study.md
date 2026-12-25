@@ -278,8 +278,8 @@ An id joins `ECHOES` or `RALLY` only in the slice that gives it a look.
 2. **Two swells on one body** (her arc and her plate) run on one clock and
    breathe together. If that reads as one large mark, offset the arc's by
    half a period.
-3. **The gathering and the glint** are one after the other in 300 ms. If the
-   glint is missed, start it at the gathering's half and let them overlap.
+3. **The gathering and the glint** overlap: the glint starts at the
+   gathering's half, and in the browser both read (#5984).
 
 ## Out of scope
 
