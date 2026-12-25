@@ -252,7 +252,7 @@ export function onLane({ tip, way }: Stick, lane: Lane): Stick {
 }
 
 /** What stands for the hit's 300 ms, its strength at the frame's age: whole, then a short fade; whole under reduced motion. */
-function heldAlpha({ age, reducedMotion }: ImpactFrame): number {
+export function heldAlpha({ age, reducedMotion }: ImpactFrame): number {
   const life = clamp01(age / STICK_SECONDS);
   return life >= 1 ? 0 : reducedMotion ? 1 : 1 - clamp01((life - STICK_WHOLE) / (1 - STICK_WHOLE));
 }
@@ -336,10 +336,14 @@ const SHOVE_WIDE = 1.8;
 const SHOVE_RIM = 0.45;
 const SHOVE_LEAST = 2;
 
+/** The body a skill was used on, with its landing. */
+export interface Aimed {
+  readonly hit: ImpactHit;
+  readonly land: Landing;
+}
+
 /** The body the skill was used on, with its landing; none when no landing clears. */
-function aimedAt(
-  frame: ImpactFrame,
-): { readonly hit: ImpactHit; readonly land: Landing } | undefined {
+export function aimedAt(frame: ImpactFrame): Aimed | undefined {
   const hit = frame.hits.find((one) => one.targeted);
   const land = hit && landingOf(frame, hit);
   return hit === undefined || land === undefined ? undefined : { hit, land };
@@ -473,23 +477,26 @@ function drinking(art: ImpactArt): ImpactArt {
   };
 }
 
-/** Impale's land: the dual's two shadows again, faint, and the blade point down in its landing; they go together. */
+/** The dual's ghost, under what reads its mark: its two shadows again, faint; a still flash under reduced motion. */
+export function paintDualGhost(painter: SignaturePainter, frame: ImpactFrame): void {
+  const aimed = aimedAt(frame);
+  const gone = frame.reducedMotion && frame.age >= STILL_FLASH;
+  const alpha = gone ? 0 : GHOST * heldAlpha(frame);
+  if (aimed === undefined || alpha <= 0) {
+    return;
+  }
+  for (const side of [MAIN_HAND, OFF_HAND]) {
+    const thrust = thrustOn(frame, aimed.hit, aimed.land, side);
+    if (thrust !== undefined) {
+      paintShadow(painter, thrust, bandsOf(frame), alpha);
+    }
+  }
+}
+
+/** Impale's land: the dual's ghost, and the blade point down in its landing; they go together. */
 const DRIVEN_DOWN: ImpactArt = {
   life: () => STICK_SECONDS,
-  paintGround(painter, frame) {
-    const aimed = aimedAt(frame);
-    const gone = frame.reducedMotion && frame.age >= STILL_FLASH;
-    const alpha = gone ? 0 : GHOST * heldAlpha(frame);
-    if (aimed === undefined || alpha <= 0) {
-      return;
-    }
-    for (const side of [MAIN_HAND, OFF_HAND]) {
-      const thrust = thrustOn(frame, aimed.hit, aimed.land, side);
-      if (thrust !== undefined) {
-        paintShadow(painter, thrust, bandsOf(frame), alpha);
-      }
-    }
-  },
+  paintGround: paintDualGhost,
   paintAir(painter, frame) {
     const land = aimedAt(frame)?.land;
     if (land === undefined) {

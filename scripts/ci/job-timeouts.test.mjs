@@ -134,7 +134,7 @@ describe("workflow job timeouts", () => {
  */
 function abortsStalls(text) {
   const env = /^env:[ \t]*\n((?:(?:[ \t].*)?\n)*)/m.exec(text)?.[1] ?? "";
-  return ["GIT_HTTP_LOW_SPEED_LIMIT: 1", "GIT_HTTP_LOW_SPEED_TIME: 60"].every((line) => {
+  return ["GIT_HTTP_LOW_SPEED_LIMIT: 1000", "GIT_HTTP_LOW_SPEED_TIME: 60"].every((line) => {
     const key = line.slice(0, line.indexOf(":") + 1);
     const set = env.split("\n").filter((l) => l.startsWith("  " + key));
     return set.length === 1 && set[0]?.replace(/ +#.*$/, "") === "  " + line;
@@ -151,7 +151,7 @@ describe("stalled checkout fetches", () => {
   });
 
   it("needs both literal limits at the top level", () => {
-    const limit = "  GIT_HTTP_LOW_SPEED_LIMIT: 1 # bytes/s";
+    const limit = "  GIT_HTTP_LOW_SPEED_LIMIT: 1000 # bytes/s";
     const time = "  GIT_HTTP_LOW_SPEED_TIME: 60";
     const workflow = (/** @type {string[]} */ ...lines) => [...lines, ""].join("\n");
     expect(abortsStalls(workflow("env:", "  # why", limit, time, "", "jobs:"))).toBe(true);
