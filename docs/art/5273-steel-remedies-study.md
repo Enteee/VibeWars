@@ -280,8 +280,9 @@ None is filled here.
 
 1. **The notches at game zoom** are two flecks a pixel or two thick. If they
    are lost in the browser, widen them to 11 u before adding a third.
-2. **The cut link and the bead** play together at the chest. If it reads as
-   clutter, start the cut 80 ms after the bead; do not drop the bead.
+2. **The cut link and the bead** play together. Settled in the browser
+   (#5989): they start at once, with no delay. The bead runs in over the
+   ground at the feet and the cut is up at the chest, so they share no place.
 3. **The hot clasp on wet sand** is the nearest to its floor. If it is lost,
    hold it 450 ms before making it bigger.
 

@@ -254,8 +254,10 @@ describe("the cut link (1I1) (#5989)", () => {
     const still = cut(0, { reducedMotion: true });
     expect(cuts(still)).toHaveLength(1);
     expect(Math.min(...ys(halves(still)[0]))).toBeLessThan(
-      Math.min(...ys(halves(cut(0.1))[0])) - 2,
+      Math.min(...ys(halves(cut(0.1))[0])) - 1,
     );
+    const across = xs(cuts(still)[0]);
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(1.6 * CUT);
     expect(cut(0.1, { reducedMotion: true })).toEqual(still);
   });
 

@@ -46,8 +46,8 @@ const TAIL_RUN = 1.5;
 const TAIL_BEHIND = 0.7;
 /** How much of it goes out as the halves part. */
 const CUT_FADE = 0.7;
-/** The frame reduced motion holds: the halves half parted. */
-const CUT_STILL = 2 / 3;
+/** The frame reduced motion holds: the stroke all but whole, the halves parting. */
+const CUT_STILL = 0.55;
 const HALF_STEPS = 8;
 
 /** The cut link on a body whose chest is at `c`, `k` 0..1 through its life. The screen's, not the facing's, as the wipe. */
