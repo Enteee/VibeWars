@@ -112,19 +112,19 @@ Numbers from `packages/game-core/src/skills/catalog/assassin.ts` and
 `skills/statuses/assassin.ts` on `origin/main` `a1f723093d` (2026-12-25),
 rank 12. All Deadly Arts, one foe, no signature today.
 
-| Row | Skill                      | Type, numbers                                                                                                    | What G draws                                                        | Keys                                            |
-| --- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
-| 1   | Shroud of Silence (elite)  | touch, 10e, 0.75 s, 30 s; no spells 5 s (`:725`, status `:154`); her spells disabled 15 s                        | D's hand back; F's flat palm, the scar drawn out under it; the seal | `cast`; `applied`                               |
-| 2   | Expose Defenses            | spell, 5e, 1 s, 25 s; unblockable by her 9 s, ends on her death (`:754`, `:159`)                                 | the scar parted                                                     | `applied`; worn                                 |
-| 3   | Enduring Toxin             | spell, 5e, 0.25 s, 10 s; -4 pips 5 s, renewed 5 s while moving (`:779`, `:167`)                                  | the drip tail; stretched while the foe moves                        | `applied`; worn, `moving`                       |
-| 4   | Mark of Death              | spell, 10e, 0.25 s, 20 s; heals halved 8.8 s (`:797`, `:173`)                                                    | the cross-cut                                                       | `applied`; worn                                 |
-| 5   | Siphon Speed               | spell, 5e, 1 s, 30 s; foe x0.67, her x1.33 by a linked status, 13 s (`:2238`, `:184`, `:192`)                    | drawn thin with the streak on them; the haste at her left shoulder  | `applied`; worn on both (`siphon-speed-haste`)  |
-| 6   | Assassin's Promise (elite) | spell, 5e, 0.75 s, 45 s; on the bearer's death 17 energy and all recharged, 13 s (`:2299`, `:205`)               | the hook; paid: the hook in blue flaring at her left shoulder       | `applied`; worn; `energyOnly`, `energy`         |
-| 7   | Shameful Fear              | spell, 10e, 1 s, 10 s; foe x1.1; 17 a second while moving (`:3147`, `:438`)                                      | two ticks off the tail, lit while the foe moves; the pulse declined | `applied`; worn, `moving`; `takes`              |
-| 8   | Mark of Insecurity (elite) | spell, 5e, 1 s, 10 s; -4.2 pips, enchantments and stances expire x1.52, 21 s (`:3369`, `:576`)                   | the scar frayed to three dashes                                     | `applied`; worn                                 |
-| 9   | Augury of Death            | spell, half range, 5e, 1 s, 20 s; under 50%: Deep Wound 17 s and the step, 29 s (`:3407`, `:589`)                | the point; fired: driven in through the rim                         | `applied`; worn; the fired message's hit        |
-| 10  | Siphon Strength (elite)    | spell, 10e, 1 s, 10 s; their attacks -41, her crits +50%, ends on her death, 17 s (`:3496`, `:637`)              | the edge turned on the inner side                                   | `applied`; worn                                 |
-| 11  | Scorpion Wire              | spell, half range, no aftercast, 5e, 1 s, 10 s; over 75' apart: the step and knockdown, 17.6 s (`:3553`, `:662`) | the wire to a barb; fired: taut, lit, snapped                       | `applied`; worn; `knocked` on the fired message |
+| Row | Skill                      | Type, numbers                                                                                                    | What G draws                                                        | Keys                                           |
+| --- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Shroud of Silence (elite)  | touch, 10e, 0.75 s, 30 s; no spells 5 s (`:725`, status `:154`); her spells disabled 15 s                        | D's hand back; F's flat palm, the scar drawn out under it; the seal | `cast`; `applied`                              |
+| 2   | Expose Defenses            | spell, 5e, 1 s, 25 s; unblockable by her 9 s, ends on her death (`:754`, `:159`)                                 | the scar parted                                                     | `applied`; worn                                |
+| 3   | Enduring Toxin             | spell, 5e, 0.25 s, 10 s; -4 pips 5 s, renewed 5 s while moving (`:779`, `:167`)                                  | the drip tail; stretched while the foe moves                        | `applied`; worn, `moving`                      |
+| 4   | Mark of Death              | spell, 10e, 0.25 s, 20 s; heals halved 8.8 s (`:797`, `:173`)                                                    | the cross-cut                                                       | `applied`; worn                                |
+| 5   | Siphon Speed               | spell, 5e, 1 s, 30 s; foe x0.67, her x1.33 by a linked status, 13 s (`:2238`, `:184`, `:192`)                    | drawn thin with the streak on them; the haste at her left shoulder  | `applied`; worn on both (`siphon-speed-haste`) |
+| 6   | Assassin's Promise (elite) | spell, 5e, 0.75 s, 45 s; on the bearer's death 17 energy and all recharged, 13 s (`:2299`, `:205`)               | the hook; paid: the hook in blue flaring at her left shoulder       | `applied`; worn; `energyOnly`, `energy`        |
+| 7   | Shameful Fear              | spell, 10e, 1 s, 10 s; foe x1.1; 17 a second while moving (`:3147`, `:438`)                                      | two ticks off the tail, lit while the foe moves; the pulse declined | `applied`; worn, `moving`                      |
+| 8   | Mark of Insecurity (elite) | spell, 5e, 1 s, 10 s; -4.2 pips, enchantments and stances expire x1.52, 21 s (`:3369`, `:576`)                   | the scar frayed to three dashes                                     | `applied`; worn                                |
+| 9   | Augury of Death            | spell, half range, 5e, 1 s, 20 s; under 50%: Deep Wound 17 s and the step, 29 s (`:3407`, `:589`)                | the point; fired: driven in through the rim                         | `applied`; worn; `OnBodyEnd` with `spentBy`    |
+| 10  | Siphon Strength (elite)    | spell, 10e, 1 s, 10 s; their attacks -41, her crits +50%, ends on her death, 17 s (`:3496`, `:637`)              | the edge turned on the inner side                                   | `applied`; worn                                |
+| 11  | Scorpion Wire              | spell, half range, no aftercast, 5e, 1 s, 10 s; over 75' apart: the step and knockdown, 17.6 s (`:3553`, `:662`) | the wire to a barb; fired: taut, lit, snapped                       | `applied`; worn; `OnBodyEnd` with `spentBy`    |
 
 ## Decisions on the open points
 
@@ -146,8 +146,12 @@ rank 12. All Deadly Arts, one foe, no signature today.
    under the hand, nothing, and by what the hand leaves, a cut. The other
    ten are spells from range with no projectile and no hit damage. The
    draw-out is the worn art's own: the `onBody` draws the scar out over
-   its first 300 ms from the frame's `startedAt`, the tip last, in every
-   case (the landing, a late join, a reapply). An impact could not do it:
+   its first 300 ms from the frame's `startedAt`, the tip last, while
+   `renewedAt` is null (the landing, a late join). A recast or Enduring
+   Toxin's renewal moves `startedAt` (it is `endsAt` minus
+   `durationSeconds`) and sets `renewedAt`, and the scar stays whole, as
+   E3's seep does (#5972); else a walking foe's toxin would shrink to a
+   stub and redraw every 5 s. An impact could not do it:
    `ImpactFrame` and `ImpactHit` carry no worn list, so no impact knows
    the scar's slot, the wall E2 met (`steel-wards.ts` header). No
    `ImpactArt` goes on the ten spell ids: the renderer's generic landing
@@ -199,21 +203,21 @@ rank 12. All Deadly Arts, one foe, no signature today.
    the rim.
 5. **The pulse and the silent renewal.** Shameful Fear's per-second message
    (`#pulseStatuses`, `simulation.ts:3243`) carries a damage event only when
-   the foe moved. G declines it through `takes`, as E3 declined the seep's:
-   the renderer's float and burst stay and no second art plays. The mark
+   the foe moved. No `ImpactArt` sits on the id, so the renderer's float and
+   burst play as for any hex and no second art does. The mark
    says the sting itself: the ticks turn to steel's edge while `moving` is
    set. `moving` is the renderer's own read, a unit vector while the body
    moved within 0.15 s (`arena-scene.ts:6529`, `trackMotion` `:6795`,
    `MOVING_SECONDS` `:937`), not a snapshot flag. Enduring Toxin reads
    `moving` the same way: the tail stretches, four beads 2.6 u apart
-   instead of three at 1.5. The renewal path (`status.ts:5174`) sets
-   `remainingSeconds` and `durationSeconds` and sends nothing. `renewedAt`
-   is the renderer's watch (`status-renewals.ts:43`): it ticks when `endsAt`
-   jumps forward by a second or more (`RENEWED_BY`, `:13`), so while the foe
-   keeps moving it does not move (the clock creeps by one tick a tick), and
-   it ticks once when the foe moves again after standing a second. The
-   stretch is the live read; the tick is not used. No renewal event is
-   wanted.
+   instead of three at 1.5. The renewal path (`status.ts:5174`,
+   `renewsWhileMoving`) fires when the hex would end while the foe moves,
+   sets a full 5 s again and sends nothing. `renewedAt` is the renderer's
+   watch (`status-renewals.ts:43`): it ticks when `endsAt` jumps forward by
+   a second or more (`RENEWED_BY`, `:13`), so on a walking foe it ticks
+   every 5 s, and `startedAt` jumps with it. The stretch is the live read
+   of `moving`; `renewedAt` only holds the draw-out (decision 2). No
+   renewal event is wanted.
 6. **The quiet ones.** Expose Defenses, Mark of Death, Mark of Insecurity
    and Siphon Strength change what actions do and send nothing of their
    own: the parted scar, the cross-cut, the fray and the turned edge are
@@ -284,12 +288,14 @@ zoom with bars, a ring and a band.
   unit out, splayed 0.15 and 0.55 rad back, the speed's streak goes out and
   back at 0.6 rad, the wire leaves the cut's middle out and forward at 0.4
   rad, 2 u short of its own leading end and clear of the motion streak
-  that out-and-back would meet from slot 4. Scar ends are 2.4 u apart, centre to centre 8.4 u, and each cut's
-  round cap reaches 1.45 u past its end, so a tip run along the rim lay on
-  the next cut (the first toxin tail did, by 1.3 u standing and 1.9 u
-  moving, charcoal on charcoal; the first wire left the leading end, where
-  the fear's ticks from the slot before arrive). Off the rim, every tip is
-  clear of the next cap by at least 1.1 u, and reads whole with a cut on
+  that out-and-back would meet from slot 4. Scar ends are 2.4 u apart, centre to centre 8.4 u, and the cut's 6 u
+  include its round ends (the stroke is inset by its half width; uninset,
+  the caps ran 1.45 u past each end, joined the cuts into one arc and
+  closed the 2.4 u). A tip run along the rim lay on the next cut (the
+  first toxin tail did, by 1.3 u standing and 1.9 u moving, charcoal on
+  charcoal; the first wire left the leading end, where the fear's ticks
+  from the slot before arrive). Off the rim, every tip is clear of the
+  next cut by more than a unit, and reads whole with a cut on
   both sides: row 12, panel 2, the seal, the stretched tail, the lit ticks
   and the wire in slots 1 to 4 beside the seep.
 
@@ -335,9 +341,11 @@ eleven has a signature. The frames: `OnBodyFrame` (`skill-signatures.ts:537`:
   nothing. Shape: the charcoal cut 6 u, the iron line, the tip by id, the
   hairline on the four elites. `moving` (a vector or `undefined`) stretches
   Enduring Toxin's tail and lights Shameful Fear's ticks. `hexed` is true on
-  all eleven and is not read (the halo is the renderer's). `startedAt`:
-  the draw-out over the first 300 ms, always; it is the landing, since no
-  impact can place it (below). `renewedAt` is not read. End: the scar's
+  all eleven and is not read (the halo is the renderer's). `startedAt`,
+  with `renewedAt` null: the draw-out over the first 300 ms; it is the
+  landing, since no impact can place it (below). `renewedAt` set (a
+  recast, Enduring Toxin's renewal; `startedAt` jumps with it): the scar
+  whole. End: the scar's
   `OnBodyEnd`, 300 ms, read afresh each frame from the last worn frame:
   with `spentBy` (`:613`) the hex's own id it is the fired payoff
   (below), the scar fading under it; otherwise the plain fade. A dead body
@@ -352,8 +360,9 @@ eleven has a signature. The frames: `OnBodyFrame` (`skill-signatures.ts:537`:
   three below.
 - **Shroud of Silence: `cast` and `impact` on `assassin.shroud-of-silence`.**
   `cast`: D2's `PALM_CAST`, the hand drawn back, 0.75 s. `impact`: F's
-  `paintPalm` at open 1 with no mark under it, the scar drawn out from the
-  heel of the hand. Her own spells disabled 15 s reach no frame field
+  `paintPalm` at open 1 with no mark under it, the palm alone; the scar's
+  draw-out is the `onBody`'s, from under the heel of the hand, since the
+  impact cannot know the slot. Her own spells disabled 15 s reach no frame field
   (`skill-disabled` is the bar's, `combat-feedback.ts:87`). Depends on F2
   (#5964) exporting `paintPalm` and `PALM_CAST`.
 - **Siphon Speed's haste: an `onBody` on `siphon-speed-haste` on her.** The
@@ -412,8 +421,8 @@ eleven has a signature. The frames: `OnBodyFrame` (`skill-signatures.ts:537`:
    The bar refills; the spark is keyed on `energy`. A game-core event for it
    is not wanted.
 4. **The renewal is silent** (Enduring Toxin, `status.ts:5174`), and
-   `renewedAt` moves only after a standstill of a second or more. The mark
-   reads `moving` live. A renewal event is named, not wanted.
+   `renewedAt` ticks every 5 s on a walking foe, with `startedAt`. The mark
+   reads `moving` live and `renewedAt` only to keep the scar whole. A renewal event is named, not wanted.
 5. **`worn` has no source.** Four Assassins' hexes on one foe are told
    apart by nothing, and the halo is one. Accepted: slots by catalog order.
 6. **No caster position on `OnBodyFrame`.** Scorpion Wire's wire cannot

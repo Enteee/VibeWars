@@ -476,7 +476,7 @@ rows.push({
   captions: [
     "The cast: a quarter second, the scar drawn out over 300 ms at the landing, as every spell hex on this board. No earth, no green: degeneration has no colour of its own here, the health bar draining is the renderer's.",
     "Worn still: the scar with three charcoal beads dripping off its tail, 1.5 u apart, shrinking. The foe standing still is the foe letting it run out: five seconds.",
-    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`); the tail stretches to four beads 2.6 u apart, the toxin drawn behind them. The renewal sends nothing (`status.ts:5174` resets the clock), so the stretch is the live read.",
+    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`); the tail stretches to four beads 2.6 u apart, the toxin drawn behind them. The renewal sends nothing (`status.ts:5174` sets a full 5 s again), so the stretch is the live read of `moving`; `renewedAt` ticks with it and holds the scar whole, no redraw.",
     "Game zoom: still, moving, and beside Shameful Fear in slot 2 (both have tails: the toxin's beads and the fear's two ticks sit off opposite ends of their own scars, so two tails in neighbouring slots never touch).",
   ],
 });
@@ -627,7 +627,7 @@ rows.push({
   captions: [
     "The cast: 1 s, the scar drawn out at the landing. The foe is faster at once, and a frightened foe that stands still is safe: the mark must say both.",
     "Worn still: two charcoal ticks running off the scar's tail, a unit off the rim and angled apart, the feet of something fleeing. Dark while the foe stands.",
-    "Worn moving: the ticks turn to steel's edge while `moving` is set, the sting shown live. The pulse (`simulation.ts:3243`) sends one message a second under the hex's id, with damage only when the foe moved; G declines it through `takes` as E3 declined the seep's, so the renderer's float and burst stay. The lit ticks and the float say one thing from two sides.",
+    "Worn moving: the ticks turn to steel's edge while `moving` is set, the sting shown live. The pulse (`simulation.ts:3243`) sends one message a second under the hex's id, with damage only when the foe moved; no `ImpactArt` sits on the id, so the renderer's float and burst play as for any hex and no second art does. The lit ticks and the float say one thing from two sides.",
     "Game zoom: dark, lit with the float, and beside the seep (Seeping Wound's bead is red and at its leading end; the fear's ticks are at its tail and never red).",
   ],
 });

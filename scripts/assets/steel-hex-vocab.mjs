@@ -136,16 +136,21 @@ export function steelHexVocab(S) {
    * @param {{ p: Pt, t: Pt, n: Pt }} P @param {number[][]} pieces
    */
   const scarBody = (P, pieces, elite = false, a = 1, w = CHAR_W) => {
+    // the stroke's round ends are inset by its half width at the outer
+    // ends, so a cut's 6 u include them: neighbouring cuts, 2.4 u apart,
+    // never join (uninset, the caps ran 1.45 u past each end and four
+    // scars read as one arc)
+    const lo = Math.min(...pieces.map((p) => p[0]));
+    const hi = Math.max(...pieces.map((p) => p[1]));
     let s = "";
-    for (const [x0, x1] of pieces) {
-      s += run(P, x0, x1, 0.3, SHADOW.cast, w, a);
-      s += run(P, x0, x1, 0.3, STEEL.ironDark, IRON_W, 0.9 * a);
+    for (const [x0 = 0, x1 = 0] of pieces) {
+      let from = x0 === lo ? x0 + w / 2 : x0;
+      let to = x1 === hi ? x1 - w / 2 : x1;
+      if (from > to) from = to = (from + to) / 2;
+      s += run(P, from, to, 0.3, SHADOW.cast, w, a);
+      s += run(P, from, to, 0.3, STEEL.ironDark, IRON_W, 0.9 * a);
     }
-    if (elite) {
-      const x0 = Math.min(...pieces.map((p) => p[0]));
-      const x1 = Math.max(...pieces.map((p) => p[1]));
-      s += run(P, x0, x1, 1.9, STEEL.eliteGold, 0.35, a);
-    }
+    if (elite) s += run(P, lo + w / 2, hi - w / 2, 1.9, STEEL.eliteGold, 0.35, a);
     return s;
   };
 
