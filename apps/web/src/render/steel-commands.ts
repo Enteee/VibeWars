@@ -41,6 +41,13 @@
  * - **The break**: Make Haste!'s on the bearer's attack, Find Their
  *   Weakness!'s on the critical that fires it.
  *
+ * Leadership's shouts (board F, slice 1F1, #5932), with no tell of their own,
+ * as the status icon names the shout:
+ *
+ * - **Lead the Way!**: the call to the ally it names, and the move plate.
+ * - **Make Your Time!**: the order bark alone; its adrenaline is not on the wire.
+ * - **They're on Fire!**: the order bark and the guard plate.
+ *
  * Nothing here says "while still", "while enchanted", the Health while
  * moving, the better raise, the regeneration, the critical chance, the
  * faster casts or the touches left: no field carries them.
@@ -269,4 +276,8 @@ export const STEEL_COMMANDS_SIGNATURES: SignatureTable = {
     onBody: command("strike", { breaks: true, firedAs: "paragon.find-their-weakness" }),
   }),
   "paragon.cant-touch-this": capped({ onBody: command("guard") }),
+  // Leadership board F, the shouts (#5932).
+  "paragon.lead-the-way": capped({ impact: commandCall(), onBody: command("move") }),
+  "paragon.make-your-time": capped({ impact: commandBark(false) }),
+  "paragon.theyre-on-fire": capped({ impact: commandBark(false), onBody: command("guard") }),
 };

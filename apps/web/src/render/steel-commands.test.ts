@@ -50,10 +50,13 @@ const HELP = "paragon.help";
 const BRACE = "paragon.brace-yourself";
 const WEAKNESS = "paragon.find-their-weakness";
 const TOUCH = "paragon.cant-touch-this";
-/** The orders with a plate: the earshot ones (#5889), the conditional and the adrenal (#5890). */
-const ORDERS = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN, SURRENDER, EYES] as const;
-/** The calls, at the one ally they name (#5892). */
-const CALLS = [HASTE, HELP, BRACE, WEAKNESS] as const;
+const LEAD = "paragon.lead-the-way";
+const MAKE_TIME = "paragon.make-your-time";
+const ON_FIRE = "paragon.theyre-on-fire";
+/** The orders with a plate: the earshot ones (#5889), the conditional and the adrenal (#5890), Leadership's (#5932). */
+const ORDERS = [FALL_BACK, STAND, INCOMING, GODSPEED, RETURN, SURRENDER, EYES, ON_FIRE] as const;
+/** The calls, at the one ally they name (#5892, #5932). */
+const CALLS = [HASTE, HELP, BRACE, WEAKNESS, LEAD] as const;
 /** Every shout with a plate; Can't Touch This! has it alone. */
 const PLATED = [...ORDERS, ...CALLS, TOUCH] as const;
 type Command = (typeof PLATED)[number];
@@ -70,6 +73,8 @@ const KIND: Readonly<Record<Command, CommandKind>> = {
   [BRACE]: "guard",
   [WEAKNESS]: "strike",
   [TOUCH]: "guard",
+  [LEAD]: "move",
+  [ON_FIRE]: "guard",
 };
 /** Those the bearer's own attack ends, Find Their Weakness! by its critical. */
 const BREAKING: readonly Command[] = [FALL_BACK, STAND, EYES, HASTE, WEAKNESS];
@@ -449,6 +454,7 @@ describe("the call (#5892)", () => {
     for (const [skill, status] of [
       [HELP, "help"],
       [WEAKNESS, "find-their-weakness"],
+      [LEAD, "lead-the-way"],
     ] as const) {
       const own = strike(0.15, { hits: [], casterApplied: [status] });
       expect(drawn(skill, own), skill).toEqual(order({ x: 1, y: 0 }, 0.15));
@@ -733,5 +739,42 @@ describe("Never Give Up!'s glint (#5890)", () => {
         }
       }
     }
+  });
+});
+
+describe("Leadership's shouts (1F1) (#5932)", () => {
+  it("are C's looks with no tell of their own: They're on Fire! Stand Your Ground!'s, Lead the Way! Make Haste!'s", () => {
+    const heard = { hits: [hit(), hit({ at: { x: 260, y: 300 }, targeted: true })] };
+    for (const [skill, twin] of [
+      [ON_FIRE, STAND],
+      [LEAD, HASTE],
+    ] as const) {
+      expect(drawn(skill, strike(0.15, heard)), skill).toEqual(drawn(twin, strike(0.15, heard)));
+      for (const moving of [undefined, { x: 1, y: 0 }]) {
+        expect(worn(skill, frameOf(skill, { moving })), skill).toEqual(
+          worn(twin, frameOf(twin, { moving })),
+        );
+      }
+    }
+  });
+
+  it("barks alone on Make Your Time!, and nothing is worn after it", () => {
+    const signature = signatureOf(MAKE_TIME);
+    expect(signature?.onBody).toBeUndefined();
+    expect(RALLY.has(statusIn(MAKE_TIME))).toBe(false);
+    for (const reducedMotion of [false, true]) {
+      const frame = strike(0.15, { hits: [], reducedMotion });
+      expect(drawn(MAKE_TIME, frame).length).toBeGreaterThan(0);
+      expect(drawn(MAKE_TIME, frame)).toEqual(drawn(GODSPEED, frame));
+    }
+  });
+
+  it("give the plate to the first id sorted on a body under several", () => {
+    expect(rallyOwner(["lead-the-way", "never-surrender", "theyre-on-fire"])).toBe("lead-the-way");
+    expect(rallyOwner(["fall-back", "lead-the-way"])).toBe("fall-back");
+    // Fall Back!'s one plate, its edge lit for either.
+    const both = { worn: ["fall-back", "lead-the-way"], moving: { x: 1, y: 0 } };
+    expect(worn(LEAD, frameOf(LEAD, both))).toEqual([]);
+    expect(coloured(worn(FALL_BACK, frameOf(FALL_BACK, both)), SPARK).length).toBeGreaterThan(0);
   });
 });

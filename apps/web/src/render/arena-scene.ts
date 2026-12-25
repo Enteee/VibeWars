@@ -5876,7 +5876,7 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       // A signature shot (#5279) is painted each frame in place of a sprite.
-      const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
+      const art = bareShotArt(shot);
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
         if (trails !== undefined && this.seesShot(frame, view, art)) {
@@ -6062,7 +6062,7 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       // A signature shot (#5279) casts its own shadow.
-      const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
+      const art = bareShotArt(shot);
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
         if (this.seesShot(frame, view, art)) {
@@ -9831,6 +9831,19 @@ export function outsideTriangles(
     }
   }
   return triangles;
+}
+
+/**
+ * The art painted in place of `shot`'s sprite and shadow: a signature
+ * spell's (#5279), or an attack skill's that flies without one (#5932).
+ */
+function bareShotArt(shot: RenderableProjectile): ProjectileArt | undefined {
+  if (shot.skillId !== undefined) {
+    return signatureOf(shot.skillId)?.projectile;
+  }
+  const attack =
+    shot.attackSkillId === undefined ? undefined : signatureOf(shot.attackSkillId)?.projectile;
+  return attack?.noSprite === true ? attack : undefined;
 }
 
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
