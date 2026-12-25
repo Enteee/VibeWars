@@ -3,8 +3,10 @@
 import type { SignatureTable } from "../skill-signatures.js";
 import { STEEL_CRITS_SIGNATURES } from "../steel-crits.js";
 import { STEEL_DAGGERS_SIGNATURES } from "../steel-daggers.js";
+import { STEEL_WARDS_SIGNATURES } from "../steel-wards.js";
 
 export const ASSASSIN_SIGNATURES: SignatureTable = {
   ...STEEL_DAGGERS_SIGNATURES,
+  ...STEEL_WARDS_SIGNATURES,
   ...STEEL_CRITS_SIGNATURES,
 };

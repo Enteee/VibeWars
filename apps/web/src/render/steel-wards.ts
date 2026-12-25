@@ -1,0 +1,272 @@
+/**
+ * The Assassin's Critical Strikes board E, the crit wards (epic #5273), as
+ * the asset-designer's study draws them
+ * (docs/art/5273-steel-crit-wards-study.md, #5936): the five worn (E1,
+ * #5950), Way of the Assassin, Way of the Master, Locust's Fury, Critical
+ * Defenses and Deadly Haste.
+ *
+ * One shape across the board, the hone: a short bright stroke of the blade's
+ * edge laid along her lower right rim, a critical's charcoal under it, the
+ * mirror of Critical Eye on the left. What a ward does is told on the
+ * stroke: a grey motion stroke for haste, two edges for the double strike,
+ * the edge turned out across the rim for the block; the elites wear A's gold
+ * hairline. It is screen-fixed: it never turns with her and never slides.
+ *
+ * Each ward draws its own hone, at its place among the wards worn, and a
+ * fourth is not drawn. Nothing is drawn at a critical: no message says which
+ * ward raised its chance. Only Critical Defenses has beats, the flare on a
+ * block and the pulse on a refresh.
+ */
+
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
+import { clamp01, none } from "./signature-kit.js";
+import type {
+  OnBodyArt,
+  OnBodyFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
+import { PULSE_SECONDS } from "./steel-chants.js";
+import { SHADOW } from "./steel-daggers.js";
+import { FADE_SECONDS } from "./steel-stances.js";
+import { MOTION } from "./steel-swords.js";
+import { ELITE_GOLD, SPARK, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+
+// --- The hone's place -------------------------------------------------------------------
+
+/**
+ * The eight self wards in place order: the elites, of which a bar holds one,
+ * then the wards with a beat, then the silent ones. The first place is the
+ * one no touching neighbour's bars cover.
+ */
+export const CRIT_WARDS: readonly string[] = [
+  "way-of-the-assassin",
+  "locusts-fury",
+  "dark-apostasy",
+  "critical-defenses",
+  "assassins-remedy",
+  "sharpen-daggers",
+  "way-of-the-master",
+  "deadly-haste",
+];
+
+/** How many hones one body shows. */
+export const HONES_MOST = 3;
+/** The first hone's angle, rad: right of screen-down; and each further one's step up the right side. */
+export const HONE_AT = Math.PI / 2 - 0.45;
+export const HONE_STEP = 0.5;
+/** How far off the rim the stroke's middle sits, u: past the enchantment ring. */
+export const HONE_OUT = 4.6;
+/** The stroke, u: its length, the edge's width, and the charcoal's, which is a little longer. */
+export const HONE_LONG = 7.5;
+const EDGE_WIDE = 1.3;
+const CHAR_WIDE = 2.6;
+const CHAR_LONG = HONE_LONG + 0.6;
+const CHAR_OUT = 0.5;
+/** Twin edges, u: how far out the second lies, and the charcoal under each. */
+export const TWIN_OUT = 1.5;
+const TWIN_CHARS = [-0.1, 1.4];
+/** The motion stroke, u: its length, how far inside the edge it lies, and its width. */
+const MOTION_LONG = HONE_LONG - 1.2;
+const MOTION_OUT = -1.5;
+const MOTION_WIDE = 1.1;
+/** The elite's hairline, u: how far out it lies, past one edge or two, and its width. */
+const HAIR_OUT = 1.1;
+const HAIR_TWIN_OUT = 2.3;
+const HAIR_WIDE = 0.35;
+/** The turned edge, u: where it starts off the rim, its extra width, and its charcoal's step aside. */
+export const TURNED_FROM = 1.4;
+const TURNED_WIDER = 0.2;
+const TURNED_CHAR_ASIDE = 0.9;
+/** How far past the rim a hone may reach, u: the turned edge's far end. */
+export const HONE_REACH = 9;
+
+/** The flare: how far the edge swells, u, and the glow's width past the charcoal, its swell and its alpha. */
+const FLARE_SWELL = 0.4;
+const GLOW_WIDER = 2.2;
+const GLOW_SWELL = 1.6;
+const GLOW_ALPHA = 0.45;
+const GLOW_FADE = 0.6;
+/** The pulse: half its run and half its soft run along the stroke, u, and how much wider each is than the edge. */
+const RUN_HALF = 1.3;
+const RUN_WIDER = 1;
+const RUN_SOFT_HALF = 2.2;
+const RUN_SOFT_WIDER = 2.4;
+const RUN_SOFT_ALPHA = 0.35;
+
+/** The place of `statusId`'s hone among the wards in `worn`; -1 when it is none of them. */
+export function honeIndex(worn: readonly string[], statusId: string): number {
+  return CRIT_WARDS.filter((id) => worn.includes(id)).indexOf(statusId);
+}
+
+/** Where a hone lies: its middle, the way along it, up the right side, and the way out from the body. */
+interface HonePlace {
+  readonly middle: Point;
+  readonly way: Point;
+  readonly out: Point;
+}
+
+/** The place of `frame`'s own hone; `undefined` past the third. */
+function placeOf(frame: OnBodyFrame): HonePlace | undefined {
+  const index = honeIndex(frame.worn, frame.statusId);
+  if (index < 0 || index >= HONES_MOST) {
+    return undefined;
+  }
+  const out = turn({ x: 1, y: 0 }, HONE_AT - index * HONE_STEP);
+  return {
+    middle: step(frame.at, out, frame.radius + HONE_OUT),
+    way: turn(out, -Math.PI / 2),
+    out,
+  };
+}
+
+// --- The kinds --------------------------------------------------------------------------
+
+/** What a ward's stroke carries. */
+interface HoneKind {
+  /** How far out each of its edges lies, u; none for the motion stroke alone. */
+  readonly edges: readonly number[];
+  readonly motion?: true;
+  readonly elite?: true;
+}
+
+/** Each laid ward's; Critical Defenses, turned out across the rim, has none. */
+const KINDS: Readonly<Record<string, HoneKind>> = {
+  "way-of-the-assassin": { edges: [0], motion: true, elite: true },
+  "way-of-the-master": { edges: [0] },
+  "locusts-fury": { edges: [0, TWIN_OUT], elite: true },
+  "deadly-haste": { edges: [], motion: true },
+};
+
+/** A line `long` along the rim, its middle `off` further out than the hone's. */
+function tangent({ middle, way, out }: HonePlace, long: number, off: number): Point[] {
+  const at = step(middle, out, off);
+  return [step(at, way, long / 2), step(at, way, -long / 2)];
+}
+
+/** The hone laid along the rim: its charcoal, its edges, its motion stroke and its hairline. */
+function paintLaid(
+  painter: SignaturePainter,
+  place: HonePlace,
+  { edges, motion, elite }: HoneKind,
+  alpha: number,
+): void {
+  const twin = edges.length > 1;
+  for (const off of twin ? TWIN_CHARS : [CHAR_OUT]) {
+    stroke(painter, tangent(place, CHAR_LONG, off), CHAR_WIDE, SHADOW, alpha);
+  }
+  for (const off of edges) {
+    stroke(painter, tangent(place, HONE_LONG, off), EDGE_WIDE, STEEL_EDGE, alpha);
+  }
+  if (motion) {
+    stroke(painter, tangent(place, MOTION_LONG, MOTION_OUT), MOTION_WIDE, MOTION, alpha);
+  }
+  if (elite) {
+    const off = twin ? HAIR_TWIN_OUT : HAIR_OUT;
+    stroke(painter, tangent(place, HONE_LONG, off), HAIR_WIDE, ELITE_GOLD, alpha);
+  }
+}
+
+// --- Critical Defenses' turned edge -----------------------------------------------------
+
+/** How far through its flare `frame`'s ward is, 0..1, as long as the beat stands; `undefined` with no block. */
+function flareOf({ guardBeat, clock }: OnBodyFrame): number | undefined {
+  const since = guardBeat?.kind === "blocked" ? clock - guardBeat.at : Infinity;
+  return since >= 0 && since < GUARD_BEAT_SECONDS ? since / GUARD_BEAT_SECONDS : undefined;
+}
+
+/** How far through its pulse `frame`'s ward is, 0..1; `undefined` with no refresh under way. */
+function pulseOf({ renewedAt, clock }: OnBodyFrame): number | undefined {
+  const since = renewedAt === null ? Infinity : clock - renewedAt;
+  return since >= 0 && since < PULSE_SECONDS ? since / PULSE_SECONDS : undefined;
+}
+
+/** The edge turned out across the rim, its charcoal beside it; `lit` in the flare's spark, `swell` u wider. */
+function paintTurned(
+  painter: SignaturePainter,
+  { middle, way, out }: HonePlace,
+  alpha: number,
+  lit = false,
+  swell = 0,
+): void {
+  const from = step(middle, out, TURNED_FROM - HONE_OUT);
+  const edge = [from, step(from, out, HONE_LONG)];
+  const beside = edge.map((p) => step(p, way, TURNED_CHAR_ASIDE));
+  stroke(painter, beside, CHAR_WIDE, SHADOW, alpha);
+  const wide = EDGE_WIDE + TURNED_WIDER + swell;
+  stroke(painter, edge, wide, lit ? SPARK : STEEL_EDGE, alpha);
+}
+
+/** The turned edge and its beats: lit and swelling over a glow on a block, a bright run out along it on a refresh. */
+function paintDefenses(painter: SignaturePainter, place: HonePlace, frame: OnBodyFrame): void {
+  const { middle, out } = place;
+  const from = step(middle, out, TURNED_FROM - HONE_OUT);
+  const run = (at: number, half: number): Point[] =>
+    [at - half, at + half].map((k) => step(from, out, clamp01(k / HONE_LONG) * HONE_LONG));
+  const flare = flareOf(frame);
+  const pulse = pulseOf(frame);
+  if (flare !== undefined) {
+    // Under reduced motion one still: no glow growing, no edge swelling.
+    const k = frame.reducedMotion ? 0 : flare;
+    const swell = Math.sin(k * Math.PI);
+    const glow = CHAR_WIDE + GLOW_WIDER + GLOW_SWELL * swell;
+    stroke(painter, run(0, HONE_LONG), glow, STEEL_EDGE, GLOW_ALPHA * (1 - GLOW_FADE * k));
+    paintTurned(painter, place, 1, true, FLARE_SWELL * swell);
+  } else {
+    paintTurned(painter, place, 1, pulse !== undefined && frame.reducedMotion);
+  }
+  if (pulse !== undefined && !frame.reducedMotion) {
+    const at = HONE_LONG * pulse;
+    stroke(painter, run(at, RUN_SOFT_HALF), EDGE_WIDE + RUN_SOFT_WIDER, SPARK, RUN_SOFT_ALPHA);
+    stroke(painter, run(at, RUN_HALF), EDGE_WIDE + RUN_WIDER, SPARK, 1);
+  }
+}
+
+// --- The worn art -----------------------------------------------------------------------
+
+/** `frame`'s hone at rest, at `alpha`. */
+function paintHone(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const place = placeOf(frame);
+  if (place === undefined) {
+    return;
+  }
+  const kind = KINDS[frame.statusId];
+  if (kind === undefined) {
+    paintTurned(painter, place, alpha);
+  } else {
+    paintLaid(painter, place, kind, alpha);
+  }
+}
+
+/** Every ward's worn look: its own hone at its own place, and the plain fade whatever ended it. */
+export const critHone: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    const place = placeOf(frame);
+    if (frame.statusId === "critical-defenses" && place !== undefined) {
+      paintDefenses(painter, place, frame);
+    } else {
+      paintHone(painter, frame, 1);
+    }
+  },
+  bounds(x, y, _tall, radius) {
+    const out = radius + HONE_REACH;
+    return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+  },
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      paintHone(painter, frame, 1 - t);
+    },
+  },
+};
+
+export const STEEL_WARDS_SIGNATURES: SignatureTable = {
+  // Critical Strikes, the five worn (E1, #5950).
+  "assassin.way-of-the-assassin": { onBody: critHone },
+  "assassin.way-of-the-master": { onBody: critHone },
+  "assassin.locusts-fury": { onBody: critHone },
+  "assassin.critical-defenses": { onBody: critHone },
+  "assassin.deadly-haste": { onBody: critHone },
+};

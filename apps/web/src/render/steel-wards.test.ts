@@ -1,0 +1,281 @@
+import { getSkill } from "@vibewars/game-core";
+import { describe, expect, it } from "vitest";
+import type { GuardBeat } from "./guard-beats.js";
+import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
+import { bodyArt, inkOf, marks, onBody, statusOf, type Mark } from "./signatures/test-support.js";
+import { PULSE_SECONDS } from "./steel-chants.js";
+import { SHADOW } from "./steel-daggers.js";
+import { FADE_SECONDS } from "./steel-stances.js";
+import { MOTION } from "./steel-swords.js";
+import { ELITE_GOLD, SPARK, STEEL_EDGE } from "./steel-vocab.js";
+import {
+  CRIT_WARDS,
+  HONE_AT,
+  HONE_LONG,
+  HONE_OUT,
+  HONE_REACH,
+  HONE_STEP,
+  honeIndex,
+  STEEL_WARDS_SIGNATURES,
+  TURNED_FROM,
+  TWIN_OUT,
+} from "./steel-wards.js";
+
+const ASSASSIN = "assassin.way-of-the-assassin";
+const MASTER = "assassin.way-of-the-master";
+const LOCUST = "assassin.locusts-fury";
+const DEFENSES = "assassin.critical-defenses";
+const HASTE = "assassin.deadly-haste";
+const FIVE = [ASSASSIN, MASTER, LOCUST, DEFENSES, HASTE] as const;
+/** The four whose stroke lies along the rim. */
+const LAID = [ASSASSIN, MASTER, LOCUST, HASTE] as const;
+
+/** test-support's body: feet at 200, 300, radius 14. */
+const FEET = { x: 200, y: 300 };
+const R = 14;
+const CLOCK = 12;
+const FACINGS: readonly Point[] = [
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 0, y: -1 },
+];
+
+/** A frame of `id`'s ward, worn alone unless `at` says what else is. */
+function wearing(id: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
+  const statusId = statusOf(id);
+  return onBody(CLOCK, { statusId, worn: [statusId], ...at });
+}
+
+function over(id: string, at: Partial<OnBodyFrame> = {}): Mark[] {
+  return marks((painter) => {
+    bodyArt(id).paintOver(painter, wearing(id, at));
+  });
+}
+
+function ended(id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] {
+  return marks((painter) => bodyArt(id).end?.paint(painter, wearing(id, at), t));
+}
+
+const coloured = (painted: readonly Mark[], colour: number): Mark[] =>
+  painted.filter((mark) => mark.colour === colour);
+
+function middleOf(mark: Mark | undefined): Point {
+  const [a, b] = mark?.points ?? [];
+  if (a === undefined || b === undefined) {
+    throw new Error("no stroke");
+  }
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+const lengthOf = ({ points: [a, b] }: Mark): number =>
+  a === undefined || b === undefined ? 0 : Math.hypot(a.x - b.x, a.y - b.y);
+const fromFeet = (p: Point): number => Math.hypot(p.x - FEET.x, p.y - FEET.y);
+/** A point's angle right of screen-down, rad. */
+const rightOfDown = (p: Point): number => Math.PI / 2 - Math.atan2(p.y - FEET.y, p.x - FEET.x);
+
+const beatAgo = (kind: GuardBeat["kind"], age: number): GuardBeat => ({ kind, at: CLOCK - age });
+
+describe("the five worn wards' hooks (E1)", () => {
+  it.each(FIVE)("%s: a worn look alone, on the status its skill puts on her", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["onBody"]);
+    expect(CRIT_WARDS).toContain(statusOf(id));
+    expect(onBodyOf(statusOf(id))?.skillId).toBe(id);
+  });
+
+  it("registers these five, and paints nothing under her", () => {
+    expect(Object.keys(STEEL_WARDS_SIGNATURES).sort()).toEqual([...FIVE].sort());
+    for (const id of FIVE) {
+      const under = marks((painter) => {
+        bodyArt(id).paintUnder(painter, wearing(id));
+      });
+      expect(under).toEqual([]);
+    }
+  });
+});
+
+describe("the hone's place (E1)", () => {
+  it("is the ward's index among those worn, in CRIT_WARDS order whatever the worn order", () => {
+    expect(honeIndex(["way-of-the-master"], "way-of-the-master")).toBe(0);
+    const worn = ["deadly-haste", "critical-eye", "way-of-the-master", "way-of-the-assassin"];
+    for (const order of [worn, [...worn].reverse()]) {
+      expect(honeIndex(order, "way-of-the-assassin")).toBe(0);
+      expect(honeIndex(order, "way-of-the-master")).toBe(1);
+      expect(honeIndex(order, "deadly-haste")).toBe(2);
+      expect(honeIndex(order, "critical-eye")).toBe(-1);
+    }
+  });
+
+  it("puts the elites first, then the wards with a beat, then the silent ones", () => {
+    expect(CRIT_WARDS).toEqual([
+      "way-of-the-assassin",
+      "locusts-fury",
+      "dark-apostasy",
+      "critical-defenses",
+      "assassins-remedy",
+      "sharpen-daggers",
+      "way-of-the-master",
+      "deadly-haste",
+    ]);
+  });
+
+  it("draws three wards and not the fourth", () => {
+    const worn = [HASTE, MASTER, DEFENSES, ASSASSIN].map(statusOf);
+    for (const id of [ASSASSIN, DEFENSES, MASTER]) {
+      expect(over(id, { worn })).not.toEqual([]);
+    }
+    expect(over(HASTE, { worn })).toEqual([]);
+    expect(ended(HASTE, 0, { worn })).toEqual([]);
+  });
+
+  it("lies 0.45 rad right of screen-down off the rim, each further one 0.5 rad on", () => {
+    expect(Math.PI / 2 - HONE_AT).toBeCloseTo(0.45);
+    expect(HONE_STEP).toBe(0.5);
+    expect(HONE_OUT).toBe(4.6);
+    const ahead = ["way-of-the-assassin", "critical-defenses"];
+    for (const index of [0, 1, 2]) {
+      const worn = [...ahead.slice(0, index), "way-of-the-master"];
+      const middle = middleOf(coloured(over(MASTER, { worn }), STEEL_EDGE)[0]);
+      expect(rightOfDown(middle)).toBeCloseTo(0.45 + index * 0.5);
+      expect(fromFeet(middle)).toBeCloseTo(R + HONE_OUT);
+    }
+  });
+
+  it.each(FIVE)("%s: the same on every facing, standing or walking", (id) => {
+    const still = over(id);
+    for (const facing of FACINGS) {
+      expect(over(id, { facing })).toEqual(still);
+      expect(over(id, { facing, moving: facing })).toEqual(still);
+    }
+  });
+});
+
+describe("the kinds (E1)", () => {
+  it.each([
+    [ASSASSIN, 1, 1, 1],
+    [MASTER, 1, 0, 0],
+    [LOCUST, 2, 0, 1],
+    [DEFENSES, 1, 0, 0],
+    [HASTE, 0, 1, 0],
+  ] as const)("%s: %i edges, %i motion strokes, %i hairlines", (id, edges, motion, hairlines) => {
+    const painted = over(id);
+    expect(coloured(painted, STEEL_EDGE)).toHaveLength(edges);
+    expect(coloured(painted, MOTION)).toHaveLength(motion);
+    expect(coloured(painted, ELITE_GOLD)).toHaveLength(hairlines);
+    expect(getSkill(id)?.elite ?? false).toBe(hairlines === 1);
+    expect(painted[0]?.colour).toBe(SHADOW);
+  });
+
+  it.each(LAID)("%s: every stroke lies along the rim", (id) => {
+    for (const { points } of over(id)) {
+      const [a, b] = points;
+      expect(fromFeet(a ?? FEET)).toBeCloseTo(fromFeet(b ?? FEET));
+    }
+  });
+
+  it("Locust's Fury's twin edges lie side by side", () => {
+    const [near, far] = coloured(over(LOCUST), STEEL_EDGE).map((mark) => fromFeet(middleOf(mark)));
+    expect(near).toBeCloseTo(R + HONE_OUT);
+    expect(far).toBeCloseTo(R + HONE_OUT + TWIN_OUT);
+  });
+
+  it("Critical Defenses' edge is turned straight out across the rim", () => {
+    const ends = coloured(over(DEFENSES), STEEL_EDGE)[0]?.points ?? [];
+    expect(ends).toHaveLength(2);
+    expect(ends.map(fromFeet)[0]).toBeCloseTo(R + TURNED_FROM);
+    expect(ends.map(fromFeet)[1]).toBeCloseTo(R + TURNED_FROM + HONE_LONG);
+    for (const end of ends) {
+      expect(rightOfDown(end)).toBeCloseTo(0.45);
+    }
+  });
+
+  it.each(FIVE)("%s: inside its bounds, 9 u off the rim, beats and all", (id) => {
+    const box = bodyArt(id).bounds(FEET.x, FEET.y, 40, R);
+    const out = R + 9;
+    expect(HONE_REACH).toBe(9);
+    expect(box).toEqual({
+      left: FEET.x - out,
+      top: FEET.y - out,
+      right: FEET.x + out,
+      bottom: FEET.y + out,
+    });
+    const beats = { guardBeat: beatAgo("blocked", 0.12), renewedAt: CLOCK - 0.15 };
+    for (const worn of [[statusOf(id)], ["way-of-the-assassin", statusOf(id)]]) {
+      for (const p of over(id, { ...beats, worn }).flatMap(inkOf)) {
+        expect(p.x).toBeGreaterThanOrEqual(box.left);
+        expect(p.x).toBeLessThanOrEqual(box.right);
+        expect(p.y).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+  });
+});
+
+describe("Critical Defenses' beats (E1)", () => {
+  const plain = over(DEFENSES);
+
+  it("flares on a block for as long as the beat stands, 250 ms", () => {
+    for (const age of [0, 0.1, 0.24]) {
+      const lit = over(DEFENSES, { guardBeat: beatAgo("blocked", age) });
+      expect(coloured(lit, SPARK)).toHaveLength(1);
+      expect(lit[0]?.colour).toBe(STEEL_EDGE);
+      expect(lit[0]?.alpha).toBeLessThan(0.5);
+    }
+    expect(over(DEFENSES, { guardBeat: beatAgo("blocked", 0.26) })).toEqual(plain);
+  });
+
+  it("does not flare on a miss, a held interrupt or a reversal", () => {
+    for (const kind of ["missed", "held"] as const) {
+      expect(over(DEFENSES, { guardBeat: beatAgo(kind, 0.1) })).toEqual(plain);
+    }
+    expect(over(DEFENSES, { turnBeat: { amount: 30, at: CLOCK - 0.1 } })).toEqual(plain);
+  });
+
+  it("runs a pulse out along the edge on a refresh, 300 ms", () => {
+    expect(PULSE_SECONDS).toBe(0.3);
+    const reached = [0.03, 0.15, 0.27].map((age) => {
+      const lit = coloured(over(DEFENSES, { renewedAt: CLOCK - age }), SPARK);
+      expect(lit).toHaveLength(2);
+      for (const mark of lit) {
+        expect(lengthOf(mark)).toBeLessThan(HONE_LONG);
+      }
+      return fromFeet(middleOf(lit[1]));
+    });
+    expect(reached).toEqual([...reached].sort((a, b) => a - b));
+    expect(new Set(reached).size).toBe(3);
+    expect(over(DEFENSES, { renewedAt: CLOCK - 0.31 })).toEqual(plain);
+  });
+
+  it("holds both as stills under reduced motion", () => {
+    const still = (at: Partial<OnBodyFrame>) => over(DEFENSES, { reducedMotion: true, ...at });
+    const flare = still({ guardBeat: beatAgo("blocked", 0) });
+    const pulse = still({ renewedAt: CLOCK });
+    for (const age of [0.1, 0.24]) {
+      expect(still({ guardBeat: beatAgo("blocked", age) })).toEqual(flare);
+      expect(still({ renewedAt: CLOCK - age })).toEqual(pulse);
+    }
+    for (const lit of [flare, pulse]) {
+      const [edge, ...more] = coloured(lit, SPARK);
+      expect(more).toEqual([]);
+      expect(edge === undefined ? 0 : lengthOf(edge)).toBeCloseTo(HONE_LONG);
+    }
+  });
+
+  it.each(LAID)("%s has neither", (id) => {
+    const beats = { guardBeat: beatAgo("blocked", 0.1), renewedAt: CLOCK - 0.1 };
+    expect(over(id, beats)).toEqual(over(id));
+  });
+});
+
+describe("the end (E1)", () => {
+  it.each(FIVE)("%s: the worn hone fading over 0.3 s, whatever ended it", (id) => {
+    expect(bodyArt(id).end?.seconds).toBe(FADE_SECONDS);
+    expect(FADE_SECONDS).toBe(0.3);
+    const worn = over(id);
+    expect(ended(id, 0)).toEqual(worn);
+    const half = worn.map((mark) => ({ ...mark, alpha: mark.alpha / 2 }));
+    expect(ended(id, 0.5)).toEqual(half);
+    expect(ended(id, 0.5, { spentBy: "assassin.critical-strike" })).toEqual(half);
+    expect(ended(id, 0.5, { endedBySwing: true })).toEqual(half);
+    expect(ended(id, 0.5, { reducedMotion: true })).toEqual(half);
+  });
+});
