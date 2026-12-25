@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { BUBBLE_COLOUR } from "./body-conditions.js";
+import { GOLD } from "./fire-signatures.js";
 import { STILL_FLASH } from "./signature-kit.js";
-import { signatureOf, type ImpactFrame, type Point } from "./skill-signatures.js";
 import {
+  signatureOf,
+  type CastFrame,
+  type ImpactArt,
+  type ImpactFrame,
+  type ImpactHit,
+  type Point,
+} from "./skill-signatures.js";
+import {
+  blowOn,
+  hit,
   inkOf,
   marks,
   nearCaster,
@@ -10,9 +21,19 @@ import {
   strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
-import { SHADOW } from "./steel-daggers.js";
-import { STEEL_STEP, STEP_SECONDS, STEP_STILL, stepBox } from "./steel-steps.js";
-import { STEEL_EDGE } from "./steel-vocab.js";
+import { inBands, SHADOW } from "./steel-daggers.js";
+import { bandsOf } from "./steel-hammers.js";
+import {
+  bandOf,
+  DROP_SECONDS,
+  STEEL_STEP,
+  STEP_SECONDS,
+  STEP_STILL,
+  stepBox,
+  VEIN_SECONDS,
+} from "./steel-steps.js";
+import { aimedAt, STICK_SECONDS } from "./steel-thrown.js";
+import { CASTER_TALL, IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 
 /** The skills that step the Assassin to the foe: the three hexes, and G2's two as they fire. */
 const STEPPING = [
@@ -133,6 +154,292 @@ describe("steel's step (H1)", () => {
       const landed = nearCaster(STEEL_STEP, frame(age), 60);
       expect(landed.near).toBeGreaterThan(0);
       expect(landed.outside).toEqual([]);
+    }
+  });
+});
+
+const TOXIC = "assassin.signet-of-toxic-shock";
+const SHADOWS = "assassin.signet-of-shadows";
+const SADISTS = "assassin.sadists-signet";
+const CORRUPTION = "assassin.signet-of-deadly-corruption";
+const BRANDING = [TOXIC, SHADOWS, CORRUPTION] as const;
+const SIGNETS = [...BRANDING, SADISTS] as const;
+
+const EAST = { x: 1, y: 0 };
+/** A signet's cast, `progress` through its second. */
+const casting = (progress: number, at: Partial<CastFrame> = {}): CastFrame => ({
+  hand: { x: 209, y: 267 },
+  feet: { x: 200, y: 281 },
+  facing: EAST,
+  beat: { phase: "casting", skillId: TOXIC, progress, seconds: 1 },
+  corpses: [],
+  clock: 0,
+  reducedMotion: false,
+  seed: 3,
+  ...at,
+});
+const cast = (frame: CastFrame, id: string = TOXIC): Mark[] =>
+  marks((painter) => {
+    signatureOf(id)?.cast?.paintGround(painter, frame);
+    signatureOf(id)?.cast?.paintAir(painter, frame);
+  });
+
+function impactOf(id: string): ImpactArt {
+  const art = signatureOf(id)?.impact;
+  if (art === undefined) {
+    throw new Error(`${id} lands nothing`);
+  }
+  return art;
+}
+/** Each frame its own strike: a landing's turn is kept by strike. */
+let seeds = 5000;
+const landed = (id: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+  marks((painter) => {
+    impactOf(id).paintAir(painter, strike(age, { seed: (seeds += 1), ...at }));
+  });
+const aimed = (at: Partial<ImpactHit> = {}): Partial<ImpactFrame> => ({
+  hits: [hit({ targeted: true, damage: 29, ...at })],
+});
+/** Her own hit, healed: what Sadist's lands on. */
+const gained = (facing: Point = EAST): Partial<ImpactFrame> => ({
+  hits: [hit({ at: { x: 200, y: 281 }, facing, damage: 0, healedFor: 68 })],
+});
+const coloured = (painted: readonly Mark[], colour: number): Mark[] =>
+  painted.filter((mark) => mark.colour === colour);
+const spanOf = ({ points: [from, to] }: Mark): number =>
+  Math.hypot((to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0));
+const ringOf = (painted: readonly Mark[]): number =>
+  Math.max(0, ...painted.filter(({ name }) => name === "strokeCircle").map(spanOf)) / 2;
+/** The filled charcoal wedges behind Shadows' brand. */
+const wedges = (painted: readonly Mark[]): Mark[] =>
+  coloured(painted, SHADOW).filter(({ name }) => name === "fillPoints");
+/** The brand's middle: its iron disc's. */
+function brandAt(painted: readonly Mark[]): Point | undefined {
+  const disc = coloured(painted, IRON).find(({ name }) => name === "fillCircle");
+  return disc && middleOf(disc.points);
+}
+
+describe("the signets' band (H2)", () => {
+  it.each(SIGNETS)("%s: closes the same band, and neither step nor empty mark", (id) => {
+    expect(cast(casting(0.5), id)).toEqual(cast(casting(0.5)));
+    expect(Object.keys(signatureOf(id) ?? {}).sort()).toEqual(["cast", "impact"]);
+    expect(impactOf(id).emptyTarget).toBeUndefined();
+  });
+
+  it("closes its ring and grows its gold line with the cast's progress", () => {
+    const rings = [0, 0.5, 0.99].map((progress) => ringOf(cast(casting(progress))));
+    expect(rings[0]).toBeCloseTo(9);
+    expect(rings[1]).toBeCloseTo(6.25);
+    expect(rings[2]).toBeLessThan(3.6);
+    const lines = [0.25, 0.5, 1].map((progress) =>
+      coloured(cast(casting(progress)), GOLD).map(spanOf),
+    );
+    expect(lines[0]?.[0]).toBeCloseTo(1.2);
+    expect(lines[1]?.[0]).toBeCloseTo(2.4);
+    expect(lines[2]?.[0]).toBeCloseTo(4.8);
+    expect(coloured(cast(casting(0)), GOLD)).toEqual([]);
+    expect(ringOf(cast(casting(1)))).toBe(0);
+  });
+
+  it("is let go with the cast, run out or stopped", () => {
+    const beats: CastFrame["beat"][] = [
+      { phase: "released", skillId: TOXIC, since: 0 },
+      { phase: "stopped", skillId: TOXIC, since: 0, progress: 0.7 },
+    ];
+    for (const beat of beats) {
+      expect(cast(casting(0, { beat }))).toEqual([]);
+    }
+  });
+
+  it("is shut from the start under reduced motion", () => {
+    const still = { reducedMotion: true };
+    expect(cast(casting(0, still))).toEqual(cast(casting(1)));
+    expect(cast(casting(0.6, still))).toEqual(cast(casting(1)));
+  });
+
+  it("sits in the hand her figure holds the dagger in, mirrored as the figure is", () => {
+    // The drawn dagger's far end off her feet mid-cast, by facing: `CastFrame.hand` as the scene gives it.
+    const hands: readonly [number, number, number][] = [
+      [0, 8.3, -14.3],
+      [45, -3.1, -19.1],
+      [90, -10.3, -18],
+      [135, 3.1, -19.1],
+      [180, -8.3, -14.3],
+      [-135, -14.2, -21.8],
+      [-90, 9.2, -25.9],
+      [-45, 14.2, -21.8],
+    ];
+    for (const [degrees, x, y] of hands) {
+      const way = (degrees * Math.PI) / 180;
+      const { at } = bandOf({ x: 0, y: 0 }, { x: Math.cos(way), y: Math.sin(way) });
+      expect(Math.hypot(at.x - x, at.y - y), `facing ${String(degrees)}`).toBeLessThan(6);
+    }
+  });
+});
+
+describe("the signets' brands (H2)", () => {
+  it.each(BRANDING)("%s: takes a hit that hurt the foe, and nothing else", (id) => {
+    const used = { kind: "skill-used", casterId: "me", skillId: id, targetId: "them" } as const;
+    expect(strikeSent(id, [used, blowOn("them")])).toBeDefined();
+    expect(strikeSent(id, [used])).toBeUndefined();
+  });
+
+  it.each(BRANDING)("%s: brands the foe's near side for 300 ms", (id) => {
+    const painted = landed(id, 0.05, aimed());
+    const at = brandAt(painted);
+    expect(at?.x).toBeLessThan(300);
+    expect(at?.x).toBeGreaterThan(300 - ACTOR_RADIUS - 6);
+    expect(coloured(painted, GOLD)).toHaveLength(1);
+    expect(landed(id, STICK_SECONDS, aimed())).toEqual([]);
+  });
+
+  it("forces three beads of the renderer's poison out toward her", () => {
+    const beads = (age: number, at: Partial<ImpactFrame> = {}): number[] => {
+      const painted = landed(TOXIC, age, { ...aimed(), ...at });
+      const brand = brandAt(painted);
+      return coloured(painted, BUBBLE_COLOUR).map(({ points }) => {
+        const bead = middleOf(points);
+        expect(bead.x).toBeLessThan(brand?.x ?? 0);
+        return Math.hypot(bead.x - (brand?.x ?? 0), bead.y - (brand?.y ?? 0));
+      });
+    };
+    expect(beads(0)).toHaveLength(3);
+    expect(beads(0.15)[1]).toBeGreaterThan((beads(0)[1] ?? 0) + 2);
+    expect(beads(0.1, { reducedMotion: true })).toEqual(beads(0, { reducedMotion: true }));
+  });
+
+  it("strikes two shadows through the foe, four and longer on a foe whose first condition is Blind", () => {
+    const longest = (painted: readonly Mark[]): number =>
+      Math.max(...wedges(painted).flatMap(({ points }) => points.map((p) => p.x)));
+    const plain = landed(SHADOWS, 0.05, aimed({ firstCondition: "bleeding" }));
+    const blind = landed(SHADOWS, 0.05, aimed({ firstCondition: "blind" }));
+    expect(wedges(landed(SHADOWS, 0.05, aimed()))).toHaveLength(2);
+    expect(wedges(plain)).toHaveLength(2);
+    expect(wedges(blind)).toHaveLength(4);
+    expect(longest(plain)).toBeGreaterThan(brandAt(plain)?.x ?? Infinity);
+    expect(longest(blind)).toBeGreaterThan(longest(plain) + 5);
+  });
+
+  it("runs three veins inward from Corruption's brand, over the dual's ghost", () => {
+    const ends = (age: number): number[] => {
+      const painted = landed(CORRUPTION, age, aimed());
+      return coloured(painted, WOUND).map(
+        ({ points }) => (points.at(-1)?.x ?? 0) - (brandAt(painted)?.x ?? 0),
+      );
+    };
+    expect(ends(VEIN_SECONDS)).toHaveLength(3);
+    expect(Math.min(...ends(VEIN_SECONDS))).toBeGreaterThan(4);
+    expect(Math.max(...ends(0.03))).toBeLessThan(Math.max(...ends(VEIN_SECONDS)));
+    const under = (id: string): Mark[] =>
+      marks((painter) => {
+        impactOf(id).paintGround(painter, strike(0.05, { seed: (seeds += 1), ...aimed() }));
+      });
+    expect(under(CORRUPTION)).toEqual(under("assassin.impale"));
+    expect(under(CORRUPTION).length).toBeGreaterThan(0);
+    expect([...under(TOXIC), ...under(SHADOWS)]).toEqual([]);
+  });
+
+  it.each(BRANDING)(
+    "%s: keeps every point out of the bars, and its brand wherever steel lands, from any side",
+    (id) => {
+      for (const range of [40, 90]) {
+        for (let degrees = 0; degrees < 360; degrees += 15) {
+          const way = (degrees * Math.PI) / 180;
+          const casterFeet = { x: 300 - range * Math.cos(way), y: 300 - range * Math.sin(way) };
+          const at = {
+            ...aimed({ firstCondition: "blind" }),
+            casterFeet,
+            caster: { x: casterFeet.x, y: casterFeet.y - 21 },
+          };
+          const painted = landed(id, 0.15, at);
+          const over = painted.flatMap(inkOf).filter((p) => inBands(p, bandsOf(strike(0.15, at))));
+          expect(over, `${String(degrees)} at ${String(range)}`).toEqual([]);
+          // None only where no steel lands: her bars, over the whole of a foe close north of her.
+          const lands = aimedAt(strike(0.15, at)) !== undefined;
+          expect(brandAt(painted) !== undefined, `${String(degrees)} at ${String(range)}`).toBe(
+            lands,
+          );
+          expect(lands || Math.abs(degrees - 270) <= 15).toBe(true);
+        }
+      }
+    },
+  );
+});
+
+describe("Sadist's gain (H2)", () => {
+  it("takes her own heal alone", () => {
+    const used = {
+      kind: "skill-used",
+      casterId: "me",
+      skillId: SADISTS,
+      targetId: "them",
+    } as const;
+    expect(strikeSent(SADISTS, [used, { kind: "heal", targetId: "me", amount: 68 }])).toBeDefined();
+    expect(strikeSent(SADISTS, [used])).toBeUndefined();
+    expect(strikeSent(SADISTS, [used, blowOn("them")])).toBeUndefined();
+  });
+
+  it("runs three red drops into her band, its line red, by 180 ms", () => {
+    const { at } = bandOf({ x: 200, y: 281 }, EAST);
+    const drops = (age: number): number[] =>
+      coloured(landed(SADISTS, age, gained()), WOUND)
+        .filter(({ name }) => name === "fillCircle")
+        .map(({ points }) => Math.hypot(middleOf(points).x - at.x, middleOf(points).y - at.y));
+    expect(drops(0)).toHaveLength(3);
+    expect(Math.max(...drops(0.1))).toBeLessThan(Math.min(...drops(0)));
+    expect(drops(DROP_SECONDS)).toEqual([]);
+    const after = landed(SADISTS, DROP_SECONDS, gained());
+    expect(coloured(after, WOUND)).toHaveLength(1);
+    expect(coloured(after, GOLD)).toEqual([]);
+    expect(landed(SADISTS, STICK_SECONDS, gained())).toEqual([]);
+  });
+
+  it("keeps every drop, ink and all, under her bars, whichever way she faces", () => {
+    const her = [{ at: { x: 200, y: 281 }, tall: CASTER_TALL, out: 0 }];
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const way = (degrees * Math.PI) / 180;
+      const facing = { x: Math.cos(way), y: Math.sin(way) };
+      for (const [age, reducedMotion] of [
+        [0, false],
+        [0.05, false],
+        [0.1, false],
+        [0, true],
+      ] as const) {
+        const painted = landed(SADISTS, age, { ...gained(facing), reducedMotion });
+        const which = `${String(degrees)} at ${String(age)}, still ${String(reducedMotion)}`;
+        expect(
+          painted.flatMap(inkOf).filter((p) => inBands(p, her)),
+          which,
+        ).toEqual([]);
+        const drops = coloured(painted, WOUND).filter(({ name }) => name === "fillCircle");
+        expect(drops, which).toHaveLength(3);
+      }
+    }
+  });
+
+  it("leaves the foe bare", () => {
+    expect(landed(SADISTS, 0.05, aimed())).toEqual([]);
+  });
+});
+
+describe("the signets' stills and boxes (H2)", () => {
+  const frameOf = (id: string): Partial<ImpactFrame> => (id === SADISTS ? gained() : aimed());
+
+  it.each(SIGNETS)("%s: is one still for 150 ms under reduced motion", (id) => {
+    const still = { ...frameOf(id), reducedMotion: true };
+    expect(landed(id, 0, still).length).toBeGreaterThan(0);
+    expect(landed(id, STILL_FLASH - 0.01, still)).toEqual(landed(id, 0, still));
+    expect(landed(id, STILL_FLASH, still)).toEqual([]);
+  });
+
+  it.each(SIGNETS)("%s: stays in its bounds", (id) => {
+    const at = strike(0.05, frameOf(id));
+    const box = impactOf(id).bounds(at.hits[0]?.at.x ?? 0, at.hits[0]?.at.y ?? 0, ACTOR_RADIUS);
+    for (const p of landed(id, 0.05, frameOf(id)).flatMap(inkOf)) {
+      expect(p.x).toBeGreaterThanOrEqual(box.left);
+      expect(p.x).toBeLessThanOrEqual(box.right);
+      expect(p.y).toBeGreaterThanOrEqual(box.top);
+      expect(p.y).toBeLessThanOrEqual(box.bottom);
     }
   });
 });
