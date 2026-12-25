@@ -31,8 +31,9 @@ both, so it wears both marks. The board adds one thing and borrows the rest.
 2. **The payoff** (a finale fires): one of G's answers on the bearer, the
    breath, the wipe or the glint, 300 ms. The arc does not flare and the
    bead stays.
-3. **The pulse** (Mending Refrain renewed): E's bright run along the arc's
-   gold, 300 ms, unchanged.
+3. **The pulse** (an echo renewed): E's bright run along the arc's gold,
+   300 ms, unchanged. A word's end renews only Mending Refrain. A recast
+   renews any of the four, since it moves the end, and pulses too: E's rule.
 4. **The bead taken** (Finale of Restoration's fifth fire): the bead runs
    from the arc to the chest, 250 ms, and the bare arc goes out behind it.
 5. **The swell** (Mending Refrain, "The Power Is Yours!"): G's breathing
@@ -106,7 +107,8 @@ Paragon has board I left (no attribute, 4).
    one wipe however many conditions go, and C's move plate for the speed,
    its edge lit while the ally moves. It wears the chevron and not the cup,
    for the plate says what is worn, and that is speed. A clean ally gets the
-   call and nothing else, and has no plate because it has no status.
+   ring, the call and the chevron, for the shout did name it, but no wipe
+   and no plate: it lost nothing and wears no status.
 5. **Her two with no status.** Leader's Zeal is F's gathering, then the
    glint: Leader's Comfort's rule with Energy for Health. Always six strokes,
    for the count is not on the event. With no ally near there is no gain and
@@ -144,7 +146,9 @@ Paragon has board I left (no attribute, 4).
 - **Three finales on one body** (row 12, panel 1): one arc, Energizing
   Finale's, and three answers on one word's end. The breath is at the shield
   side, the wipe down the body, the glint at the hand. A second Paragon's
-  copy replaces the first, so three is the most a word's end can bring.
+  copy replaces the first, so three is the most H's four can bring to a
+  word's end. E's Blazing Finale can fire on the same end, but its embers
+  land on foes.
 - **The worst tick** (row 12, panel 2): "The Power Is Yours!" runs out on
   eight allies who wear three finales each, 24 answers at once. All are on
   the bodies, with no ring, bark or chevron among them, and gone in 300 ms.
@@ -185,9 +189,11 @@ are under `apps/web/src/render` and `packages/game-core/src` (`match/`,
 - **The arc** is `onBody` through `echoArc` (`steel-echoes.ts:192`).
   `ECHOES` (`:69`) is read in order, so H's four ids go in at their sorted
   places, with one new `EchoKind`, `bead`. `mending-refrain` swells it on
-  the frame's clock, and is the only one with a `renewedAt`
-  (`skill-signatures.ts:607`), set through `RENEWED_BY`
-  (`status-renewals.ts:13`).
+  the frame's clock, and is the only one in `RENEWED_BY`
+  (`status-renewals.ts:13`), a word's end. `renewedAt`
+  (`skill-signatures.ts:607`) is set for all four when a recast moves
+  `endsAt` by 1 s or more (`status-renewals.ts:43`), and `echoArc` pulses
+  on it for every kind. That is wanted: no gate by kind.
 - **A fire** comes from `triggers.ts` case `"ended"` (`:310-322`): every
   echo on the bearer fires when a chant or shout ends on a living body, by
   any end. `#logFired` (`simulation.ts:7081`) logs one message a finale:
@@ -224,7 +230,8 @@ are under `apps/web/src/render` and `packages/game-core/src` (`match/`,
   the hairline as C's Incoming! does; one flag, no second art.
 - **The clean ally.** `if target-has condition` (`effects.ts`) leaves
   `skill-used` alone on the wire. The call has `emptyTarget`, so it still
-  turns to the ally.
+  turns to the ally, and `skill-used` names the ally, so `shoutMarksFor`
+  (`shout-marks.ts:60`) gives it its chevron.
 - **Ring and chevrons** are the renderer's own, for `shout` and `chant`
   only (`shout-marks.ts:72`). An echo and a speech get neither with nothing
   to switch off.
@@ -256,7 +263,7 @@ Three slices, lane `area:render-5`, after 1G3 (#5976) and Leadership F
 (#5934), one after the other:
 
 - **1H1, the echoes (4)**, rows 1 to 4. The bead in `echoArc`, the swell,
-  the bead taken, the fires' `takes`, Energy on another body.
+  the pulse on a recast for all four (tested on a finale), the bead taken, the fires' `takes`, Energy on another body.
 - **1H2, the signet and the shouts (3)**, rows 5 to 7. The breath per hit,
   the elite call, the cup on one spine, the move plate.
 - **1H3, the skills (2)**, rows 8 and 9. The gathering with the glint, the

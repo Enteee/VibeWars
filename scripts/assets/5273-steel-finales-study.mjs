@@ -242,7 +242,7 @@ const rows = [];
     ],
     captions: [
       "The beaded arc: E's closed echo arc, astern on the spear side, with G's gold bead in its middle. The arc says a word that stays, the bead says Motivation. One look for all four echoes; the icon names which.",
-      "The pulse, 300 ms, E's own: a bright run along the arc's gold when a word ending on the bearer renews the echo. Mending Refrain's alone; the three finales are never renewed by a word.",
+      "The pulse, 300 ms, E's own: a bright run along the arc's gold when the echo is renewed. A word's end renews Mending Refrain alone; a recast renews any of the four.",
       "A finale's fire is one of G's answers on the bearer: the breath, the wipe or the glint. The arc does not flare and the bead stays, for more words will end. The payoff alone says it fired.",
       "The bead taken, 250 ms: Finale of Restoration's fifth and last fire. The bead leaves the arc for the chest, and the bare arc goes out behind it. The other three only run out, and fade bead and all.",
     ],
@@ -425,14 +425,14 @@ rows.push({
     scene({
       ground: L.shoutRing(P, 0.35) + L.callBark(P, PQ, 0.35, { elite: true }),
       actors: [paragon(P, Q), ally(Q)],
-      air: note(18, 18, "a clean ally: the call alone"),
+      air: chevrons([Q]) + note(18, 18, "a clean ally: no wipe, no plate"),
     }),
   ],
   captions: [
     "C's call, turned to the one ally it names, with the hairline. The wipe and the plate land in the same beat.",
     "The wipe plays once however many conditions go. Five strokes in one place are one thick stroke, and the icons already empty by count.",
     "C's move plate, the chevron, with the hairline: what the ally wears now is speed, so it wears speed's shape and not the cup. The outer edge lights while it moves, as Make Haste!'s. After 8.2 s, the fade.",
-    "With no condition to lose, the shout does nothing: no wipe, no plate, no speed. The ring and the call still go, since she did shout.",
+    "With no condition to lose, the shout does nothing: no wipe, no plate, no speed. The ring, the call and the chevron still go, since she did shout.",
   ],
 });
 
@@ -734,7 +734,7 @@ extraRow(
           actors: [bare(big, L2.kept(big, RIGHT) + three(big, RIGHT, L2))],
           air: note(12, 206, "one arc, one plate, three answers"),
         }),
-        "One arc a body, the first worn id sorted over E's six and H's four: Energizing Finale here. All three fire on one word's end. The breath is at the shield side, the wipe down the body, the glint at the hand: three places, and three is the most there can be.",
+        "One arc a body, the first worn id sorted over E's six and H's four: Energizing Finale here. All three fire on one word's end. The breath is at the shield side, the wipe down the body, the glint at the hand: three places, and three is the most H's four can bring.",
         STUDY,
       ],
       [
