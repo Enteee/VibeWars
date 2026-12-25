@@ -32,6 +32,7 @@ import {
   NICK_HALF,
   SEEP_BEAD,
   SEEP_FROM,
+  SEEP_RIM,
   SEEP_SECONDS,
   STEEL_WARDS_SIGNATURES,
   TURNED_FROM,
@@ -473,6 +474,26 @@ describe("Seeping Wound (E3)", () => {
     expect(coloured(over(SEEPING, early), WOUND)).toEqual([]);
   });
 
+  it("lies in a grey rim that grows and fades with it, so a dark floor cannot hide it", () => {
+    const rimmed = (painted: readonly Mark[], alpha: number): void => {
+      const [rim, char] = painted;
+      expect(rim?.colour).toBe(MOTION);
+      expect(rim?.alpha).toBeCloseTo(alpha);
+      expect(char?.colour).toBe(SHADOW);
+      if (rim !== undefined && char !== undefined) {
+        expect(rim.width - char.width).toBeCloseTo(2 * SEEP_RIM);
+        expect(lengthOf(rim) - lengthOf(char)).toBeCloseTo(2 * SEEP_RIM);
+        expect(middleOf(rim).x).toBeCloseTo(middleOf(char).x);
+        expect(middleOf(rim).y).toBeCloseTo(middleOf(char).y);
+      }
+    };
+    for (const age of [0, 0.15, 0.3]) {
+      rimmed(landing(age), 0.9);
+    }
+    rimmed(over(SEEPING, HEXED), 0.9);
+    rimmed(ended(SEEPING, 0.5, HEXED), 0.45);
+  });
+
   it("stays whole under a recast's landing", () => {
     const recast = { ...HEXED, startedAt: CLOCK - 0.1, renewedAt: CLOCK - 0.1 };
     expect(over(SEEPING, recast)).toEqual(over(SEEPING, HEXED));
@@ -480,7 +501,7 @@ describe("Seeping Wound (E3)", () => {
 
   it("is worn as charcoal with the elite's hairline and no edge, the same on every facing", () => {
     const plain = over(SEEPING, HEXED);
-    expect(plain.map((mark) => mark.colour)).toEqual([SHADOW, IRON_DARK, ELITE_GOLD]);
+    expect(plain.map((mark) => mark.colour)).toEqual([MOTION, SHADOW, IRON_DARK, ELITE_GOLD]);
     expect(getSkill(SEEPING)?.elite).toBe(true);
     const middle = middleOf(charcoal(plain));
     expect(fromFeet(middle)).toBeCloseTo(R + HONE_OUT + 0.3);

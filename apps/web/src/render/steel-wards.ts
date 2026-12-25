@@ -120,6 +120,9 @@ export const SEEP_FROM = 0.12;
 const SEEP_OUT = 0.3;
 const SEEP_WIDER = 0.3;
 const SEEP_IRON = 0.6;
+/** The motion grey round the seep's charcoal, u, without which it is lost on a dark floor. */
+export const SEEP_RIM = 0.5;
+const SEEP_RIM_ALPHA = 0.9;
 const SEEP_IRON_ALPHA = 0.9;
 /** The seep's hairline, how far out, u. */
 const SEEP_HAIR_OUT = 1.9;
@@ -394,11 +397,14 @@ const SEEPING = "seeping-wound";
 const drawnOut = (since: number, reducedMotion: boolean): number =>
   reducedMotion ? 1 : clamp01(since / SEEP_SECONDS);
 
-/** The seep, `k` 0..1 drawn out: the hone's charcoal, a dull iron line down it and the elite's hairline. */
+/** The seep, `k` 0..1 drawn out: the hone's charcoal in a grey rim, a dull iron line down it and the elite's hairline. */
 function paintSeep(painter: SignaturePainter, place: HonePlace, k: number, alpha: number): void {
   const long = CHAR_LONG * Math.max(SEEP_FROM, k);
   const line = tangent(place, long, SEEP_OUT);
-  stroke(painter, line, CHAR_WIDE + SEEP_WIDER, SHADOW, alpha);
+  const wide = CHAR_WIDE + SEEP_WIDER;
+  const rim = tangent(place, long + 2 * SEEP_RIM, SEEP_OUT);
+  stroke(painter, rim, wide + 2 * SEEP_RIM, MOTION, SEEP_RIM_ALPHA * alpha);
+  stroke(painter, line, wide, SHADOW, alpha);
   stroke(painter, line, SEEP_IRON, IRON_DARK, SEEP_IRON_ALPHA * alpha);
   stroke(painter, tangent(place, long, SEEP_HAIR_OUT), HAIR_WIDE, ELITE_GOLD, alpha);
 }
