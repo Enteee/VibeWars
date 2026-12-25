@@ -2,6 +2,7 @@ import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import {
   BackfireBeats,
+  FiredBeats,
   GUARD_BEAT_SECONDS,
   GuardBeats,
   SPENT_END_SECONDS,
@@ -150,6 +151,72 @@ describe("BackfireBeats (#5425)", () => {
     beats.add(message([{ kind: "attack-backfired", targetId: "ally" }]), 10);
     beats.clear();
     expect(beats.backfiredAt("foe")).toBeNull();
+  });
+});
+
+describe("FiredBeats (E2)", () => {
+  const STRIP = "assassin.dark-apostasy";
+  const BLEED = "assassin.sharpen-daggers";
+  const bleeding: CombatMessage["events"][number] = {
+    kind: "status-applied",
+    targetId: "ally",
+    statusId: "bleeding",
+    durationSeconds: 15,
+  };
+
+  /** `caster`'s own message under `skillId`, with `events`. */
+  function fired(
+    skillId: string,
+    events: CombatMessage["events"],
+    casterSessionId = "foe",
+  ): CombatMessage {
+    return { ...message(events), casterSessionId, cause: "skill", skillId, weaponId: "" };
+  }
+
+  it("keeps a strip, a cleanse of the caster and a foe's bleed, the latest each", () => {
+    const beats = new FiredBeats();
+    expect(beats.firedAt("foe", STRIP)).toBeNull();
+    beats.add(fired(STRIP, [{ kind: "status-removed", targetId: "ally", statusId: "aegis" }]), 10);
+    beats.add(
+      fired("assassin.assassins-remedy", [
+        { kind: "status-removed", targetId: "foe", statusId: "poison" },
+      ]),
+      11,
+    );
+    beats.add(fired(BLEED, [bleeding]), 12);
+    expect(beats.firedAt("foe", STRIP)).toBe(10);
+    expect(beats.firedAt("foe", "assassin.assassins-remedy")).toBe(11);
+    expect(beats.firedAt("foe", BLEED)).toBe(12);
+    beats.add(fired(BLEED, [bleeding]), 14);
+    expect(beats.firedAt("foe", BLEED)).toBe(14);
+  });
+
+  it("takes no cast or recast, whose message applies a status to its caster", () => {
+    const beats = new FiredBeats();
+    const cast = fired(BLEED, [{ ...bleeding, targetId: "foe", statusId: "sharpen-daggers" }]);
+    beats.add(cast, 10);
+    expect(beats.firedAt("foe", BLEED)).toBeNull();
+    beats.add(fired(BLEED, [bleeding]), 11);
+    beats.add(cast, 12);
+    expect(beats.firedAt("foe", BLEED)).toBe(11);
+  });
+
+  it("keys each by its own caster and skill", () => {
+    const beats = new FiredBeats();
+    beats.add(fired(BLEED, [bleeding], "rival"), 10);
+    expect(beats.firedAt("rival", BLEED)).toBe(10);
+    expect(beats.firedAt("foe", BLEED)).toBeNull();
+    expect(beats.firedAt("ally", BLEED)).toBeNull();
+    expect(beats.firedAt("rival", STRIP)).toBeNull();
+  });
+
+  it("ignores a swing, and empties when cleared", () => {
+    const beats = new FiredBeats();
+    beats.add({ ...fired(BLEED, [bleeding]), cause: "weapon" }, 10);
+    expect(beats.firedAt("foe", BLEED)).toBeNull();
+    beats.add(fired(BLEED, [bleeding]), 10);
+    beats.clear();
+    expect(beats.firedAt("foe", BLEED)).toBeNull();
   });
 });
 
