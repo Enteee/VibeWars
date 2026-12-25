@@ -13,7 +13,7 @@
 //   enduring-toxin      the drip tail, beads trailing; stretched while moving
 //   mark-of-death       the cross-cut through its middle
 //   siphon-speed        drawn thin, a grey streak pulled off its tail;
-//                       her haste at her own lower left
+//                       her haste at her own left shoulder
 //   assassins-promise   the hook, the leading end turned in on the body
 //   shameful-fear       two ticks running off its tail; lit while moving
 //   mark-of-insecurity  frayed, the scar in three dashes
@@ -82,10 +82,17 @@ export function steelHexVocab(S) {
   /** The charcoal's width and the iron line on it, u: the seep's. */
   const CHAR_W = 2.9;
   const IRON_W = 0.6;
-  /** The haste on the Assassin: her lower left, the mirror of her hone's place. */
-  const HASTE_AT = Math.PI / 2 + 0.45;
+  /**
+   * The haste on the Assassin: her left shoulder, up-screen of the scars'
+   * quarter. Her lower rim is what foes write on (E's seep at slot 0,
+   * G's scars 1 to 4) and E1's worn marks sit inside it at the lower
+   * left; what is hers goes up and away from all of it.
+   */
+  const HASTE_AT = Math.PI + 0.6;
   const HASTE_LEN = 7;
 
+  /** The wire's line off a place: outward and forward, 0.5 rad off the normal. @param {{ n: Pt }} P */
+  const WIRE_D = (P) => rot(P.n, -0.5);
   /** @param {Pt} c @param {number} r @param {number} a */
   const on = (c, r, a) => /** @type {Pt} */ ([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]);
 
@@ -163,12 +170,15 @@ export function steelHexVocab(S) {
         return line([add(c, P.n, u(1.9)), add(c, P.n, -u(1.5))], SHADOW.cast, u(1.4), a);
       }
       case "enduring-toxin": {
-        // the drip tail: beads off the tail end, stretched while the foe moves
+        // the drip tail: beads dripping off the tail end, outward off the
+        // rim and a little back, longer while the foe moves. Off the rim so
+        // the next slot's cut, 2.4 u on, is never under a bead.
         const gap = o.moving ? 2.6 : 1.5;
+        const drift = o.moving ? 0.45 : 0.3;
         const n = o.moving ? 4 : 3;
         let s = "";
         for (let i = 0; i < n; i += 1) {
-          const p = add(add(tail, P.t, -u(gap * (i + 1))), P.n, u(0.4 * i));
+          const p = add(add(tail, P.n, u(1.2 + gap * i)), P.t, -u(drift * i));
           s += bead(p, 1.05 - i * 0.2, a);
         }
         return s;
@@ -179,9 +189,10 @@ export function steelHexVocab(S) {
         return line([add(c, P.n, u(2.1)), add(c, P.n, -u(1.6))], SHADOW.cast, u(1.3), a);
       }
       case "siphon-speed": {
-        // the streak pulled off the tail
+        // the streak pulled off the tail: outward and back off the rim,
+        // 0.6 rad off the normal, so it ends short of the next slot's cut
         const m = add(tail, P.t, -u(0.2));
-        return line([m, add(m, P.t, -u(4.2))], STEEL.motion, u(1.1), 0.85 * a);
+        return line([m, add(m, rot(P.n, 0.6), u(4.2))], STEEL.motion, u(1.1), 0.85 * a);
       }
       case "assassins-promise": {
         // the hook: the leading end turned in on the body
@@ -196,13 +207,14 @@ export function steelHexVocab(S) {
         const fill = o.moving ? STEEL.edge : SHADOW.cast;
         const w = o.moving ? 1.0 : 1.2;
         let s = "";
-        for (const [k, side] of [
-          [1, 1],
-          [2.4, -1],
+        // both run outward off the rim, splayed, and end inside the 2.4 u
+        // before the next slot's cut
+        for (const [k, turn] of [
+          [0.3, 0.3],
+          [1.0, 0.85],
         ]) {
-          const r = add(add(tail, P.t, -u(k)), P.n, u(0.3 * side));
-          const d = rot(P.t, 0.65 * side);
-          s += line([r, add(r, d, -u(2.0))], fill, u(w), a);
+          const r = add(tail, P.t, -u(k));
+          s += line([r, add(r, rot(P.n, turn), u(1.7))], fill, u(w), a);
         }
         return s;
       }
@@ -221,9 +233,11 @@ export function steelHexVocab(S) {
         return run(P, -h + 0.4, h - 0.4, -1.0, STEEL.edge, 0.8, a);
       }
       case "scorpion-wire": {
-        // the wire: a thin line run on from the leading end to a barb
-        const e = add(lead, P.t, u(5.2));
-        const barb = add(e, rot(P.t, -2.3), u(1.6));
+        // the wire: a thin line run on from the leading end to a barb,
+        // outward and forward off the rim (0.5 rad off the normal), clear
+        // of the slot before it and of the seep
+        const e = add(lead, WIRE_D(P), u(5.2));
+        const barb = add(e, rot(WIRE_D(P), 2.3), u(1.6));
         return (
           line([lead, e], SHADOW.cast, u(0.6), a) +
           line([e, barb], SHADOW.cast, u(0.9), a) +
@@ -306,15 +320,16 @@ export function steelHexVocab(S) {
   const wireSnap = (t, slot, k = 0.5) => {
     const P = scarPlace(t, slot);
     const lead = add(add(P.p, P.t, u(SCAR_LEN / 2)), P.n, u(0.3));
-    const e = add(lead, P.t, u(5.2));
+    const d = WIRE_D(P);
+    const e = add(lead, d, u(5.2));
     const a = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
     let s = scar(t, "scorpion-wire", { slot, a: Math.max(0.15, a) });
     if (k < 0.35) {
       s += line([lead, e], STEEL.edge, u(0.7), 1);
     } else {
-      const mid = add(lead, P.t, u(2.6));
-      s += line([lead, add(mid, P.t, -u(0.9))], STEEL.edge, u(0.7), a);
-      s += line([add(mid, P.t, u(0.9)), e], STEEL.edge, u(0.7), a);
+      const mid = add(lead, d, u(2.6));
+      s += line([lead, add(mid, d, -u(0.9))], STEEL.edge, u(0.7), a);
+      s += line([add(mid, d, u(0.9)), e], STEEL.edge, u(0.7), a);
       s += disc(mid[0], mid[1], u(1.5), STEEL.spark, a);
     }
     return s;
@@ -322,7 +337,7 @@ export function steelHexVocab(S) {
 
   // ---- hers ---------------------------------------------------------------------------------
 
-  /** The place of what she takes: her lower left, the mirror of the hone's. @param {Pt} c */
+  /** The place of what she takes: her left shoulder, 4.6 u out. @param {Pt} c */
   const hastePlace = (c) => {
     const p = on(c, u(BODY + HONE_OUT), HASTE_AT);
     const n = /** @type {Pt} */ ([Math.cos(HASTE_AT), Math.sin(HASTE_AT)]);
@@ -330,8 +345,8 @@ export function steelHexVocab(S) {
   };
 
   /**
-   * Siphon Speed's haste worn by the Assassin: a grey streak at her lower
-   * left with a steel head at its leading end, the speed she drew off.
+   * Siphon Speed's haste worn by the Assassin: a grey streak at her left
+   * shoulder with a steel head at its leading end, the speed she drew off.
    * `k` 0..1 draws it in. @param {Pt} c @param {{ k?: number, a?: number }} [o]
    */
   const haste = (c, o = {}) => {

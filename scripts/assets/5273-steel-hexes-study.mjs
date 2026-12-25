@@ -5,7 +5,7 @@
 // Strength, Scorpion Wire). It sits beside E (the hones and the seep) and
 // F (the palms): the scar, one shape with eleven tips, in slots along the
 // foe's lower rim from the seep's place; her haste and her promise paid
-// at her lower left; the two payoffs that fire. Renders
+// at her left shoulder; the two payoffs that fire. Renders
 // docs/art/5273-steel-hexes-study.png; no args.
 //
 // Shared with E and F: the renderer's hex halo, D's hand back and F's
@@ -516,7 +516,7 @@ rows.push({
 
 // 5. Siphon Speed
 rows.push({
-  name: "Siphon Speed (5e, 1 s, 30 s): the foe 33% slower, she 33% faster, 13 s; drawn thin on them, her haste at her lower left",
+  name: "Siphon Speed (5e, 1 s, 30 s): the foe 33% slower, she 33% faster, 13 s; drawn thin on them, her haste at her left shoulder",
   beats: [
     pair({ them: wearing("siphon-speed", { k: 0.35 }), air: castBar(ME, 1) }),
     pair({ them: wearing("siphon-speed"), me: { over: E.haste(ME) } }),
@@ -534,7 +534,7 @@ rows.push({
       {
         them: { hexed: true },
         air: (c, t, V) => V.scar(t, "siphon-speed") + V.haste(c),
-        label: "her haste, lower left",
+        label: "her haste, left shoulder",
       },
       {
         them: { hexed: true },
@@ -546,9 +546,9 @@ rows.push({
   ],
   captions: [
     "The cast: 1 s, the scar drawn out at the landing. The message carries the foe's hit alone; `siphon-speed-haste` is put on her by the link (`simulation.ts:5137`) with no message, so the haste is drawn in by its own `onBody` on her, not by the impact.",
-    "Worn, on them: the scar drawn thin (60% width) and a motion-grey streak pulled off its tail, 4.2 u: the speed drawn out of them. On her: the haste, G's one worn mark on the Assassin, a grey streak 7 u long at her lower left with a steel head, the mirror of her hone's place. What she whets sits at her lower right (E); what she takes, at her lower left.",
+    "Worn, on them: the scar drawn thin (60% width) and a motion-grey streak pulled off its tail, 4.2 u out and back off the rim: the speed drawn out of them. On her: the haste, G's one worn mark on the Assassin, a grey streak 7 u long with a steel head at her left shoulder, up-screen of the scars' quarter. Her lower rim is what foes write on; what is hers sits above it.",
     "Both moving: the renderer's motion ticks behind each body; the foe's streak trails, her streak leads. The two marks are the same grey; the foe's is thin charcoal under it and hers is bare steel-headed: taken from, taken.",
-    "Game zoom: the thin scar, her haste, and her haste beside two of E's hones up her right side. The lower left is empty on every board before G, so the streak has the quarter to itself.",
+    "Game zoom: the thin scar, her haste, and her haste beside two of E's hones up her right side. Her left shoulder is empty on every board before G, and no foe's mark reaches it: a hexed Assassin wears the streak and the scars without the two meeting.",
   ],
 });
 
@@ -584,7 +584,7 @@ rows.push({
   captions: [
     "The cast: 0.75 s, the scar drawn out at the landing, with the elite hairline.",
     "Worn: the scar's leading end turned in on the body, a 2.6 u charcoal hook: the promise set, waiting on the death. Thirteen seconds; if the foe lives, the plain fade, nothing paid.",
-    "Paid: the bearer dies, the trigger fires one message under the hex's id, `energy-gain` on her alone (`triggers.ts:433`). No hits in it (`combat-feedback.ts:444`), so the art sets `energyOnly` (`skill-signatures.ts:488`): the hook in energy blue flaring to a spark at her lower left, 300 ms. The recharge has no event; the body is the renderer's.",
+    "Paid: the bearer dies, the trigger fires one message under the hex's id, `energy-gain` on her alone (`triggers.ts:433`). No hits in it (`combat-feedback.ts:444`), so the art sets `energyOnly` (`skill-signatures.ts:488`): the hook in energy blue flaring to a spark at her left shoulder, 300 ms. The recharge has no event; the body is the renderer's.",
     "Game zoom: the hook worn, the spark paid over a fallen foe, the hook lapsing. The spark is the one blue on an Assassin board, where it belongs: energy is the renderer's blue already.",
   ],
 });
@@ -767,7 +767,7 @@ rows.push({
   ],
   captions: [
     "The cast: 1 s at half range, `aftercast: false`, the scar drawn out at the far landing. The foe wears it close or far; it fires only far.",
-    "Worn: a thin charcoal wire run on from the scar's leading end, 5.2 u, to a barb. Taut toward nothing in particular: the frame names no caster position, so the wire lies along the rim rather than pointing at her.",
+    "Worn: a thin charcoal wire run on from the scar's leading end, 5.2 u, to a barb, outward and forward off the rim (0.5 rad off the normal). It points at nobody: the frame names no caster position. Off the rim it clears the slot before it and the seep.",
     "Fired: `#fireSourceApart` (`simulation.ts:3347`) sends one message under the hex's id: `shadow-stepped` of her to them, `knocked-down` on the bearer, the hex expired. G: the wire taut and lit for the first third, then snapped at its middle with a spark, two lit ends, the scar fading under it. The fall is the renderer's pose; the step is her body moved (decision 3).",
     "Game zoom: the wire worn, taut and lit, snapped over the fallen body. Snapped is the one moment a G mark is brighter than its halo, and the halo is gone the same frame.",
   ],
@@ -775,7 +775,7 @@ rows.push({
 
 // 12. reads apart
 rows.push({
-  name: "Reads apart: the scar beside the seep and the hone; one owner's marks under one halo; the bar line; the eleven at game zoom",
+  name: "Reads apart: the scar beside the seep and the hone; neighbours at 2.6x, moving; the bar line; the eleven at game zoom",
   beats: [
     threeUp([
       { them: { hexed: true }, air: (c, t, V) => V.scar(t, "mark-of-death"), label: "G's scar" },
@@ -786,21 +786,16 @@ rows.push({
       },
       { air: (c, t, V) => V.wards(c, CRIT_WARDS.slice(0, 1), {}), label: "E's hone, on her" },
     ]),
-    threeUp([
-      { them: { hexed: true }, air: (c, t, V) => V.scars(t, QUIET), label: "four quiet, one foe" },
-      {
-        them: { hexed: true },
-        air: (c, t, V) => V.seep(t, { conditioned: true }) + V.scars(t, QUIET),
-        label: "with the seep: five",
-      },
-      {
-        them: { hexed: true },
-        air: (c, t, V) =>
-          V.scars(t, ["siphon-speed", "shameful-fear"], { moving: [1, 0] }) +
-          moving(t, [1, 0], 1.6),
-        label: "two tails, moving",
-      },
-    ]),
+    closeUp({
+      them: { hexed: true },
+      air: (c, t, V) =>
+        V.seep(t, { conditioned: true }) +
+        V.scars(t, ["shroud-of-silence", "enduring-toxin", "shameful-fear", "scorpion-wire"], {
+          moving: [1, 0],
+        }) +
+        moving(t, [1, 0], 2.6) +
+        ctext(125, 206, "slots 0 to 4: seep, seal, toxin and fear moving, wire", 8),
+    }),
     pair({
       them: {
         hexed: true,
@@ -812,7 +807,7 @@ rows.push({
   ],
   captions: [
     "Scar, seep, hone at 1.6x. The seep is the same charcoal, longer, at the lower right, with a red bead when it bites. The hone is on her, with a lit edge and a kind on it. The scar is on them, short, with a tip. Charcoal on a foe's lower rim is always a Deadly Arts hex.",
-    "One owner's marks under one halo: the four quiet ones in slots 1 to 4, the seep in slot 0 making five, two tailed scars on a moving foe. A Necromancer's leech or a Mesmer's pane on the same foe hangs at the head, not on the rim; steel's rim is its own, and under one halo the three families never share a place.",
+    "Neighbours at 2.6x, the worst case: the seep in slot 0, the seal, the toxin and the fear on a moving foe, the wire in slot 4. Every tail and the wire leave the rim outward, so the stretched beads, the lit ticks and the wire each read whole with a cut on either side; nothing of one slot lies on the next. A Necromancer's leech or a Mesmer's pane on the same foe hangs at the head, not on the rim.",
     "The bar line (#5883): the dashed r+8 and the bar's column boxed. Every slot is below the body's centre, so no scar, tip, wire or tail reaches the band at any zoom; the halo above the bar is the renderer's. Eight facings change nothing: the slots are screen-fixed, as E's hones.",
     "The eleven at game zoom, one each: the seal, the gap, the beads, the cross, the thin streak, the hook, the ticks, the dashes, the point, the lit inner edge, the wire. Each differs in shape, not tone; four carry the hairline.",
   ],
@@ -993,7 +988,7 @@ extraRow(
         me: { over: E.promiseSpark(ME, 0.2) },
         air: float(ME, "+17", FLOAT_ENERGY),
       }),
-      "The Promise paid: the hook in blue held still at her lower left for the 300 ms, no flare growing. The float is the renderer's.",
+      "The Promise paid: the hook in blue held still at her left shoulder for the 300 ms, no flare growing. The float is the renderer's.",
       STUDY,
     ],
     [
@@ -1035,7 +1030,7 @@ const svg =
   text(
     LEFT,
     H - 17,
-    `borrowed: E's hone place, seep and halo · D's hand back · F's palm · scar 6 u at r+4.6, slots 0.45 rad from straight down, four at most · haste 7 u at her lower left`,
+    `borrowed: E's hone place, seep and halo · D's hand back · F's palm · scar 6 u at r+4.6, slots 0.45 rad from straight down, four at most · haste 7 u at her left shoulder`,
     10,
     C.inkDim,
   ) +
