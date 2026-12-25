@@ -4,8 +4,8 @@
  * signets, its tests and the leader's own. What a leader does without a
  * word: no ring on the ground and no bark.
  *
- * - **The clasp** (a signet's cast): an iron clasp on the spear's shaft over
- *   the hand, a gold line growing in it, and a steel ring tightening onto it;
+ * - **The clasp** (a signet's cast): an iron clasp on the spear's shaft under
+ *   its head, a gold line growing in it, and a steel ring tightening onto it;
  *   lit as it lets go, gone at once when stopped.
  * - **The raised line** (Signet of Return lands): a steel post with a gold
  *   spine, levered from flat to upright beside the body it raised. No light.
@@ -61,8 +61,8 @@ function square(x: number, y: number, reach: number): Box {
 
 // --- The clasp ----------------------------------------------------------------------------
 
-/** How far over the hand the clasp sits, and its half-height, u. */
-export const CLASP_UP = 5;
+/** How far down the shaft from the spear's tip the clasp sits, and its half-length, u. */
+export const CLASP_DOWN = 7;
 const CLASP_HALF = 3.4;
 /** The ring's radius as the cast starts and how far it tightens, u. */
 const RING_FROM = 10;
@@ -72,15 +72,17 @@ const CLASP_STAR = 6;
 /** Every Paragon signet's cast: the clasp closing on the spear. */
 export const CLASP: CastArt = {
   paintGround: none,
-  paintAir(painter, { beat, hand, reducedMotion }) {
+  paintAir(painter, { beat, hand, feet, reducedMotion }) {
     if (beat.phase === "stopped" || (beat.phase === "released" && beat.since >= FLASH_SECONDS)) {
       return;
     }
     const k = beat.phase === "released" || reducedMotion ? 1 : clamp01(beat.progress);
-    const p = { x: hand.x, y: hand.y - CLASP_UP };
+    // `hand` is the spear's tip, and its butt stands by the feet: the line between lies on the shaft near the tip only.
+    const along = Math.atan2(hand.y - feet.y, hand.x - feet.x);
+    const p = on(hand, -CLASP_DOWN, along);
     const shaft = (share: number): Point[] => [
-      { x: p.x, y: p.y + CLASP_HALF * share },
-      { x: p.x, y: p.y - CLASP_HALF * share },
+      on(p, -CLASP_HALF * share, along),
+      on(p, CLASP_HALF * share, along),
     ];
     if (k < 1) {
       painter.lineStyle(1, STEEL, 0.45 + 0.5 * k);
@@ -164,7 +166,9 @@ export function jaws(held: FoeTest): ImpactArt {
   return {
     emptyTarget: true,
     life: () => JAWS_SECONDS,
-    paintGround(painter, frame) {
+    paintGround: none,
+    // Over the bodies: a foe knocked down lies across a jaw.
+    paintAir(painter, frame) {
       const foe = frame.hits.find((hit) => hit.targeted);
       if (foe === undefined || frame.age > JAWS_SECONDS) {
         return;
@@ -186,7 +190,6 @@ export function jaws(held: FoeTest): ImpactArt {
         }
       }
     },
-    paintAir: none,
     bounds: (x, y) => square(x, y, ACTOR_RADIUS + JAW_OPEN + JAW_STAR),
   };
 }
