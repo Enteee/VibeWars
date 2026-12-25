@@ -1,5 +1,5 @@
 /**
- * The Steel leaders (1F2, #5933), after
+ * The Steel leaders (1F2, #5933; 1F3, #5934), after
  * `docs/art/5273-steel-leadership-study.md`: Paragon board F, Leadership's
  * signets, its tests and the leader's own. What a leader does without a
  * word: no ring on the ground and no bark.
@@ -18,6 +18,16 @@
  *   Anger has the elite's ticks and hairline; Natural Temper's gold is out
  *   while its bearer is enchanted. One sliver a body, shared with the
  *   Warrior's (`ownsSliver`).
+ * - **The wings** (the guardian, worn): steel pinions behind the shoulders,
+ *   gold down the leading one, under the body and never turning with it. A
+ *   pair for Angelic Bond, the elite's hairline on it; one low wing for
+ *   Angelic Protection, whose heal is the green float alone.
+ * - **The refusal** (Angelic Bond spent): the saved body's wings thrown open
+ *   with light, held, then five feathers fall. Everyone else's slip off
+ *   unlit; on running out they only fade, so falling wings mean a save.
+ * - **The hot rim** (Burning Shield worn): a buckler's edge on the shield
+ *   side with a line of heat along it. A block is a spark on the rim gone
+ *   cold, and four embers thrown at a melee attacker it set Burning.
  *
  * No amount is drawn: the company counted, the Energy, the adrenaline and
  * the heal are in the numbers.
@@ -27,6 +37,7 @@ import { findStatusDefinition } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { FLASH_SECONDS } from "./cast-beats.js";
 import type { Box } from "./graphics-cull.js";
+import { FLAME_TIP_COLOUR } from "./ground-effect-look.js";
 import { clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   CastArt,
@@ -39,10 +50,14 @@ import type {
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
+import { BRAND_FLAME } from "./steel-arrows.js";
+import { paintGuard } from "./steel-blows.js";
 import { SPINE } from "./steel-commands.js";
 import {
   arc,
   frontOf,
+  offTop,
   on,
   ownsSliver,
   paintSliver,
@@ -50,9 +65,23 @@ import {
   RIM_OUT,
   SLIVER_SPAN,
 } from "./steel-signets.js";
-import { PARAGON_GOLD } from "./steel-spears.js";
+import { PARAGON_CREAM, PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { FOE_STEEL, IRON, SPARK, star, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+import {
+  along,
+  chestAt,
+  ELITE_GOLD,
+  FOE_STEEL,
+  IRON,
+  lerpPoint,
+  SPARK,
+  star,
+  STEEL,
+  STEEL_EDGE,
+  step,
+  stroke,
+  SWING_REACH,
+} from "./steel-vocab.js";
 
 /** A square box `reach` round `x`, `y`. */
 function square(x: number, y: number, reach: number): Box {
@@ -302,6 +331,362 @@ function temper({ elite, whileBare }: { elite: boolean; whileBare: boolean }): O
   };
 }
 
+// --- The wings ----------------------------------------------------------------------------
+
+/** Where the wings grow, body heights up: the shoulders. */
+export const WINGS_UP = 0.6;
+/** A pinion's tip: rad from screen-up, and how far past the body's edge, u. The leading one first. */
+type Tip = readonly [angle: number, past: number];
+const FOLDED: readonly Tip[] = [
+  [1.02, 8.5],
+  [1.36, 8],
+  [1.7, 6],
+];
+const OPENED: readonly Tip[] = [
+  [1.02, 25],
+  [1.36, 23],
+  [1.7, 17],
+];
+const LOW: readonly Tip[] = [
+  [1.78, 8],
+  [2.14, 8.5],
+  [2.5, 7.5],
+];
+/** The low wing's leading pinion, the one with the gold. */
+const LOW_LEAD = 1;
+/** A pinion's half-width folded, and how much an open one gains, u. */
+const PINION = 2.6;
+const PINION_GAIN = 1.6;
+/** How far the wings reach past the body's edge thrown open, u. */
+export const REFUSAL_REACH = 25;
+
+interface Pinion {
+  readonly root: Point;
+  readonly tip: Point;
+  readonly half: number;
+  readonly gold: boolean;
+  readonly elite: boolean;
+}
+
+/** One pinion: a blade with a rounded back, gold down the leading one, the elite's hairline beside it. */
+function paintPinion(painter: SignaturePainter, pinion: Pinion, alpha: number): void {
+  const { root, tip, half, gold, elite } = pinion;
+  const way = along(root, tip);
+  const across = { x: -way.y, y: way.x };
+  const at = (share: number, out: number): Point =>
+    step(lerpPoint(root, tip, share), across, out * half);
+  const blade = [
+    at(0, -0.5),
+    at(0.55, -1),
+    at(0.88, -0.7),
+    tip,
+    at(0.88, 0.7),
+    at(0.55, 1),
+    at(0, 0.5),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(blade, true);
+  painter.lineStyle(1, IRON, alpha);
+  painter.strokePoints(blade, true);
+  if (gold) {
+    stroke(painter, [at(0.1, 0), at(0.92, 0)], SPINE + 0.2, PARAGON_GOLD, alpha);
+  }
+  if (elite) {
+    stroke(painter, [at(0.3, -0.75), at(0.85, -0.6)], 0.5, ELITE_GOLD, alpha);
+  }
+}
+
+/** The shoulders the wings grow from, screen-space: they never turn with the facing. */
+const shouldersOf = ({ at, tall }: { readonly at: Point; readonly tall: number }): Point => ({
+  x: at.x,
+  y: at.y - tall * WINGS_UP,
+});
+
+/** Angelic Bond's pair round `c`, `open` 0..1 between folded and thrown open, the leading pinions on top. */
+function pair(c: Point, radius: number, open: number): Pinion[] {
+  return [-1, 1].flatMap((side) => {
+    const root = { x: c.x + side * radius * 0.5, y: c.y - radius * 0.2 };
+    return FOLDED.map(([angle, folded], index): Pinion => {
+      const past = folded + ((OPENED[index]?.[1] ?? folded) - folded) * open;
+      return {
+        root,
+        tip: on(c, radius + past, -Math.PI / 2 + side * angle),
+        half: PINION + PINION_GAIN * open,
+        gold: index === 0,
+        elite: index === 0,
+      };
+    }).reverse();
+  });
+}
+
+/** Angelic Protection's one wing round `c`, screen-left and low. */
+function lowWing(c: Point, radius: number): Pinion[] {
+  const root = { x: c.x - radius * 0.35, y: c.y + radius * 0.35 };
+  return LOW.map(([angle, past], index) => ({
+    root,
+    tip: on(c, radius + past, -Math.PI / 2 - angle),
+    half: PINION,
+    gold: index === LOW_LEAD,
+    elite: false,
+  }));
+}
+
+/** How long before its end a status left the snapshot, s, to have been ended early rather than run out. */
+const ENDED_EARLY = 0.5;
+/** How far down the back the wings slip as they go, u, and how much of themselves they lose. */
+export const SLIP = 8;
+const SLIP_LOSS = 0.8;
+
+/** Whether a blow ended it: the save's, whose refusal is the wings' end. The other copies end with no event. */
+const savedBy = ({ spentBy, endedBySwing }: OnBodyFrame): boolean =>
+  spentBy !== null || endedBySwing;
+
+/** Worn wings, under the body; `slips`: they slip down the back when another's save ends them. */
+function wings(of: (c: Point, radius: number) => Pinion[], slips: boolean): OnBodyArt {
+  return {
+    paintUnder(painter, frame) {
+      for (const pinion of of(shouldersOf(frame), frame.radius)) {
+        paintPinion(painter, pinion, 1);
+      }
+    },
+    paintOver: none,
+    bounds: (x, y, tall, radius) => {
+      const c = shouldersOf({ at: { x, y }, tall });
+      return square(c.x, c.y, radius + 12);
+    },
+    end: {
+      seconds: FADE_SECONDS,
+      paint(painter, frame, t) {
+        if (slips && savedBy(frame)) {
+          return;
+        }
+        const early = frame.endsAt !== null && frame.endsAt - frame.clock > ENDED_EARLY;
+        const falling = slips && early;
+        const c = shouldersOf(frame);
+        const down = falling && !frame.reducedMotion ? SLIP * t : 0;
+        for (const pinion of of({ x: c.x, y: c.y + down }, frame.radius)) {
+          paintPinion(painter, pinion, 1 - t * (falling ? SLIP_LOSS : 1));
+        }
+      },
+    },
+  };
+}
+
+// --- The refusal --------------------------------------------------------------------------
+
+/** How long the refusal plays, s, and the shares of it by which the wings are open and let go. */
+export const REFUSAL_SECONDS = 0.6;
+export const THROWN_OPEN = 0.15;
+export const LET_GO = 0.55;
+/** The light under the wings: discs, how far past the body's edge, u, and their alphas; then the cream heart. */
+export const LIGHT: readonly (readonly [past: number, alpha: number])[] = [
+  [22, 0.1],
+  [11, 0.16],
+  [1, 0.3],
+];
+export const HEART = 0.6;
+const HEART_PAST = 4;
+/** The five feathers as they come loose, u from the shoulders, their half-length and how far they fall. */
+export const FEATHERS: readonly Point[] = [
+  { x: -30, y: -10 },
+  { x: -22, y: 2 },
+  { x: 21, y: -4 },
+  { x: 31, y: -12 },
+  { x: 27, y: 6 },
+];
+const FEATHER = 4;
+const FEATHER_FALL = 18;
+
+function paintLight(painter: SignaturePainter, c: Point, share: number): void {
+  for (const [past, alpha] of LIGHT) {
+    painter.fillStyle(PARAGON_GOLD, alpha * share);
+    painter.fillCircle(c.x, c.y, ACTOR_RADIUS + past);
+  }
+  painter.fillStyle(PARAGON_CREAM, HEART * share);
+  painter.fillCircle(c.x, c.y, ACTOR_RADIUS + HEART_PAST);
+}
+
+/** The wings thrown open round `c` and their light, `alpha` of them. */
+function paintOpened(
+  painter: SignaturePainter,
+  c: Point,
+  open: number,
+  light: number,
+  alpha = 1,
+): void {
+  paintLight(painter, c, light * alpha);
+  for (const pinion of pair(c, ACTOR_RADIUS, open)) {
+    paintPinion(painter, pinion, alpha);
+  }
+}
+
+/** The feathers coming down, `k` of the way. */
+function paintFeathers(painter: SignaturePainter, c: Point, k: number): void {
+  paintLight(painter, c, 0.4 * (1 - k));
+  FEATHERS.forEach(({ x, y }, index) => {
+    const middle = { x: c.x + x, y: c.y + y + FEATHER_FALL * k };
+    const lean = 1.2 + (index % 2) * 0.8;
+    const feather: Pinion = {
+      root: on(middle, -FEATHER, lean),
+      tip: on(middle, FEATHER, lean),
+      half: 1.5,
+      gold: index % 2 === 0,
+      elite: false,
+    };
+    paintPinion(painter, feather, 1 - k * 0.7);
+  });
+}
+
+/**
+ * Angelic Bond's save: its message heals the saved body and gives nothing,
+ * where the cast's gives every ally the status and paints nothing here.
+ * Under reduced motion the opened wings stand, then fade with no feathers.
+ */
+export const REFUSAL: ImpactArt = {
+  life: ({ reducedMotion }) => REFUSAL_SECONDS + (reducedMotion ? FADE_SECONDS : 0),
+  paintGround(painter, frame) {
+    const { age, hits, reducedMotion } = frame;
+    if (age > REFUSAL_SECONDS + (reducedMotion ? FADE_SECONDS : 0)) {
+      return;
+    }
+    const t = age / REFUSAL_SECONDS;
+    for (const hit of hits) {
+      if (hit.healed < 1 || hit.applied.length > 0) {
+        continue;
+      }
+      const c = shouldersOf(hit);
+      if (reducedMotion) {
+        paintOpened(painter, c, 1, 1, 1 - clamp01((age - REFUSAL_SECONDS) / FADE_SECONDS));
+      } else if (t <= LET_GO) {
+        const open = clamp01(t / THROWN_OPEN);
+        paintOpened(painter, c, open, open * (1 - Math.max(0, t - 0.3)));
+      } else {
+        paintFeathers(painter, c, clamp01((t - LET_GO) / (1 - LET_GO)));
+      }
+    }
+  },
+  paintAir: none,
+  bounds: refusalBox,
+  hitBounds: ({ x, y }) => refusalBox(x, y),
+};
+
+/** The refusal round a body's feet at `x`, `y`: up from its shoulders, and out past its edge. */
+function refusalBox(x: number, y: number): Box {
+  const reach = ACTOR_RADIUS + REFUSAL_REACH;
+  const rise = STACK_HEIGHT * ACTOR_RADIUS * WINGS_UP;
+  return { left: x - reach, top: y - rise - reach, right: x + reach, bottom: y + reach };
+}
+
+// --- The hot rim --------------------------------------------------------------------------
+
+/** The middle of the renderer's shield arc, off the facing to the shield side, and the rim's half-span, rad. */
+const SHIELD_MIDDLE = (75 * Math.PI) / 180;
+export const HOT_HALF = 0.55;
+/** How far past the body's edge the rim, its line of heat and its embers sit, u. */
+const HOT_PAST = 3.4;
+const HEAT_OUT = 1.3;
+const EMBER_OUT = 3;
+/** The three embers' places along the rim, rad. */
+const RIM_EMBERS: readonly number[] = [-0.32, 0, 0.32];
+
+/** Where the hot rim's middle sits, slid off the top as every rim mark. */
+export const hotAngle = (facing: Point): number =>
+  offTop(Math.atan2(facing.y, facing.x) - SHIELD_MIDDLE, HOT_HALF);
+
+function paintEmber(painter: SignaturePainter, at: Point, size: number, alpha: number): void {
+  painter.fillStyle(BRAND_FLAME, alpha);
+  painter.fillCircle(at.x, at.y, size);
+  painter.fillStyle(FLAME_TIP_COLOUR, alpha);
+  painter.fillCircle(at.x, at.y, size / 2);
+}
+
+/** The buckler's edge, `alpha` of it, and `heat` of the line and embers on it. */
+function paintHotRim(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  alpha: number,
+  heat: number,
+): void {
+  const a = hotAngle(frame.facing);
+  const r = frame.radius + HOT_PAST;
+  const edge = (out: number, share: number): Point[] =>
+    arc(frame.at, r + out, a - HOT_HALF * share, a + HOT_HALF * share);
+  stroke(painter, edge(0, 1), 4.4, IRON, alpha);
+  stroke(painter, edge(0, 0.95), 2.8, STEEL, alpha);
+  stroke(painter, edge(-0.6, 0.8), 0.9, PARAGON_GOLD, alpha);
+  if (heat <= 0) {
+    return;
+  }
+  stroke(painter, edge(HEAT_OUT, 0.9), 1.2, BRAND_FLAME, heat);
+  for (const place of RIM_EMBERS) {
+    paintEmber(painter, on(frame.at, r + EMBER_OUT, a + place), 1.4, heat);
+  }
+}
+
+const BURNING_SHIELD = "paragon.burning-shield";
+
+/** Burning Shield worn; its end the spark on the cold rim for a block, the rim cooling as it fades for a run-out. */
+const HOT_RIM: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    paintHotRim(painter, frame, 1, 1);
+  },
+  bounds: (x, y, _tall, radius) => square(x, y, radius + HOT_PAST + 14),
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      if (frame.spentBy !== BURNING_SHIELD) {
+        paintHotRim(painter, frame, 1 - t, 1 - 2 * t);
+        return;
+      }
+      if (frame.reducedMotion && t * FADE_SECONDS >= STILL_FLASH) {
+        return;
+      }
+      const alpha = frame.reducedMotion ? 1 : 1 - t;
+      const a = hotAngle(frame.facing);
+      paintHotRim(painter, frame, alpha, 0);
+      const middle = on(frame.at, frame.radius + HOT_PAST + 1, a);
+      paintGuard(painter, middle, alpha, { x: Math.cos(a), y: Math.sin(a) });
+    },
+  },
+};
+
+/** The embers thrown, how long each flies, s, and how long after the one before. */
+export const THROWN_EMBERS = 4;
+const EMBER_FLIGHT = 0.25;
+const EMBER_GAP = 0.05;
+export const EMBERS_SECONDS = EMBER_FLIGHT + (THROWN_EMBERS - 1) * EMBER_GAP;
+const EMBER_LIFT = 5;
+
+/** The answer: four embers off the rim to each attacker the block set Burning. Its flames are the Burning cue's. */
+export const ANSWER: ImpactArt = {
+  life: () => EMBERS_SECONDS,
+  paintGround: none,
+  paintAir(painter, frame) {
+    const from = frame.shoutedFrom;
+    if (from === undefined || frame.reducedMotion) {
+      return;
+    }
+    const rim = on(from.at, from.radius + HOT_PAST + 2, hotAngle(from.facing));
+    for (const hit of frame.hits) {
+      if (!hit.applied.includes("burning")) {
+        continue;
+      }
+      const chest = chestAt(hit.at, hit.tall);
+      for (let index = 0; index < THROWN_EMBERS; index += 1) {
+        const q = (frame.age - index * EMBER_GAP) / EMBER_FLIGHT;
+        if (q < 0 || q >= 1) {
+          continue;
+        }
+        const p = lerpPoint(rim, chest, q);
+        const lift = EMBER_LIFT * Math.sin(Math.PI * q);
+        paintEmber(painter, { x: p.x, y: p.y - lift }, 2 - index * 0.3, 1);
+      }
+    }
+  },
+  bounds: (x, y) => square(x, y, SWING_REACH + 2 * ACTOR_RADIUS),
+};
+
 export const STEEL_LEADERSHIP_SIGNATURES: SignatureTable = {
   "paragon.signet-of-return": { cast: CLASP, impact: RAISED_LINE },
   "paragon.glowing-signet": { cast: CLASP, impact: jaws((frame) => frame.energy) },
@@ -310,4 +695,7 @@ export const STEEL_LEADERSHIP_SIGNATURES: SignatureTable = {
   "paragon.leaders-comfort": { impact: GATHERING },
   "paragon.focused-anger": { onBody: temper({ elite: true, whileBare: false }) },
   "paragon.natural-temper": { onBody: temper({ elite: false, whileBare: true }) },
+  "paragon.angelic-bond": { onBody: wings((c, r) => pair(c, r, 0), true), impact: REFUSAL },
+  "paragon.angelic-protection": { onBody: wings(lowWing, false) },
+  "paragon.burning-shield": { onBody: HOT_RIM, impact: ANSWER },
 };

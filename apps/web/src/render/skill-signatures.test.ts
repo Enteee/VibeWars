@@ -941,6 +941,7 @@ const HEALS: readonly string[] = [
   "paragon.cautery-signet",
   "paragon.signet-of-return",
   "paragon.leaders-comfort",
+  "paragon.angelic-bond",
   "ranger.comfort-animal",
   "ranger.revive-animal",
   "ranger.companionship",
@@ -984,6 +985,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },
+  "paragon.burning-shield": { hits: [hit({ applied: ["burning"] })] },
   "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
 };
 
