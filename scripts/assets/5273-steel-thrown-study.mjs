@@ -472,7 +472,7 @@ rows.push({
   captions: [
     "The cast ends and the three leave her hand together: `shots: 3` launches three projectiles in one tick on one line (`simulation.ts:9045`), each its own flight and dodge. The fan is the art's: lane -1, 0, 1 from the shot's `seed` mod 3, 2.4 u apart and 0.16 rad turned at mid-flight, together at the hand and at the entry.",
     "Mid-flight at 66 u (the real half range is 210 u): three blades, three smears, three floor shadows. Nothing is drawn on the foe while they fly: the flight promises nothing, since each can be dodged alone. Keyed on `skillId` (the spell shot path, `projectiles.ts:86`), not `attackSkillId`; the art paints in place of the sprite.",
-    "The three land in one tick: three messages under the skill's id, three impacts, each a stick on its lane at the chest landing, and A's opening (the star and the notch) once, since each landing's `marked` resets the same lead. Three earth floats are the renderer's. The notch is A's exactly: placed from range, it is the same cut (decision 5).",
+    "The three land in one tick: three messages under the skill's id, three impacts, each a stick on its lane at the chest landing, and A's opening (the star and the notch) from each, at the one place all three land, so it reads once. Three earth floats are the renderer's. The notch is A's exactly: placed from range, it is the same cut (decision 5).",
     "Game zoom, 1 px/unit. Three blades in a fan read as one cast; three sticks on the foe read as a count. A dodged shot is a missing stick: two land, the lead is still placed (either landing marks). Each stick is 9 px; the lanes keep them 2 px apart at the entry.",
   ],
 });
