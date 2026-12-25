@@ -43,6 +43,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ contains(fromJSON('["pull_request","push"]'), github.event_name) && github.ref || github.run_id }}
   cancel-in-progress: ${{ contains(fromJSON('["pull_request","push"]'), github.event_name) }}
 
+env:
+  # A fetch that carries under 1 byte/s for 60 s is dead: git aborts it and
+  # actions/checkout retries (#6052).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   analyze:
     name: analyze

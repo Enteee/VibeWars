@@ -2,7 +2,8 @@
  * Every workflow job states its own time limit (#6029): without one a hung
  * step holds its runner and its check for GitHub's default six hours. Read as
  * text, like runs-on.test.mjs. Checkout steps state a shorter one of their own
- * (#6042), so a hung one does not use up the job's.
+ * (#6042), so a hung one does not use up the job's. A workflow that checks out
+ * also has git abort a stalled fetch, so that checkout retries it (#6052).
  */
 
 import fs from "node:fs";
@@ -124,5 +125,40 @@ describe("workflow job timeouts", () => {
       "",
     ].join("\n");
     expect(unboundedCheckouts(fixture)).toEqual(["a#2", "a#3", "a#4"]);
+  });
+});
+
+/**
+ * Whether the workflow's top-level env block sets both stall limits.
+ * @param {string} text
+ */
+function abortsStalls(text) {
+  const env = /^env:[ \t]*\n((?:(?:[ \t].*)?\n)*)/m.exec(text)?.[1] ?? "";
+  return ["GIT_HTTP_LOW_SPEED_LIMIT: 1", "GIT_HTTP_LOW_SPEED_TIME: 60"].every((line) => {
+    const key = line.slice(0, line.indexOf(":") + 1);
+    const set = env.split("\n").filter((l) => l.startsWith("  " + key));
+    return set.length === 1 && set[0]?.replace(/ +#.*$/, "") === "  " + line;
+  });
+}
+
+describe("stalled checkout fetches", () => {
+  it("are aborted in every workflow that checks out", () => {
+    const missing = files.filter((file) => {
+      const text = fs.readFileSync(path.join(WORKFLOWS, file), "utf8");
+      return text.includes("uses: actions/checkout@") && !abortsStalls(text);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it("needs both literal limits at the top level", () => {
+    const limit = "  GIT_HTTP_LOW_SPEED_LIMIT: 1 # bytes/s";
+    const time = "  GIT_HTTP_LOW_SPEED_TIME: 60";
+    const workflow = (/** @type {string[]} */ ...lines) => [...lines, ""].join("\n");
+    expect(abortsStalls(workflow("env:", "  # why", limit, time, "", "jobs:"))).toBe(true);
+    expect(abortsStalls(workflow("env:", limit, "jobs:", time))).toBe(false);
+    expect(abortsStalls(workflow("env:", limit, "  GIT_HTTP_LOW_SPEED_TIME: 600"))).toBe(false);
+    expect(abortsStalls(workflow("jobs:", "  a:", "    env:", "    " + limit, "    " + time))).toBe(
+      false,
+    );
   });
 });

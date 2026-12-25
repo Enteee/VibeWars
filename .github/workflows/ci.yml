@@ -19,6 +19,12 @@ concurrency:
 # Every check runs inside the dev shell devenv.nix defines, with the toolchain
 # devenv.lock pins: there is no second toolchain setup to drift from it. See
 # docs/adr/0021-ci-in-devenv.md.
+env:
+  # A fetch that carries under 1 byte/s for 60 s is dead: git aborts it and
+  # actions/checkout retries (#6052).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   # Every hook in one job (#230): the shell is realised once, not once per
   # hook. prek runs every hook even after one fails and names each one
