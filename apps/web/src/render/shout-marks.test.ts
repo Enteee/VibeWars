@@ -111,6 +111,26 @@ describe("shoutMarksFor", () => {
     ]);
   });
 
+  it("gives a chant's answer nothing, its payoff beside its end, but a shout that ends another status its marks (#5975)", () => {
+    const fired: CombatMessage = {
+      ...message("paragon.aria-of-zeal", []),
+      casterSessionId: "ally",
+      events: [
+        { kind: "energy-gain", targetId: "ally", amount: 5 },
+        { kind: "status-expired", targetId: "ally", statusId: "aria-of-zeal" },
+      ],
+    };
+    expect(shoutMarksFor(fired, bodyOf)).toEqual([]);
+    const other: CombatMessage = {
+      ...fired,
+      events: [
+        { kind: "heal", targetId: "ally", amount: 40 },
+        { kind: "status-expired", targetId: "ally", statusId: "anthem-of-fury" },
+      ],
+    };
+    expect(shown(shoutMarksFor(other, bodyOf))).toEqual(["ring ally", "chevron ally"]);
+  });
+
   it("gives a shout that interrupts a foe its ring", () => {
     const interrupting: CombatMessage = {
       ...message(skillOf("shout"), []),

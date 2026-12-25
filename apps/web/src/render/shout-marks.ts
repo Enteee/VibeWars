@@ -51,10 +51,22 @@ export interface ShoutBody {
 }
 
 /**
+ * Whether `message` is a chant's answer (#5975), not its cast: it ends the
+ * chant's own status, beside what that paid, and puts none on anyone.
+ */
+function isAnswer({ skillId, events }: CombatMessage): boolean {
+  return (
+    events.some(
+      (event) => event.kind === "status-expired" && skillId.endsWith(`.${event.statusId}`),
+    ) && events.every(({ kind }) => kind !== "status-applied")
+  );
+}
+
+/**
  * The ring and chevrons `message` shows: none unless it is a shout or
  * chant the client knows, used by a body in the state, not one the
  * caster gave up mid-cast (#5944), and not one spent on a body that wore
- * it, which only ends statuses (#5937). A chevron for each body of the
+ * it, which only ends statuses (#5937) or pays with the end (#5975). A chevron for each body of the
  * caster's side an event targets, the caster included.
  */
 export function shoutMarksFor(
@@ -65,6 +77,9 @@ export function shoutMarksFor(
     return [];
   }
   if (message.events.length > 0 && message.events.every(({ kind }) => kind === "status-expired")) {
+    return [];
+  }
+  if (isAnswer(message)) {
     return [];
   }
   const type = getSkill(message.skillId)?.type;
