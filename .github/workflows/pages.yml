@@ -77,6 +77,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
           ref: ${{ steps.source.outputs.ref }}
           persist-credentials: false
 
