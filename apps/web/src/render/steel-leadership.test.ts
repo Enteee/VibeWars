@@ -4,6 +4,7 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
 import { FLASH_SECONDS } from "./cast-beats.js";
 import type { Box } from "./graphics-cull.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactArt,
@@ -293,6 +294,28 @@ describe("the jaws (1F2) (#5933)", () => {
         impactOf(skill).paintGround(painter, strike(0.1, at));
       });
       expect(ground, skill).toEqual([]);
+    }
+  });
+
+  it("move to the ground past the still flash under reduced motion", () => {
+    for (const [skill, at] of [...HELD, ...FAILED]) {
+      const layers = (age: number): [ground: Mark[], air: Mark[]] => {
+        const frame = strike(age, { ...at, reducedMotion: true });
+        return [
+          marks((painter) => {
+            impactOf(skill).paintGround(painter, frame);
+          }),
+          marks((painter) => {
+            impactOf(skill).paintAir(painter, frame);
+          }),
+        ];
+      };
+      const [under, over] = layers(0);
+      expect(under, skill).toEqual([]);
+      expect(over.length, skill).toBeGreaterThan(0);
+      expect(layers(STILL_FLASH - 0.01), skill).toEqual([[], over]);
+      expect(layers(STILL_FLASH), skill).toEqual([over, []]);
+      expect(layers(JAWS_SECONDS), skill).toEqual([over, []]);
     }
   });
 

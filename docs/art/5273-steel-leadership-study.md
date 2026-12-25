@@ -191,7 +191,9 @@ light is one per refusal. `MAX_SHOUT_MARKS` (64) caps the chevrons.
 ## Reduced motion
 
 As A and C (row 16, panel 4). The clasp stands closed through the cast. The
-raised line stands upright, 0.6 s. The jaws are drawn shut or open, 0.5 s.
+raised line stands upright, 0.6 s. The jaws are drawn shut or open, 0.5 s:
+over the bodies for the still flash (0.15 s), then on the ground, where a
+foe lying down may hide part of one.
 The gathering is its first frame, 300 ms. The refusal is the opened wings
 and their light, still, 0.6 s, then a fade with no feathers; the other wings
 fade in place. The hot rim's block is the spark on the cold rim, and no

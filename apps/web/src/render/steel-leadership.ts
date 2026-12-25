@@ -27,7 +27,7 @@ import { findStatusDefinition } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { FLASH_SECONDS } from "./cast-beats.js";
 import type { Box } from "./graphics-cull.js";
-import { clamp01, none, TURN } from "./signature-kit.js";
+import { clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   CastArt,
   ImpactArt,
@@ -157,37 +157,48 @@ const JAW_STAR = 4;
 /** What a Paragon asks of its foe: `held` reads the answer off the message. */
 export type FoeTest = (frame: ImpactFrame, foe: ImpactHit) => boolean;
 
+/** The jaws round the foe a skill tests, held or not; drawn shut or open, still, under reduced motion. */
+function paintJaws(painter: SignaturePainter, frame: ImpactFrame, held: FoeTest): void {
+  const foe = frame.hits.find((hit) => hit.targeted);
+  if (foe === undefined || frame.age > JAWS_SECONDS) {
+    return;
+  }
+  const shut = held(frame, foe);
+  const k = !shut ? 0 : frame.reducedMotion ? 1 : clamp01(frame.age / JAWS_SHUT);
+  const r = ACTOR_RADIUS + JAW_OPEN + (JAW_CLOSED - JAW_OPEN) * k;
+  const alpha = frame.reducedMotion ? 1 : 1 - clamp01((frame.age - JAWS_STAND) / FADE_SECONDS);
+  for (const middle of [0, Math.PI]) {
+    const run = (share: number): Point[] =>
+      arc(foe.at, r, middle - JAW_SPAN * share, middle + JAW_SPAN * share);
+    stroke(painter, run(1), 4.2, IRON, alpha);
+    stroke(painter, run(0.95), 2.6, shut ? STEEL : FOE_STEEL, alpha);
+    if (shut) {
+      stroke(painter, run(0.85), 1.2, PARAGON_GOLD, alpha);
+      if (k === 1) {
+        star(painter, on(foe.at, r + 1, middle), JAW_STAR, SPARK, 0.95 * alpha);
+      }
+    }
+  }
+}
+
 /**
- * The jaws round the foe a skill tests, held or not: a failed test sends no
- * event, so this plays on an empty target. Drawn shut or open, still, under
- * reduced motion.
+ * The jaws as an impact: a failed test sends no event, so this plays on an
+ * empty target. Over the bodies, as a foe knocked down lies across a jaw;
+ * under reduced motion only for the still flash, then on the ground.
  */
 export function jaws(held: FoeTest): ImpactArt {
+  const grounded = (frame: ImpactFrame): boolean => frame.reducedMotion && frame.age >= STILL_FLASH;
   return {
     emptyTarget: true,
     life: () => JAWS_SECONDS,
-    paintGround: none,
-    // Over the bodies: a foe knocked down lies across a jaw.
-    paintAir(painter, frame) {
-      const foe = frame.hits.find((hit) => hit.targeted);
-      if (foe === undefined || frame.age > JAWS_SECONDS) {
-        return;
+    paintGround(painter, frame) {
+      if (grounded(frame)) {
+        paintJaws(painter, frame, held);
       }
-      const shut = held(frame, foe);
-      const k = !shut ? 0 : frame.reducedMotion ? 1 : clamp01(frame.age / JAWS_SHUT);
-      const r = ACTOR_RADIUS + JAW_OPEN + (JAW_CLOSED - JAW_OPEN) * k;
-      const alpha = frame.reducedMotion ? 1 : 1 - clamp01((frame.age - JAWS_STAND) / FADE_SECONDS);
-      for (const middle of [0, Math.PI]) {
-        const run = (share: number): Point[] =>
-          arc(foe.at, r, middle - JAW_SPAN * share, middle + JAW_SPAN * share);
-        stroke(painter, run(1), 4.2, IRON, alpha);
-        stroke(painter, run(0.95), 2.6, shut ? STEEL : FOE_STEEL, alpha);
-        if (shut) {
-          stroke(painter, run(0.85), 1.2, PARAGON_GOLD, alpha);
-          if (k === 1) {
-            star(painter, on(foe.at, r + 1, middle), JAW_STAR, SPARK, 0.95 * alpha);
-          }
-        }
+    },
+    paintAir(painter, frame) {
+      if (!grounded(frame)) {
+        paintJaws(painter, frame, held);
       }
     },
     bounds: (x, y) => square(x, y, ACTOR_RADIUS + JAW_OPEN + JAW_STAR),
