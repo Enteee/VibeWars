@@ -2,7 +2,18 @@ import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import type { GuardBeat } from "./guard-beats.js";
 import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
-import { bodyArt, inkOf, marks, onBody, statusOf, type Mark } from "./signatures/test-support.js";
+import {
+  blowOn,
+  bodyArt,
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import { PULSE_SECONDS } from "./steel-chants.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
@@ -18,6 +29,9 @@ import {
   HONE_STEP,
   honeIndex,
   NICK_HALF,
+  SEEP_BEAD,
+  SEEP_FROM,
+  SEEP_SECONDS,
   STEEL_WARDS_SIGNATURES,
   TURNED_FROM,
   TWIN_OUT,
@@ -34,6 +48,8 @@ const REMEDY = "assassin.assassins-remedy";
 const SHARPEN = "assassin.sharpen-daggers";
 /** The three that fire a message of their own (E2). */
 const THREE = [APOSTASY, REMEDY, SHARPEN] as const;
+/** The hex (E3). */
+const SEEPING = "assassin.seeping-wound";
 /** The four whose stroke lies along the rim. */
 const LAID = [ASSASSIN, MASTER, LOCUST, HASTE] as const;
 
@@ -90,8 +106,8 @@ describe("the five worn wards' hooks (E1)", () => {
     expect(onBodyOf(statusOf(id))?.skillId).toBe(id);
   });
 
-  it("registers these five and E2's three, and paints nothing under her", () => {
-    expect(Object.keys(STEEL_WARDS_SIGNATURES).sort()).toEqual([...FIVE, ...THREE].sort());
+  it("registers these five, E2's three and E3's hex, and paints nothing under her", () => {
+    expect(Object.keys(STEEL_WARDS_SIGNATURES).sort()).toEqual([...FIVE, ...THREE, SEEPING].sort());
     for (const id of FIVE) {
       const under = marks((painter) => {
         bodyArt(id).paintUnder(painter, wearing(id));
@@ -382,5 +398,126 @@ describe("the three that fire (E2)", () => {
     expect(ended(id, 0, { firedAt: CLOCK })).toEqual(worn);
     const half = worn.map((mark) => ({ ...mark, alpha: mark.alpha / 2 }));
     expect(ended(id, 0.5, { firedAt: CLOCK })).toEqual(half);
+  });
+});
+
+describe("Seeping Wound (E3)", () => {
+  const impact = signatureOf(SEEPING)?.impact;
+  const HEXED = { hexed: true, worn: ["seeping-wound"] };
+  const applied = {
+    kind: "status-applied",
+    targetId: "foe",
+    statusId: "seeping-wound",
+    durationSeconds: 6,
+  } as const;
+  const landing = (age: number, reducedMotion = false): Mark[] =>
+    marks((painter) => {
+      const hits = [hit({ at: FEET, damage: 0, applied: ["seeping-wound"] })];
+      impact?.paintAir(painter, strike(age, { at: FEET, radius: R, hits, reducedMotion }));
+    });
+  const charcoal = (painted: readonly Mark[]): Mark => {
+    const [mark, ...more] = coloured(painted, SHADOW);
+    if (mark === undefined || more.length > 0) {
+      throw new Error("not one seep");
+    }
+    return mark;
+  };
+
+  it("lands and is worn, on the status its skill puts on the foe", () => {
+    expect(Object.keys(signatureOf(SEEPING) ?? {}).sort()).toEqual(["impact", "onBody"]);
+    expect(statusOf(SEEPING)).toBe("seeping-wound");
+    expect(onBodyOf("seeping-wound")?.skillId).toBe(SEEPING);
+    expect(CRIT_WARDS).not.toContain("seeping-wound");
+  });
+
+  it("takes the cast that hexed the foe and leaves the pulse to the renderer", () => {
+    expect(strikeSent(SEEPING, [applied])?.hits[0]?.applied).toEqual(["seeping-wound"]);
+    expect(strikeSent(SEEPING, [blowOn("foe")])).toBeUndefined();
+  });
+
+  it("is drawn out along the lower right rim over 300 ms as it lands", () => {
+    expect(SEEP_SECONDS).toBe(0.3);
+    const whole = lengthOf(charcoal(landing(0.3)));
+    expect(whole).toBeCloseTo(HONE_LONG + 0.6);
+    expect(lengthOf(charcoal(landing(0)))).toBeCloseTo(whole * SEEP_FROM);
+    expect(lengthOf(charcoal(landing(0.15)))).toBeCloseTo(whole / 2);
+    for (const age of [0, 0.15, 0.3]) {
+      expect(rightOfDown(middleOf(charcoal(landing(age))))).toBeCloseTo(0.45);
+    }
+    expect(coloured(landing(0.3), WOUND)).toEqual([]);
+  });
+
+  it("is laid whole at once under reduced motion, landing and worn", () => {
+    expect(landing(0, true)).toEqual(landing(0.3));
+    expect(over(SEEPING, { ...HEXED, startedAt: CLOCK, reducedMotion: true })).toEqual(
+      over(SEEPING, HEXED),
+    );
+  });
+
+  it("draws only on the foe it hexed", () => {
+    const none = marks((painter) => impact?.paintAir(painter, strike(0.1, { hits: [hit()] })));
+    expect(none).toEqual([]);
+  });
+
+  it("grows with its landing as it goes on, never a whole one under it", () => {
+    for (const age of [0, 0.15, 0.3]) {
+      expect(over(SEEPING, { ...HEXED, startedAt: CLOCK - age })).toEqual(landing(age));
+    }
+    const early = { startedAt: CLOCK - 0.1, worn: ["bleeding", "seeping-wound"] };
+    expect(coloured(over(SEEPING, early), WOUND)).toEqual([]);
+  });
+
+  it("stays whole under a recast's landing", () => {
+    const recast = { ...HEXED, startedAt: CLOCK - 0.1, renewedAt: CLOCK - 0.1 };
+    expect(over(SEEPING, recast)).toEqual(over(SEEPING, HEXED));
+  });
+
+  it("is worn as charcoal with the elite's hairline and no edge, the same on every facing", () => {
+    const plain = over(SEEPING, HEXED);
+    expect(plain.map((mark) => mark.colour)).toEqual([SHADOW, IRON_DARK, ELITE_GOLD]);
+    expect(getSkill(SEEPING)?.elite).toBe(true);
+    const middle = middleOf(charcoal(plain));
+    expect(fromFeet(middle)).toBeCloseTo(R + HONE_OUT + 0.3);
+    expect(rightOfDown(middle)).toBeCloseTo(0.45);
+    for (const facing of FACINGS) {
+      expect(over(SEEPING, { ...HEXED, facing })).toEqual(plain);
+    }
+  });
+
+  it("has one bead of wound red while the foe holds any condition, and none for another status", () => {
+    const beads = (...more: string[]): Mark[] =>
+      coloured(over(SEEPING, { hexed: true, worn: [...more, "seeping-wound"] }), WOUND);
+    expect(beads()).toEqual([]);
+    expect(beads("critical-eye")).toEqual([]);
+    expect(beads("bleeding")).toHaveLength(1);
+    expect(beads("bleeding", "poison")).toEqual(beads("bleeding"));
+    const xs = beads("bleeding")[0]?.points.map((p) => p.x) ?? [];
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2 * SEEP_BEAD);
+  });
+
+  it("keeps the first place whatever hones the foe wears", () => {
+    const worn = ["dark-apostasy", "seeping-wound", "way-of-the-master"];
+    expect(over(SEEPING, { hexed: true, worn })).toEqual(over(SEEPING, HEXED));
+  });
+
+  it("fades over 0.3 s with its bead, whatever ended it", () => {
+    expect(bodyArt(SEEPING).end?.seconds).toBe(0.3);
+    const at = { hexed: true, worn: ["bleeding", "seeping-wound"] };
+    const worn = over(SEEPING, at);
+    expect(ended(SEEPING, 0, at)).toEqual(worn);
+    const half = worn.map((mark) => ({ ...mark, alpha: mark.alpha / 2 }));
+    expect(ended(SEEPING, 0.5, at)).toEqual(half);
+    expect(ended(SEEPING, 0.5, { ...at, reducedMotion: true })).toEqual(half);
+  });
+
+  it("stays inside its bounds, landing and worn", () => {
+    const worn = ["bleeding", "seeping-wound"];
+    const ink = [...landing(0.3), ...over(SEEPING, { worn })].flatMap(inkOf);
+    const land = impact?.bounds(FEET.x, FEET.y, R);
+    expect(land).toEqual(bodyArt(SEEPING).bounds(FEET.x, FEET.y, 40, R));
+    for (const p of ink) {
+      expect(p.x).toBeLessThanOrEqual(land?.right ?? 0);
+      expect(p.y).toBeLessThanOrEqual(land?.bottom ?? 0);
+    }
   });
 });
