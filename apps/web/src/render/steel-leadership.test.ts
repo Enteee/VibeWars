@@ -1,7 +1,8 @@
 import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { FLASH_SECONDS, type CastBeat } from "./cast-beats.js";
+import type { CastBeat } from "./attack-clock.js";
+import { FLASH_SECONDS } from "./cast-beats.js";
 import type { Box } from "./graphics-cull.js";
 import {
   signatureOf,
@@ -133,7 +134,7 @@ describe("Leadership's signets, tests and the leader's own (1F2) (#5933)", () =>
   it("are six, each with the hooks its card names", () => {
     const hooks = Object.entries(STEEL_LEADERSHIP_SIGNATURES).map(([id, signature]) => [
       id,
-      Object.keys(signature).sort(),
+      Object.keys(signature ?? {}).sort(),
     ]);
     expect(Object.fromEntries(hooks)).toEqual({
       [RETURN]: ["cast", "impact"],
@@ -146,7 +147,7 @@ describe("Leadership's signets, tests and the leader's own (1F2) (#5933)", () =>
     for (const [id, signature] of Object.entries(STEEL_LEADERSHIP_SIGNATURES)) {
       expect(getSkill(id), id).toBeDefined();
       expect(signatureOf(id), id).toBe(signature);
-      expect(getSkill(id)?.type === "signet", id).toBe(signature.cast === CLASP);
+      expect(getSkill(id)?.type === "signet", id).toBe(signature?.cast === CLASP);
     }
   });
 });
