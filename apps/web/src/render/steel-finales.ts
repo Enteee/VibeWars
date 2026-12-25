@@ -1,5 +1,5 @@
 /**
- * The Steel finales (1H1, #5983), after
+ * The Steel finales (1H1, #5983; 1H2, #5984), after
  * `docs/art/5273-steel-finales-study.md`: Paragon board H, Motivation, a word
  * that stays for you. The held arc and the call are Command's, the worn arc
  * Leadership's (`steel-echoes.ts`), and the bead and the answers Motivation's
@@ -16,16 +16,48 @@
  * - **The bead taken** (Finale of Restoration's fifth fire): it runs in to the
  *   chest, the bare arc going out behind it. Every other end is the fade.
  *
+ * The signet, the two elite shouts and her two skills (1H2):
+ *
+ * - **Signet of Synergy**: Leadership's clasp on the cast, and the breath on
+ *   each body it healed, both in one beat; enchanted, she has none.
+ * - **"The Power Is Yours!"**: Command's elite order, and the cup on a shout's
+ *   one spine, its bead swelling as Song of Power's does.
+ * - **"It's Just a Flesh Wound."**: Command's elite call, one wipe however many
+ *   conditions go, and the move plate. A clean ally gets the call alone.
+ * - **Leader's Zeal**: Leadership's gathering, then the glint, for Energy; always
+ *   six strokes, as no count is sent.
+ * - **Inspirational Speech**: the call, with no ring, as it is no shout. Nothing
+ *   lands: no client is told the adrenaline arrived.
+ *
  * Nothing gained shows nothing: no message comes.
  */
 
-import { capped } from "./signature-kit.js";
-import type { SignatureTable, SkillSignature } from "./skill-signatures.js";
-import { BLOW_SECONDS, GLINT_AT, glintAlpha, handBounds, paintGlintAt } from "./steel-blows.js";
+import { capped, CASTER_HAND } from "./signature-kit.js";
+import type { ImpactArt, SignatureTable, SkillSignature } from "./skill-signatures.js";
+import {
+  BLOW_SECONDS,
+  GLINT_AT,
+  glintAlpha,
+  handBounds,
+  paintGlint,
+  paintGlintAt,
+} from "./steel-blows.js";
 import { heldWord } from "./steel-chants.js";
-import { commandCall, giftedOf, giftedHandBounds, isCastOf } from "./steel-commands.js";
+import {
+  command,
+  commandBark,
+  commandCall,
+  giftedOf,
+  giftedHandBounds,
+  isCastOf,
+  wornWord,
+} from "./steel-commands.js";
 import { echoArc } from "./steel-echoes.js";
+import { CLASP, gathering, gatheringBounds } from "./steel-leadership.js";
 import { type Answer, BREATH_ANSWER, landingAndAnswer, WIPE_ANSWER } from "./steel-motivation.js";
+import { BREATH } from "./steel-signets.js";
+import { FADE_SECONDS } from "./steel-stances.js";
+import { CASTER_TALL } from "./steel-vocab.js";
 
 /** The glint at the hand of whoever got the Energy: an ally is a hit, the singer under her own finale the caster. */
 const GLINT_ANSWER: Answer = {
@@ -55,9 +87,66 @@ function finale(status: string, answer: Answer): SkillSignature {
   });
 }
 
+/** Signet of Synergy's land: the breath on each body it healed, neither first. */
+const TWO_BREATHS: ImpactArt = {
+  ...BREATH_ANSWER,
+  takes: BREATH_ANSWER.paid,
+  paintGround() {
+    // The breath is all over the bodies.
+  },
+  bounds: (x, y, radius) => BREATH.bounds(x, y, radius),
+};
+
+const ELITE_CALL = commandCall(undefined, true);
+
+/** "It's Just a Flesh Wound."'s land: the elite call, and in the same message the wipe on whoever lost a condition. */
+const CALL_AND_WIPE: ImpactArt = {
+  ...ELITE_CALL,
+  ...WIPE_ANSWER,
+  life: (frame) => Math.max(ELITE_CALL.life(frame), WIPE_ANSWER.life(frame)),
+};
+
+/** When Leader's Zeal's glint starts, s: half through the gathering, which it ends. */
+export const ZEAL_GLINT_AT = FADE_SECONDS / 2;
+const ZEAL_GATHERING = gathering(({ energy, casterFeet }) => (energy ? casterFeet : undefined));
+
+/** Leader's Zeal's land, at the leader: the gathering, then the glint. */
+const GATHERED_GLINT: ImpactArt = {
+  ...ZEAL_GATHERING,
+  takes: ({ energy }) => energy,
+  life: () => ZEAL_GLINT_AT + BLOW_SECONDS,
+  paintAir(painter, frame) {
+    ZEAL_GATHERING.paintAir(painter, frame);
+    paintGlint(painter, { ...frame, age: frame.age - ZEAL_GLINT_AT + GLINT_AT });
+  },
+  casterBounds(hand) {
+    const glint = handBounds(hand);
+    const strokes = gatheringBounds(hand.x, hand.y + CASTER_TALL * CASTER_HAND);
+    return {
+      left: Math.min(glint.left, strokes.left),
+      top: Math.min(glint.top, strokes.top),
+      right: Math.max(glint.right, strokes.right),
+      bottom: Math.max(glint.bottom, strokes.bottom),
+    };
+  },
+};
+
 export const STEEL_FINALES_SIGNATURES: SignatureTable = {
+  // 1H1, the echoes.
   "paragon.finale-of-restoration": finale("finale-of-restoration", BREATH_ANSWER),
   "paragon.mending-refrain": { cast: heldWord(1, false), onBody: echoArc("bead") },
   "paragon.purifying-finale": finale("purifying-finale", WIPE_ANSWER),
   "paragon.energizing-finale": finale("energizing-finale", GLINT_ANSWER),
+  // 1H2, the signet, the shouts and the skills.
+  "paragon.signet-of-synergy": capped({ cast: CLASP, impact: TWO_BREATHS }),
+  "paragon.the-power-is-yours": capped({
+    impact: commandBark(true),
+    onBody: wornWord("cup", { elite: true, swells: true }),
+  }),
+  "paragon.its-just-a-flesh-wound": capped({
+    impact: CALL_AND_WIPE,
+    onBody: command("move", { elite: true }),
+  }),
+  "paragon.leaders-zeal": capped({ impact: GATHERED_GLINT }),
+  "paragon.inspirational-speech": capped({ impact: commandCall() }),
 };

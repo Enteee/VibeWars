@@ -35,6 +35,7 @@ import type {
   CastArt,
   ImpactArt,
   ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   OnBodyEnd,
   OnBodyFrame,
@@ -1009,6 +1010,21 @@ export function breathOf(c: Point, facing: Point, k: number): { far: Point; near
   }));
 }
 
+/** How far through itself the breath is at `frame`, 0..1; one frame held under reduced motion. */
+export function breathAge(frame: ImpactFrame): number {
+  return frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
+}
+
+/** The breath at one healed body, `k` 0..1 through it. */
+export function paintBreath(painter: SignaturePainter, { at, facing }: ImpactHit, k: number): void {
+  for (const { far, near } of breathOf(at, facing, k)) {
+    stroke(painter, [far, near], 2, IRON, 0.9 - k * 0.4);
+    stroke(painter, [far, near], 0.8, STEEL_EDGE, 1 - k * 0.4);
+  }
+  painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
+  painter.fillCircle(at.x, at.y, 2.5 + 2 * k);
+}
+
 /**
  * Lion's Comfort's breath (#5503): three short steel strokes drawn in to
  * the chest from the shield side and a faint glow there, 300 ms, only when
@@ -1021,16 +1037,9 @@ export const BREATH: ImpactArt = {
   },
   paintAir(painter, frame) {
     const healed = frame.hits.find((hit) => hit.healed >= 1);
-    if (healed === undefined) {
-      return;
+    if (healed !== undefined) {
+      paintBreath(painter, healed, breathAge(frame));
     }
-    const k = frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
-    for (const { far, near } of breathOf(healed.at, healed.facing, k)) {
-      stroke(painter, [far, near], 2, IRON, 0.9 - k * 0.4);
-      stroke(painter, [far, near], 0.8, STEEL_EDGE, 1 - k * 0.4);
-    }
-    painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
-    painter.fillCircle(healed.at.x, healed.at.y, 2.5 + 2 * k);
   },
   bounds(x, y, radius) {
     const reach = radius + BREATH_FAR + 2;

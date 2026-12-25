@@ -88,11 +88,12 @@ export const SPINE = 1.1;
 export const GOLD_SPINE: Spine = { colour: PARAGON_GOLD, width: SPINE };
 
 /** The order bark with the spine; an elite's with A's hairline. */
-function commandBark(elite: boolean): ImpactArt {
+export function commandBark(elite: boolean): ImpactArt {
   return bark("order", elite, GOLD_SPINE);
 }
 
 const CALL = bark("take", false, GOLD_SPINE);
+const ELITE_CALL = bark("take", true, GOLD_SPINE);
 
 /** What tells a cast from a later fire, a message's or a frame's. */
 export interface Heard {
@@ -110,18 +111,20 @@ export function isCastOf(castStatus: string, { hits, casterApplied }: Heard): bo
  * One that fires again under its own id barks on the cast alone: at a body
  * it was used on, or with `castStatus`, its status, just put on the shouter.
  * It declines the message it fires in, whose foe keeps the generic burst (#5921).
+ * An elite's has A's hairline (#5984).
  */
-export function commandCall(castStatus?: string): ImpactArt {
+export function commandCall(castStatus?: string, elite = false): ImpactArt {
+  const call = elite ? ELITE_CALL : CALL;
   if (castStatus === undefined) {
-    return CALL;
+    return call;
   }
   const isCast = (strike: Heard): boolean => isCastOf(castStatus, strike);
   return {
-    ...CALL,
+    ...call,
     takes: isCast,
     paintGround(painter, frame) {
       if (isCast(frame)) {
-        CALL.paintGround(painter, frame);
+        call.paintGround(painter, frame);
       }
     },
   };
