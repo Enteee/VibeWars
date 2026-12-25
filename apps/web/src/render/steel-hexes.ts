@@ -1,7 +1,8 @@
 /**
  * The Assassin's Deadly Arts board G, the hexes (epic #5273), as the
  * asset-designer's study draws them (docs/art/5273-steel-hexes-study.md,
- * #5965): the scar and its eleven tips (G1, #5991).
+ * #5965): the scar and its eleven tips (G1, #5991), and the three that fire
+ * (G2, #5992).
  *
  * One shape across the board, the scar: Seeping Wound's charcoal cut along
  * the foe's rim, a thin iron line on it and a rim of the motion grey round
@@ -15,12 +16,18 @@
  * All of it is on the `onBody`, the landing too: a strike's frame does not
  * say what else its body wears, so an impact could not tell the scar's place.
  * The cast's message, and Shameful Fear's pulse, keep the renderer's own marks.
+ *
+ * Augury of Death and Scorpion Wire fired are their scars' own end beats, so
+ * they lie in the scar's slot; Assassin's Promise paid is hers, at her left
+ * shoulder: its bearer is dead and plays no end.
  */
 
 import type { Box } from "./graphics-cull.js";
-import { clamp01, none } from "./signature-kit.js";
+import { boundsAround, clamp01, none } from "./signature-kit.js";
 import type {
+  ImpactArt,
   OnBodyArt,
+  OnBodyEnd,
   OnBodyFrame,
   Point,
   SignaturePainter,
@@ -29,7 +36,17 @@ import type {
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
-import { ELITE_GOLD, IRON_DARK, STEEL, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import {
+  ELITE_GOLD,
+  ENERGY,
+  IRON_DARK,
+  SPARK,
+  STEEL,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+} from "./steel-vocab.js";
 import { HONE_OUT } from "./steel-wards.js";
 
 // --- The scar's place -------------------------------------------------------------------
@@ -87,17 +104,22 @@ export function scarsOf(worn: readonly string[]): string[] {
   return DEADLY_HEXES.filter((id) => worn.includes(id)).slice(0, SCARS_MOST);
 }
 
-/** Where a scar lies: its middle, the way along it, toward the slot before, and the way out from the body. */
+/** Where a mark lies: its middle, the way along it, for a scar toward the slot before, and the way out from the body. */
 interface ScarPlace {
   readonly middle: Point;
   readonly way: Point;
   readonly out: Point;
 }
 
+/** The place at `angle` round a body `radius` round, its feet at `at`. */
+function placeAt(at: Point, radius: number, angle: number): ScarPlace {
+  const out = turn({ x: 1, y: 0 }, angle);
+  return { middle: step(at, out, radius + HONE_OUT), way: turn(out, -Math.PI / 2), out };
+}
+
 /** The place of `slot`, 1 to 4, on a body `radius` round, its feet at `at`. */
 export function scarPlace(at: Point, radius: number, slot: number): ScarPlace {
-  const out = turn({ x: 1, y: 0 }, SCAR_AT + (slot - 1) * SCAR_STEP);
-  return { middle: step(at, out, radius + HONE_OUT), way: turn(out, -Math.PI / 2), out };
+  return placeAt(at, radius, SCAR_AT + (slot - 1) * SCAR_STEP);
 }
 
 // --- The ink ----------------------------------------------------------------------------
@@ -195,11 +217,17 @@ function fearTicks({ tail, way, out, moving }: Scar): Ink {
     : { charcoal: ticks, lit: [] };
 }
 
-/** Scorpion Wire's: a thin line off the cut's middle, outward and forward, to a barb. */
-function wire({ middle, out }: Scar): Ink {
+/** Scorpion Wire's line, u: off the cut's middle, outward and forward, the same way on every body. */
+const WIRE_LONG = 5.2;
+function wireLine({ middle, out }: ScarPlace): { root: Point; end: Point; line: Point } {
   const line = turn(out, -0.4);
   const root = step(middle, out, CUT_OUT);
-  const end = step(root, line, 5.2);
+  return { root, end: step(root, line, WIRE_LONG), line };
+}
+
+/** Scorpion Wire's: a thin line to a barb. */
+function wire(scar: Scar): Ink {
+  const { root, end, line } = wireLine(scar);
   return {
     charcoal: [
       { from: root, to: end, wide: 0.6 },
@@ -302,15 +330,19 @@ function drawnOut({ clock, startedAt, renewedAt, reducedMotion }: OnBodyFrame): 
     : clamp01((clock - startedAt) / SCAR_SECONDS);
 }
 
+/** Where `frame`'s scar lies; `undefined` past the fourth, and for Siphon Speed's haste on her, which is G3's (#5993). */
+function placeOf({ at, radius, statusId, worn }: OnBodyFrame): ScarPlace | undefined {
+  const index = scarsOf(worn).indexOf(statusId);
+  return index < 0 ? undefined : scarPlace(at, radius, index + 1);
+}
+
 /** `frame`'s scar at `alpha`, in its own slot. */
 function paintScar(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
-  const { at, radius, statusId, worn, moving } = frame;
-  // -1 past the fourth, and for Siphon Speed's haste on her, which is G3's (#5993).
-  const index = scarsOf(worn).indexOf(statusId);
-  if (index < 0) {
+  const { statusId, moving } = frame;
+  const place = placeOf(frame);
+  if (place === undefined) {
     return;
   }
-  const place = scarPlace(at, radius, index + 1);
   const { middle, way, out } = place;
   const drawn = drawnOut(frame);
   const half = (SCAR_LONG / 2) * Math.max(SCAR_FROM, drawn);
@@ -355,6 +387,130 @@ function paintScar(painter: SignaturePainter, frame: OnBodyFrame, alpha: number)
   }
 }
 
+// --- What fires -------------------------------------------------------------------------
+// Deadly Arts, the three that fire (G2, #5992).
+
+/** How far in from the cut Augury of Death's steel drives, u, out of the point's own length. */
+const STRIKE_LONG = 8;
+const POINT_LONG = 2.8;
+/** When the driven point crosses the rim, and when the taut wire snaps, 0..1 of the end. */
+const CROSSES = 0.3;
+const SNAPS = 1 / 3;
+/** Half the gap the wire snaps open, u. */
+const SNAP_GAP = 0.9;
+/** The moment of the end that reduced motion holds: the point home, the wire snapped, the scar whole. */
+const STILL_AT = 0.5;
+
+/** A round spark, `radius` u. */
+const spark = (at: Point, radius: number, alpha: number): Lit => ({
+  from: at,
+  to: at,
+  wide: 2 * radius,
+  colour: SPARK,
+  alpha,
+});
+
+/** What a fired end draws over its scar `t` of the way through, the scar at `alpha`. */
+type Fired = (place: ScarPlace, t: number, alpha: number) => readonly Lit[];
+
+/** Augury of Death fired: the steel point driven in from the cut's leading end, a spark where it crosses the rim. */
+// step: steel's step is H1's; adopt when it ships
+const auguryStrike: Fired = ({ middle, way, out }, t, alpha) => {
+  const lead = step(step(middle, way, SCAR_LONG / 2), out, CUT_OUT);
+  const long = POINT_LONG + (STRIKE_LONG - POINT_LONG) * Math.min(1, 2 * t);
+  const run = { from: lead, to: step(lead, out, -long) };
+  const rim = step(lead, out, -(HONE_OUT + CUT_OUT));
+  return [
+    { ...run, wide: 1.4, colour: STEEL, alpha: 1 },
+    { ...run, wide: 0.55, colour: STEEL_EDGE, alpha: 1 },
+    ...(t >= CROSSES ? [spark(rim, 1.4, Math.min(1, alpha + 0.3))] : []),
+  ];
+};
+
+/** Scorpion Wire fired: the wire taut and lit, then snapped at its middle, two lit ends and a spark. */
+// step: steel's step is H1's; adopt when it ships
+const wireSnap: Fired = (place, t, alpha) => {
+  const { root, end, line } = wireLine(place);
+  const lit = { wide: 0.7, colour: STEEL_EDGE };
+  if (t < SNAPS) {
+    return [{ ...lit, from: root, to: end, alpha: 1 }];
+  }
+  const middle = step(root, line, WIRE_LONG / 2);
+  return [
+    { ...lit, from: root, to: step(middle, line, -SNAP_GAP), alpha },
+    { ...lit, from: step(middle, line, SNAP_GAP), to: end, alpha },
+    spark(middle, 1.5, alpha),
+  ];
+};
+
+/** The hexes whose end, spent by their own skill, is their payoff. */
+const FIRED: Readonly<Record<string, Fired>> = {
+  "assassin.augury-of-death": auguryStrike,
+  "assassin.scorpion-wire": wireSnap,
+};
+
+/** A scar's end: the plain fade, or under it what its own skill fired. */
+const SCAR_END: OnBodyEnd = {
+  seconds: FADE_SECONDS,
+  paint(painter, frame, t) {
+    const { spentBy, statusId, reducedMotion } = frame;
+    const fired = spentBy === `assassin.${statusId}` ? FIRED[spentBy] : undefined;
+    const place = placeOf(frame);
+    if (fired === undefined || place === undefined) {
+      paintScar(painter, frame, 1 - t);
+      return;
+    }
+    const at = reducedMotion ? STILL_AT : t;
+    const alpha = clamp01(2 - 2 * at);
+    paintScar(painter, frame, alpha);
+    for (const lit of fired(place, at, alpha)) {
+      paintPiece(painter, lit, lit.colour, lit.alpha);
+    }
+  },
+};
+
+/** Where what she takes lands, rad: her left shoulder, up and away from any scar she wears. */
+const HASTE_AT = Math.PI + 0.6;
+
+/** The place of what she takes, on her body `radius` round, her feet at `at`. */
+export function hastePlace(at: Point, radius: number): ScarPlace {
+  return placeAt(at, radius, HASTE_AT);
+}
+
+/** The paid hook, u: half its length, how far it turns in, and its width. */
+const HOOK_HALF = 2.4;
+const HOOK_IN = 2.6;
+const HOOK_WIDE = 1.4;
+/** How long it plays, s; when it starts to fade, 0..1; and how grown its flare is held under reduced motion. */
+const PAID_SECONDS = 0.3;
+const PAID_FADES = 0.4;
+const PAID_STILL = 0.2;
+
+/** Assassin's Promise paid (`energyOnly`): its hook comes to her in energy blue, flaring to a spark. */
+export const PROMISE_PAID: ImpactArt = {
+  // The cast's own message hits the foe: that landing is the scar's.
+  takes: (strike) => strike.hits.length === 0 && strike.energy,
+  life: () => PAID_SECONDS,
+  paintGround: none,
+  paintAir(painter, { at, radius, age, reducedMotion }) {
+    const t = reducedMotion ? PAID_STILL : clamp01(age / PAID_SECONDS);
+    const alpha = clamp01((1 - t) / (1 - PAID_FADES));
+    const { middle, way, out } = hastePlace(at, radius);
+    const line = step(middle, out, CUT_OUT);
+    const lead = step(line, way, HOOK_HALF);
+    for (const [from, to] of [
+      [step(line, way, -HOOK_HALF), lead],
+      [lead, step(lead, out, -HOOK_IN)],
+    ] as const) {
+      paintPiece(painter, { from, to, wide: HOOK_WIDE }, ENERGY, alpha);
+    }
+    const flare = spark(lead, 1.4 + 1.2 * t, 0.8 * alpha);
+    paintPiece(painter, flare, flare.colour, flare.alpha);
+  },
+  bounds: boundsAround,
+  energyOnly: true,
+};
+
 // --- The worn art -----------------------------------------------------------------------
 
 /** Everything a scar may paint round a body. */
@@ -370,14 +526,7 @@ export const SCAR: OnBodyArt = {
     paintScar(painter, frame, 1);
   },
   bounds: scarBounds,
-  end: {
-    seconds: FADE_SECONDS,
-    // The plain fade whatever ended it: `spentBy` its own skill, Augury of
-    // Death and Scorpion Wire fired, is G2's (#5992).
-    paint(painter, frame, t) {
-      paintScar(painter, frame, 1 - t);
-    },
-  },
+  end: SCAR_END,
 };
 
 export const STEEL_HEXES_SIGNATURES: SignatureTable = {
@@ -387,7 +536,7 @@ export const STEEL_HEXES_SIGNATURES: SignatureTable = {
   "assassin.enduring-toxin": { onBody: SCAR },
   "assassin.mark-of-death": { onBody: SCAR },
   "assassin.siphon-speed": { onBody: SCAR },
-  "assassin.assassins-promise": { onBody: SCAR },
+  "assassin.assassins-promise": { impact: PROMISE_PAID, onBody: SCAR },
   "assassin.shameful-fear": { onBody: SCAR },
   "assassin.mark-of-insecurity": { onBody: SCAR },
   "assassin.augury-of-death": { onBody: SCAR },

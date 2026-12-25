@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
-import { bodyArt, inkOf, marks, onBody, statusOf, type Mark } from "./signatures/test-support.js";
+import {
+  bodyArt,
+  inkOf,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import { SHADOW } from "./steel-daggers.js";
 import {
   DEADLY_HEXES,
   ELITE_HEXES,
+  hastePlace,
+  PROMISE_PAID,
   SCAR,
   SCAR_LONG,
   SCAR_RIM,
@@ -16,7 +27,7 @@ import {
 } from "./steel-hexes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
-import { ELITE_GOLD, IRON_DARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
+import { ELITE_GOLD, ENERGY, IRON_DARK, SPARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
 
 /** test-support's body: feet at 200, 300, radius 14; its status applied at 10 s. */
 const FEET = { x: 200, y: 300 };
@@ -27,6 +38,9 @@ const WALKING = { x: 1, y: 0 };
 
 const TOXIN = "enduring-toxin";
 const FEAR = "shameful-fear";
+const AUGURY = "augury-of-death";
+const WIRE = "scorpion-wire";
+const PROMISE = "assassins-promise";
 const skillOf = (id: string): string => `assassin.${id}`;
 
 /** A frame of the hex `id`, worn alone unless `at` says what else is. */
@@ -60,10 +74,12 @@ function cutLong(painted: readonly Mark[]): number {
 }
 
 describe("the scar's hooks (G1)", () => {
-  it("registers the eleven, each a worn look alone on the status its skill puts on the foe", () => {
+  it("registers the eleven, each a worn look on the status its skill puts on the foe, the Promise's pay beside it", () => {
     expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(DEADLY_HEXES.map(skillOf));
     for (const id of DEADLY_HEXES) {
-      expect(Object.keys(signatureOf(skillOf(id)) ?? {})).toEqual(["onBody"]);
+      expect(Object.keys(signatureOf(skillOf(id)) ?? {})).toEqual(
+        id === PROMISE ? ["impact", "onBody"] : ["onBody"],
+      );
       expect(statusOf(skillOf(id))).toBe(id);
       expect(onBodyOf(id)).toEqual({ skillId: skillOf(id), art: SCAR });
       expect(bodyArt(skillOf(id))).toBe(SCAR);
@@ -271,8 +287,9 @@ describe("the scar's landing and its end (G1)", () => {
   it.each(DEADLY_HEXES)("%s: fades plain over 0.3 s, whatever ended it", (id) => {
     expect(SCAR.end?.seconds).toBe(FADE_SECONDS);
     const worn = over(id);
-    // G2 (#5992) changes this for Augury of Death and Scorpion Wire.
-    for (const spentBy of [null, skillOf(id), "monk.smite-hex"]) {
+    // Augury of Death and Scorpion Wire spent by their own skill fired (G2).
+    const own = id === AUGURY || id === WIRE ? [] : [skillOf(id)];
+    for (const spentBy of [null, "monk.smite-hex", ...own]) {
       const fading = ended(id, 0.5, { spentBy });
       expect(fading.map(({ points }) => points)).toEqual(worn.map(({ points }) => points));
       fading.forEach(({ alpha }, index) => {
@@ -286,5 +303,135 @@ describe("the scar's landing and its end (G1)", () => {
     const [from, to] = runAlong(coloured(over("mark-of-death", at(0.25)), IRON_DARK));
     expect(to).toBeCloseTo(-from);
     expect(to - from).toBeLessThan(SCAR_LONG);
+  });
+});
+
+describe("the two scars that fire (G2)", () => {
+  const fired = (id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    ended(id, t, { spentBy: skillOf(id), ...at });
+  /** The scar under the beat: whole to the end's half, then faded plain over the rest. */
+  const under = (id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    ended(id, Math.max(0, 2 * t - 1), at);
+  /** What the fired end draws past its scar. */
+  const beat = (id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    fired(id, t, at).slice(under(id, t, at).length);
+  /** How far toward the body `painted`'s ink runs from the cut's line at `slot`, u, round ends and all. */
+  const inward = (painted: readonly Mark[], slot = 1): number => {
+    const { middle, out } = scarPlace(FEET, R, slot);
+    return Math.max(
+      ...painted
+        .flatMap(inkOf)
+        .map((p) => 0.3 - ((p.x - middle.x) * out.x + (p.y - middle.y) * out.y)),
+    );
+  };
+
+  it("drives Augury of Death's point 8 u in, a spark where it crosses the rim", () => {
+    // The steel is 1.4 u wide: its round end runs 0.7 u on.
+    expect(inward(coloured(beat(AUGURY, 0), STEEL))).toBeCloseTo(2.8 + 0.7);
+    expect(inward(coloured(beat(AUGURY, 1), STEEL))).toBeCloseTo(8 + 0.7);
+    expect(coloured(beat(AUGURY, 0.1), SPARK)).toEqual([]);
+    const [spark] = coloured(beat(AUGURY, 0.5), SPARK);
+    const ink = spark === undefined ? [] : inkOf(spark);
+    const reach = ink.map((p) => Math.hypot(p.x - FEET.x, p.y - FEET.y));
+    expect(Math.min(...reach)).toBeLessThan(R);
+    expect(Math.max(...reach)).toBeGreaterThan(R);
+  });
+
+  it("holds Scorpion Wire taut for 100 ms, then snaps it into two lit ends and a spark", () => {
+    const taut = beat(WIRE, 0.05 / FADE_SECONDS);
+    expect(taut.map(({ colour }) => colour)).toEqual([STEEL_EDGE]);
+    const snapped = beat(WIRE, 0.15 / FADE_SECONDS);
+    expect(snapped.map(({ colour }) => colour)).toEqual([STEEL_EDGE, STEEL_EDGE, SPARK]);
+  });
+
+  it.each([AUGURY, WIRE])("%s: fades its scar out under the beat", (id) => {
+    for (const t of [0, 0.5, 0.75, 1]) {
+      const scar = under(id, t);
+      expect(fired(id, t).slice(0, scar.length)).toEqual(scar);
+    }
+    expect(under(id, 0.5)).toEqual(over(id));
+  });
+
+  it.each([AUGURY, WIRE])("%s: one still under reduced motion, its beat already done", (id) => {
+    const still = fired(id, 0, { reducedMotion: true });
+    expect(still).toEqual(fired(id, 0.5));
+    expect(fired(id, 0.9, { reducedMotion: true })).toEqual(still);
+    expect(coloured(still, SPARK)).toHaveLength(1);
+  });
+
+  it("fires each in its own slot on a body that wears both", () => {
+    const worn = [AUGURY, WIRE];
+    const strikeInk = coloured(beat(AUGURY, 1, { worn }), STEEL);
+    expect(inward(strikeInk, 1)).toBeCloseTo(8.7);
+    expect(beat(WIRE, 0.5, { worn })).not.toEqual(beat(WIRE, 0.5));
+    expect(beat(WIRE, 0.5, { worn })).toHaveLength(3);
+  });
+
+  it("draws nothing for one past the fourth scar", () => {
+    const worn = DEADLY_HEXES.filter((id) => id !== AUGURY);
+    expect(fired(WIRE, 0.5, { worn })).toEqual([]);
+  });
+
+  it("stays inside the scar's bounds in every slot", () => {
+    const box = SCAR.bounds(FEET.x, FEET.y, 2 * R, R);
+    for (const id of [AUGURY, WIRE]) {
+      const before = DEADLY_HEXES.slice(0, DEADLY_HEXES.indexOf(id));
+      for (let slot = 1; slot <= SCARS_MOST; slot += 1) {
+        const worn = [...before.slice(0, slot - 1), id];
+        for (const t of [0, 0.5, 1]) {
+          for (const p of fired(id, t, { worn }).flatMap(inkOf)) {
+            expect(p.x).toBeGreaterThanOrEqual(box.left);
+            expect(p.x).toBeLessThanOrEqual(box.right);
+            expect(p.y).toBeGreaterThanOrEqual(box.top);
+            expect(p.y).toBeLessThanOrEqual(box.bottom);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("Assassin's Promise paid (G2)", () => {
+  const paid = (age: number, reducedMotion = false): Mark[] =>
+    marks((painter) => {
+      PROMISE_PAID.paintAir(
+        painter,
+        strike(age, { at: FEET, radius: R, hits: [], energy: true, reducedMotion }),
+      );
+    });
+  const widest = (painted: readonly Mark[]): number => {
+    const xs = painted.flatMap(inkOf).map(({ x }) => x);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+
+  it("plays on the paid message alone, not on the cast that lands the hex", () => {
+    expect(PROMISE_PAID.energyOnly).toBe(true);
+    const gain = { kind: "energy-gain", targetId: "me", amount: 17 } as const;
+    const sent = strikeSent(skillOf(PROMISE), [gain]);
+    expect(sent?.hits).toEqual([]);
+    expect(sent?.energy).toBe(true);
+    const landing = strikeSent(skillOf(PROMISE), [
+      { kind: "status-applied", targetId: "foe", statusId: PROMISE, durationSeconds: 13 },
+    ]);
+    expect(landing).toBeUndefined();
+  });
+
+  it("draws the hook in energy blue at her left shoulder, flaring to a spark over 300 ms", () => {
+    expect(PROMISE_PAID.life(strike(0))).toBeCloseTo(0.3);
+    const { middle } = hastePlace(FEET, R);
+    expect(middle.x).toBeCloseTo(FEET.x + (R + 4.6) * Math.cos(Math.PI + 0.6));
+    expect(middle.y).toBeCloseTo(FEET.y + (R + 4.6) * Math.sin(Math.PI + 0.6));
+    const painted = paid(0.1);
+    expect(painted.map(({ colour }) => colour)).toEqual([ENERGY, ENERGY, SPARK]);
+    for (const p of painted.flatMap(inkOf)) {
+      expect(Math.hypot(p.x - middle.x, p.y - middle.y)).toBeLessThan(5);
+    }
+    expect(widest(coloured(paid(0.25), SPARK))).toBeGreaterThan(widest(coloured(paid(0), SPARK)));
+    expect(paid(0.3).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
+  it("holds one still under reduced motion", () => {
+    expect(paid(0, true)).toEqual(paid(0.29, true));
+    expect(paid(0, true).every(({ alpha }) => alpha > 0)).toBe(true);
   });
 });
