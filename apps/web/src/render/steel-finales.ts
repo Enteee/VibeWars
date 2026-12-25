@@ -118,7 +118,8 @@ const ZEAL_GATHERING = gathering(
 const GATHERED_GLINT: ImpactArt = {
   ...ZEAL_GATHERING,
   takes: ({ energy }) => energy,
-  life: () => ZEAL_SECONDS,
+  // Held still it needs no time for the glint to follow: Leader's Comfort's life.
+  life: ({ reducedMotion }) => (reducedMotion ? FADE_SECONDS : ZEAL_SECONDS),
   paintAir(painter, frame) {
     ZEAL_GATHERING.paintAir(painter, frame);
     paintGlint(painter, { ...frame, age: frame.age - ZEAL_GLINT_AT + GLINT_AT });
