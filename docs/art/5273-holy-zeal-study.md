@@ -274,10 +274,20 @@ around her; the spend under B's ring with the payoff in its own message.
    of a zeal leaves the rim but the motes (gone by r+4) and the rings on
    the ground; the bloom is on the chest; nothing enters the band over
    the bar (row 12, panel 3).
-7. **Floors and load.** Rows 14 and 15: the wash and the tells are inside
-   the body, on the body's own dark, so no floor dims them; the rings
-   keep Holy's warm edge `#a87a2a` outside the light and carry on snow
-   and the heavenly floor as every Holy ring does. An 8v8 with three
+7. **Floors and load.** Rows 14 and 15. A figure in play has no disc
+   under her: only the half-black shadow off to her lower right
+   (`paintFigureGround`, `body-painter.ts:147`; centre 0.24 r, 0.21 r,
+   half-axes 0.95 r, 0.70 r) and the sprite. So slots 6 to 8 lie on bare
+   floor and slot 5 on the shadow's edge, and no tell may count on the
+   body's dark. Every tell sits in a seat instead: the body's dark
+   carried under it, black at 0.8 out to the piece's edge and feathered
+   0.9 u past it, which vanishes into a disc or a shadow and carries the
+   piece on a bare floor. Against its seat the gold reads 8.0 on the
+   heavenly cream and the elite's gold 6.1 (bare: 1.3 and 1.7), and 9.5
+   and 7.3 on snow. The wash is not seated: on a pale floor it goes
+   wherever no sprite or shadow covers it, and the seated tells and the
+   ring's warm edge `#a87a2a` say "Holy" there, as every Holy ring does.
+   An 8v8 with three
    Dervishes recasting Pious Renewal every 8 s: per cycle a wash arriving
    (one gradient fill), an end beat (a fading fill, a moving tell), three
    motes and a bloom; Mystic Vigor on a scythe at 1.33 swings a second
@@ -324,10 +334,16 @@ brow seal is above the top of the rim's inside, where there is no slot.
 ## Floors
 
 Rows 14 and 15. Grass, hall, snow, heavenly: the kit (the stack worn, a
-flash cast, an end with its payoff) and the ladder. Inside the rim
-nothing changes with the floor. The rings and the motes are the only
-things on or near the ground, and they are Holy's, already proven on the
-pale floors by the statuses and healing boards.
+flash cast, an end with its payoff) and the ladder, row 15 drawn on the
+ground a figure really has: no disc, the shadow ellipse lower right, a
+stand-in sprite over the slots under it. Nothing in play is on the
+body's own dark. The tells carry by their seats (Decision 7), the rings
+and motes by Holy's warm edge, already proven on the pale floors by the
+statuses and healing boards. The wash is the one thing a pale floor
+takes: it shows on the shadow and faintly on snow's grey, and off the
+sprite it is gone on the heavenly cream (row 14's last panel). That is
+accepted rather than fixed: the wash is the worn state's colour, never a
+zeal's only tell, and every zeal keeps its seated slot piece.
 
 ## Reduced motion
 
@@ -406,7 +422,7 @@ and fields, `apps/web/src/render/skill-signatures.ts`:
 
 ### Gaps, named
 
-Each needs data the client lacks. None is added here; one,
+Each but the last needs data the client lacks. None is added here; one,
 `releasedBy`, is C1's.
 
 - **`releasedBy`** (`OnBodyFrame`, render-side, no wire change): the
@@ -428,6 +444,10 @@ Each needs data the client lacks. None is added here; one,
   message, and not needed: the ending zeal plays its own end beat.
 - **Whether a strip's end paid**: the sim decides; the payoff is its own
   message when it does.
+- **The wash on pale floors**: not data, a read. Off the sprite and the
+  shadow the wash is 1.0 to 1.3 against cream, snow and sand, and no
+  edge may be added ("no edge" is this study's rule). It goes; the
+  seated tells and the ring carry "Holy" there (§ Floors).
 
 ### Slice cut
 

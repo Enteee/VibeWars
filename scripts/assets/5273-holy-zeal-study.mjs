@@ -1127,7 +1127,7 @@ extraRow(rows.length, "Floors: the kit on grass, hall, snow and the heavenly flo
   ],
   [
     kitOn(),
-    "The heavenly floor, pale cream: the worst case. The wash is lost off the sprite here; the seats carry the tells (gold on its seat 3.1, the elite's 2.4) and the ring keeps its warm edge #a87a2a outside the light. The motes are 1 u and few.",
+    "The heavenly floor, pale cream: the worst case. The wash is lost off the sprite here; the seats carry the tells (gold against its seat 8.0, the elite's 6.1; bare, 1.3 and 1.7) and the ring keeps its warm edge #a87a2a outside the light. The motes are 1 u and few.",
     HEAVENLY,
   ],
 ]);
