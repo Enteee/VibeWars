@@ -1,8 +1,8 @@
 import {
   ANNIHILATION_MATCH_RULES,
-  SOLO_FOE_BUILDS,
   STARTER_BUILDS,
   STARTER_TEAMS,
+  soloFoeBuilds,
   type StarterTeam,
 } from "@vibewars/game-core";
 import {
@@ -1815,7 +1815,7 @@ describe("a Team Lobby (#1458)", () => {
     const { lobby, members } = await teamLobby([], [0], draws(0.999), undefined, undefined, 1);
     await begin(lobby);
     await finishVote(members);
-    const build = SOLO_FOE_BUILDS.at(-1);
+    const build = soloFoeBuilds().at(-1);
     const [seat0] = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
     expect(seat0?.build?.primaryProfession).toBe(build?.primaryProfession);
   });
@@ -1847,10 +1847,10 @@ describe("a Team Lobby (#1458)", () => {
   });
 
   it("never gives a side of one's bot a healer's bar (#3888)", async () => {
-    const bars = SOLO_FOE_BUILDS.map((build) => build.skillBar);
+    const bars = soloFoeBuilds().map((build) => build.skillBar);
     // The draws that would land on a healer among all the starter builds.
     const healers = STARTER_BUILDS.flatMap((build, i) =>
-      SOLO_FOE_BUILDS.includes(build) ? [] : [(i + 0.5) / STARTER_BUILDS.length],
+      soloFoeBuilds().includes(build) ? [] : [(i + 0.5) / STARTER_BUILDS.length],
     );
     expect(healers.length).toBeGreaterThan(0);
     for (const r of [0, 0.999, ...healers]) {

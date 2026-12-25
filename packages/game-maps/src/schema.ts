@@ -21,6 +21,7 @@ import {
 } from "@vibewars/game-core";
 import { z } from "zod";
 
+import { ASCENT_ACTS, BIOMES, type AscentAct } from "./biomes.js";
 import {
   allWallSegments,
   cameraFacingEdges,
@@ -32,6 +33,8 @@ import {
   shapesOverlap,
   wallToSegments,
 } from "./geometry.js";
+
+export { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "./biomes.js";
 
 /**
  * Declarative map format (ADR-0006), validated with zod rather than
@@ -85,26 +88,6 @@ const wallSchema = z.discriminatedUnion("kind", [
   rectWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
   polygonWallSchema.extend({ layer: layerSchema, rock: z.literal(true).optional() }),
 ]);
-
-/** The acts of the Heroes' Ascent's look, in climbing order (#3589, docs/art/visual-style.md §1b). */
-export const ASCENT_ACTS = ["volcanic", "underworld", "heavenly"] as const;
-
-export type AscentAct = (typeof ASCENT_ACTS)[number];
-
-/** The materials a map is drawn in (#3172, docs/art/visual-style.md §1). */
-export const BIOMES = [
-  "hall",
-  "heights",
-  "wilds",
-  "desert",
-  "volcanic",
-  "snow",
-  "marsh",
-  "jungle",
-  "coast",
-  "cavern",
-] as const;
-export type Biome = (typeof BIOMES)[number];
 
 /**
  * What a deck is drawn as (#3067, #3078): the floor walks the same whatever

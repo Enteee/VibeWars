@@ -211,25 +211,33 @@ export function pickStarterBuild(
   return pickBuildFrom(STARTER_BUILDS, random, not);
 }
 
+/** Filled by the first `soloFoeBuilds()`: the scan is too slow for every boot (#5799). */
+let soloFoes: readonly PlayerBuild[] | undefined;
+
 /**
  * The starter builds a lone bot may play (#3888): none a bot would play
  * as a healer, who outheals one player's damage and draws every 1v1.
  */
-export const SOLO_FOE_BUILDS: readonly PlayerBuild[] = STARTER_BUILDS.filter((build) => {
+export function soloFoeBuilds(): readonly PlayerBuild[] {
+  soloFoes ??= Object.freeze(STARTER_BUILDS.filter(mayFightAlone));
+  return soloFoes;
+}
+
+function mayFightAlone(build: PlayerBuild): boolean {
   const bar = build.skillBar.flatMap((id) => {
     const skill = id === null ? undefined : getSkill(id);
     return skill === undefined ? [] : [skill];
   });
   const weapon = getWeapon(build.equipment.weaponSets[0].mainHand.weaponId);
   return weapon === undefined || botRole(bar, weapon.range) !== "healer";
-});
+}
 
 /** `pickStarterBuild` for a size-1 bot: never a healer (#3888), and not of `not`'s professions. */
 export function pickSoloFoeBuild(
   random: () => number,
   not: readonly PlayerBuild[] = [],
 ): PlayerBuild {
-  return pickBuildFrom(SOLO_FOE_BUILDS, random, not);
+  return pickBuildFrom(soloFoeBuilds(), random, not);
 }
 
 function sameProfessions(a: PlayerBuild, b: PlayerBuild): boolean {
