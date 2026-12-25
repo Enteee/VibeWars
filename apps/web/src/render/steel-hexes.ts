@@ -4,7 +4,8 @@
  * #5965): the scar and its eleven tips (G1, #5991), the three that fire
  * (G2, #5992), and the touch and her own (G3, #5993). Board H's three
  * stepping hexes wear the scar too (H1, #6008), with tips of their own from
- * docs/art/5273-steel-steps-study.md; their step is steel-steps.ts.
+ * docs/art/5273-steel-steps-study.md; their step is steel-steps.ts. So do
+ * Shadow Arts' four (I2, #6024), whose tips are shadow-arts.ts.
  *
  * One shape across the board, the scar: Seeping Wound's charcoal cut along
  * the foe's rim, a thin iron line on it and a rim of the motion grey round
@@ -30,6 +31,13 @@
  */
 
 import type { Box } from "./graphics-cull.js";
+import {
+  burdenWeight,
+  hungCaltrop,
+  mirrorCut,
+  paintCaltropsDrop,
+  shroudRing,
+} from "./shadow-arts.js";
 import { boundsAround, capped, clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -77,8 +85,15 @@ export const DEADLY_HEXES: readonly string[] = [
 ];
 /** Board H's three that step the Assassin to the foe, in catalog order. */
 export const STEP_HEXES: readonly string[] = ["shadow-prison", "shadow-fang", "dark-prison"];
-/** All fourteen: a body's scars sit in this order. */
-export const SCAR_ORDER: readonly string[] = [...DEADLY_HEXES, ...STEP_HEXES];
+/** Shadow Arts' four (I2, #6024), in catalog order. */
+export const SHADOW_HEXES: readonly string[] = [
+  "mirrored-stance",
+  "hidden-caltrops",
+  "shadow-shroud",
+  "shadowy-burden",
+];
+/** All eighteen: a body's scars sit in this order. */
+export const SCAR_ORDER: readonly string[] = [...DEADLY_HEXES, ...STEP_HEXES, ...SHADOW_HEXES];
 /** The elites among them. */
 export const ELITE_HEXES: ReadonlySet<string> = new Set([
   "shroud-of-silence",
@@ -86,6 +101,8 @@ export const ELITE_HEXES: ReadonlySet<string> = new Set([
   "mark-of-insecurity",
   "siphon-strength",
   "shadow-prison",
+  "hidden-caltrops",
+  "shadow-shroud",
 ]);
 
 /** How many scars one body shows. */
@@ -123,7 +140,7 @@ export function scarsOf(worn: readonly string[]): string[] {
 }
 
 /** Where a scar lies: its middle, the way along it, toward the slot before, and the way out from the body. */
-interface ScarPlace {
+export interface ScarPlace {
   readonly middle: Point;
   readonly way: Point;
   readonly out: Point;
@@ -174,9 +191,11 @@ type Lit = Shape & {
 };
 
 /** What a scar is drawn in: every rim, then every charcoal, then the lit parts, so no rim crosses a joint. */
-interface Ink {
+export interface Ink {
   readonly charcoal: readonly Shape[];
   readonly lit: readonly Lit[];
+  /** Painted at `alpha` before the cut, for a tip that is no `Shape`: a caltrop. */
+  readonly under?: (painter: SignaturePainter, alpha: number) => void;
 }
 
 /** How many points each round end has. */
@@ -219,12 +238,13 @@ function paintPiece(
 
 // --- The tips ---------------------------------------------------------------------------
 
-/** A scar as its tip sees it: its place, its two ends down the cut's middle, and half its length, u. */
-interface Scar extends ScarPlace {
+/** A scar as its tip sees it: its place, its two ends down the cut's middle, half its length, u, and all its body wears. */
+export interface Scar extends ScarPlace {
   readonly lead: Point;
   readonly tail: Point;
   readonly half: number;
   readonly moving: boolean;
+  readonly worn: readonly string[];
 }
 
 const NO_INK: Ink = { charcoal: [], lit: [] };
@@ -379,6 +399,11 @@ const TIPS: Readonly<Record<string, (scar: Scar) => Ink>> = {
   // The tooth, pointing away: a blade not yet turned.
   "shadow-fang": ({ middle, out }) => tooth(step(middle, out, TOOTH_OUT), out, TOOTH_LONG),
   "dark-prison": links(1),
+  // Shadow Arts' four (I2, #6024).
+  "mirrored-stance": mirrorCut,
+  "hidden-caltrops": hungCaltrop,
+  "shadow-shroud": shroudRing,
+  "shadowy-burden": burdenWeight,
 };
 
 // --- The cut ----------------------------------------------------------------------------
@@ -462,7 +487,7 @@ function paintScar(
   alpha: number,
   bare = false,
 ): void {
-  const { statusId, moving } = frame;
+  const { statusId, moving, worn } = frame;
   const place = placeOf(frame);
   const drawn = drawnOut(frame);
   // A stepping hex waits for her to land.
@@ -481,6 +506,7 @@ function paintScar(
     tail: step(line, way, -half),
     half,
     moving: moving !== undefined,
+    worn,
   };
   const tip = tipAlpha > 0 && !bare ? (TIPS[statusId]?.(scar) ?? NO_INK) : NO_INK;
 
@@ -488,18 +514,20 @@ function paintScar(
     { charcoal: cut, alpha },
     { charcoal: tip.charcoal, alpha: alpha * tipAlpha },
   ];
+  tip.under?.(painter, alpha * tipAlpha);
   paintCharcoal(painter, layers);
   for (const { from, to } of cut) {
     stroke(painter, [from, to], IRON_WIDE, IRON_DARK, IRON_ALPHA * alpha);
   }
+  for (const lit of tip.lit) {
+    paintPiece(painter, lit, lit.colour, lit.alpha * alpha * tipAlpha);
+  }
+  // Last: Shadow Shroud's ring reaches in as far as its hairline.
   const hair = half - CUT_WIDE / 2;
   if (ELITE_HEXES.has(statusId) && hair > 0) {
     const outside = step(middle, out, HAIR_OUT);
     const ends = [step(outside, way, -hair), step(outside, way, hair)];
     stroke(painter, ends, HAIR_WIDE, ELITE_GOLD, alpha);
-  }
-  for (const lit of tip.lit) {
-    paintPiece(painter, lit, lit.colour, lit.alpha * alpha * tipAlpha);
   }
 }
 
@@ -604,6 +632,13 @@ const fangBite: FiredBeat = (painter, frame, { middle, out }, t) => {
   }
 };
 
+/** Hidden Caltrops' end: its caltrop lets go of the cut, and three lie at the foe's feet. */
+const caltropsDrop: FiredBeat = (painter, frame, place, t) => {
+  const still = frame.reducedMotion;
+  paintScar(painter, frame, still ? 1 : 1 - t, true);
+  paintCaltropsDrop(painter, frame, place, t);
+};
+
 /** The beats of the hexes that fire on the foe, by the skill their `status-expired` came with. */
 const FIRED: Readonly<Record<string, FiredBeat>> = {
   "assassin.augury-of-death": auguryStrike,
@@ -612,11 +647,15 @@ const FIRED: Readonly<Record<string, FiredBeat>> = {
 
 /**
  * `frame`'s beat when its own hex fired; `undefined` for one run out, stripped
- * or ended by another skill. Shadow Fang bites at any end, as its skill does.
+ * or ended by another skill. Shadow Fang bites at any end, and Hidden Caltrops
+ * drops at any, as their skills do.
  */
 function firedBeat({ statusId, spentBy }: OnBodyFrame): FiredBeat | undefined {
   if (statusId === "shadow-fang") {
     return fangBite;
+  }
+  if (statusId === "hidden-caltrops") {
+    return caltropsDrop;
   }
   return spentBy === `assassin.${statusId}` ? FIRED[spentBy] : undefined;
 }
@@ -742,4 +781,9 @@ export const STEEL_HEXES_SIGNATURES: SignatureTable = {
   "assassin.shadow-prison": { impact: STEEL_STEP, onBody: SCAR },
   "assassin.shadow-fang": { impact: STEEL_STEP, onBody: SCAR },
   "assassin.dark-prison": { impact: STEEL_STEP, onBody: SCAR },
+  // Shadow Arts, the hexes (I2, #6024).
+  "assassin.mirrored-stance": { onBody: SCAR },
+  "assassin.hidden-caltrops": { onBody: SCAR },
+  "assassin.shadow-shroud": { onBody: SCAR },
+  "assassin.shadowy-burden": { onBody: SCAR },
 };

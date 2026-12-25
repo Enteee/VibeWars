@@ -35,6 +35,7 @@ import {
   SCAR_SECONDS,
   scarPlace,
   SCARS_MOST,
+  SHADOW_HEXES,
   scarsOf,
   STEEL_HEXES_SIGNATURES,
   STEP_HEXES,
@@ -108,7 +109,7 @@ const HOOKS: Readonly<Record<string, readonly string[]>> = {
 };
 
 describe("the scar's hooks (G1)", () => {
-  it("registers the fourteen, each a worn look alone on the status its skill puts on the foe", () => {
+  it("registers the eighteen, each a worn look alone on the status its skill puts on the foe", () => {
     expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(SCAR_ORDER.map(skillOf));
     for (const id of SCAR_ORDER) {
       expect(Object.keys(signatureOf(skillOf(id)) ?? {}).sort()).toEqual(HOOKS[id] ?? ["onBody"]);
@@ -219,14 +220,14 @@ describe("the scar and its tips (G1)", () => {
     });
   });
 
-  it("tells the fourteen apart by shape alone", () => {
+  it("tells the eighteen apart by shape alone", () => {
     const shapes = SCAR_ORDER.map((id) =>
       JSON.stringify(over(id).map(({ name, points }) => [name, points])),
     );
     expect(new Set(shapes).size).toBe(SCAR_ORDER.length);
   });
 
-  it("puts the elite's hairline on the five elites", () => {
+  it("puts the elite's hairline on the seven elites", () => {
     const gold = SCAR_ORDER.filter((id) => coloured(over(id), ELITE_GOLD).length > 0);
     expect(gold).toEqual([
       "shroud-of-silence",
@@ -234,6 +235,8 @@ describe("the scar and its tips (G1)", () => {
       "mark-of-insecurity",
       "siphon-strength",
       PRISON,
+      "hidden-caltrops",
+      "shadow-shroud",
     ]);
     expect(new Set(gold)).toEqual(ELITE_HEXES);
   });
@@ -282,6 +285,20 @@ describe("the scar and its tips (G1)", () => {
         }
       }
     }
+  });
+});
+
+describe("Shadow Arts' four in the row (I2)", () => {
+  it("take their slots after the fourteen, so none of those moves", () => {
+    expect(SHADOW_HEXES).toEqual([
+      "mirrored-stance",
+      "hidden-caltrops",
+      "shadow-shroud",
+      "shadowy-burden",
+    ]);
+    expect(SCAR_ORDER).toEqual([...DEADLY_HEXES, ...STEP_HEXES, ...SHADOW_HEXES]);
+    expect(scarsOf([...SHADOW_HEXES, "seeping-wound"].reverse())).toEqual(SHADOW_HEXES);
+    expect(scarsOf([...SHADOW_HEXES, DARK])).toEqual([DARK, ...SHADOW_HEXES.slice(0, 3)]);
   });
 });
 
@@ -596,7 +613,7 @@ describe("the three that step (H1)", () => {
   const tips = (painted: readonly Mark[]): Mark[] => coloured(painted, SHADOW).slice(1);
 
   it("takes its slots after G's eleven, so none of those moves", () => {
-    expect(SCAR_ORDER).toEqual([...DEADLY_HEXES, PRISON, FANG, DARK]);
+    expect(SCAR_ORDER.slice(0, 14)).toEqual([...DEADLY_HEXES, PRISON, FANG, DARK]);
     expect(scarsOf([DARK, WIRE, FANG, TOXIN])).toEqual([TOXIN, WIRE, FANG, DARK]);
     expect(scarsOf([PRISON, ...DEADLY_HEXES.slice(0, 4)])).toEqual(DEADLY_HEXES.slice(0, 4));
   });
