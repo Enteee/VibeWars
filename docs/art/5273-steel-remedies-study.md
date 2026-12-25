@@ -222,7 +222,7 @@ will leave them. Paths are under `apps/web/src/render` and
   follow it.
 - **The empty casts** need no flag: all three signets are cast on herself, so
   the impact plays at her with no hit (`playsAtCaster`,
-  `combat-feedback.ts:245`). Each art's `life` is 0 when it has nothing to
+  `combat-feedback.ts:244`). Each art's `life` is 0 when it has nothing to
   draw, as the ash Cautery's is now (`costly`, `spirit-heals.ts:269`).
 - **Remedy's wipe**: the strip makes a hit of the caster only with
   `removalHits` (`combat-feedback.ts:489`).
