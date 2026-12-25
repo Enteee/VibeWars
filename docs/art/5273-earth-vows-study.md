@@ -83,21 +83,34 @@ and makes nine. E (#5986) and H (#5988) are drawn under their own studies.
    in reach**, lying across its near rim for 300 ms; straight lines from a
    foe to foes are Sand Shards, straight lines from her are C's end. The
    count is not on the wire: **the mark stays whole**, four shards, until the
-   fourth hit's `status-removed`, when they come loose and drop with that
-   hit's flight. A countdown would need a game-core field,
-   `StatusView.hitsLeft`: named, not asked for.
+   fourth hit's `status-expired`, pushed into that hit's own message
+   (`weapon-attack.ts:941-942`), when they come loose and drop with that
+   hit's flight. The renderer already reads that end: `endedBySwing` for a
+   plain swing, `spentBy` for an attack skill (`OnBodyFrame`,
+   `skill-signatures.ts:615`, `:621`). A countdown would need a game-core
+   field, `StatusView.hitsLeft`: named, not asked for.
 3. **The catches (rows 2, 7).** Shield of Force: the generic guard flare
    stays (#5392) and the shield's own answer is one beat, a piece of the
    buckler flying to each adjacent attacker as the mark comes off, Earth's
    crack and dust ring opening under each as it lands, Weakness's own cue
-   on top. A ranged attack blocked has no adjacent attacker: the flare
-   plays, the buckler comes apart in three at her side, no piece flies.
-   Fleeting Stability: the stopped knockdown is silent, so **the sole
-   breaking in two under her and sinking, 600 ms, while she stays standing**
-   is the cue; run out, the sole crumbles in three like every Earth end.
-   `OnBodyEnd` carries no reason, so the renderer must set a render-side
-   `OnBodyFrame.removedEarly` from `status-removed` against
-   `status-expired` (a render card, no wire change).
+   on top. The catch ends the shield by `status-expired` in the
+   `bearer-blocks` message (`triggers.ts:675-677`), so the renderer sees
+   `spentBy = dervish.shield-of-force`; run out, `spentBy` is `null` and
+   the buckler crumbles in three. A ranged attack blocked has no adjacent
+   attacker: the flare plays, the buckler comes apart in three at her
+   side, no piece flies. Fleeting Stability: the stopped knockdown is
+   silent, so **the sole breaking in two under her and sinking, 600 ms,
+   while she stays standing** is the cue. It is keyed narrowly, because a
+   foe's strip and Pious Concentration's loss are `status-removed` too and
+   must not claim a stopped knockdown: the stopped knockdown's
+   `status-removed` is pushed into the message of the skill that tried it
+   (`effects.ts:2849-2854`), so a render-side
+   `OnBodyFrame.stoppedKnockdown` is set when her `status-removed` under
+   this id arrives in a skill message whose skill has a `knockdown`
+   effect (`getSkill`, as `steel-commands.ts:202` reads `spentBy`). Every
+   other early end, a strip, the stance's loss or the signet's spend, and
+   running out, crumbles in three like every Earth end; the signet's under
+   B's ring. A render card, no wire change.
 4. **The ends that give (rows 3, 4).** Vital Boon's heal is Earth's
    material, not Holy's light: the lip sinks into the hem and the lumps slide
    onto the lobes, the heal float the renderer's. Conviction's cure: the brow
@@ -154,9 +167,9 @@ Row 11. The real Dervish: Mystic Regeneration, Vital Boon, Conviction, Vow of
 Strength, Sand Shards and Dust Cloak at once, one hem drawn by the first
 worn, five signs in five places, Dust Cloak's grains adrift in the middle.
 Everything at once with Armor of Earth: the buckler reaches r+5, the knuckle
-r+3.5, the sole r+3.4, the cap and the plates stay inside the rim, nothing
-touches the brass ring at r+3.25 but the buckler and the knuckle, which pass
-under it. Eight facings: the marks stay, the scythe turns.
+r+3.5, the sole r+3.4 (from r+1.4), the cap and the plates stay inside the
+rim; the buckler, the knuckle and the sole cross the brass ring at r+3.25
+and pass under it. Eight facings: the marks stay, the scythe turns.
 
 ## Floors
 
@@ -198,9 +211,12 @@ Confirmed at `c0fd6ebf5b`:
   `:1073`). Each is an `impact` hook (`ImpactFrame`, `:370`; `ImpactHit`,
   `:300`).
 - **Vow of Strength and Sand Shards draw from her feet and the struck foe.**
-  Vow's message holds the adjacent foes as hits, `casterFeet` is the arc's
-  origin, and its direction is the reap's: the scythe's own swing art is the
-  reference. Sand Shards' message holds the other adjacent foes; the struck
+  Vow's message holds the adjacent foes as hits and no `skill-used`, so no
+  hit is targeted; `casterFeet` is the arc's origin and its direction is
+  `ImpactFrame.shoutedFrom.facing` (`skill-signatures.ts:422`), her facing
+  pinned on the strike's first frame for every strike with a seen caster
+  (`arena-scene.ts:5533`), the same way the scythe's own swing art faces.
+  Sand Shards' message holds the other adjacent foes; the struck
   foe is not in it, and the flight takes it from the scythe hit of the same
   tick (named under Gaps).
 - **The ends that give**: Vital Boon's heal is an impact on her with
@@ -209,13 +225,22 @@ Confirmed at `c0fd6ebf5b`:
 - **Shield of Force's catch**: `attack-blocked` on her draws the guard flare
   (`combat-feedback.ts:444`); the `bearer-blocks` message holds the
   attackers as hits with `knocked` and `applied` Weakness, and her
-  `status-removed` comes in the same message. The art plays the piece, the
-  crack and the dust from that one frame; with no hit, the buckler comes
-  apart at her side.
+  `status-expired` comes in the same message (`triggers.ts:675-677`), so
+  `OnBodyFrame.spentBy` is `dervish.shield-of-force` (`SpentEnds`,
+  `guard-beats.ts:183`) and `null` when it ran out. The art plays the
+  piece, the crack and the dust from that one frame; with no hit, the
+  buckler comes apart at her side.
+- **Sand Shards' fourth hit ends it by `status-expired`** in the weapon
+  hit's own message (`weapon-attack.ts:941-942`): `endedBySwing` for a
+  plain swing, `spentBy` for an attack skill. Not `status-removed`.
 - **Fleeting Stability's stopped knockdown is silent** (`preventsKnockdown`,
-  `skills/effects.ts:1197`, `:2849`): only her `status-removed` follows.
-  `removedEarly` is a render-side field on `OnBodyFrame`, set from
-  `status-removed` against `status-expired`; no wire change.
+  `skills/effects.ts:1197`, `:2849`): only her `status-removed` follows,
+  in the message of the skill that tried the knockdown. `stoppedKnockdown`
+  is a render-side field on `OnBodyFrame`: her `status-removed` under this
+  id in a skill message whose skill has a `knockdown` effect. A foe's
+  strip and Pious Concentration's loss are `status-removed` in a message
+  whose skill does not knock down, and crumble like running out; no wire
+  change.
 - **The signet is a spend under B's ring**: her `status-removed` and
   `casterRemoved` in the signet's message, the ally's hit with `healed`.
   `releasedBy` (C's Decision 4) ends the stripped mark; nothing new.
@@ -225,12 +250,14 @@ Confirmed at `c0fd6ebf5b`:
   stance ends and the interrupt lands. Nothing to hook beyond the ends.
 
 Slices, lane `area:render-5`, after C's slices: **D1** the seven worn marks,
-the stance's tooth and their ends, `removedEarly`, the ends that give; **D2**
+the stance's tooth and their ends, `stoppedKnockdown`, the ends that give; **D2**
 the swing's answers, the shield's catch and the signet's spend and gift.
 
 ### Gaps, named
 
-- **`removedEarly`** is the one new frame field, render-side only (above).
+- **`stoppedKnockdown`** is the one new frame field, render-side only
+  (above); `spentBy` and `endedBySwing` already cover the shield's catch
+  and the shards' fourth hit.
 - **Sand Shards' struck foe** is not in its message. D2 takes it from the
   scythe's weapon hit logged in the same tick, or, if that pairing is not
   clean, draws the shards from her feet; the study prefers the foe.

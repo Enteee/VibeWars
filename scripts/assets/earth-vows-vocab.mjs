@@ -278,14 +278,17 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
   /**
    * Vow of Strength's answer: an open arc of grains thrown along the reap,
    * from her feet out to `adjacent` (40 u) in 300 ms, centred on `v` (unit,
-   * toward the swing). Open at both ends: a closed ring is a cast.
+   * toward the swing). Open at both ends: a closed ring is a cast. Past
+   * k 0.7 the arc fades, to nothing at 1; `still` is the reduced-motion
+   * arc, at full reach with no run lines and no fade.
    * @param {Pt} c @param {Pt} v @param {number} k 0..1 @param {Rnd} rnd
+   * @param {number} [a] @param {boolean} [still]
    */
-  const sandArc = (c, v, k, rnd, a = 1) => {
+  const sandArc = (c, v, k, rnd, a = 1, still = false) => {
     const a0 = Math.atan2(v[1], v[0]);
     const span = 0.55 * TAU;
     const r = u(BODY + (ADJACENT - BODY) * k);
-    const fade = (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * a;
+    const fade = (still || k <= 0.7 ? 1 : 1 - (k - 0.7) / 0.3) * a;
     const n = Math.max(6, Math.round((span * r) / u(3.4)));
     const arc = Array.from({ length: 15 }, (_, i) => on(c, r, a0 - span / 2 + (i / 14) * span));
     let s =
@@ -294,7 +297,7 @@ export const earthVowsVocab = (/** @type {number} */ S) => {
     for (let i = 0; i <= n; i++) {
       const ang = a0 - span / 2 + (i / n) * span + (rnd() - 0.5) * 0.03;
       const q = r + u((rnd() - 0.5) * 3.4);
-      if (i % 2 === 0 && k < 1)
+      if (i % 2 === 0 && k < 1 && !still)
         s += line([on(c, q - u(5), ang), on(c, q, ang)], sand.dark, u(0.7), 0.7 * fade);
       s += disc(...on(c, q, ang), u(0.75 + rnd() * 0.45), sand.face, fade);
     }

@@ -337,8 +337,8 @@ const rows = [];
     captions: [
       "A flash: the sole, a flat slab of crust under her feet at r+1.4 to r+3.4, lands whole with the hem forming. Straight where the hem is round: planted feet. No ring. The 25% speed shows nothing of its own on a standing body.",
       "Moving: four grains drop behind the sole along her travel (OnBodyFrame.moving, facing). That is the speed's one cue, and it is an enchantment's, not the stance streaks: the streaks draw only for a stance, and this is not one.",
-      "A knockdown stopped: the sim skips it in silence (effects.ts:2849-2854) and sends her status-removed under this id; no float, no cue. Her mark's end IS the cue: the sole breaks in two under her and sinks, 600 ms, and she stays standing.",
-      "Run out at 6.8 s: the sole crumbles in three as every Earth mark. OnBodyEnd carries no reason; the renderer sees status-removed against status-expired and must set a render-side OnBodyFrame.removedEarly for the split (a render card, no wire change).",
+      "A knockdown stopped: the sim skips it in silence (effects.ts:2849-2854) and pushes her status-removed under this id into the message of the skill that tried it; no float, no cue. Her mark's end IS the cue: the sole breaks in two under her and sinks, 600 ms, and she stays standing.",
+      "Run out at 6.8 s, or stripped by a foe, or lost to Pious Concentration: the sole crumbles in three as every Earth mark. Only the stopped knockdown splits it: a render-side OnBodyFrame.stoppedKnockdown, set when her status-removed arrives in a skill message whose skill knocks down (no wire change).",
     ],
   });
 }
@@ -539,7 +539,7 @@ const rows = [];
       "Worn: four shards, sharp slivers standing in from the hem's joints, 0.72 r to 0.46 r, between the lobes. Sharp where the lobes are round: the thing that will be thrown. A flash, no ring at the cast.",
       "Each scythe hit (onAttackHit, statuses/dervish.ts:135-158) throws 50 earth at the other adjacent foes, its own message. The answer: a shard flies straight from the struck foe to each other foe in reach; none to the struck one. The bite is the swing's.",
       "Landed: the shard lies across the foe's near rim for 300 ms, the damage float the renderer's. No condition, so nothing stays. Straight lines from a foe to foes: Sand Shards; straight lines from her: C's end.",
-      "The count is not on the wire, so the mark stays whole, four shards, until the fourth hit's status-removed; then the shards come loose and drop, with that hit's flight. A countdown would need a game-core field, StatusView.hitsLeft; named, not asked for.",
+      "The count is not on the wire, so the mark stays whole, four shards, until the fourth hit's status-expired in that hit's message: endedBySwing for a swing, spentBy for an attack skill. Then the shards come loose and drop with that hit's flight. A countdown would need StatusView.hitsLeft; named, not asked for.",
     ],
   });
 }
@@ -602,7 +602,7 @@ const rows = [];
       "Worn: the buckler, a plate of crust standing off the rim on her shield side (the screen's west), r+1.5 to r+5, three studs, its outer edge lit. The widest thing a Dervish wears and still under r+6. A flash: no ring.",
       "The block: attack-blocked on her draws the generic guard flare (#5392, combat-feedback.ts:444) as under every block; it stays. The shield's own answer, bearer-blocks, is one message under this id: a piece of the buckler flies to each adjacent attacker as the mark comes off.",
       "On each attacker: Earth's knockdown, the 26 u crack and the dust ring running out at its feet (the strikes board's), Weakness's own cue, the lying pose the engine's. The piece lands, the crack opens: 300 ms, then the dust settles with the body.",
-      "The catch and the end are one beat: the status-removed and the knockdowns come in one message. A ranged attack blocked has no adjacent attacker: the flare plays, the buckler comes apart in three at her side, and no piece flies. Nothing is drawn for a block it did not cause.",
+      "The catch and the end are one beat: her status-expired (triggers.ts:675) and the knockdowns come in the bearer-blocks message, so spentBy is dervish.shield-of-force; run out it is null and the buckler crumbles. A ranged attack blocked has no adjacent attacker: the flare plays, the buckler comes apart at her side, no piece flies.",
     ],
   });
 }
@@ -900,7 +900,7 @@ rows.forEach((row, ri) => {
           ],
           air: note(18, 206, "all seven, two of C's, Armor of Earth; in r+6"),
         }),
-        "Everything at once, 2x: D's seven, C's cracks and grains, and Armor of Earth. The buckler reaches r+5, the knuckle r+3.5, the sole r+3.4, the cap and the plates stay inside the rim; nothing touches the brass ring at r+3.25 but the buckler and the knuckle, which pass under it. Nothing above r+6.",
+        "Everything at once, 2x: D's seven, C's cracks and grains, and Armor of Earth. The buckler reaches r+5, the knuckle r+3.5, the sole r+3.4, the cap and the plates stay inside the rim; the buckler, the knuckle and the sole cross the brass ring at r+3.25 and pass under it. Nothing above r+6.",
         STUDY,
       ],
       [
@@ -1005,10 +1005,10 @@ rows.forEach((row, ri) => {
       [
         scene({
           actors: [her(HER, ["knuckle", "shards"], 1320, { bar: true }), ...ADJ.map((t) => foe(t))],
-          ground: L.sandArc(HER, toward(HER, ADJ[0] ?? HER), 1, prng(1321)),
+          ground: L.sandArc(HER, toward(HER, ADJ[0] ?? HER), 0.7, prng(1321)),
           air:
             L.shardFlight(ADJ[0] ?? HER, ADJ.slice(1), 1, prng(1322)) +
-            note(10, 16, "the last frame") +
+            note(10, 16, "the arc at its full alpha, 0.7 of its reach") +
             note(18, 206, "a swing's cost: one arc, two shards"),
         }),
         "A swing's cost: one arc (a path and 45 discs), two shard flights (two lines, two slivers), the renderer's own reap. Per worn mark: three to nine small polygons, drawn once and cached as every onBody still. The dearest thing is the buckler, nine points and three studs.",
@@ -1016,7 +1016,7 @@ rows.forEach((row, ri) => {
       ],
       [
         scene({
-          ground: L.sandArc(still, EAST, 1, prng(1330)),
+          ground: L.sandArc(still, EAST, 1, prng(1330), 1, true),
           actors: [her(still, ["knuckle", "sole"], 1331, { bar: true })],
           air: note(18, 206, "reduced motion: arc at rest, marks laid whole"),
         }),
