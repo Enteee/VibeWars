@@ -110,16 +110,40 @@ export const holyZealVocab = (/** @type {number} */ S) => {
   const slotOf = (id) => ZEALS.indexOf(id);
 
   // ---- the tell's four pieces ----------------------------------------------------------
+  /** The seat's peak alpha, and its feather past the piece, u. */
+  const SEAT_A = 0.8;
+  const SEAT_OUT = 0.9;
+  /**
+   * The seat under a piece: the body's own dark carried under the tell,
+   * black at `SEAT_A` out to `inner`, feathered to nothing `SEAT_OUT` u
+   * further. A tell is never on a bare floor (QA on #5986: a figure in play
+   * has no disc, only its shadow); on the study's dark disc it vanishes.
+   * @param {Pt} c @param {number} inner @param {number} [a]
+   */
+  const seat = (c, inner, a = 1) => {
+    const r = inner + u(SEAT_OUT);
+    const id = `zs${f(r)}-${f(inner)}`.replace(/[^a-z0-9]/g, "_");
+    return (
+      `<defs><radialGradient id="${id}">` +
+      `<stop offset="${f(inner / r)}" stop-color="#000000" stop-opacity="${f(SEAT_A)}"/>` +
+      `<stop offset="1" stop-color="#000000" stop-opacity="0"/>` +
+      `</radialGradient></defs>` +
+      `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(r)}" fill="url(#${id})" opacity="${f(a)}"/>`
+    );
+  };
   /** A soft halo under a piece: Holy's light, no edge. @param {Pt} c */
   const halo = (c, r, a = 1, flare = 0) =>
     disc(c[0], c[1], r * (1.5 + flare), HOLY.light, (0.3 + 0.4 * flare) * a);
   /** The bead: energy comes back. @param {Pt} c */
   const bead = (c, tone = HOLY.gold, a = 1, flare = 0) =>
-    halo(c, u(0.9), a, flare) + disc(c[0], c[1], u(0.9), flare > 0.5 ? HOLY.core : tone, 0.95 * a);
+    seat(c, u(0.9), a) +
+    halo(c, u(0.9), a, flare) +
+    disc(c[0], c[1], u(0.9), flare > 0.5 ? HOLY.core : tone, 0.95 * a);
   /** The bar: health comes back; `t` the rim's tangent at the slot. @param {Pt} c @param {Pt} t */
   const bar = (c, t, tone = HOLY.gold, a = 1, flare = 0) => {
     const p = /** @type {Pt[]} */ ([add(c, t, -u(1.3)), add(c, t, u(1.3))]);
     return (
+      seat(c, u(1.5), a) +
       line(p, HOLY.light, u(1.0) * (1.8 + flare), (0.3 + 0.4 * flare) * a) +
       line(p, flare > 0.5 ? HOLY.core : tone, u(1.0), 0.95 * a)
     );
@@ -137,12 +161,14 @@ export const holyZealVocab = (/** @type {number} */ S) => {
       `Q${f(c[0] + side[0] * wd * 0.9)} ${f(c[1] + side[1] * wd * 0.9)} ${f(tip[0])} ${f(tip[1])} ` +
       `Q${f(c[0] - side[0] * wd * 0.9)} ${f(c[1] - side[1] * wd * 0.9)} ${f(base[0] - side[0] * wd)} ${f(base[1] - side[1] * wd)} Z`;
     return (
+      seat(add(c, out, u(0.5)), u(1.7), a) +
       `<path d="${path(u(0.85) * (1.5 + flare))}" fill="${HOLY.light}" fill-opacity="${f((0.3 + 0.4 * flare) * a)}"/>` +
       `<path d="${path(u(0.85))}" fill="${flare > 0.5 ? HOLY.core : tone}" fill-opacity="${f(0.95 * a)}"/>`
     );
   };
   /** The hollow: a light with a hole, something removed. @param {Pt} c */
   const hollow = (c, tone = HOLY.gold, a = 1, flare = 0) =>
+    seat(c, u(1.4), a) +
     halo(c, u(1.1), a, flare) +
     `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(u(1.1))}" fill="none" stroke="${flare > 0.5 ? HOLY.core : tone}" stroke-width="${f(u(0.6))}" stroke-opacity="${f(0.95 * a)}"/>`;
 

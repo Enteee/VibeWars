@@ -61,8 +61,40 @@ const rnd = prng(5986);
 // ---- the figure ------------------------------------------------------------------------
 /**
  * @typedef {{ x: number, y: number, team: string, under?: string, over?: string, ring?: boolean,
- *   down?: boolean, bar?: boolean, health?: number, fade?: number }} Actor
+ *   down?: boolean, real?: boolean, bar?: boolean, health?: number, fade?: number }} Actor
  */
+/**
+ * The ground a figure really has (`paintFigureGround`, `body-painter.ts:148`):
+ * no disc, only a half-black shadow off to the lower right, centre 0.24 r,
+ * 0.21 r, half-axes 0.95 r and 0.70 r. The marks lie over it.
+ */
+const realShadow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ Z) => {
+  const r = BODY * Z;
+  const pts = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    return `${f(x + r * (0.24 + 0.95 * Math.cos(a)))},${f(y + r * (0.21 + 0.7 * Math.sin(a)))}`;
+  });
+  return `<polygon points="${pts.join(" ")}" fill="#000000" fill-opacity="0.5"/>`;
+};
+/**
+ * The sprite the scene draws over every mark: not ours to draw, so a
+ * stand-in, 0.9 r wide, standing on the body point, with the team ring.
+ */
+const realSprite = (
+  /** @type {number} */ x,
+  /** @type {number} */ y,
+  /** @type {number} */ Z,
+  /** @type {string} */ team,
+) => {
+  const r = BODY * Z;
+  const w = 0.9 * r,
+    top = y - 2 * r,
+    bot = y + 0.35 * r;
+  return (
+    `<rect x="${f(x - w / 2)}" y="${f(top)}" width="${f(w)}" height="${f(bot - top)}" rx="${f(w / 2)}" fill="#3b3f47" stroke="#08080a" stroke-width="${f(Z)}"/>` +
+    `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 1.5 * Z)}" fill="none" stroke="${team}" stroke-width="${f(2 * Z)}"/>`
+  );
+};
 /**
  * Everything a body wears at `Z` px/unit, in draw order: the marks under
  * it, the body (or the fallen pose), the marks over it (the wash and the
@@ -74,9 +106,11 @@ const figure = (o, Z) => {
   const r = BODY * Z;
   let s = o.under ?? "";
   if (o.down) s += K.fallen([x, y], o.team);
+  else if (o.real) s += realShadow(x, y, Z);
   else s += body(x, y, Z, o.team, BODY);
   s += o.over ?? "";
   if (o.ring && !o.down) s += K.enchantRing([x, y]);
+  if (o.real && !o.down) s += realSprite(x, y, Z, o.team);
   if (o.bar ?? true) {
     const top = y - r - 12 * Z,
       w = 34 * Z,
@@ -1074,7 +1108,7 @@ const kitOn = () => {
 };
 /** The ladder on a floor at the close-up zoom: all nine tells on one body. */
 const ladderOn = () =>
-  closeUp({ me: { over: VC.wash(CU) + ZEALS.map((id) => VC.tell(CU, id)).join("") } });
+  closeUp({ me: { real: true, over: VC.wash(CU) + ZEALS.map((id) => VC.tell(CU, id)).join("") } });
 extraRow(rows.length, "Floors: the kit on grass, hall, snow and the heavenly floor", [
   [
     kitOn(),
@@ -1088,25 +1122,41 @@ extraRow(rows.length, "Floors: the kit on grass, hall, snow and the heavenly flo
   ],
   [
     kitOn(),
-    "Snow: a pale floor. The wash is inside the body, on the body's own dark, so the floor never dims it; the ring's warm edge carries it on white, as every Holy ring.",
+    "Snow: a pale floor. In play there is no disc under her: the wash goes where no sprite covers it, and each tell sits in a seat of the body's dark, so it carries on grey; the ring's warm edge carries on white, as every Holy ring.",
     SNOW,
   ],
   [
     kitOn(),
-    "The heavenly floor, pale cream: the worst case for gold on the ground. The ring keeps its warm edge #a87a2a outside the light; the motes are 1 u and few. Inside the rim nothing changes.",
+    "The heavenly floor, pale cream: the worst case. The wash is lost off the sprite here; the seats carry the tells (gold on its seat 3.1, the elite's 2.4) and the ring keeps its warm edge #a87a2a outside the light. The motes are 1 u and few.",
     HEAVENLY,
   ],
 ]);
-extraRow(rows.length + 1, "Floors: the ladder at 3.4x on the same four", [
+extraRow(
+  rows.length + 1,
+  "Floors: the ladder at 3.4x on the ground a figure really has: no disc, the shadow lower right, the sprite over the marks",
   [
-    ladderOn(),
-    "Grass: nine tells on one body, all gold, two elite. Facing up-left, the haft lies off the slots.",
-    TRAIN,
+    [
+      ladderOn(),
+      "Grass: no disc. The shadow (half black; centre 0.24 r, 0.21 r; half-axes 0.95 r, 0.70 r) lies lower right, and the sprite, a stand-in 0.9 r wide, covers the slots under it. Nine tells, each in its seat.",
+      TRAIN,
+    ],
+    [
+      ladderOn(),
+      "Hall: the same. Slots 6 to 8 lie on bare floor and slot 5 on the shadow's edge; the seats carry them, and on the shadow they vanish into it.",
+      HALL,
+    ],
+    [
+      ladderOn(),
+      "Snow: the wash shows on the shadow and faintly on the grey; off the sprite it is nearly gone. The seats carry the tells where the floor is bare.",
+      SNOW,
+    ],
+    [
+      ladderOn(),
+      "Heavenly: the wash is gone off the sprite. A tell on bare cream sits on its seat and reads, the elite's darker gold too; the ring's warm edge carries on cream.",
+      HEAVENLY,
+    ],
   ],
-  [ladderOn(), "Hall.", HALL],
-  [ladderOn(), "Snow: the body is the body's dark everywhere; the tells read as on grass.", SNOW],
-  [ladderOn(), "Heavenly: the same. A tell is never on a floor.", HEAVENLY],
-]);
+);
 if (longCaptions.length > 0) {
   throw new Error(`captions over ${String(CAPTION_LINES)} lines:\n  ${longCaptions.join("\n  ")}`);
 }
