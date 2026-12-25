@@ -348,7 +348,7 @@ const CHAIN = [
     (c, t, V) => V.dualLand(c, t, { count: 2 }) + V.drop(t, c),
     "both",
   ],
-  ["4 Impale: the ghost, the blade", (c, t, V) => V.impale(t, c, { k: 0.5 }), "main"],
+  ["4 Impale: the ghost, the blade", (c, t, V) => V.impale(t, c), "main"],
 ];
 /**
  * A grid of stills at game zoom, `cols` wide, each a labelled pair.
@@ -704,8 +704,10 @@ rows.push({
       air:
         E.dualLand(ME, FOE, { count: 2 }) +
         E.drop(FOE, ME) +
+        float(FOE, "16", FLOAT_DAMAGE, S, 8 * S) +
         float(FOE, "34", FLOAT_DAMAGE) +
-        float(FOE, "34", FLOAT_DAMAGE, S, -9 * S) +
+        float(FOE, "10", FLOAT_DAMAGE, S, -8 * S) +
+        float(FOE, "34", FLOAT_DAMAGE, S, -16 * S) +
         float(ME, "+68", FLOAT_HEAL),
     }),
     pair({
@@ -713,7 +715,8 @@ rows.push({
       air:
         E.dualLand(ME, FOE, { count: 1 }) +
         E.drop(FOE, ME) +
-        float(FOE, "34", FLOAT_DAMAGE) +
+        float(FOE, "16", FLOAT_DAMAGE) +
+        float(FOE, "34", FLOAT_DAMAGE, S, -9 * S) +
         float(ME, "+34", FLOAT_HEAL),
     }),
     pair({
@@ -740,8 +743,8 @@ rows.push({
     ]),
   ],
   captions: [
-    "Both blows land: B's dual whole, both thrusts at A's landing, the star and B's second star by count. F adds the drop: a 2.4 u wound-red bead under the star, the steal. The two damage floats and her green gain are the renderer's: `life-stolen` is folded into the hit's `damage` count (`combat-feedback.ts:395`).",
-    "One blow lands (a double strike is two rolls): one star, one drop. The drop is not counted: one bead whether one blow or two stole, the count is the stars' job. It is what tells a vampiric dual from Critical Strike's or Twisting Fangs' at the landing, since the steal's amount lives in her float alone.",
+    "Both blows land: B's dual whole, both thrusts at A's landing, the star and B's second star by count. F adds the drop: a 2.4 u wound-red bead under the star, the steal. Each blow's own damage float, its 34 and her green gain are the renderer's: `life-stolen` is one more count in the hit's `damage` (`combat-feedback.ts:395`).",
+    "One blow lands (a double strike is two rolls): one star, one drop. The drop is not counted: one bead whether one or two blows stole; the stars are the count, on F's own threshold, since a landed vampiric blow is two damage events (its damage, its steal) and B's two-is-both would star one blow twice. The bead is what tells this dual from Critical Strike's at the landing.",
     "Blocked: the renderer's float, B's dual at its first frame and nothing of F's. The art is keyed on the attack's own message, `assassin.vampiric-assault`; a blocked attack sends `attack-blocked` and no hit, and the drop needs a hit.",
     'Game zoom: the dual with the drop, B\'s dual bare beside it, and the block. The bead is 2 px at 1 px/unit, red where everything else at the landing is gold and steel: enough to say "drank" without reading a number.',
   ],
@@ -751,11 +754,11 @@ rows.push({
 rows.push({
   name: "Impale (5e, 1 s, 15 s; melee): 85 earth and Deep Wound 17 s, only on a dual mark; the first drawn reader of a dual",
   beats: [
-    pair({ using: "main", air: castBar(ME, 1) + E.impale(FOE, ME, { k: 0.15 }) }),
+    pair({ using: "main", air: castBar(ME, 1) + E.impale(FOE, ME) }),
     pair({
       using: "main",
       air:
-        E.impale(FOE, ME, { k: 0.5 }) +
+        E.impale(FOE, ME) +
         hitStar(ME, FOE) +
         cue(FOE, CUE.deepWound) +
         float(FOE, "85", FLOAT_EARTH) +
@@ -768,24 +771,24 @@ rows.push({
     zoomRow([
       {
         using: "main",
-        air: (c, t, V) => V.impale(t, c, { k: 0.15 }),
+        air: (c, t, V) => V.impale(t, c),
         label: "the dual's ghost, the blade down",
       },
       {
         using: "main",
-        air: (c, t, V) => V.impale(t, c, { k: 0.5 }) + hitStar(c, t, V) + cue(t, CUE.deepWound, 1),
+        air: (c, t, V) => V.impale(t, c) + hitStar(c, t, V) + cue(t, CUE.deepWound, 1),
         label: "impaled: deep wound",
       },
       {
         using: "none",
-        air: (c, t, V) => V.dualLand(c, t, { count: 2 }) + faded(V.impale(t, c, { k: 0.15 }), 0.5),
+        air: (c, t, V) => V.dualLand(c, t, { count: 2 }) + faded(V.impale(t, c), 0.5),
         label: "after Vampiric Assault",
       },
     ]),
   ],
   captions: [
     "The cast ends on a foe that carries her dual mark: the dual's ghost appears, B's two shadows faint at the landing, the mark no board drew until something read it (B's § Out of scope hands it here). The blade comes straight down into it, point first. Impale is a skill, not an attack: no thrust, no block.",
-    "Impaled: the blade stands its length out of the foe at the landing, point down, for the strike's 300 ms; the ghost fades under it as the mark is spent. The star, the earth float, the Deep Wound cue are the renderer's. Chain marks last 15 s (`chain.ts:18`), so the ghost may appear seconds after the dual.",
+    "Impaled: the blade stands its length out of the foe at the landing, point down, for the strike's 300 ms; the ghost holds under it, since Impale reads the mark and leaves it (`assassin.ts:2214`), and both go at the end. The star, the earth float, the Deep Wound cue are the renderer's. Chain marks last 15 s (`chain.ts:18`), so the ghost may appear seconds after the dual.",
     "No dual mark: the skill is paid and recharges and does nothing (`:2218` gates the damage and the wound). No hit, no message with a hit, so the strike reaches no impact art: F draws nothing, by the wire.",
     "Game zoom: the ghost and the falling blade, the impale with the wound, and the chain: Vampiric Assault's dual, then Impale's blade standing where the dual landed. The vertical blade is the one upright steel on any Assassin board.",
   ],
@@ -1079,7 +1082,7 @@ extraRow(
     ],
     [
       pair({ air: E.asp(FOE, ME, { k: 1 }) }),
-      "The asp laid whole at the hit, 300 ms still, instead of drawn out over 150 ms. The impale's ghost is drawn at once and does not fade under the blade: both go together at the end.",
+      "The asp laid whole at the hit, 300 ms still, instead of drawn out over 150 ms. The impale's ghost and blade are stills already and stay.",
       STUDY,
     ],
     [

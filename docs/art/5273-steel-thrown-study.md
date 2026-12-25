@@ -23,8 +23,9 @@ Expunge Enchantments' self-disable reaches no frame field, since
 (`combat-feedback.ts:87`, `:774`); Impale and Entangling Asp without their
 mark send no hit at all, the `if` on `target-chain-mark` (`assassin.ts:2218`,
 `:2860`) gating every effect, so there is no frame to draw a refusal on;
-and `life-stolen` is folded into the hit's `damage` (`combat-feedback.ts:395`),
-so nothing on the wire says a dual was vampiric.
+and `life-stolen` is one more count in the hit's `damage`
+(`combat-feedback.ts:395`), so a landed vampiric blow counts 2 where any
+other blow counts 1, and nothing else on the wire says a dual was vampiric.
 
 ![Board F](5273-steel-thrown-study.png)
 
@@ -75,14 +76,15 @@ close-ups at 2.6x, three-ups at 1.6x, game zoom at 1 px/unit.
   when a neighbour's band covers it (`landingTurn`, `steel-daggers.ts:309`)
   is A's and holds for a thrown blade's stick.
 - **B, the duals** (`-duals-`): Vampiric Assault takes B's dual whole, both
-  thrusts at A's shared landing, the stars by count; F adds the drop. B's
+  thrusts at A's shared landing, the stars by count, on F's own threshold
+  since the steal doubles the count; F adds the drop. B's
   § Out of scope hands "the later readers of a dual mark" here: Impale is
   the first drawn reader.
 - **C, the off-hands** (`-offhands-`): the latch's two lit lips under Mantis
   Touch's palm are C's drawing of A's answer.
 - **D, the crits** (`5273-steel-crits-study.md`): the palm, shipped in D2 as
   `PALM_STRIKE` (`steel-crits.ts:298`): the open hand (`paintPalm`), its
-  place beside the landing (`laidPalmOf`, `:245`) and its cast, the hand
+  place beside the landing (`laidPalmOf`, `:199`) and its cast, the hand
   drawn back. D's Palm Strike is an attack with a thrust's blur under the
   hand; F's palms have no blur and no blade (§ Reads apart). The far-side
   charcoal and the hairline are D's and stay unused.
@@ -113,7 +115,7 @@ elite.
 | 4   | Iron Palm            | skill, touch, 5e, 0.75 s, 20 s; 41; knockdown 2 s if hexed or conditioned     | D's hand back; the palm on A's notch; the shove behind it            | `knocked`                                         |
 | 5   | Mantis Touch         | skill, melee range, no `touch`, 5e, 0.75 s, 10 s; Crippled 17 s               | D's hand back; the palm on A's latch                                 | none of F's (`applied` is the cue's)              |
 | 6   | Expunge Enchantments | skill, touch, 10e, 0.75 s, 30 s; strips 1; own skills disabled 4.8 s, +1 each | D's hand back; the grasp, closed over nothing                        | none of F's (`removedEnchantments` is the motes') |
-| 7   | Vampiric Assault     | dagger dual after an off-hand, 5e, 0 s, 8 s; two blows, each steals 34        | B's dual whole; the drop under each star                             | `damage` per hit, `blocked`                       |
+| 7   | Vampiric Assault     | dagger dual after an off-hand, 5e, 0 s, 8 s; two blows, each steals 34        | B's dual whole, its stars on F's count; one drop under the landing   | `damage` (a landed blow counts 2), `blocked`      |
 | 8   | Impale               | skill, melee, 5e, 1 s, 15 s; 85 earth, Deep Wound 17 s; needs a dual          | the dual's ghost, the blade driven down into it                      | the hit itself (no mark, no message)              |
 | 9   | Entangling Asp       | spell, melee range, 10e, 1 s, 20 s; knockdown 2 s, Poison 17 s; needs a lead  | A's notch again, the coil out of it round the near rim, a steel head | the hit itself; `knocked` is the pose's           |
 
@@ -160,20 +162,24 @@ elite.
    Strike by having no blur: Palm Strike is an attack and its hand lands
    over a thrust's blur; F's palms are skills and land over a mark alone.
 4. **The chain readers add one thing each.** Vampiric Assault is B's dual,
-   whole, and the drop under each star that landed is F's: a bead of wound
-   red, 2 px at game zoom, which with the gold and steel of the landing is
-   enough to say "drank" without a number. The steal is inside `damage`
+   whole, and the drop is F's: one bead of wound red, 2 px at game zoom,
+   under the landing whether one blow or two stole, which with the gold and
+   steel of the landing is enough to say "drank" without a number; the
+   stars stay the count. The steal is one more count in `damage`
    (`combat-feedback.ts:395`), so the drop keys on the skill, not on a steal
-   field, and her gain is the renderer's green float. Impale reads a dual:
-   the dual's two shadows come back faint at the landing (B's ghost), and
-   the blade is driven straight down into it, point down, standing its
-   length out of the foe for the strike's 300 ms; the ghost fades as the
-   mark is spent, the star, the float and the Deep Wound cue are the
-   renderer's. Entangling Asp reads a lead: A's notch comes back and the asp
-   rises out of it, a charcoal coil climbing the foe's near rim for 1.7 rad
-   over the first 150 ms with a steel head, then held for the rest of the
-   300 ms. The poison stays steel and charcoal: the Ranger venoms' green is
-   not borrowed, since the Poisoned cue already says the colour, and a
+   field, F2 counts the stars on its own threshold (§ For the renderer),
+   and her gain is the renderer's green float. Impale reads a dual: the
+   dual's two shadows come back faint at the landing (B's ghost), and the
+   blade is driven straight down into it, point down, standing its length
+   out of the foe for the strike's 300 ms; the ghost holds under the blade,
+   since Impale reads the mark and leaves it (`assassin.ts:2214`), and goes
+   with the blade at the end; the star, the float and the Deep Wound cue
+   are the renderer's. Entangling Asp reads a lead: A's notch comes back
+   and the asp rises out of it, a charcoal coil climbing the foe's near rim
+   for 1.7 rad over the first 150 ms with a steel head, then held for the
+   rest of the 300 ms. The poison stays steel and charcoal: the Ranger
+   venoms' green is not borrowed, since the Poisoned cue already says the
+   colour, and a
    second green in Steel would cost more than it says.
 5. **A mark read from range is A's mark exactly.** Dancing Daggers places
    the lead from half range and the notch is A's, at the chest landing, no
@@ -272,16 +278,17 @@ each frame, no smear. The fan holds, since it is a place, not motion. The
 stick is still for 300 ms with no last breath of smear, then gone; its
 three places are places and stay, so the step is still read. The asp is
 laid whole at the hit, 300 ms still, instead of drawn out over 150 ms. The
-impale's ghost is drawn at once and does not fade under the blade: both go
-together at the end. The palm without the shove: the hand on the notch, the
+impale's ghost and blade are stills already and stay. The palm without the
+shove: the hand on the notch, the
 foe down in the renderer's pose; the shove is motion and is left out, the
 lying body says the knockdown. The drop is a still already and stays.
 
 ## For the renderer
 
 Checked against `origin/main` `deb17072ba` on 2026-12-25. D2 (#5931) is
-merged; `PALM_STRIKE` and its `paintPalm` and `laidPalmOf` are in
-`steel-crits.ts` and F2 exports what it takes. None of the nine has a
+merged; `PALM_STRIKE`, its `paintPalm` (`steel-crits.ts:151`) and
+`PALM_CAST` (`:180`) are there unexported, `laidPalmOf` (`:199`) exported;
+F2 exports the two it takes. None of the nine has a
 signature today.
 
 - **The thrown blade, one `ProjectileArt` on three ids** (`projectile` on
@@ -306,9 +313,13 @@ signature today.
   Dancing Daggers: the stick on the shot's lane at the chest landing and
   `paintOpening` (`steel-daggers.ts:608`) as A's; three messages under the
   skill's id, three impacts, the opening three times at one place. The
-  slice carries the lane from the shot to the landing the way the renderer
-  joins a shot to its message, or draws the three sticks by arrival order
-  when it cannot; either reads as a count. Disrupting Dagger:
+  stick's lane is `ImpactFrame.seed` (`skill-signatures.ts:433`) mod 3:
+  the renderer joins no shot to its impact, but the seed is one higher for
+  each signature strike added (`arena-scene.ts:2410`), so three landings in
+  a row take three lanes. The flight's lane and the landing's need not
+  agree, and a strike or a disease walk (`:2470`) queued between two of the
+  three can double a lane; accepted, three sticks read as a count either
+  way. Disrupting Dagger:
   `interrupted` (`:351`) true draws the brow stick, r-4 up and r-7 in from
   the caster's side; false, the chest stick. Crippling Dagger: `applied`
   (`:330`) holding `crippled` draws the foot stick, r-2 down on the
@@ -329,14 +340,20 @@ signature today.
   never fire here; the disable is not on the frame (gap 2). No `onBody` on
   any of the three.
 - **Vampiric Assault: B's dual with the drop.** `dual("assassin.vampiric-assault")`
-  as `steel-daggers.ts:1442` registers the other duals, wrapped so that each
-  star B draws gets the drop under it when that blow's `damage` is above 0.
-  A blow B does not star (one roll missed, or `blocked`, `:357`) gets no
-  drop. Nothing keys on the steal: it is inside `damage`
-  (`combat-feedback.ts:395`); her green float is the renderer's.
+  as `steel-daggers.ts:1442` registers the other duals, wrapped twice. The
+  second star: `hit.damage` counts damage events and a steal is one
+  (`combat-feedback.ts:395`), one `ImpactHit` per body, so one landed
+  vampiric blow is 2 and both are 4, and B's `>= 2` (`:1239`) would light
+  the second star for one blow. F2 lights it at 3 or more, its own
+  threshold for this id, pinned as a test in the slice. The drop: one bead
+  under the landing on any hit with `damage` above 0, whatever the count;
+  the stars are the count. `blocked` (`:357`): B's first frame, no drop.
+  Nothing keys on the steal by name. The floats are the renderer's: each
+  landed blow floats its own damage and the 34, her gain in green.
 - **Impale: an `ImpactArt` on `assassin.impale`.** On the hit, `paintShadow`
-  (`steel-daggers.ts:548`) twice at B's two thrusts' places, faint, fading
-  with the strike; the blade point down at `landingOf`, standing its length,
+  (`steel-daggers.ts:548`) twice at B's two thrusts' places, faint, held
+  for the strike (the mark stays, `assassin.ts:2214`); the blade point down
+  at `landingOf`, standing its length,
   300 ms. `applied` holding `deep-wound` is the cue's; `damage` the float's.
   No mark, no message (`assassin.ts:2218`): nothing to draw, nothing
   declined.
@@ -357,21 +374,26 @@ signature today.
    `skill-disabled` feeds the bar's lock layer (`combat-feedback.ts:87`,
    `:774`). Accepted; the bar is where a disable is read. A `casterDisabled`
    on `ImpactFrame` would be a renderer card; F does not want it.
-3. **The steal is inside `damage`**: a vampiric dual and a Critical Strike's
-   are the same hit on the wire. The drop keys on the skill id. Accepted.
+3. **The steal is one more count in `damage`**: a landed vampiric blow is
+   2 events where a Critical Strike's is 1, so the two are not the same hit
+   on the wire, and B's second-star threshold reads one vampiric blow as
+   both. F2 carries its own threshold (3 or more) and a test for it; the
+   drop keys on the skill id. Accepted.
 4. **Mantis Touch has no `touch` flag** (`assassin.ts:1478`): a melee-range
    skill in the code. A `touch` flag is a game-core card; F names it and
    does not spec it.
-5. **The shot and its landing are joined by the renderer**, not by a field:
-   `ImpactFrame` names no shot and no `seed`. F1 reads the lane from the
-   joined shot if the renderer's join gives it, else draws the sticks by
-   arrival order. Either way three sticks read as a count.
+5. **The shot and its landing are not joined**: `ImpactFrame` names no
+   shot, and an `ImpactArt` cannot see arrival order. It has `seed`
+   (`skill-signatures.ts:433`), one higher per signature strike added
+   (`arena-scene.ts:2410`), so F1 takes the stick's lane from `seed` mod 3
+   and three landings in a row get three lanes. A strike queued between
+   them can double a lane. Accepted.
 6. **Three shots in one tick on one line** (`simulation.ts:9047`): the fan is
    the art's. If the simulation ever spreads them, the lanes stay and the
    fan widens by itself.
-7. **`paintPalm` is not exported** from `steel-crits.ts` today; F2 exports it
-   with `laidPalmOf` and `PALM_CAST`. A render change inside the slice, not
-   a card.
+7. **`paintPalm` and `PALM_CAST` are not exported** from `steel-crits.ts`
+   today (`:151`, `:180`); `laidPalmOf` is (`:199`). F2 exports the two. A
+   render change inside the slice, not a card.
 
 ### Slice cut
 
@@ -380,13 +402,15 @@ Lane `area:render-4`, after E3 (#5952), two slices:
 - **F1, the three thrown and their landings (3)**, rows 1 to 3 and the
   flight parts of rows 10 to 13: the thrown blade's `ProjectileArt` with
   the lane by `seed`, the floor shadow and the smear, on the three spell
-  ids; the stick in its three places keyed on `interrupted` and `applied`;
+  ids; the stick in its three places keyed on `interrupted` and `applied`,
+  its lane by `ImpactFrame.seed`;
   Dancing Daggers' opening through `paintOpening`. No `onBody`.
 - **F2, the palms and the chain readers (6)**, rows 4 to 9: D's cast on the
   three palms, the palm over A's notch and latch and the grasp over
-  nothing, the shove on `knocked`; the drop under B's dual's stars; Impale's
-  ghost and blade down; the asp out of the notch. Exports `paintPalm`,
-  `laidPalmOf` and `PALM_CAST` from `steel-crits.ts`.
+  nothing, the shove on `knocked`; B's dual on F's own second-star
+  threshold, with a test, and the one drop; Impale's ghost and blade down;
+  the asp out of the notch. Exports `paintPalm` and `PALM_CAST` from
+  `steel-crits.ts`.
 
 ## Out of scope
 

@@ -341,19 +341,17 @@ export function steelThrownVocab(S) {
   /**
    * The impale: the blade driven straight down into the dual's landing,
    * point down, standing its whole length out of the foe, the dual's ghost
-   * under it. @param {Pt} t @param {Pt} c @param {{ k?: number, others?: Pt[], a?: number }} [o]
+   * held under it: Impale reads the mark and leaves it (assassin.ts:2214),
+   * so ghost and blade go together at the end.
+   * @param {Pt} t @param {Pt} c @param {{ others?: Pt[], a?: number }} [o]
    */
   const impale = (t, c, o = {}) => {
     const L = landing(t, c, "main", o.others ?? []);
     if (!L.clear) return "";
     const a = o.a ?? 1;
-    const k = o.k ?? 0.5;
     const tip = add(add(L.p, dir(t, c), u(1.5)), [0, 1], u(BURIED * 0.5));
     const down = /** @type {Pt} */ ([0, 1]);
-    const ghostA = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5; // the mark is spent: its ghost goes as the blade stands
-    return (
-      dualGhost(t, c, { others: o.others, a: a * ghostA }) + blade(tip, down, { a, len: BLADE + 1 })
-    );
+    return dualGhost(t, c, { others: o.others, a }) + blade(tip, down, { a, len: BLADE + 1 });
   };
 
   /**
