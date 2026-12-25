@@ -939,6 +939,8 @@ const HEALS: readonly string[] = [
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
   "paragon.cautery-signet",
+  "paragon.signet-of-return",
+  "paragon.leaders-comfort",
   "ranger.comfort-animal",
   "ranger.revive-animal",
   "ranger.companionship",

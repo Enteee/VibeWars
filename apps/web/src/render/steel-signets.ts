@@ -24,7 +24,7 @@
  * The timed buffs set with an iron ring closing onto the rim and fade as
  * they run out. The heavier mark keeps the place it shares: Endure Pain
  * paints only its yoke's ends past Dolyak's, and Warrior's Cunning no
- * sliver under Rage's. No amount drives a look, and no adrenaline is drawn.
+ * sliver under Rage's, nor either under a Paragon's temper. No amount drives a look, and no adrenaline is drawn.
  */
 
 import { AREA_EARSHOT, findStatusDefinition } from "@vibewars/game-core";
@@ -190,6 +190,16 @@ export type WornSteel = "dolyak" | "endure" | "ntouka" | "cunning";
 
 const DOLYAK = "dolyak-signet";
 const NTOUKA = "rage-of-the-ntouka";
+const CUNNING = "warriors-cunning";
+
+/** The statuses that wear the sliver, the Paragon's tempers (#5933) with the Warrior's, sorted: the first one worn has it. */
+export const SLIVERS: readonly string[] = ["focused-anger", "natural-temper", NTOUKA, CUNNING];
+
+/** Whether `statusId` has the body's one sliver among `worn`. */
+export function ownsSliver(statusId: string, worn: readonly string[]): boolean {
+  const owner = SLIVERS.find((id) => worn.includes(id));
+  return owner === undefined || owner === statusId;
+}
 
 /** Dolyak's heavy yoke on the rim. */
 function paintHeavyYoke(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
@@ -256,7 +266,7 @@ function paintWideYoke(painter: SignaturePainter, frame: OnBodyFrame, alpha: num
 }
 
 /** The sliver on the rim's front; Rage's with the gold hairline and its trailing ticks. */
-function paintSliver(
+export function paintSliver(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   elite: boolean,
@@ -300,10 +310,12 @@ function paintWornOver(
       paintWideYoke(painter, frame, alpha);
       return;
     case "ntouka":
-      paintSliver(painter, frame, true, alpha);
+      if (ownsSliver(NTOUKA, frame.worn)) {
+        paintSliver(painter, frame, true, alpha);
+      }
       return;
     case "cunning":
-      if (!frame.worn.includes(NTOUKA)) {
+      if (ownsSliver(CUNNING, frame.worn)) {
         paintSliver(painter, frame, false, alpha);
       }
       return;
