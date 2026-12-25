@@ -336,10 +336,14 @@ const SHOVE_WIDE = 1.8;
 const SHOVE_RIM = 0.45;
 const SHOVE_LEAST = 2;
 
+/** The body a skill was used on, with its landing. */
+export interface Aimed {
+  readonly hit: ImpactHit;
+  readonly land: Landing;
+}
+
 /** The body the skill was used on, with its landing; none when no landing clears. */
-export function aimedAt(
-  frame: ImpactFrame,
-): { readonly hit: ImpactHit; readonly land: Landing } | undefined {
+export function aimedAt(frame: ImpactFrame): Aimed | undefined {
   const hit = frame.hits.find((one) => one.targeted);
   const land = hit && landingOf(frame, hit);
   return hit === undefined || land === undefined ? undefined : { hit, land };

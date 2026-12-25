@@ -36,24 +36,30 @@ import type {
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
+import { bucketFacing, headingBucket } from "./sprite-stack.js";
 import { strikeBounds } from "./steel-blows.js";
 import { slidFrom } from "./steel-crits.js";
 import {
+  BLADE,
   handOf,
   inBands,
+  landingAt,
   type Landing,
   MAIN_HAND,
+  paintBlade,
   paintCloth,
   reach,
+  REST_TURN,
   SHADOW,
 } from "./steel-daggers.js";
 import { bandsOf } from "./steel-hammers.js";
 import { MOTION } from "./steel-swords.js";
-import { aimedAt, heldAlpha, paintDualGhost, STICK_SECONDS } from "./steel-thrown.js";
+import { type Aimed, aimedAt, heldAlpha, paintDualGhost, STICK_SECONDS } from "./steel-thrown.js";
 import {
   along,
   type BarBody,
   CASTER_TALL,
+  chestAt,
   IRON,
   lerpPoint,
   STAIN,
@@ -196,12 +202,11 @@ export const STEEL_STEP: ImpactArt = {
 
 // --- The band ---------------------------------------------------------------------------
 
-/** The way the main dagger lies at rest, off her facing, rad, and how far up its blade the band sits, u. */
-const REST_TURN = 2.5;
+/** How far up the main dagger's blade the band sits, u. */
 const BAND_UP = 4.6;
 /** The iron and the gold line in it: each one's half length and width, u. */
 const BAND_HALF = 2.8;
-const BAND_WIDE = 4;
+const BAND_WIDE = 3.2;
 const LINE_HALF = 2.4;
 const LINE_WIDE = 1.4;
 /** The ring closing on it: its radius as the cast starts and how far it closes, its iron and its steel, u. */
@@ -216,14 +221,25 @@ interface Band {
   readonly way: Point;
 }
 
-/** The band on the main dagger of the Assassin at `feet`, by A's hand rule, so the cast and Sadist's gain agree. */
+/** Whether a figure facing `facing` is drawn as its mirror image: a heading left of straight up or down. */
+function mirrored({ x, y }: Point): boolean {
+  return Math.cos(bucketFacing(headingBucket(Math.atan2(y, x)))) < -1e-9;
+}
+
+/**
+ * The band on the main dagger of the Assassin at `feet`, by A's hand rule, so
+ * the cast and Sadist's gain agree: on her other side where her figure is
+ * drawn mirrored, for the dagger is mirrored with it.
+ */
 export function bandOf(feet: Point, facing: Point): Band {
-  const hand = handOf({ x: feet.x, y: feet.y - CASTER_TALL * CASTER_HAND }, facing, MAIN_HAND);
-  const way = turn(facing, REST_TURN);
+  const flip = mirrored(facing);
+  const chest = { x: feet.x, y: feet.y - CASTER_TALL * CASTER_HAND };
+  const hand = handOf(chest, facing, flip ? -MAIN_HAND : MAIN_HAND);
+  const way = turn(facing, flip ? -REST_TURN : REST_TURN);
   return { at: step(hand, way, BAND_UP), way };
 }
 
-/** The band, its line `grown` 0..1 of its length in `colour`. */
+/** The dagger with the band on it, its line `grown` 0..1 of its length in `colour`. */
 function paintBand(
   painter: SignaturePainter,
   { at, way }: Band,
@@ -232,6 +248,8 @@ function paintBand(
   alpha: number,
 ): void {
   const side = turn(way, Math.PI / 2);
+  const hilt = step(at, way, -BAND_UP);
+  paintBlade(painter, hilt, step(hilt, way, BLADE), way, alpha, { guard: true, elite: false });
   const across = (half: number): Point[] => [step(at, side, half), step(at, side, -half)];
   stroke(painter, across(BAND_HALF), BAND_WIDE, IRON, alpha);
   if (grown > 0) {
@@ -267,11 +285,31 @@ const BRAND_IRON = 1;
 const BRAND_STEEL = 0.8;
 const BRAND_HALF = 2.6;
 
-/** `land` slid until the whole brand clears every band; none past the slide. */
-function brandOf(land: Landing, bodies: readonly BarBody[]): Landing | undefined {
-  return slidFrom(land.at, (at) =>
-    inBands(at, bodies, BRAND + BRAND_IRON) ? undefined : { ...land, at },
-  );
+/** How far each way a brand turns about the foe where its landing's slide does not clear it, rad, and by how much a step. */
+const BRAND_TURNS = 2.2;
+const BRAND_TURN = 0.2;
+
+/**
+ * The aimed landing slid until the whole brand clears every band, or else
+ * the nearest turned about the foe that does, for a missing brand would read
+ * as a miss; none past the turn.
+ */
+function brandOf({ hit, land }: Aimed, bodies: readonly BarBody[]): Landing | undefined {
+  const clears = (at: Point): boolean => !inBands(at, bodies, BRAND + BRAND_IRON);
+  const slid = slidFrom(land.at, (at) => (clears(at) ? { ...land, at } : undefined));
+  if (slid !== undefined) {
+    return slid;
+  }
+  const chest = chestAt(hit.at, hit.tall);
+  for (let off = BRAND_TURN; off <= BRAND_TURNS; off += BRAND_TURN) {
+    for (const angle of [land.angle - off, land.angle + off]) {
+      const at = landingAt(chest, angle);
+      if (clears(at)) {
+        return { at, angle };
+      }
+    }
+  }
+  return undefined;
 }
 
 /** The way out of the foe at `angle`. */
@@ -309,7 +347,7 @@ function branded(read: Read, paintGround: ImpactArt["paintGround"] = none): Impa
       const alpha = heldAlpha(frame);
       const aimed = aimedAt(frame);
       const bodies = bandsOf(frame);
-      const land = aimed && brandOf(aimed.land, bodies);
+      const land = aimed && brandOf(aimed, bodies);
       if (alpha <= 0 || land === undefined) {
         return;
       }

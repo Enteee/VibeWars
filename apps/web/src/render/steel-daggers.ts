@@ -291,7 +291,7 @@ export interface Landing {
 }
 
 /** The landing point at `angle` about `centre`. */
-function landingAt(centre: Point, angle: number): Point {
+export function landingAt(centre: Point, angle: number): Point {
   const out = ACTOR_RADIUS - LANDING_IN;
   return { x: centre.x + Math.cos(angle) * out, y: centre.y + Math.sin(angle) * out - LANDING_UP };
 }
@@ -1258,7 +1258,7 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
 // --- The elites' marks ------------------------------------------------------------------
 
 /** How a rest dagger lies along the forearm: this far off the way she faces, rad, the main hand's side positive. */
-const REST_TURN = 2.5;
+export const REST_TURN = 2.5;
 /** The rest shadow's half width at the hilt and at the point, u; the gold thread's stand off its long side. */
 const REST_WIDE = 1.9;
 const REST_POINT = 0.5;
