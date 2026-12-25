@@ -137,21 +137,24 @@ export const waterColdVocab = (/** @type {number} */ S) => {
       const a0 = (i / 3) * TAU + t * 1.2;
       const at = (/** @type {number} */ k) =>
         on(c, u(BODY * 1.25 + (NEARBY - BODY * 1.25) * t * k), a0 + k * 3.1);
-      s += lick(
-        Array.from({ length: 25 }, (_, j) => at(j / 24)),
-        11,
-        a,
-        0.2,
-      );
+      const spine = Array.from({ length: 25 }, (_, j) => at(j / 24));
+      // The mist is lost on a cream floor: the teal line down each arm is what shows there.
+      s += lick(spine, 11, a, 0.2) + line(spine, WATER.teal, u(1.6), 0.9 * a);
       for (const k of [0.45, 0.66, 0.86])
         s += shard(at(k), u(8), u(4.4), a0 + k * 3.1 + 1.5 + rnd() * 0.3, a);
     }
     return s;
   };
 
-  /** Winds of Disenchantment with nothing to spend: one low puff at her feet and no ring. @param {Pt} b @param {Rnd} rnd */
+  /** Winds of Disenchantment with nothing to spend: one low puff at her feet, a teal curl under each part for the pale floors, and no ring. @param {Pt} b @param {Rnd} rnd */
   const fizzle = (b, rnd, a = 1) =>
-    [-0.7, 0, 0.7].map((d) => mist([b[0] + R * d, b[1] + R * 1.05], u(5), 0.7 * a, rnd)).join("");
+    [-0.7, 0, 0.7]
+      .map((d) => {
+        const c = /** @type {Pt} */ ([b[0] + R * d, b[1] + R * 1.05]);
+        const curl = Array.from({ length: 9 }, (_, i) => on(c, u(3.6), (0.02 + 0.055 * i) * TAU));
+        return mist(c, u(5), 0.7 * a, rnd) + line(curl, WATER.teal, u(1.4), 0.9 * a);
+      })
+      .join("");
 
   // ---- the landings ------------------------------------------------------------------------
 
@@ -246,7 +249,9 @@ export const waterColdVocab = (/** @type {number} */ S) => {
 
   /**
    * The waterline at `k` 0..1 of its rise: clear meltwater filling the body
-   * from the feet, a white wave on top, and drops running up ahead of it. It
+   * from the feet, a white wave on top, and drops running up ahead of it. A
+   * figure in play has no dark disc, so the water is teal under its pale and
+   * the wave has a deep line under it: they carry it on a cream floor. It
    * always fills to the same line: how much was healed is never drawn.
    * `small` is Mystic Healing's on each ally, to the waist.
    * @param {Pt} b @param {number} k @param {Rnd} rnd @param {{ a?: number, small?: boolean }} [o]
@@ -269,15 +274,22 @@ export const waterColdVocab = (/** @type {number} */ S) => {
       on(b, rr, a0 + ((Math.PI - 2 * a0) * i) / 24),
     );
     let s =
-      poly([...wave, ...bowl], WATER.pale, 0.62 * a) +
-      line(bowl, WATER.teal, u(1.2), 0.9 * a) +
+      poly([...wave, ...bowl], WATER.teal, 0.7 * a) +
+      poly([...wave, ...bowl], WATER.pale, 0.3 * a) +
+      line(bowl, WATER.deep, u(1.4), 0.9 * a) +
+      line(
+        wave.map((p) => /** @type {Pt} */ ([p[0], p[1] + u(1)])),
+        WATER.deep,
+        u(3),
+        a,
+      ) +
       line(wave, WATER.core, u(1.9), a);
     for (let i = 0; i < (o.small ? 4 : 7); i++) {
       const x = b[0] + (rnd() - 0.5) * half * 1.5,
         dropY = y - u(3 + rnd() * 7),
         r = u(1.2 + rnd() * 0.8);
       s +=
-        disc(x, dropY, r + u(0.5), WATER.teal, 0.9 * a) +
+        disc(x, dropY, r + u(0.6), WATER.deep, 0.9 * a) +
         disc(x, dropY, r, WATER.pale, a) +
         disc(x - r * 0.3, dropY - r * 0.3, r * 0.4, WATER.core, a);
     }

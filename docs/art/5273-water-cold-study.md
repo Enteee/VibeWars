@@ -21,19 +21,19 @@ facets except where a hit deals cold. This board adds what the wind carries.
 
 ## The eleven
 
-| skill                     | worn                              | at the cast                                                                         | later                                                            |
-| ------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Grenth's Aura             | five dark fangs under the collar  | a ring to 40 u, its fangs pointing home; a dark thread back from each foe, 300 ms   | a scythe hit: the same thread, no ring. The end: unwinds         |
-| Grenth's Fingers          | two white icicles down each flank | the ice ring to 81 u, shards in each foe                                            | the end: a ribbon to each nearby foe, a dark mote per condition  |
-| Rending Aura              | two cuts through the collar       | the same ring and shards                                                            | a downed foe stripped: the sliver. The end: ribbons, a split rim |
-| Mystic Twister            | none                              | three arms of mist with ice in them, a third of a turn, 250 ms to 81 u; shards      | none                                                             |
-| Winds of Disenchantment   | none                              | the grains, then the ice ring, shards, and a sliver off each foe that lost one      | none                                                             |
-| Test of Faith             | none                              | a fan of five shards in the near rim; a sliver off, or a rime cap on a bare foe     | none                                                             |
-| Natural Healing           | none                              | the waterline to over the chest: 300 ms up, 250 held, 300 down                      | none                                                             |
-| Pious Restoration         | none                              | the waterline, the grains if one was spent, a dark drop run off the hip for the hex | none                                                             |
-| Mystic Healing            | none                              | the waterline to the waist and two ripples, on her and each enchanted ally          | none                                                             |
-| Dwayna's Touch            | none                              | water from her hand to the ally's near shoulder, 150 ms, then the ally's waterline  | none                                                             |
-| Signet of Pious Restraint | none                              | a rime cuff round both ankles, 300 ms, and the grains if one was spent              | none                                                             |
+| skill                     | worn                              | at the cast                                                                               | later                                                            |
+| ------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Grenth's Aura             | five dark fangs under the collar  | a ring to 40 u, its fangs pointing home; a dark thread back from each foe, 300 ms         | a scythe hit: the same thread, no ring. The end: unwinds         |
+| Grenth's Fingers          | two white icicles down each flank | the ice ring to 81 u, shards in each foe                                                  | the end: a ribbon to each nearby foe, a dark mote per condition  |
+| Rending Aura              | two cuts through the collar       | the same ring and shards                                                                  | a downed foe stripped: the sliver. The end: ribbons, a split rim |
+| Mystic Twister            | none                              | three arms of mist with ice in them, a third of a turn, 250 ms to 81 u; shards            | none                                                             |
+| Winds of Disenchantment   | none                              | the grains, then the ice ring, shards, and a sliver off each foe that lost one            | none                                                             |
+| Test of Faith             | none                              | a fan of five shards in the near rim; a sliver off, or a rime cap on a bare foe           | none                                                             |
+| Natural Healing           | none                              | the waterline to over the chest: 200 ms up, 200 held, 200 down                            | none                                                             |
+| Pious Restoration         | none                              | the waterline, the grains if one was spent, a dark drop run off the hip for the hex       | none                                                             |
+| Mystic Healing            | none                              | the waterline to the waist and two ripples, on her and each enchanted ally                | none                                                             |
+| Dwayna's Touch            | none                              | water from her hand to the ally's near shoulder, 150 ms, while the ally's waterline rises | none                                                             |
+| Signet of Pious Restraint | none                              | a rime cuff round both ankles, 300 ms, and the grains if one was spent                    | none                                                             |
 
 ## Decisions on the open points
 
@@ -62,11 +62,11 @@ facets except where a hit deals cold. This board adds what the wind carries.
 
 ## For the renderer
 
-Read at `c0fd6ebf5b`. The worn signs join H's collar through its one owner.
+Read at `c0fd6ebf5b`. The worn signs join H's collar through its one owner, in `paintOver`, above the sprite.
 
 | what                             | hook     | keys on                                                                                          |
 | -------------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
-| the three signs, their unwinding | `onBody` | `worn`, `startedAt`, and an `end`                                                                |
+| the three signs, their unwinding | `onBody` | `worn`, `startedAt`, and an `end`; `releasedBy` set: gone at once, no unwinding                  |
 | the cast of the three            | `impact` | `casterApplied` holds the status id, at the cast only                                            |
 | Grenth's Aura, a scythe hit      | `impact` | `casterApplied` empty, a hit with `damage`                                                       |
 | Grenth's Fingers, the end        | `impact` | `casterRemoved` for the motes, each hit's `applied` for where they land                          |
@@ -77,7 +77,7 @@ Read at `c0fd6ebf5b`. The worn signs join H's collar through its one owner.
 | Test of Faith                    | `impact` | `damage`; `removedEnchantments` for the sliver, `applied` holds `dazed` for the cap              |
 | the heals                        | `impact` | a hit's `healed`                                                                                 |
 | Pious Restoration                | `impact` | also `casterRemoved`, and her own hit's `removedHexes`; needs `removalHits`                      |
-| the signet                       | `impact` | a hit's `applied` holds `crippled`; `casterRemoved` for the grains                               |
+| the signet                       | `impact` | a hit's `applied` holds `crippled`; `casterRemoved` for the grains, with `casterRemovedOnly`     |
 
 - **A steal is the foe's `damage`**, not `healthLost` (`signatureStrikeOf`,
   `combat-feedback.ts:397`), with a `heal` on her. At full Health she gets no
@@ -86,6 +86,12 @@ Read at `c0fd6ebf5b`. The worn signs join H's collar through its one owner.
   `weapon-attack.ts:1002`): Grenth's Aura's steal and Rending Aura's strip are
   not on the swing's hit. A strip alone makes no hit unless the art sets
   `removalHits`.
+- **A spend needs `releasedBy`**, the render-side field boards C and H name
+  (`5273-earth-dust-study.md`, § For the renderer): a spend is a
+  `status-removed`, which the body's frame cannot tell from a foe's strip.
+  Without it the collar would unwind under the grains.
+- **The signet on a foe that cannot be Crippled** makes no hit. Its art sets
+  `casterRemovedOnly`, so `playsAtCaster` still plays the grains at her.
 - **She can be a hit of her own message**: `marked` once her status has a look
   (`combat-feedback.ts:435`), or `healed` by a steal. Threads, shards and
   ribbons skip the caster.
@@ -104,11 +110,31 @@ Read at `c0fd6ebf5b`. The worn signs join H's collar through its one owner.
 - **Winds of Disenchantment with nothing to spend** hits nobody. It is cast on
   herself, so `playsAtCaster` plays it at her.
 
+### Layers and times
+
+Air art over a body is gone by `AIR_CAP`, 600 ms, counted from the message, and
+under reduced motion by `STILL_FLASH`, 150 ms (`signature-kit.ts:27-30`).
+
+| mark                               | layer         | over by                               |
+| ---------------------------------- | ------------- | ------------------------------------- |
+| cold ring, Twister, puff           | `paintGround` | 400 ms                                |
+| grains                             | `paintGround` | board B's own time                    |
+| ripples                            | `paintGround` | 600 ms                                |
+| waterline, crust and drops         | `paintAir`    | 600 ms                                |
+| Dwayna's Touch's pour              | `paintAir`    | 150 ms, inside the waterline's 600    |
+| shards after a ring or the Twister | `paintAir`    | 550 ms: they land at 250 and last 300 |
+| the fan, split, cuff, thread, hex  | `paintAir`    | 300 ms                                |
+| the rime cap                       | `paintAir`    | 400 ms                                |
+| ribbons and motes of an end        | `paintAir`    | 150 ms, the split starting with them  |
+
 Slices, lane `area:render-5`, after H's: **I1** the three worn colds with
 their casts, answers and ends, and the three cold spells (6); **I2** the
 waterline, the four heals and the signet (5).
 
 ### Gaps, named
+
+- **`releasedBy`**, render-side only, as on boards C and H; it comes with C1
+  (#5994).
 
 None is wanted as a wire change. The signet's faster recharge has no event,
 and the skill bar shows it. Whose enchantments Dwayna's Touch counted is not
@@ -135,8 +161,7 @@ Prayers is complete.
   ash gathering in to a thread at the chest.
 - **From the Elementalist's ice**: that bursts on the body and flies out. Hers
   is stuck in the side she stands on, pointing in.
-- **From Holy's flash on the same body** (Mysticism board E, #5986, not merged
-  yet): a ring with ice standing on it against light with no edge.
+- **From Holy's flash on the same body** (Mysticism board E, #5986): a ring with ice standing on it against light with no edge.
 - **A D/Mo**: the Healing Prayers lamp keeps the heart side and burns above
   the water.
 - **At game zoom** icicles, waterline, shards and cuff read at once. The fangs
@@ -154,9 +179,19 @@ every body.
 
 ## Floors
 
-Row 12. River ice is the risk, white on ice: the teal line holds the ring and
-the ripples. On wet sand the ripples are the palest mark. On grass and in the
-hall everything is at full strength. Marks on a body do not meet the floor.
+Row 12, on the ground a figure really has: no dark disc, only a half-black
+shadow to the lower right (`paintFigureGround`, `body-painter.ts:147`) and a
+narrow sprite. So a mark on a body does meet the floor.
+
+- **The heavenly floor `#e8dfc8` is the worst case.** White and mist are lost
+  on it, so each white mark has a teal or deep edge. The water is teal under
+  its pale (1.65 against the floor) and its wave stands on a deep line (7.3
+  against the floor, 9.7 against the white). The collar, the Twister's arms and
+  the puff are only their teal line there (3.0).
+- **River ice and wet sand** are the teal's own value (1.1), so there the white
+  and the pale carry the ring, the arms and the ripples. The heal keeps its
+  deep line (2.6 and up).
+- **On grass and in the hall** everything is at full strength.
 
 **Load** (row 13): in an 8v8 with three Dervishes casting at once, a ring and
 two twisters lie under the bodies and are gone in 400 ms. Shards on one foe do
@@ -164,11 +199,13 @@ not add up.
 
 ## Reduced motion
 
-The ring stands whole at its reach for 150 ms and the shards are in at once.
-The Twister stands at full reach, not turning. An end is one still frame of
-the loose collar with the motes already at each foe's rim, 300 ms, and no
-ribbons. A heal stands full for 400 ms and is gone. A steal is its thread,
-whole, and the washed-off hex one low drop.
+Everything over a body is one still, held 150 ms: the heal full, the shards,
+fan, cap, split and cuff in place, the thread whole, the washed-off hex one low
+drop. The ring stands whole at its reach for 150 ms, and the Twister at full
+reach, not turning. Mystic Healing's ripples stay on the ground to 600 ms; the
+other heals leave nothing, and the Health bar tells. An end is one still frame
+of the loose collar, 300 ms as on board H, with the motes already at each foe's
+rim for 150 ms, and no ribbons.
 
 ## Out of scope
 

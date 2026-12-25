@@ -61,7 +61,8 @@ const L = waterColdVocab(S);
 const L2 = waterColdVocab(CLOSE);
 const L1 = waterColdVocab(1); // game zoom
 const worn = holyWornVocab(CLOSE);
-const { BODY, WATER, TRAIN, HALL, WET_SAND, RIVER_ICE } = L;
+const { BODY, WATER, TRAIN, WET_SAND, RIVER_ICE } = L;
+const { HEAVENLY } = holyMendVocab(S);
 const BAR_BG = "#11161d";
 const BAR_FILL = "#7ee787";
 const STUDY = { fill: C.floor, dark: C.floorDark, light: C.floorLight };
@@ -72,8 +73,25 @@ const kitAt = (Z) => (Z === S ? L : Z === 1 ? L1 : L2);
 // ---- the body as the renderer draws it ---------------------------------------
 
 /**
- * @typedef {{ at: Pt, team?: string, marks?: Mark[], enchanted?: boolean, bar?: boolean, scythe?: Pt }} Actor
+ * @typedef {{ at: Pt, team?: string, marks?: Mark[], enchanted?: boolean, bar?: boolean, scythe?: Pt, real?: boolean }} Actor
  */
+
+/**
+ * The ground a figure really has in play (`paintFigureGround`,
+ * `body-painter.ts:147`) and a stand-in for its sprite: no disc, a half-black
+ * shadow to the lower right, and a narrow figure. Every mark of this board is
+ * drawn over the sprite (`render-order.ts`, `marks`).
+ * @param {Pt} c @param {number} Z @param {string} team
+ */
+const realFigure = ([x, y], Z, team) => {
+  const r = BODY * Z,
+    w = 0.9 * r;
+  return (
+    `<ellipse cx="${f(x + 0.24 * r)}" cy="${f(y + 0.21 * r)}" rx="${f(0.95 * r)}" ry="${f(0.7 * r)}" fill="#000000" fill-opacity="0.5"/>` +
+    `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 1.5 * Z)}" fill="none" stroke="${team}" stroke-width="${f(2 * Z)}"/>` +
+    `<rect x="${f(x - w / 2)}" y="${f(y - 2 * r)}" width="${f(w)}" height="${f(2.35 * r)}" rx="${f(w / 2)}" fill="#3b3f47" stroke="#08080a" stroke-width="${f(Z)}"/>`
+  );
+};
 
 /** A body at `Z` px/unit in draw order: the marks under it, the brass ring, the body, the marks over, the scythe, the bar. @param {Actor} o @param {number} Z */
 const figure = (o, Z) => {
@@ -82,7 +100,7 @@ const figure = (o, Z) => {
   const marks = o.marks ?? [];
   let s = marks.map((m) => m.under).join("");
   if (o.enchanted) s += V.enchantRing(o.at);
-  s += body(x, y, Z, o.team ?? C.friend, BODY);
+  s += o.real ? realFigure(o.at, Z, o.team ?? C.friend) : body(x, y, Z, o.team ?? C.friend, BODY);
   s += marks.map((m) => m.over).join("");
   if (o.scythe) s += V.scythe(o.at, o.scythe);
   if (o.bar ?? false) {
@@ -458,16 +476,16 @@ rows.push({
 // 7 Natural Healing: the waterline -----------------------------------------------------------------
 {
   const at = /** @type {Array<[number, string]>} */ ([
-    [0.12, "80 ms: the rime melts"],
-    [0.55, "200 ms: it rises"],
-    [1, "300 ms: full, held 250 ms"],
-    [0.4, "700 ms: it drains, 300 ms"],
+    [0.12, "40 ms: the rime melts"],
+    [0.55, "110 ms: it rises"],
+    [1, "200 ms: full, held 200 ms"],
+    [0.4, "520 ms: it drains, gone at 600 ms"],
   ]);
   const caps = [
     "Natural Healing is the plain one. A crust of rime at the feet melts first: ice that mends has to thaw.",
     "Clear water climbs the body, drops running up ahead of the wave. Up, where Holy comes down.",
     "Full, just over the chest, however much it healed: a skill has one line and always fills to it. The Health bar has the number.",
-    "It drains back out at the feet, fainter as it goes, and leaves nothing on the ground.",
+    "It drains back out at the feet, fainter as it goes. All of it fits the 600 ms any art may lie over a body.",
   ];
   rows.push({
     name: "7. Natural Healing (5e, 1 s or 1/2 s unenchanted, 6 s): heals 146. The waterline, frame by frame",
@@ -570,7 +588,7 @@ rows.push({
           ],
           air: L.poured(HER, [150, 104], prng(922)) + foot("Dwayna's Touch"),
         }),
-        "The touch: clear water runs from her hand onto the ally's near shoulder, 150 ms, and the waterline fills the ally. Her own body stays dry.",
+        "The touch: clear water runs from her hand onto the ally's near shoulder for the first 150 ms, while the waterline fills the ally. Her own body stays dry.",
       ],
       [
         scene({
@@ -757,7 +775,7 @@ const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
   const kitOn = (seed) => {
     const h = /** @type {Pt} */ ([58, 60]),
       w = /** @type {Pt} */ ([190, 60]);
-    const foes = [0, 1, 2, 3, 4].map((i) => /** @type {Pt} */ ([29 + i * 48, 152]));
+    const foes = [0, 1, 2, 3, 4].map((i) => /** @type {Pt} */ ([25 + i * 40, 152]));
     const west = (/** @type {Pt} */ t) => /** @type {Pt} */ ([t[0] - 60, t[1]]);
     const marks = [
       (/** @type {Pt} */ t) => L1.splashed(t, west(t), prng(seed + 1)),
@@ -773,38 +791,51 @@ const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
           {
             at: h,
             enchanted: true,
-            marks: [L.chilled(h, ["fangs", "icicles"], prng(seed + 3))],
+            real: true,
+            marks: [L.chilled(h, ["fangs", "icicles", "rents"], prng(seed + 3))],
           },
-          { at: w, marks: [over(L.waterline(w, 1, prng(seed + 4)))] },
+          { at: w, real: true, marks: [over(L.waterline(w, 1, prng(seed + 4)))] },
         ],
       }) +
       scene({
         Z: 1,
-        ground: L1.coldRing([124, 60], 32, 1, prng(seed + 5)),
+        ground:
+          L1.coldRing([124, 60], 34, 1, prng(seed + 5)) +
+          L1.twister([124, 60], 0.17, prng(seed + 6)) +
+          L1.fizzle([225, 152], prng(seed + 7)),
         actors: foes.map((t, i) => ({
           at: t,
           team: C.foe,
+          real: true,
           marks: [over(marks[i]?.(t) ?? "")],
         })),
-        air: foot("ring; shards, fan, cap, split, cuff: game zoom"),
+        air: note(12, PH - 10, "ring and arms; shards, fan, cap, split, cuff, puff"),
       })
     );
   };
   rows.push({
-    name: "12. Floors: worn colds and Mystic Healing at 2x, a ring and the five landings at game zoom",
+    name: "12. Floors, on the ground a figure really has: no disc, a shadow, a narrow sprite. Worn colds and a heal at 2x, the rest at game zoom",
     cells: [
       [
         kitOn(1200),
-        `River ice ${RIVER_ICE.fill}, white on ice, the family's own risk: the teal line holds the ring and the ripples. What is on a body does not care about the floor.`,
-        RIVER_ICE,
+        `The heavenly floor ${HEAVENLY.fill}, the worst case: white is lost here, so the teal and deep edges carry every mark: the collar, the arms and the puff are only their teal line.`,
+        HEAVENLY,
       ],
       [
         kitOn(1210),
-        `Wet sand ${WET_SAND.fill}: the ripples are the palest mark and the teal carries them.`,
+        `River ice ${RIVER_ICE.fill}: the teal is the floor's own value and drops out, so the white and the pale carry the ring and the ripples. The heal keeps its deep line.`,
+        RIVER_ICE,
+      ],
+      [
+        kitOn(1220),
+        `Wet sand ${WET_SAND.fill}: as on ice, the pale side carries everything on the ground. The ripples are the weakest mark.`,
         WET_SAND,
       ],
-      [kitOn(1220), `Training Ground grass ${TRAIN.fill}: everything at full strength.`, TRAIN],
-      [kitOn(1230), `The hall ${HALL.fill}: as on grass.`, HALL],
+      [
+        kitOn(1230),
+        `Training Ground grass ${TRAIN.fill}: everything at full strength. The hall is the same.`,
+        TRAIN,
+      ],
     ],
   });
 }
@@ -881,13 +912,13 @@ const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
           },
           "reduced motion, Grenth's Fingers' end",
         ),
-        "The end without ribbons: one still frame of the loose collar, and the mote already at each foe's rim, 300 ms.",
+        "The end without ribbons: one still frame of the loose collar, 300 ms, and the mote already at each foe's rim, 150 ms.",
       ],
       [
-        landing(L2.waterline(MID, 1, prng(1350)), "reduced motion, a heal, 400 ms", {
+        landing(L2.waterline(MID, 1, prng(1350)), "reduced motion, a heal, 150 ms", {
           team: C.friend,
         }),
-        "The heal stands full for 400 ms and is gone. The steal is its bite and its thread, whole; the washed hex is one drop, low.",
+        "Everything over a body is one still, 150 ms: the heal full, the thread whole, the washed hex one low drop. The ground keeps the ripples to 600 ms.",
       ],
     ],
   });
@@ -942,7 +973,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · cold ring 250 ms to 40 or 81 u · landings 300 ms · steal 300 ms · waterline 300 ms up, 250 held, 300 down · end 300 ms, ribbons 150 ms`,
+    `bodies ${String(BODY)} u · cold ring 250 ms to 40 or 81 u · landings 300 ms · steal 300 ms · waterline 200 ms up, 200 held, 200 down · still 150 ms over a body · end 300 ms, ribbons 150 ms`,
     10,
     C.inkDim,
   ) +
