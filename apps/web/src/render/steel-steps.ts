@@ -1,8 +1,8 @@
 /**
  * The Assassin's Deadly Arts board H (epic #5273), as the asset-designer's
  * study draws it (docs/art/5273-steel-steps-study.md, #5966): steel's step
- * (H1, #6008) and the four signets (H2, #6009). The three hexes that step
- * wear board G's scar, steel-hexes.ts.
+ * (H1, #6008), the four signets (H2, #6009) and her two own (H3, #6010). The
+ * three hexes that step wear board G's scar, steel-hexes.ts.
  *
  * The step is two ends and no path: the Assassin's shadow cut in two along
  * the way she went, where she leaves, and two shells shut on her where she
@@ -20,7 +20,15 @@
  * dual's ghost with the stain run in. Sadist's is on her alone: the band
  * again, its line red, and three drops run into it. Only a hit that proves
  * the payoff is taken, so a signet that found nothing lands nothing.
+ *
+ * Her two own are places on her, read off her own cast. Way of the Empty Palm
+ * is a hand at her right shoulder, half closed, that opens and lights through
+ * an off-hand or a dual; a lead still pays and leaves it closed. Deadly Paradox
+ * is a cord round both daggers, bound while her attack skills are disabled and
+ * loose after, streaking through a cast it makes faster: any Assassin skill
+ * but an attack, whose time it leaves alone.
  */
+import { getSkill } from "@vibewars/game-core";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
@@ -32,13 +40,16 @@ import type {
   CastFrame,
   ImpactArt,
   ImpactFrame,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SignatureTable,
+  SkillSignature,
 } from "./skill-signatures.js";
 import { bucketFacing, headingBucket } from "./sprite-stack.js";
 import { strikeBounds } from "./steel-blows.js";
-import { slidFrom } from "./steel-crits.js";
+import { settled, wornMark } from "./steel-bonds.js";
+import { paintPalm, slidFrom } from "./steel-crits.js";
 import {
   BLADE,
   handOf,
@@ -46,6 +57,7 @@ import {
   landingAt,
   type Landing,
   MAIN_HAND,
+  OFF_HAND,
   paintBlade,
   paintCloth,
   reach,
@@ -60,6 +72,7 @@ import {
   type BarBody,
   CASTER_TALL,
   chestAt,
+  ELITE_GOLD,
   IRON,
   lerpPoint,
   STAIN,
@@ -70,6 +83,7 @@ import {
   turn,
   WOUND,
 } from "./steel-vocab.js";
+import { HONE_OUT } from "./steel-wards.js";
 
 // --- The step ---------------------------------------------------------------------------
 
@@ -215,7 +229,7 @@ const RING_IN = 5.5;
 const RING_IRON = 2;
 const RING_STEEL = 0.9;
 
-/** Where the band sits, and the way the blade in it runs. */
+/** A place on a dagger, and the way its blade runs. */
 interface Band {
   readonly at: Point;
   readonly way: Point;
@@ -227,16 +241,20 @@ function mirrored({ x, y }: Point): boolean {
 }
 
 /**
- * The band on the main dagger of the Assassin at `feet`, by A's hand rule, so
- * the cast and Sadist's gain agree: on her other side where her figure is
- * drawn mirrored, for the dagger is mirrored with it.
+ * The dagger in the `side` hand of the Assassin at `feet`, its hilt and the way
+ * it runs, by A's hand rule: on her other side where her figure is drawn
+ * mirrored, for the dagger is mirrored with it.
  */
-export function bandOf(feet: Point, facing: Point): Band {
-  const flip = mirrored(facing);
+export function daggerOf(feet: Point, facing: Point, side: number): Band {
+  const drawn = mirrored(facing) ? -side : side;
   const chest = { x: feet.x, y: feet.y - CASTER_TALL * CASTER_HAND };
-  const hand = handOf(chest, facing, flip ? -MAIN_HAND : MAIN_HAND);
-  const way = turn(facing, flip ? -REST_TURN : REST_TURN);
-  return { at: step(hand, way, BAND_UP), way };
+  return { at: handOf(chest, facing, drawn), way: turn(facing, Math.sign(drawn) * REST_TURN) };
+}
+
+/** The band on the main dagger, one place for the cast and Sadist's gain. */
+export function bandOf(feet: Point, facing: Point): Band {
+  const { at, way } = daggerOf(feet, facing, MAIN_HAND);
+  return { at: step(at, way, BAND_UP), way };
 }
 
 /** The dagger with the band on it, its line `grown` 0..1 of its length in `colour`. */
@@ -501,6 +519,151 @@ const SADISTS_GAIN: ImpactArt = {
   bounds: strikeBounds,
 };
 
+// --- Her two own ------------------------------------------------------------------------
+
+/** A worn mark's fade in: a recast while worn never fades it again. */
+const wornIn = (frame: OnBodyFrame): number => (frame.renewedAt === null ? settled(frame) : 1);
+
+/** The hand's place on her rim, her right shoulder, Siphon Speed's haste mirrored, rad. */
+const PALM_AT = -0.6;
+/** How open it is waiting; the light behind it lit, its radius, its rise and its alpha, u. */
+const PALM_WAITS = 0.35;
+const PALM_LIGHT = 6;
+const PALM_LIGHT_UP = 1;
+const PALM_LIGHT_ALPHA = 0.35;
+/** The elite's gold hairline under it: how far down, its half length and its width, u. */
+const PALM_GOLD_DOWN = 4.4;
+const PALM_GOLD_HALF = 2.8;
+const PALM_GOLD_WIDE = 0.7;
+
+/** Whether `skillId` is what the Empty Palm makes free: an off-hand or a dual. */
+function freed(skillId: string | null): boolean {
+  const role = skillId === null ? undefined : getSkill(skillId)?.attack?.chain?.role;
+  return role === "off-hand" || role === "dual";
+}
+
+/** Way of the Empty Palm worn: the hand half closed at her right shoulder, open and lit through what it frees. */
+const EMPTY_PALM = wornMark(
+  "way-of-the-empty-palm",
+  (painter, frame, alpha) => {
+    const out = { x: Math.cos(PALM_AT), y: Math.sin(PALM_AT) };
+    const at = step(frame.at, out, frame.radius + HONE_OUT);
+    const lit = freed(frame.castSkillId);
+    if (lit) {
+      painter.fillStyle(STEEL_EDGE, PALM_LIGHT_ALPHA * alpha);
+      painter.fillCircle(at.x, at.y - PALM_LIGHT_UP, PALM_LIGHT);
+    }
+    paintPalm(painter, at, lit ? 1 : PALM_WAITS, 1, alpha);
+    const y = at.y + PALM_GOLD_DOWN;
+    const gold = [
+      { x: at.x + PALM_GOLD_HALF, y },
+      { x: at.x - PALM_GOLD_HALF, y },
+    ];
+    stroke(painter, gold, PALM_GOLD_WIDE, ELITE_GOLD, alpha);
+  },
+  wornIn,
+);
+
+/** How long Deadly Paradox disables her attack skills from each cast, s: the cord is bound that long. */
+export const BOUND_SECONDS = 10;
+/** The cord, u: its rim's width and its own; the bound turns' places up the blade, half length and slant. */
+const CORD_RIM = 2.5;
+const CORD_RIM_ALPHA = 0.95;
+const CORD = 1.5;
+const CORD_TURNS = [2.6, 5.8] as const;
+const CORD_HALF = 2.6;
+const CORD_SLANT = 1;
+/** The loose end, u: where it leaves the grip, how far it hangs to its bend and its end, and the end's kick. */
+const LOOSE_AT = 1.8;
+const LOOSE_BEND = 4;
+const LOOSE_END = 7;
+const LOOSE_KICK = 1.6;
+/** The streaks behind each hand, u: their places across it, how far back they start, their length, the least worth drawing, their width and alpha. */
+const STREAKS = [-2.4, 2.4] as const;
+const STREAK_BACK = 5;
+const STREAK = 6;
+const STREAK_LEAST = 2;
+const STREAK_WIDE = 1;
+const STREAK_ALPHA = 0.85;
+
+/** Whether the cord is still bound: `BOUND_SECONDS` from the later of the cast and its renewal. */
+function bound({ clock, startedAt, renewedAt }: OnBodyFrame): boolean {
+  return clock - Math.max(startedAt ?? -Infinity, renewedAt ?? -Infinity) < BOUND_SECONDS;
+}
+
+/** Whether Deadly Paradox makes `skillId`'s cast faster: an Assassin skill that is no attack. */
+function hastened(skillId: string | null): boolean {
+  const skill = skillId === null ? undefined : getSkill(skillId);
+  return skill?.profession === "assassin" && skill.attack === undefined;
+}
+
+/** One length of cord. */
+function paintCord(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
+  stroke(painter, points, CORD_RIM, MOTION, CORD_RIM_ALPHA * alpha);
+  stroke(painter, points, CORD, SHADOW, alpha);
+}
+
+/** The streaks behind the hand at `hilt`, each cut at her bars. */
+function paintStreaks(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  { at: hilt, way }: Band,
+  alpha: number,
+): void {
+  const bodies = [{ at: frame.at, tall: frame.tall }];
+  const back = { x: -frame.facing.x, y: -frame.facing.y };
+  for (const off of STREAKS) {
+    const from = step(step(hilt, turn(way, Math.PI / 2), off), back, STREAK_BACK);
+    const to = reach(from, step(from, back, STREAK), bodies, STREAK_WIDE / 2);
+    if (
+      !inBands(from, bodies, STREAK_WIDE / 2) &&
+      Math.hypot(to.x - from.x, to.y - from.y) >= STREAK_LEAST
+    ) {
+      stroke(painter, [from, to], STREAK_WIDE, STEEL_EDGE, STREAK_ALPHA * alpha);
+    }
+  }
+}
+
+/** Deadly Paradox worn: both daggers corded, then the cord hanging loose off each grip. */
+const PARADOX = wornMark(
+  "deadly-paradox",
+  (painter, frame, alpha) => {
+    const quick = !frame.reducedMotion && hastened(frame.castSkillId);
+    for (const hand of [MAIN_HAND, OFF_HAND]) {
+      const dagger = daggerOf(frame.at, frame.facing, hand);
+      const { at: hilt, way } = dagger;
+      if (quick) {
+        paintStreaks(painter, frame, dagger, alpha);
+      }
+      paintBlade(painter, hilt, step(hilt, way, BLADE), way, alpha, { guard: true, elite: false });
+      if (bound(frame)) {
+        const side = turn(way, Math.PI / 2);
+        for (const up of CORD_TURNS) {
+          const middle = step(hilt, way, up);
+          const across = (half: number, slant: number): Point =>
+            step(step(middle, side, half), way, slant);
+          paintCord(
+            painter,
+            [across(CORD_HALF, CORD_SLANT), across(-CORD_HALF, -CORD_SLANT)],
+            alpha,
+          );
+        }
+      } else {
+        const { x, y } = step(hilt, way, LOOSE_AT);
+        const end = step({ x, y: y + LOOSE_END }, way, LOOSE_KICK);
+        paintCord(painter, [{ x, y }, { x, y: y + LOOSE_BEND }, end], alpha);
+      }
+    }
+  },
+  wornIn,
+);
+
+/** Way of the Empty Palm: the hand at her right shoulder. */
+export const WAY_OF_THE_EMPTY_PALM: SkillSignature = { onBody: EMPTY_PALM };
+
+/** Deadly Paradox: the corded daggers. */
+export const DEADLY_PARADOX: SkillSignature = { onBody: PARADOX };
+
 // --- The four signets -------------------------------------------------------------------
 
 /** Signet of Toxic Shock: the brand, the poison forced out of it. */
@@ -524,4 +687,7 @@ export const STEEL_STEPS_SIGNATURES: SignatureTable = {
   "assassin.signet-of-shadows": SIGNET_OF_SHADOWS,
   "assassin.sadists-signet": SADISTS_SIGNET,
   "assassin.signet-of-deadly-corruption": SIGNET_OF_DEADLY_CORRUPTION,
+  // Deadly Arts, her two own (H3, #6010).
+  "assassin.way-of-the-empty-palm": WAY_OF_THE_EMPTY_PALM,
+  "assassin.deadly-paradox": DEADLY_PARADOX,
 };

@@ -9,6 +9,7 @@ import {
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
 import {
@@ -17,14 +18,18 @@ import {
   inkOf,
   marks,
   nearCaster,
+  onBody,
+  bodyArt,
   strike,
   strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
-import { inBands, SHADOW } from "./steel-daggers.js";
+import { BLADE, inBands, MAIN_HAND, OFF_HAND, SHADOW } from "./steel-daggers.js";
 import { bandsOf } from "./steel-hammers.js";
 import {
   bandOf,
+  BOUND_SECONDS,
+  daggerOf,
   DROP_SECONDS,
   STEEL_STEP,
   STEP_SECONDS,
@@ -33,7 +38,7 @@ import {
   VEIN_SECONDS,
 } from "./steel-steps.js";
 import { aimedAt, STICK_SECONDS } from "./steel-thrown.js";
-import { CASTER_TALL, IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
+import { CASTER_TALL, ELITE_GOLD, IRON, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 
 /** The skills that step the Assassin to the foe: the three hexes, and G2's two as they fire. */
 const STEPPING = [
@@ -440,6 +445,147 @@ describe("the signets' stills and boxes (H2)", () => {
       expect(p.x).toBeLessThanOrEqual(box.right);
       expect(p.y).toBeGreaterThanOrEqual(box.top);
       expect(p.y).toBeLessThanOrEqual(box.bottom);
+    }
+  });
+});
+
+const EMPTY_PALM = "assassin.way-of-the-empty-palm";
+const PARADOX = "assassin.deadly-paradox";
+const OWN = [EMPTY_PALM, PARADOX] as const;
+/** One of her own worn `seconds` since its cast at 10 s, whole by then unless a test asks sooner. */
+const worn = (id: string, seconds: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    const statusId = id.replace("assassin.", "");
+    const frame = onBody(10 + seconds, { statusId, endsAt: 23, tall: CASTER_TALL, ...at });
+    bodyArt(id).paintUnder(painter, frame);
+    bodyArt(id).paintOver(painter, frame);
+  });
+/** How high the hand's fingers reach over its palm's middle, u. */
+const openness = (painted: readonly Mark[]): number => {
+  const ys = coloured(painted, SHADOW).flatMap(({ points }) => points.map(({ y }) => y));
+  return Math.max(...ys) - Math.min(...ys);
+};
+/** The cord's lengths: a bound turn is one straight piece, the loose end a bent one. */
+const cords = (painted: readonly Mark[]): Mark[] =>
+  coloured(painted, SHADOW).filter(({ name }) => !name.startsWith("fill"));
+/** The streaks: the edge's light strokes a whole unit wide, no blade's back. */
+const streaks = (painted: readonly Mark[]): Mark[] =>
+  coloured(painted, STEEL_EDGE).filter(({ width }) => width === 1);
+
+describe("the Empty Palm (H3)", () => {
+  it("opens and lights through an off-hand or a dual, and nothing else", () => {
+    const waiting = worn(EMPTY_PALM, 1);
+    for (const id of ["assassin.jagged-strike", "assassin.shadow-prison", PARADOX]) {
+      expect(worn(EMPTY_PALM, 1, { castSkillId: id }), id).toEqual(waiting);
+    }
+    for (const id of ["assassin.fox-fangs", "assassin.death-blossom"]) {
+      const lit = worn(EMPTY_PALM, 1, { castSkillId: id });
+      expect(openness(lit), id).toBeGreaterThan(openness(waiting) + 2);
+      expect(lit[0]?.alpha, id).toBeLessThan(0.5);
+    }
+  });
+
+  it("sits at her right shoulder whichever way she faces", () => {
+    const gold = coloured(worn(EMPTY_PALM, 1), ELITE_GOLD)[0];
+    const { x, y } = middleOf(gold?.points ?? []);
+    expect(x).toBeGreaterThan(200 + ACTOR_RADIUS);
+    expect(y).toBeLessThan(300);
+    expect(worn(EMPTY_PALM, 1, { facing: { x: -1, y: 0 } })).toEqual(worn(EMPTY_PALM, 1));
+  });
+});
+
+describe("the Paradox's cord (H3)", () => {
+  /** The points of each cord: two in a bound turn, three hanging loose. */
+  const shape = (seconds: number, at: Partial<OnBodyFrame> = {}): number[] =>
+    cords(worn(PARADOX, seconds, at)).map(({ points }) => points.length);
+
+  it("binds both daggers for 10 s, then hangs loose", () => {
+    expect(shape(1)).toEqual([2, 2, 2, 2]);
+    expect(shape(BOUND_SECONDS - 0.01)).toEqual([2, 2, 2, 2]);
+    expect(shape(BOUND_SECONDS)).toEqual([3, 3]);
+  });
+
+  it("binds for 10 s more from a recast, and shows no loose end nor fade between", () => {
+    const again = { renewedAt: 18 };
+    for (const seconds of [8, 10, 17.9]) {
+      expect(worn(PARADOX, seconds, again)).toEqual(worn(PARADOX, 5));
+    }
+    expect(shape(18, again)).toEqual([3, 3]);
+    // The recast moves the start too, as the scene reads it off the new end.
+    expect(worn(PARADOX, 8, { startedAt: 18, renewedAt: 18 })).toEqual(worn(PARADOX, 5));
+  });
+
+  it("is on the dagger in each hand, turning with her", () => {
+    for (let degrees = 0; degrees < 360; degrees += 45) {
+      const way = (degrees * Math.PI) / 180;
+      const facing = { x: Math.cos(way), y: Math.sin(way) };
+      const turns = cords(worn(PARADOX, 1, { facing })).map(({ points }) => middleOf(points));
+      const daggers = [MAIN_HAND, OFF_HAND].map((hand) =>
+        daggerOf({ x: 200, y: 300 }, facing, hand),
+      );
+      daggers.forEach(({ at }, index) => {
+        for (const p of turns.slice(index * 2, index * 2 + 2)) {
+          expect(Math.hypot(p.x - at.x, p.y - at.y), String(degrees)).toBeLessThan(BLADE);
+        }
+      });
+    }
+  });
+
+  it("streaks through an Assassin skill that is no attack, and nothing else", () => {
+    const quick = (castSkillId: string | null, at: Partial<OnBodyFrame> = {}): number =>
+      streaks(worn(PARADOX, 11, { castSkillId, ...at })).length;
+    expect(quick("assassin.shadow-prison")).toBe(4);
+    expect(quick(TOXIC)).toBe(4);
+    for (const id of [
+      null,
+      "assassin.jagged-strike",
+      "assassin.death-blossom",
+      "monk.word-of-healing",
+    ]) {
+      expect(quick(id), String(id)).toBe(0);
+    }
+    expect(quick("assassin.shadow-prison", { reducedMotion: true })).toBe(0);
+  });
+});
+
+describe("her two own's stills, boxes and bars (H3)", () => {
+  it.each(OWN)("%s: fades in, and is whole at once under reduced motion", (id) => {
+    expect(worn(id, 0)).toEqual([]);
+    expect(worn(id, 0.1)[0]?.alpha).toBeLessThan(worn(id, 1)[0]?.alpha ?? 0);
+    expect(worn(id, 0, { reducedMotion: true })).toEqual(worn(id, 1));
+  });
+
+  it.each(OWN)("%s: fades out as it ends, and is cut under reduced motion", (id) => {
+    const ended = (t: number, reducedMotion: boolean): Mark[] =>
+      marks((painter) => {
+        const statusId = id.replace("assassin.", "");
+        bodyArt(id).end?.paint(painter, onBody(23, { statusId, reducedMotion }), t);
+      });
+    expect(ended(0.5, false)[0]?.alpha).toBeLessThan(ended(0, false)[0]?.alpha ?? 0);
+    expect(ended(0, true)).toEqual([]);
+  });
+
+  it.each(OWN)("%s: stays in its box and under her bars, whichever way she faces", (id) => {
+    const her = [{ at: { x: 200, y: 300 }, tall: CASTER_TALL }];
+    const box = bodyArt(id).bounds(200, 300, CASTER_TALL, ACTOR_RADIUS);
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const way = (degrees * Math.PI) / 180;
+      const facing = { x: Math.cos(way), y: Math.sin(way) };
+      for (const seconds of [1, 11]) {
+        for (const castSkillId of ["assassin.fox-fangs", "assassin.shadow-prison"]) {
+          const ink = worn(id, seconds, { facing, castSkillId }).flatMap(inkOf);
+          expect(ink.length).toBeGreaterThan(0);
+          const which = `${String(degrees)} at ${String(seconds)}, ${castSkillId}`;
+          expect(
+            ink.filter((p) => inBands(p, her)),
+            which,
+          ).toEqual([]);
+          const out = ink.filter(
+            (p) => p.x < box.left || p.x > box.right || p.y < box.top || p.y > box.bottom,
+          );
+          expect(out, which).toEqual([]);
+        }
+      }
     }
   });
 });
