@@ -40,6 +40,7 @@ import type {
   CastFrame,
   ImpactArt,
   ImpactFrame,
+  OnBodyArt,
   OnBodyFrame,
   Point,
   SignaturePainter,
@@ -586,6 +587,9 @@ const STREAK_LEAST = 2;
 const STREAK_WIDE = 1;
 const STREAK_ALPHA = 0.85;
 
+/** The furthest a corded dagger or its streaks reach from her chest, u: a hand, a blade and its rim. */
+const PARADOX_REACH = ACTOR_RADIUS + BLADE + 4;
+
 /** Whether the cord is still bound: `BOUND_SECONDS` from the later of the cast and its renewal. */
 function bound({ clock, startedAt, renewedAt }: OnBodyFrame): boolean {
   return clock - Math.max(startedAt ?? -Infinity, renewedAt ?? -Infinity) < BOUND_SECONDS;
@@ -625,38 +629,52 @@ function paintStreaks(
 }
 
 /** Deadly Paradox worn: both daggers corded, then the cord hanging loose off each grip. */
-const PARADOX = wornMark(
-  "deadly-paradox",
-  (painter, frame, alpha) => {
-    const quick = !frame.reducedMotion && hastened(frame.castSkillId);
-    for (const hand of [MAIN_HAND, OFF_HAND]) {
-      const dagger = daggerOf(frame.at, frame.facing, hand);
-      const { at: hilt, way } = dagger;
-      if (quick) {
-        paintStreaks(painter, frame, dagger, alpha);
-      }
-      paintBlade(painter, hilt, step(hilt, way, BLADE), way, alpha, { guard: true, elite: false });
-      if (bound(frame)) {
-        const side = turn(way, Math.PI / 2);
-        for (const up of CORD_TURNS) {
-          const middle = step(hilt, way, up);
-          const across = (half: number, slant: number): Point =>
-            step(step(middle, side, half), way, slant);
-          paintCord(
-            painter,
-            [across(CORD_HALF, CORD_SLANT), across(-CORD_HALF, -CORD_SLANT)],
-            alpha,
-          );
+const PARADOX: OnBodyArt = {
+  ...wornMark(
+    "deadly-paradox",
+    (painter, frame, alpha) => {
+      const quick = !frame.reducedMotion && hastened(frame.castSkillId);
+      for (const hand of [MAIN_HAND, OFF_HAND]) {
+        const dagger = daggerOf(frame.at, frame.facing, hand);
+        const { at: hilt, way } = dagger;
+        if (quick) {
+          paintStreaks(painter, frame, dagger, alpha);
         }
-      } else {
-        const { x, y } = step(hilt, way, LOOSE_AT);
-        const end = step({ x, y: y + LOOSE_END }, way, LOOSE_KICK);
-        paintCord(painter, [{ x, y }, { x, y: y + LOOSE_BEND }, end], alpha);
+        paintBlade(painter, hilt, step(hilt, way, BLADE), way, alpha, {
+          guard: true,
+          elite: false,
+        });
+        if (bound(frame)) {
+          const side = turn(way, Math.PI / 2);
+          for (const up of CORD_TURNS) {
+            const middle = step(hilt, way, up);
+            const across = (half: number, slant: number): Point =>
+              step(step(middle, side, half), way, slant);
+            paintCord(
+              painter,
+              [across(CORD_HALF, CORD_SLANT), across(-CORD_HALF, -CORD_SLANT)],
+              alpha,
+            );
+          }
+        } else {
+          const { x, y } = step(hilt, way, LOOSE_AT);
+          const end = step({ x, y: y + LOOSE_END }, way, LOOSE_KICK);
+          paintCord(painter, [{ x, y }, { x, y: y + LOOSE_BEND }, end], alpha);
+        }
       }
-    }
+    },
+    wornIn,
+  ),
+  bounds(x, y) {
+    const chest = y - CASTER_TALL * CASTER_HAND;
+    return {
+      left: x - PARADOX_REACH,
+      top: chest - PARADOX_REACH,
+      right: x + PARADOX_REACH,
+      bottom: chest + PARADOX_REACH,
+    };
   },
-  wornIn,
-);
+};
 
 /** Way of the Empty Palm: the hand at her right shoulder. */
 export const WAY_OF_THE_EMPTY_PALM: SkillSignature = { onBody: EMPTY_PALM };
