@@ -352,16 +352,6 @@ const projectile = {
   },
   // Bolt (wand and staff): a violet orb on a team comet tail.
   bolt: { baked: orbHead("bolt", 24.5, 4.5, "#fff", "#d8c8ff", "#7a5ac8"), team: "M2 6l19-3.5v7z" },
-  // Thrown dagger (Disrupting, Crippling): a steel blade, a team hilt and guard.
-  "thrown-dagger": {
-    baked: shadedPath(
-      "thrown-dagger",
-      "M11.5 3.5L26 4.5L31 6L26 7.5L11.5 8.5Z",
-      "#f0f2f6",
-      "#6a707c",
-    ),
-    team: "M2 4.75h7v2.5H2zM9 1.5h2.5v9H9z",
-  },
   // Bone dart (the bone fiend, #5416): a thick bone with the two knobs of a
   // joint at its tail and a splintered point, a puff of the Dark smoke behind
   // it, so it reads as a bone in flight; a thin team trail.

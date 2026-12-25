@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOLY_CORE } from "./holy-strikes.js";
-import { isSpellShot, SKILL_SPRITE } from "./projectiles.js";
+import { isSpellShot } from "./projectiles.js";
 import { headOf } from "./signature-kit.js";
 import { signatureOf, type ImpactFrame, type SignaturePainter } from "./skill-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
@@ -48,12 +48,11 @@ function lineColours(paint: (painter: SignaturePainter) => void): number[] {
 }
 
 describe("Smiting Prayers' strikes and shot (#5331)", () => {
-  it("gives each of the nine a look of its own, and Spear of Light a flight with no sprite", () => {
+  it("gives each of the nine a look of its own, and Spear of Light a flight", () => {
     const impacts = HOLY_STRIKES.map(impactOf);
     expect(impacts.every((impact) => impact !== undefined)).toBe(true);
     expect(new Set(impacts).size).toBe(impacts.length);
     expect(signatureOf("monk.spear-of-light")?.projectile).toBeDefined();
-    expect(SKILL_SPRITE["monk.spear-of-light"]).toBeUndefined();
     expect(isSpellShot("monk.spear-of-light")).toBe(true);
   });
 

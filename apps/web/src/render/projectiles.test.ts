@@ -32,10 +32,8 @@ import {
   PROJECTILE_SPRITES,
   projectileSprite,
   SHOOTING_LOOKS,
-  SKILL_SPRITE,
   type RenderableProjectile,
 } from "./projectiles.js";
-import { signatureOf } from "./skill-signatures.js";
 
 /** Every creature template a skill holds, wherever its effects keep it. */
 function templatesIn(value: unknown, into: CreatureTemplate[]): CreatureTemplate[] {
@@ -102,10 +100,8 @@ describe("projectileSprite", () => {
     expect(projectileSprite("trebuchet", undefined, undefined)).toBe("bolt");
   });
 
-  it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
-    expect(projectileSprite("spear", "assassin.disrupting-dagger", undefined)).toBe(
-      "thrown-dagger",
-    );
+  it("never gives a flying spell its caster's weapon sprite (#535, #1176)", () => {
+    expect(projectileSprite("spear", "assassin.disrupting-dagger", undefined)).toBe("bolt");
   });
 
   it("gives a bone fiend's shot the bone dart, and any other creature its weapon's sprite (#5416)", () => {
@@ -114,11 +110,11 @@ describe("projectileSprite", () => {
     expect(projectileSprite("unarmed", undefined, "vampiric-horror")).toBe("bolt");
   });
 
-  it("gives a skill with no row a bolt", () => {
+  it("gives an unknown skill a bolt", () => {
     expect(projectileSprite("staff", "nobody.nothing", undefined)).toBe("bolt");
   });
 
-  it("has a row or a signature shot for every skill that flies, so a new flying spell needs art", () => {
+  it("has a signature shot for every skill that flies, so a new flying spell needs art", () => {
     const flying = IMPLEMENTED_SKILLS.filter((skill) => skill.projectile !== undefined);
     expect(flying.length).toBeGreaterThan(0);
     for (const skill of flying) {
@@ -126,17 +122,8 @@ describe("projectileSprite", () => {
     }
   });
 
-  it("draws a signature shot instead of a sprite: never both (#5279)", () => {
-    for (const skill of IMPLEMENTED_SKILLS) {
-      if (signatureOf(skill.id)?.projectile !== undefined) {
-        expect(SKILL_SPRITE[skill.id], skill.id).toBeUndefined();
-      }
-    }
-  });
-
   it("flies every skill that had a sprite before its signature as a spell, and no attack (#5279)", () => {
     for (const id of [
-      ...Object.keys(SKILL_SPRITE),
       "elementalist.fireball",
       "elementalist.flare",
       "elementalist.lava-arrows",
@@ -159,6 +146,10 @@ describe("projectileSprite", () => {
       "monk.spear-of-light",
       // Deathly Swarm lost its swarm sprite to its cold motes (#5413).
       "necromancer.deathly-swarm",
+      // Deadly Arts' three thrown daggers lost their thrown-dagger sprite (#5963).
+      "assassin.dancing-daggers",
+      "assassin.disrupting-dagger",
+      "assassin.crippling-dagger",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
@@ -318,15 +309,15 @@ describe("projectileTrail (#3292)", () => {
   });
 
   it("scales with the sprite as drawn", () => {
-    const one = projectileTrail("thrown-dagger", 0, 1);
-    const two = projectileTrail("thrown-dagger", 0, 2);
+    const one = projectileTrail("arrow", 0, 1);
+    const two = projectileTrail("arrow", 0, 2);
     two.forEach((dot, i) => {
       expect(dot.radius).toBeCloseTo(2 * (one[i]?.radius ?? 0), 9);
       expect(dot.offset.x).toBeCloseTo(2 * (one[i]?.offset.x ?? 0), 9);
     });
   });
 
-  it.each(["thrown-dagger"] as const)(
+  it.each(["arrow", "spear"] as const)(
     "fades warm from gold at the sprite to ember at the tail behind a %s",
     (sprite) => {
       const trail = projectileTrail(sprite, 0, 1);
@@ -346,7 +337,7 @@ describe("projectileTrail (#3292)", () => {
 
 describe("SHOT_GLOW (#4055)", () => {
   it("lights every spell in its own colour, and no physical shot", () => {
-    for (const sprite of ["arrow", "spear", "thrown-dagger"] as const) {
+    for (const sprite of ["arrow", "spear"] as const) {
       expect(SHOT_GLOW[sprite], sprite).toBeUndefined();
     }
     const spells = [...new Set(PROJECTILE_SPRITES)].filter(
