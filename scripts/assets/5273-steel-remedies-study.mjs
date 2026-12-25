@@ -313,7 +313,7 @@ rows.push({
           ally(Q2, L.wipe(Q2, 0.55)),
           ally(Q3, ""),
         ],
-        air: note(164, 206, "clean: nothing"),
+        air: note(18, 206, "the fourth: clean"),
       }),
       hers(
         L.wipe(MID, 0.55) + L.hotClasp(MID, T, 0.55) + L.flameCue(MID),
