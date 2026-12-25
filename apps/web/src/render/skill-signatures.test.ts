@@ -939,6 +939,8 @@ const HEALS: readonly string[] = [
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
   "paragon.cautery-signet",
+  "paragon.signet-of-return",
+  "paragon.leaders-comfort",
   "ranger.comfort-animal",
   "ranger.revive-animal",
   "ranger.companionship",
@@ -974,7 +976,8 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
  * Guidance and Anthem of Fury sing only when they put their status on the
  * singer (#5923, #5937); Seeping Wound's seep is drawn only as the hex lands,
  * not on its pulse (#5952); Deadly Arts' palms and chain readers draw on the
- * body they were used on (#5964).
+ * body they were used on (#5964); the jaws of Awe and Glowing Signet close only
+ * on the body the skill was used on (#5933).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -987,6 +990,8 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
+  "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },
+  "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
 };
 
 /** `id`'s strike whose hit is the body it was used on: some draw only from that one. */
