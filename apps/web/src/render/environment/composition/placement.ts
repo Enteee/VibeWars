@@ -20,6 +20,7 @@ import {
   boxOfPoints,
   distanceToOutline,
   grownBox,
+  insideOf,
   insidePolygon,
   type Box,
   type Point,
@@ -28,6 +29,7 @@ import type { Category, Component } from "../components/component.js";
 import type { MaterialId } from "../materials/library.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
 import type { TransitionBand } from "./transitions.js";
+import { regionsOf, type RegionKind } from "./variation.js";
 
 /** What a detail is placed by: its level, and whether it keeps to a structure. */
 export interface Placing {
@@ -60,6 +62,10 @@ export interface Site {
   readonly scene: EnvironmentScene;
   readonly anchors: readonly Anchor[];
   readonly clear: readonly Clear[];
+  /** The material of the floor a point lies on. */
+  readonly materialAt: (at: Point) => MaterialId;
+  /** What kind of ground a point is on. */
+  readonly regionAt: (at: Point) => RegionKind;
 }
 
 /** How far round a fight's floor no detail or fine mark lies, so telegraphs read on plain ground. */
@@ -151,7 +157,13 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
       ),
     ),
   ];
-  return { scene, anchors, clear };
+  return {
+    scene,
+    anchors,
+    clear,
+    materialAt: materialsOf(scene),
+    regionAt: regionsOf(scene),
+  };
 }
 
 const inBox = ({ x, y }: Point, box: Box): boolean =>
@@ -218,20 +230,21 @@ export function allowed(
   return true;
 }
 
-/** The material of the floor `at` lies on: a paving over the ground, else the ground. */
-export function materialAt(scene: EnvironmentScene, at: Point): MaterialId {
-  let material: MaterialId | undefined;
-  for (const floor of scene.floors) {
-    if (
-      floor.layer === scene.ground &&
-      floor.source !== "deck" &&
-      insidePolygon(at, floor.outline) &&
-      !floor.holes.some((hole) => insidePolygon(at, hole))
-    ) {
-      material = floor.material;
-    }
-  }
-  return material ?? groundOf(scene);
+/** The material of the floor a point of `scene` lies on: a paving over the ground, else the ground. */
+function materialsOf(scene: EnvironmentScene): (at: Point) => MaterialId {
+  const ground = groundOf(scene);
+  // The last floor laid lies on top.
+  const floors = scene.floors
+    .filter(({ layer, source }) => layer === scene.ground && source !== "deck")
+    .map(({ material, outline, holes }) => ({
+      material,
+      inside: insideOf(outline),
+      holes: holes.map(insideOf),
+    }))
+    .reverse();
+  return (at) =>
+    floors.find(({ inside, holes }) => inside(at) && !holes.some((hole) => hole(at)))?.material ??
+    ground;
 }
 
 /** The ground floor's material. */

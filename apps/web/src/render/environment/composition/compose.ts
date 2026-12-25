@@ -15,6 +15,7 @@ import {
   cutToConvex,
   distanceToOutline,
   grownBox,
+  insideOf,
   insidePolygon,
   joinPaths,
   outlineNear,
@@ -563,11 +564,12 @@ function weightOf(
   // Each with the box past which it cannot matter: asked of every point
   // dealt, the weight looks only at what is near (#4932).
   const clear = clearOf.map(({ outline, margin }) => ({
-    outline,
     margin,
     reach: grownBox(boxOfPoints(outline), margin),
+    inside: insideOf(outline),
     near: outlineNear(outline, margin),
   }));
+  const inMap = insideOf(scene.outline);
   const fromEdge = outlineNear(scene.outline, EDGE_REACH);
   const ruins = [
     ...scene.walls.map(({ footprint }) => footprint),
@@ -576,7 +578,7 @@ function weightOf(
       .map(({ footprint }) => footprint),
   ].map((footprint) => ({ footprint, reach: grownBox(boxOfPoints(footprint), RUIN_REACH) }));
   return (at) => {
-    if (!insidePolygon(at, scene.outline)) {
+    if (!inMap(at)) {
       return 0;
     }
     for (const { at: centre, radius } of scene.combat) {
@@ -584,8 +586,8 @@ function weightOf(
         return 0;
       }
     }
-    for (const { outline, margin, reach, near } of clear) {
-      if (inBox(at, reach) && (insidePolygon(at, outline) || near(at) < margin)) {
+    for (const { margin, reach, inside, near } of clear) {
+      if (inBox(at, reach) && (inside(at) || near(at) < margin)) {
         return 0;
       }
     }
