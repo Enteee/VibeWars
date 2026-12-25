@@ -184,12 +184,18 @@ export async function learn(page: Page, mapId: string, station: number): Promise
   // runner can outlast: keep every line it says in the chat on the body,
   // which outlives the tutorial, starting with the one said already.
   await page.locator("#viewport > .chat .chat-lines").evaluate((element, tutor) => {
+    // Every line not kept yet, not the latest alone: a slow runner can get
+    // here, or to a batch of mutations, after the guide has said two (#6068).
+    const kept = new WeakSet<Element>();
     const keep = (): void => {
       const lines = element.querySelectorAll(`.chat-line[data-from="${tutor}"] .chat-line-text`);
-      const text = lines[lines.length - 1]?.textContent ?? "";
-      const said = document.body.getAttribute("data-said-log") ?? "";
-      if (!said.endsWith(`|${text}`)) {
-        document.body.setAttribute("data-said-log", `${said}|${text}`);
+      for (const line of lines) {
+        if (kept.has(line)) {
+          continue;
+        }
+        kept.add(line);
+        const said = document.body.getAttribute("data-said-log") ?? "";
+        document.body.setAttribute("data-said-log", `${said}|${line.textContent}`);
       }
     };
     keep();
