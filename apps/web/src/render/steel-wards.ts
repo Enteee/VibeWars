@@ -3,19 +3,23 @@
  * the asset-designer's study draws them
  * (docs/art/5273-steel-crit-wards-study.md, #5936): the five worn (E1,
  * #5950), Way of the Assassin, Way of the Master, Locust's Fury, Critical
- * Defenses and Deadly Haste.
+ * Defenses and Deadly Haste, and the three that fire (E2, #5951), Dark
+ * Apostasy, Assassin's Remedy and Sharpen Daggers.
  *
  * One shape across the board, the hone: a short bright stroke of the blade's
  * edge laid along her lower right rim, a critical's charcoal under it, the
  * mirror of Critical Eye on the left. What a ward does is told on the
  * stroke: a grey motion stroke for haste, two edges for the double strike,
- * the edge turned out across the rim for the block; the elites wear A's gold
- * hairline. It is screen-fixed: it never turns with her and never slides.
+ * the edge turned out across the rim for the block, a dark stroke for the
+ * strip, a nick across for the cleanse, a bead of wound red for the bleed;
+ * the elites wear A's gold hairline. It is screen-fixed: it never turns with her and never slides.
  *
  * Each ward draws its own hone, at its place among the wards worn, and a
  * fourth is not drawn. Nothing is drawn at a critical: no message says which
- * ward raised its chance. Only Critical Defenses has beats, the flare on a
- * block and the pulse on a refresh.
+ * ward raised its chance. Critical Defenses flares on a block and pulses on a
+ * refresh; the three that fire flare on their own message (`firedAt`), drawn
+ * here and not as an impact, which could not tell the hone's place. How many
+ * uses a Remedy has left is not on the wire, so it is not drawn.
  */
 
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
@@ -31,7 +35,17 @@ import { PULSE_SECONDS } from "./steel-chants.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { MOTION } from "./steel-swords.js";
-import { ELITE_GOLD, SPARK, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import {
+  ELITE_GOLD,
+  IRON_DARK,
+  SPARK,
+  STAIN,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+  WOUND,
+} from "./steel-vocab.js";
 
 // --- The hone's place -------------------------------------------------------------------
 
@@ -75,6 +89,16 @@ const MOTION_WIDE = 1.1;
 const HAIR_OUT = 1.1;
 const HAIR_TWIN_OUT = 2.3;
 const HAIR_WIDE = 0.35;
+/** The dark stroke: its extra width, u, and how strongly the spark lies over it, lit. */
+const DARK_WIDER = 0.2;
+const DARK_LIT_ALPHA = 0.85;
+/** Half the nick's length across the edge, u. */
+export const NICK_HALF = 1.3;
+/** The bead, u: how far past the leading end and how far out it sits, its radius and its dark heart's. */
+const BEAD_PAST = 0.9;
+const BEAD_OUT = 0.2;
+const BEAD_RADIUS = 0.95;
+const BEAD_HEART = 0.4;
 /** The turned edge, u: where it starts off the rim, its extra width, and its charcoal's step aside. */
 export const TURNED_FROM = 1.4;
 const TURNED_WIDER = 0.2;
@@ -82,6 +106,10 @@ const TURNED_CHAR_ASIDE = 0.9;
 /** How far past the rim a hone may reach, u: the turned edge's far end. */
 export const HONE_REACH = 9;
 
+/** How long a hone's flare runs from its ward's own message, s. */
+export const FIRED_SECONDS = 0.3;
+/** How much longer than the stroke a laid hone's glow is, u. */
+const GLOW_LONGER = 1;
 /** The flare: how far the edge swells, u, and the glow's width past the charcoal, its swell and its alpha. */
 const FLARE_SWELL = 0.4;
 const GLOW_WIDER = 2.2;
@@ -129,6 +157,11 @@ interface HoneKind {
   readonly edges: readonly number[];
   readonly motion?: true;
   readonly elite?: true;
+  readonly dark?: true;
+  readonly nick?: true;
+  readonly bead?: true;
+  /** Whether it flares on its ward's own message. */
+  readonly fires?: true;
 }
 
 /** Each laid ward's; Critical Defenses, turned out across the rim, has none. */
@@ -137,6 +170,9 @@ const KINDS: Readonly<Record<string, HoneKind>> = {
   "way-of-the-master": { edges: [0] },
   "locusts-fury": { edges: [0, TWIN_OUT], elite: true },
   "deadly-haste": { edges: [], motion: true },
+  "dark-apostasy": { edges: [], dark: true, elite: true, fires: true },
+  "assassins-remedy": { edges: [0], nick: true, fires: true },
+  "sharpen-daggers": { edges: [0], bead: true, fires: true },
 };
 
 /** A line `long` along the rim, its middle `off` further out than the hone's. */
@@ -145,19 +181,54 @@ function tangent({ middle, way, out }: HonePlace, long: number, off: number): Po
   return [step(at, way, long / 2), step(at, way, -long / 2)];
 }
 
-/** The hone laid along the rim: its charcoal, its edges, its motion stroke and its hairline. */
+/** The flare's soft glow along `line`, `k` 0..1 through it. */
+function paintGlow(painter: SignaturePainter, line: readonly Point[], k: number): void {
+  const wide = CHAR_WIDE + GLOW_WIDER + GLOW_SWELL * Math.sin(k * Math.PI);
+  stroke(painter, line, wide, STEEL_EDGE, GLOW_ALPHA * (1 - GLOW_FADE * k));
+}
+
+/**
+ * The hone laid along the rim: its charcoal, its edges, what its kind carries
+ * and its hairline. `flare`, 0..1, lights it over a glow.
+ */
 function paintLaid(
   painter: SignaturePainter,
   place: HonePlace,
-  { edges, motion, elite }: HoneKind,
+  { edges, motion, elite, dark, nick, bead }: HoneKind,
   alpha: number,
+  flare?: number,
 ): void {
   const twin = edges.length > 1;
+  const lit = flare !== undefined;
+  const colour = lit ? SPARK : STEEL_EDGE;
+  const wide = EDGE_WIDE + (lit ? FLARE_SWELL * Math.sin(flare * Math.PI) : 0);
+  if (lit) {
+    paintGlow(painter, tangent(place, HONE_LONG + GLOW_LONGER, CHAR_OUT), flare);
+  }
   for (const off of twin ? TWIN_CHARS : [CHAR_OUT]) {
     stroke(painter, tangent(place, CHAR_LONG, off), CHAR_WIDE, SHADOW, alpha);
   }
   for (const off of edges) {
-    stroke(painter, tangent(place, HONE_LONG, off), EDGE_WIDE, STEEL_EDGE, alpha);
+    stroke(painter, tangent(place, HONE_LONG, off), wide, colour, alpha);
+  }
+  if (dark) {
+    const line = tangent(place, HONE_LONG, 0);
+    stroke(painter, line, EDGE_WIDE + DARK_WIDER, IRON_DARK, alpha);
+    if (lit) {
+      stroke(painter, line, wide, SPARK, DARK_LIT_ALPHA * alpha);
+    }
+  }
+  if (nick) {
+    const across = [NICK_HALF, -NICK_HALF].map((off) => step(place.middle, place.out, off));
+    stroke(painter, across, wide, colour, alpha);
+  }
+  if (bead) {
+    const end = step(place.middle, place.way, HONE_LONG / 2 + BEAD_PAST);
+    const at = step(end, place.out, BEAD_OUT);
+    painter.fillStyle(WOUND, alpha);
+    painter.fillCircle(at.x, at.y, BEAD_RADIUS);
+    painter.fillStyle(STAIN, alpha);
+    painter.fillCircle(at.x, at.y, BEAD_HEART);
   }
   if (motion) {
     stroke(painter, tangent(place, MOTION_LONG, MOTION_OUT), MOTION_WIDE, MOTION, alpha);
@@ -209,10 +280,8 @@ function paintDefenses(painter: SignaturePainter, place: HonePlace, frame: OnBod
   if (flare !== undefined) {
     // Under reduced motion one still: no glow growing, no edge swelling.
     const k = frame.reducedMotion ? 0 : flare;
-    const swell = Math.sin(k * Math.PI);
-    const glow = CHAR_WIDE + GLOW_WIDER + GLOW_SWELL * swell;
-    stroke(painter, run(0, HONE_LONG), glow, STEEL_EDGE, GLOW_ALPHA * (1 - GLOW_FADE * k));
-    paintTurned(painter, place, 1, true, FLARE_SWELL * swell);
+    paintGlow(painter, run(0, HONE_LONG), k);
+    paintTurned(painter, place, 1, true, FLARE_SWELL * Math.sin(k * Math.PI));
   } else {
     paintTurned(painter, place, 1, pulse !== undefined && frame.reducedMotion);
   }
@@ -225,8 +294,28 @@ function paintDefenses(painter: SignaturePainter, place: HonePlace, frame: OnBod
 
 // --- The worn art -----------------------------------------------------------------------
 
-/** `frame`'s hone at rest, at `alpha`. */
-function paintHone(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+/**
+ * How far through its flare a ward that fires is, 0..1, held at its start
+ * under reduced motion; `undefined` with no message of its own just past.
+ */
+function firedOf({ statusId, firedAt, clock, reducedMotion }: OnBodyFrame): number | undefined {
+  if (firedAt === null || KINDS[statusId]?.fires === undefined) {
+    return undefined;
+  }
+  const since = clock - firedAt;
+  if (since < 0 || since >= FIRED_SECONDS) {
+    return undefined;
+  }
+  return reducedMotion ? 0 : since / FIRED_SECONDS;
+}
+
+/** `frame`'s hone at `alpha`, lit when `flare` is given. */
+function paintHone(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  alpha: number,
+  flare?: number,
+): void {
   const place = placeOf(frame);
   if (place === undefined) {
     return;
@@ -235,7 +324,7 @@ function paintHone(painter: SignaturePainter, frame: OnBodyFrame, alpha: number)
   if (kind === undefined) {
     paintTurned(painter, place, alpha);
   } else {
-    paintLaid(painter, place, kind, alpha);
+    paintLaid(painter, place, kind, alpha, flare);
   }
 }
 
@@ -247,7 +336,7 @@ export const critHone: OnBodyArt = {
     if (frame.statusId === "critical-defenses" && place !== undefined) {
       paintDefenses(painter, place, frame);
     } else {
-      paintHone(painter, frame, 1);
+      paintHone(painter, frame, 1, firedOf(frame));
     }
   },
   bounds(x, y, _tall, radius) {
@@ -269,4 +358,8 @@ export const STEEL_WARDS_SIGNATURES: SignatureTable = {
   "assassin.locusts-fury": { onBody: critHone },
   "assassin.critical-defenses": { onBody: critHone },
   "assassin.deadly-haste": { onBody: critHone },
+  // Critical Strikes, the three that fire (E2, #5951).
+  "assassin.dark-apostasy": { onBody: critHone },
+  "assassin.assassins-remedy": { onBody: critHone },
+  "assassin.sharpen-daggers": { onBody: critHone },
 };
