@@ -42,8 +42,8 @@
  * armor: the first two have their own cues, the others no field.
  */
 
-import { findStatusDefinition } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { isWord } from "./body-rings.js";
 import { GOLD } from "./fire-signatures.js";
 import { GROUND_ART_LOOK } from "./ground-effect-look.js";
 import { capped, clamp01, none } from "./signature-kit.js";
@@ -135,10 +135,7 @@ function ownsArc({ statusId, worn }: OnBodyFrame): boolean {
 
 /** Whether a chant or a shout is on the body: what Soldier's Fury needs. */
 function hearsWord({ worn }: OnBodyFrame): boolean {
-  return worn.some((id) => {
-    const category = findStatusDefinition(id)?.category;
-    return category === "chant" || category === "shout";
-  });
+  return worn.some(isWord);
 }
 
 /** `frame`'s arc at `alpha`, with `pulse` the bright run along it: the whole line, still, under reduced motion; `emptied`, one whose bead has gone. */

@@ -19,11 +19,14 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
-import { CUT, CUT_LINE, LINK, PART } from "./steel-remedies.js";
+import { BRAND_FLAME } from "./steel-arrows.js";
+import { CLASP, CLASP_HAIR } from "./steel-leadership.js";
+import { WIPE_LINE } from "./steel-motivation.js";
+import { CUT, CUT_LINE, HOT_FLAME, LINK, NOTCH_LINE, PART } from "./steel-remedies.js";
 import { BEAD, BREAK_SECONDS, RALLY } from "./steel-shouts.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { chestAt, IRON, overBand, STEEL } from "./steel-vocab.js";
+import { chestAt, ELITE_GOLD, IRON, overBand, STEEL } from "./steel-vocab.js";
 
 const ARIA = "paragon.hexbreaker-aria";
 const SONG = "paragon.song-of-concentration";
@@ -72,7 +75,12 @@ const halves = (painted: readonly Mark[]): Mark[] =>
 const xs = (mark: Mark | undefined): number[] => (mark?.points ?? []).map((p) => p.x);
 const ys = (mark: Mark | undefined): number[] => (mark?.points ?? []).map((p) => p.y);
 
-function held(skill: string, progress: number, reducedMotion: boolean): Mark[] {
+function held(
+  skill: string,
+  progress: number,
+  reducedMotion: boolean,
+  layer: "paintGround" | "paintAir" = "paintGround",
+): Mark[] {
   const frame: CastFrame = {
     hand: { x: FEET.x, y: FEET.y - 20 },
     feet: FEET,
@@ -83,7 +91,7 @@ function held(skill: string, progress: number, reducedMotion: boolean): Mark[] {
     reducedMotion,
     seed: 1,
   };
-  return marks((painter) => signatureOf(skill)?.cast?.paintGround(painter, frame));
+  return marks((painter) => signatureOf(skill)?.cast?.[layer](painter, frame));
 }
 
 function drawn(skill: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] {
@@ -294,5 +302,131 @@ describe("the cast test (1I1) (#5989)", () => {
 
   it("leaves a hex lost under another skill's id to that skill", () => {
     expect(strikeSent(OTHER, [lost])?.hits ?? []).toEqual([]);
+  });
+});
+
+const AGGRESSION = "paragon.signet-of-aggression";
+const REMEDY = "paragon.remedy-signet";
+const CAUTERY = "paragon.cautery-signet";
+const SIGNETS = [AGGRESSION, REMEDY, CAUTERY] as const;
+
+/** A signet's land at `age`, nothing gained or lost but what `at` says. */
+const landed = (skill: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+  drawn(skill, age, { casterApplied: [], hits: [], ...at });
+const lost = (removed: number, at: Parameters<typeof hit>[0] = {}) =>
+  hit({ damage: 0, removed, ...at });
+const goldLines = (painted: readonly Mark[], width: number): Mark[] =>
+  coloured(painted, PARAGON_GOLD).filter((mark) => mark.width === width);
+const hotLine = (painted: readonly Mark[]): Mark | undefined =>
+  coloured(painted, BRAND_FLAME).find((mark) => mark.width === HOT_FLAME);
+const long = (mark: Mark | undefined): number => {
+  const [from, to] = [mark?.points[0], mark?.points.at(-1)];
+  return from === undefined || to === undefined ? 0 : Math.hypot(to.x - from.x, to.y - from.y);
+};
+
+/** Every mark of `skill`'s land lies in the box of its caster's hand. */
+function expectInHandBox(skill: string, at: Partial<ImpactFrame>): void {
+  const caster = { x: 200, y: 260 };
+  const box = signatureOf(skill)?.impact?.casterBounds?.(caster);
+  for (const facing of EIGHT) {
+    const casterTip = { x: 200 + facing.x * 20, y: 251 + facing.y * 8 };
+    const painted = landed(skill, 0.15, { ...at, caster, casterTip });
+    expect(painted.length, skill).toBeGreaterThan(0);
+    for (const p of painted.flatMap((mark) => mark.points)) {
+      expect(p.x >= (box?.left ?? NaN) && p.x <= (box?.right ?? NaN), skill).toBe(true);
+      expect(p.y >= (box?.top ?? NaN) && p.y <= (box?.bottom ?? NaN), skill).toBe(true);
+    }
+  }
+}
+
+describe("the three signets (1I2) (#5990)", () => {
+  it("are each a cast and an impact, Leadership's clasp, the elite's with the hairline", () => {
+    const plain = "paragon.signet-of-synergy";
+    for (const skill of SIGNETS) {
+      expect(Object.keys(signatureOf(skill) ?? {}).sort(), skill).toEqual(["cast", "impact"]);
+    }
+    expect(signatureOf(AGGRESSION)?.cast).toBe(CLASP);
+    expect(signatureOf(REMEDY)?.cast).toBe(CLASP);
+    const elite = held(CAUTERY, 0.6, false, "paintAir");
+    const hair = coloured(elite, ELITE_GOLD);
+    expect(getSkill(CAUTERY)?.elite).toBe(true);
+    expect(hair.map((mark) => mark.width)).toEqual([CLASP_HAIR]);
+    expect(elite.filter((mark) => !hair.includes(mark))).toEqual(
+      held(plain, 0.6, false, "paintAir"),
+    );
+  });
+
+  it("take a bare use, and draw nothing after the clasp with nothing gained or lost", () => {
+    for (const skill of SIGNETS) {
+      const used = { kind: "skill-used", casterId: "me", skillId: skill, targetId: "me" } as const;
+      expect(strikeSent(skill, [used])?.onCaster, skill).toBe(true);
+      const empty = strike(0.1, { hits: [] });
+      expect(signatureOf(skill)?.impact?.life(empty), skill).toBe(0);
+      expect(landed(skill, 0.1), skill).toEqual([]);
+      expect(landed(skill, 0.1, { hits: [lost(0)] }), skill).toEqual([]);
+    }
+  });
+});
+
+describe("the notches (1I2) (#5990)", () => {
+  const notched = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    goldLines(landed(AGGRESSION, age, { casterWordSpent: true, ...at }), NOTCH_LINE);
+
+  it("are two across the shaft, the upper first, over in 300 ms", () => {
+    expect(notched(0.04)).toHaveLength(1);
+    const both = notched(0.15);
+    expect(both).toHaveLength(2);
+    expect(Math.min(...ys(both[1]))).toBeGreaterThan(Math.min(...ys(both[0])));
+    expect(ys(notched(0.04)[0])[0]).toBeLessThan(Math.min(...ys(both[1])));
+    expect(notched(FADE_SECONDS + 0.01)).toEqual([]);
+  });
+
+  it("need a spear in a standing hand, and stay in the hand's bounds", () => {
+    expect(notched(0.15, { casterTip: undefined })).toEqual([]);
+    expectInHandBox(AGGRESSION, { casterWordSpent: true });
+  });
+
+  it("stand whole under reduced motion", () => {
+    const still = notched(0, { reducedMotion: true });
+    expect(still).toHaveLength(2);
+    expect(still.map(long)).toEqual(notched(0.15).map(long));
+    expect(notched(0.1, { reducedMotion: true })).toEqual(still);
+  });
+});
+
+describe("the signets' wipes and the hot clasp (1I2) (#5990)", () => {
+  it("wipe her once for Remedy Signet, from her own strip", () => {
+    const strip = { kind: "status-removed", targetId: "me", statusId: "bleeding" } as const;
+    expect(strikeSent(REMEDY, [strip])?.hits.map(({ removed }) => removed)).toEqual([1]);
+    expect(goldLines(landed(REMEDY, 0.15, { hits: [lost(1)] }), WIPE_LINE)).toHaveLength(1);
+  });
+
+  it("wipe each body Cautery Signet cleared once, however many conditions it lost", () => {
+    const hits = [
+      lost(1),
+      lost(0, { at: { x: 340, y: 300 } }),
+      lost(2, { at: { x: 900, y: 900 } }),
+    ];
+    const painted = landed(CAUTERY, 0.15, { hits });
+    expect(goldLines(painted, WIPE_LINE)).toHaveLength(2);
+    expect(hotLine(painted)).toBeUndefined();
+  });
+
+  it("run the clasp hot from the hand up while her own Burning lands", () => {
+    const burning = { casterApplied: ["burning"] };
+    const lines = [0.05, 0.1, 0.15].map((age) => long(hotLine(landed(CAUTERY, age, burning))));
+    expect(lines).toEqual([...new Set(lines)].sort((a, b) => a - b));
+    expect(coloured(landed(CAUTERY, 0.15, burning), ELITE_GOLD)).toHaveLength(1);
+    expect(landed(CAUTERY, FADE_SECONDS + 0.01, burning)).toEqual([]);
+    // Infuse Condition moved it to a minion: her clasp stays gold.
+    expect(hotLine(landed(CAUTERY, 0.15, { hits: [hit({ burned: true })] }))).toBeUndefined();
+    expectInHandBox(CAUTERY, burning);
+  });
+
+  it("lay the hot line whole and still under reduced motion", () => {
+    const still = (age: number): Mark[] =>
+      landed(CAUTERY, age, { casterApplied: ["burning"], reducedMotion: true });
+    expect(long(hotLine(still(0)))).toBeCloseTo(4.8, 6);
+    expect(still(0.1)).toEqual(still(0));
   });
 });

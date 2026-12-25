@@ -261,6 +261,20 @@ describe("SpentEnds (#5476)", () => {
     expect(ends.bySwing("foe", "enraging-charge", 11)).toBe(false);
   });
 
+  it("lists the statuses a skill's use ended on a body, for 500 ms (#5990)", () => {
+    const ends = new SpentEnds();
+    const expired = (statusId: string, targetId = "foe") =>
+      ({ kind: "status-expired", targetId, statusId }) as const;
+    ends.add(used("paragon.signet-of-aggression", [expired("lyric-of-zeal")]), 10);
+    ends.add(used("paragon.signet-of-aggression", [expired("song-of-power", "ally")]), 10);
+    ends.add(used("mesmer.empathy", [expired("echo")]), 10);
+    ends.add(message([expired("enraging-charge")]), 10);
+    const at = (clock: number) => ends.endedBy("foe", "paragon.signet-of-aggression", clock);
+    expect(at(10)).toEqual(["lyric-of-zeal"]);
+    expect(at(10 + SPENT_END_SECONDS - 0.01)).toEqual(["lyric-of-zeal"]);
+    expect(at(10 + SPENT_END_SECONDS)).toEqual([]);
+  });
+
   it("takes no strip, and empties when cleared", () => {
     const ends = new SpentEnds();
     ends.add(message([{ kind: "status-removed", targetId: "foe", statusId: "echo" }]), 10);

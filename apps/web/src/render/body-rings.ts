@@ -43,6 +43,12 @@ export function enchantmentsOf(statuses: readonly { readonly id: string }[]): nu
   return statuses.filter(({ id }) => findStatusDefinition(id)?.category === "enchantment").length;
 }
 
+/** Whether `statusId` is a shout or a chant (#5990): an echo is neither. */
+export function isWord(statusId: string): boolean {
+  const category = findStatusDefinition(statusId)?.category;
+  return category === "chant" || category === "shout";
+}
+
 /** The first condition in `statuses` (#5413), or `undefined` for none. */
 export function firstConditionOf(statuses: readonly { readonly id: string }[]): string | undefined {
   return statuses.find(({ id }) => findStatusDefinition(id)?.category === "condition")?.id;

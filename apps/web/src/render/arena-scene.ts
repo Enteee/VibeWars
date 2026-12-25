@@ -355,6 +355,7 @@ import {
   curseMarkCorner,
   invulnerableAlpha,
   invulnerableRing,
+  isWord,
   stanceStreak,
   type Mote,
   type RingArc,
@@ -1463,6 +1464,8 @@ export class ArenaScene extends Phaser.Scene {
     /** Where its caster shouted from and faced (#5503), pinned on its first frame with a caster. */
     shoutedFrom:
       { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+    /** Whether its caster had a shout or a chant for it (#5990), pinned on its first frame with a caster. */
+    casterWordSpent: boolean | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -1706,6 +1709,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly attackClocks = new Map<string, AttackClock>();
   /** Each caster's cast beat last frame, to tell how far its cast ran since (#4660). */
   private readonly lastCastBeats = new Map<string, CastBeat | undefined>();
+  /** Where each standing body's weapon tip was drawn (#5990), by id; none for one holding nothing. */
+  private readonly weaponTips = new Map<string, Vec2>();
   /** Each caster's call (#5407): the corpses its cast picked as it began, held for the whole cast. */
   private readonly castCalls = new Map<
     string,
@@ -2434,6 +2439,7 @@ export class ArenaScene extends Phaser.Scene {
       exploited: undefined,
       step: undefined,
       shoutedFrom: undefined,
+      casterWordSpent: undefined,
       shaken: false,
     });
   }
@@ -4017,6 +4023,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         this.attackClocks.delete(id);
         this.lastCastBeats.delete(id);
+        this.weaponTips.delete(id);
         this.castCalls.delete(id);
       }
     }
@@ -5534,6 +5541,8 @@ export class ArenaScene extends Phaser.Scene {
       caster === undefined
         ? undefined
         : { at: caster.position, facing: facingOf(caster), radius: caster.radius };
+    live.casterWordSpent ??=
+      caster === undefined ? undefined : this.hadWord(caster, strike.skillId);
     if (caster !== undefined && this.now - live.startedAt <= STRIKE_RESOLVE) {
       this.resolveStrike(live, caster);
     }
@@ -5557,6 +5566,8 @@ export class ArenaScene extends Phaser.Scene {
       exploited: live.exploited,
       step: live.step,
       shoutedFrom: live.shoutedFrom,
+      casterWordSpent: live.casterWordSpent ?? false,
+      casterTip: caster === undefined ? undefined : this.weaponTips.get(caster.id),
       casterDown: strike.casterDown,
       fallen: strike.fallen.flatMap((id) => {
         // A corpse raised or gone drops its thread (#5503).
@@ -5571,6 +5582,15 @@ export class ArenaScene extends Phaser.Scene {
       reducedMotion: this.reducedMotion,
       seed: live.seed,
     };
+  }
+
+  /**
+   * Whether `caster` wears a shout or a chant, or its use of `skillId` just
+   * ended one (#5990): the end is logged after the skill's own message.
+   */
+  private hadWord(caster: RenderableActor, skillId: string): boolean {
+    const ended = this.spentEnds.endedBy(caster.id, skillId, this.clock.read(this.now));
+    return [...caster.statuses.map(({ id }) => id), ...ended].some(isWord);
   }
 
   /**
@@ -6238,6 +6258,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawActor(band: (typeof this.bands)[number], actor: RenderableActor): void {
     const { body: g, marks, bar } = band;
     const { x, y } = actor.position;
+    this.weaponTips.delete(actor.id);
 
     if (actor.dead) {
       this.bodyMotion.delete(actor.id);
@@ -6329,6 +6350,9 @@ export class ArenaScene extends Phaser.Scene {
           : this.figureTip(actor, figure, dip)
         : this.weaponTip(actor, frame, held, heading, pose);
       this.drawCastGlow(marks, actor, tip);
+      if (tip !== undefined) {
+        this.weaponTips.set(actor.id, tip);
+      }
       cueFacing = bucketFacing(heading);
       cueTip = tip;
     }

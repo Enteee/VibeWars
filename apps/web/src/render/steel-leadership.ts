@@ -97,36 +97,76 @@ const CLASP_HALF = 3.4;
 const RING_FROM = 10;
 const RING_IN = 6;
 const CLASP_STAR = 6;
+/** The elite's hairline: how far out from the shaft's middle, its half-length and its width, u. */
+const HAIR_OUT = 2.2;
+const HAIR_HALF = 3;
+export const CLASP_HAIR = 0.7;
 
-/** Every Paragon signet's cast: the clasp closing on the spear. */
-export const CLASP: CastArt = {
-  paintGround: none,
-  paintAir(painter, { beat, hand, feet, reducedMotion }) {
-    if (beat.phase === "stopped" || (beat.phase === "released" && beat.since >= FLASH_SECONDS)) {
-      return;
-    }
-    const k = beat.phase === "released" || reducedMotion ? 1 : clamp01(beat.progress);
-    // `hand` is the spear's tip, and its butt stands by the feet: the line between lies on the shaft near the tip only.
-    const along = Math.atan2(hand.y - feet.y, hand.x - feet.x);
-    const p = on(hand, -CLASP_DOWN, along);
-    const shaft = (share: number): Point[] => [
-      on(p, -CLASP_HALF * share, along),
-      on(p, CLASP_HALF * share, along),
-    ];
-    if (k < 1) {
-      painter.lineStyle(1, STEEL, 0.45 + 0.5 * k);
-      painter.strokeCircle(p.x, p.y, RING_FROM - RING_IN * k);
-    }
-    stroke(painter, shaft(1), 5, IRON, 1);
-    stroke(painter, shaft(0.8), 3, STEEL, 1);
-    if (k > 0) {
-      stroke(painter, shaft(0.7 * k), 1.4, PARAGON_GOLD, 1);
-    }
-    if (beat.phase === "released") {
-      star(painter, p, CLASP_STAR, SPARK, 0.95);
-    }
-  },
-};
+/** The spear's shaft near its tip `tip`, on a body with its feet at `feet`: the clasp's middle, and the way up the shaft. */
+export interface Shaft {
+  readonly clasp: Point;
+  readonly up: number;
+  /** Which side of the shaft is away from the body: 1 right of the way up, -1 left. */
+  readonly out: 1 | -1;
+}
+
+/** The spear's tip is given, and its butt stands by the feet: the line between lies on the shaft near the tip only. */
+export function shaftOf(tip: Point, feet: Point): Shaft {
+  const up = Math.atan2(tip.y - feet.y, tip.x - feet.x);
+  const out = (tip.x - feet.x) * (feet.y - tip.y) < 0 ? -1 : 1;
+  return { clasp: on(tip, -CLASP_DOWN, up), up, out };
+}
+
+/** The iron on `shaft`, its gold line `k` 0..1 grown, with the hairline down its outer side for an `elite`. */
+export function paintClasp(
+  painter: SignaturePainter,
+  { clasp, up, out }: Shaft,
+  k: number,
+  elite: boolean,
+  alpha = 1,
+): void {
+  const run = (share: number): Point[] => [
+    on(clasp, -CLASP_HALF * share, up),
+    on(clasp, CLASP_HALF * share, up),
+  ];
+  stroke(painter, run(1), 5, IRON, alpha);
+  stroke(painter, run(0.8), 3, STEEL, alpha);
+  if (k > 0) {
+    stroke(painter, run(0.7 * k), 1.4, PARAGON_GOLD, alpha);
+  }
+  if (elite) {
+    const side = on(clasp, HAIR_OUT * out, up + Math.PI / 2);
+    const hair = [on(side, -HAIR_HALF, up), on(side, HAIR_HALF, up)];
+    stroke(painter, hair, CLASP_HAIR, ELITE_GOLD, alpha);
+  }
+}
+
+/** A Paragon signet's cast: the clasp closing on the spear. */
+function claspCast(elite: boolean): CastArt {
+  return {
+    paintGround: none,
+    paintAir(painter, { beat, hand, feet, reducedMotion }) {
+      if (beat.phase === "stopped" || (beat.phase === "released" && beat.since >= FLASH_SECONDS)) {
+        return;
+      }
+      const k = beat.phase === "released" || reducedMotion ? 1 : clamp01(beat.progress);
+      const shaft = shaftOf(hand, feet);
+      const { x, y } = shaft.clasp;
+      if (k < 1) {
+        painter.lineStyle(1, STEEL, 0.45 + 0.5 * k);
+        painter.strokeCircle(x, y, RING_FROM - RING_IN * k);
+      }
+      paintClasp(painter, shaft, k, elite);
+      if (beat.phase === "released") {
+        star(painter, shaft.clasp, CLASP_STAR, SPARK, 0.95);
+      }
+    },
+  };
+}
+
+/** Every Paragon signet's cast, and the elite's with the hairline. */
+export const CLASP = claspCast(false);
+export const ELITE_CLASP = claspCast(true);
 
 // --- The raised line ----------------------------------------------------------------------
 

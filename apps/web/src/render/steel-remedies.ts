@@ -1,5 +1,5 @@
 /**
- * The Steel remedies (1I1, #5989), after
+ * The Steel remedies (1I1, #5989; 1I2, #5990), after
  * `docs/art/5273-steel-remedies-study.md`: Paragon board I, the skills of no
  * attribute, work done with an edge. The held word and the pair are Command's
  * (`steel-chants.ts`), and the cup and the bead taken Motivation's
@@ -14,16 +14,48 @@
  *   across. The bead goes in beside it, and alone when there was no hex.
  * - **The bead alone** (Song of Concentration): it goes in as the ally's next
  *   skill begins, and nothing follows.
+ *
+ * The three signets (1I2), Leadership's clasp on the cast:
+ *
+ * - **The notches** (Signet of Aggression, adrenaline gained): two short
+ *   gold-lined strokes across the spear's shaft under the clasp, the upper
+ *   first. Always two, for two strikes; the gain is the weapon's.
+ * - **The wipe** (a condition lost): Motivation's, on her for Remedy Signet, on
+ *   every cleared body at once for Cautery Signet.
+ * - **The hot clasp** (Cautery Signet's price): the clasp still shut, its gold
+ *   line gone to flame from the hand up, while her own Burning lands. The
+ *   flames on her body are the renderer's.
+ *
+ * With nothing gained or lost the clasp plays alone.
  */
 
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+
 import type { Box } from "./graphics-cull.js";
-import { clamp01 } from "./signature-kit.js";
-import type { Point, SignaturePainter, SignatureTable } from "./skill-signatures.js";
+import { FLAME_TIP_COLOUR } from "./ground-effect-look.js";
+import { capped, clamp01, none } from "./signature-kit.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
+import { BRAND_FLAME } from "./steel-arrows.js";
 import { chantPair } from "./steel-chants.js";
-import { type Answer, keptWord, songAnd, TALLEST } from "./steel-motivation.js";
+import { CLASP, ELITE_CLASP, paintClasp, type Shaft, shaftOf } from "./steel-leadership.js";
+import {
+  type Answer,
+  keptWord,
+  songAnd,
+  TALLEST,
+  WIPE_ANSWER,
+  wipeBounds,
+} from "./steel-motivation.js";
+import { on } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { chestAt, IRON, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+import { chestAt, IRON, star, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
 
 // --- The cut link -------------------------------------------------------------------------
 
@@ -103,6 +135,143 @@ const CUT_ANSWER: Answer = {
   removalHits: true,
 };
 
+// --- On the spear -------------------------------------------------------------------------
+
+/** When, 0..1 of its life, a mark on the spear begins to go out, and how fast. */
+const SPEAR_WHOLE = 0.6;
+const SPEAR_FADE = 1.8;
+/** The frame reduced motion holds: both notches across, the line hot to its top. */
+const SPEAR_STILL = 0.5;
+/** How far round the caster's hand a mark on its spear may lie, u, wherever the spear points. */
+const SPEAR_REACH = 3 * ACTOR_RADIUS;
+
+/** An art on the caster's spear while `pays`: `paint` at `k` 0..1 of its life, at `alpha`. */
+function onSpear(
+  painter: SignaturePainter,
+  { age, reducedMotion, casterTip, casterFeet }: ImpactFrame,
+  paint: (painter: SignaturePainter, shaft: Shaft, k: number, alpha: number) => void,
+): void {
+  if (age > FADE_SECONDS || casterTip === undefined || casterFeet === undefined) {
+    return;
+  }
+  const k = reducedMotion ? SPEAR_STILL : clamp01(age / FADE_SECONDS);
+  const alpha = 1 - Math.max(0, k - SPEAR_WHOLE) * SPEAR_FADE;
+  paint(painter, shaftOf(casterTip, casterFeet), k, alpha);
+}
+
+/** What a mark on the spear paints round the caster's hand. */
+function spearBounds(hand: Point): Box {
+  return {
+    left: hand.x - SPEAR_REACH,
+    top: hand.y - SPEAR_REACH,
+    right: hand.x + SPEAR_REACH,
+    bottom: hand.y + SPEAR_REACH,
+  };
+}
+
+/** The notches' places down the shaft from the clasp's middle, their half-length and their three widths, u. */
+export const NOTCHES = [8.2, 11.8] as const;
+export const NOTCH = 4.4;
+const NOTCH_IRON = 3.2;
+const NOTCH_STEEL = 2;
+export const NOTCH_LINE = 1;
+/** How fast a notch opens, in lives; the lower waits for the upper. */
+const NOTCH_OPEN = 5;
+/** A notch's slope, up toward its outer end, rad. */
+const NOTCH_SLOPE = 0.35;
+
+/** Two notches across `shaft`, the upper first. */
+function paintNotches(
+  painter: SignaturePainter,
+  { clasp, up, out }: Shaft,
+  k: number,
+  alpha: number,
+): void {
+  const across = up + out * (Math.PI / 2 - NOTCH_SLOPE);
+  NOTCHES.forEach((down, index) => {
+    const half = NOTCH * clamp01(k * NOTCH_OPEN - index);
+    if (half === 0) {
+      return;
+    }
+    const middle = on(clasp, -down, up);
+    const line = (share: number): Point[] => [
+      on(middle, -half * share, across),
+      on(middle, half * share, across),
+    ];
+    stroke(painter, line(1), NOTCH_IRON, IRON, alpha);
+    stroke(painter, line(0.92), NOTCH_STEEL, STEEL_EDGE, alpha);
+    stroke(painter, line(0.8), NOTCH_LINE, PARAGON_GOLD, alpha);
+  });
+}
+
+/** Signet of Aggression's land: the notches if she had a word for it, else nothing. */
+const NOTCHED: ImpactArt = {
+  life: ({ casterWordSpent }) => (casterWordSpent ? FADE_SECONDS : 0),
+  paintGround: none,
+  paintAir(painter, frame) {
+    if (frame.casterWordSpent) {
+      onSpear(painter, frame, paintNotches);
+    }
+  },
+  bounds: (x, y) => spearBounds({ x, y }),
+  casterBounds: spearBounds,
+};
+
+/** The hot line: half its length, its flame and its tip's widths, how far short the tip's stops, and the star at its head, u. */
+const HOT_HALF = 2.4;
+export const HOT_FLAME = 2;
+const HOT_CORE = 0.8;
+const HOT_CORE_IN = 0.2;
+const HOT_STAR = 4;
+/** When, 0..1 of its life, the heat is up the whole line. */
+const HOT_UP = 0.5;
+
+/** The elite's shut clasp on `shaft`, its line hot from the hand up. */
+function paintHotClasp(painter: SignaturePainter, shaft: Shaft, k: number, alpha: number): void {
+  paintClasp(painter, shaft, 1, true, alpha);
+  const { clasp, up } = shaft;
+  const top = -HOT_HALF + 2 * HOT_HALF * Math.min(1, k / HOT_UP);
+  const run = (from: number, to: number): Point[] => [on(clasp, from, up), on(clasp, to, up)];
+  stroke(painter, run(-HOT_HALF, top), HOT_FLAME, BRAND_FLAME, alpha);
+  if (k > 0) {
+    const core = run(-HOT_HALF + HOT_CORE_IN, top - HOT_CORE_IN);
+    stroke(painter, core, HOT_CORE, FLAME_TIP_COLOUR, alpha);
+  }
+  if (k >= HOT_UP) {
+    star(painter, on(clasp, top, up), HOT_STAR, FLAME_TIP_COLOUR, 0.9 * alpha);
+  }
+}
+
+// --- The signets' wipes -------------------------------------------------------------------
+
+const cleared = ({ hits }: ImpactFrame): boolean => hits.some((hit) => hit.removed >= 1);
+
+/** Remedy Signet's land: the wipe on her, or on a clean body nothing. */
+const WIPED: ImpactArt = {
+  life: (frame) => (cleared(frame) ? FADE_SECONDS : 0),
+  paintGround: none,
+  paintAir: WIPE_ANSWER.paintAir,
+  bounds: (x, y) => wipeBounds({ x, y }),
+  hitBounds: wipeBounds,
+  removalHits: true,
+};
+
+/** Whether she set herself Burning: Infuse Condition may have moved it to a minion, and then her clasp stays gold. */
+const burns = ({ casterApplied }: ImpactFrame): boolean => casterApplied.includes("burning");
+
+/** Cautery Signet's land: a wipe a cleared body, however many it lost, and the heat on her alone. */
+const SEARED: ImpactArt = {
+  ...WIPED,
+  life: (frame) => (cleared(frame) || burns(frame) ? FADE_SECONDS : 0),
+  paintAir(painter, frame) {
+    WIPED.paintAir(painter, frame);
+    if (burns(frame)) {
+      onSpear(painter, frame, paintHotClasp);
+    }
+  },
+  casterBounds: spearBounds,
+};
+
 export const STEEL_REMEDIES_SIGNATURES: SignatureTable = {
   // 1I1, #5989, the two chants.
   "paragon.hexbreaker-aria": keptWord(
@@ -113,4 +282,8 @@ export const STEEL_REMEDIES_SIGNATURES: SignatureTable = {
     "song-of-concentration",
     chantPair(false, "song-of-concentration"),
   ),
+  // 1I2, #5990, the three signets.
+  "paragon.signet-of-aggression": capped({ cast: CLASP, impact: NOTCHED }),
+  "paragon.remedy-signet": capped({ cast: CLASP, impact: WIPED }),
+  "paragon.cautery-signet": capped({ cast: ELITE_CLASP, impact: SEARED }),
 };

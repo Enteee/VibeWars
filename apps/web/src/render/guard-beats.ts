@@ -221,6 +221,15 @@ export class SpentEnds {
     return end?.skillId === null;
   }
 
+  /** The statuses of `actorId` that `skillId`'s use ended (#5990), as they stand at `clock`, read as `of` is. */
+  public endedBy(actorId: string, skillId: string, clock: number): readonly string[] {
+    const body = `${actorId}\u0000`;
+    return [...this.#byKey.keys()]
+      .filter((key) => key.startsWith(body))
+      .map((key) => key.slice(body.length))
+      .filter((statusId) => this.of(actorId, statusId, clock) === skillId);
+  }
+
   #standing(actorId: string, statusId: string, clock: number): SpentEnd | undefined {
     const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
     return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end : undefined;

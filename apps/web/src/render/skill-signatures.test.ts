@@ -951,7 +951,6 @@ const HEALS: readonly string[] = [
   "ritualist.flesh-of-my-flesh",
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
-  "paragon.cautery-signet",
   "paragon.signet-of-return",
   "paragon.leaders-comfort",
   "paragon.signet-of-synergy",
@@ -1002,7 +1001,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
  * skill was used on (#5933); steel's step is drawn only when its caster stepped
  * (#6008); Sadist's gain is drawn only on her own heal (#6009); Leader's Zeal
- * gathers only where Energy came (#5984).
+ * gathers only where Energy came (#5984); the no-attribute signets draw only
+ * what was gained or lost (#5990).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1026,6 +1026,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },
   "paragon.ballad-of-restoration": { casterApplied: ["ballad-of-restoration"] },
   "paragon.burning-shield": { hits: [hit({ applied: ["burning"] })] },
+  "paragon.cautery-signet": { casterApplied: ["burning"] },
   "paragon.chorus-of-restoration": { casterApplied: ["chorus-of-restoration"] },
   "paragon.energizing-chorus": { casterApplied: ["energizing-chorus"] },
   "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
@@ -1033,6 +1034,8 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.leaders-zeal": { energy: true },
   "paragon.lyric-of-purification": { casterApplied: ["lyric-of-purification"] },
   "paragon.lyric-of-zeal": { casterApplied: ["lyric-of-zeal"] },
+  "paragon.remedy-signet": { hits: [hit({ damage: 0, removed: 1 })] },
+  "paragon.signet-of-aggression": { casterWordSpent: true },
   "paragon.song-of-concentration": { casterApplied: ["song-of-concentration"] },
   "paragon.song-of-power": { casterApplied: ["song-of-power"] },
   "paragon.song-of-purification": { casterApplied: ["song-of-purification"] },
