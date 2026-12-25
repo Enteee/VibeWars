@@ -61,6 +61,7 @@ jobs:
       seeds: ${{ steps.plan.outputs.seeds }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 8
         with:
           fetch-depth: 0
 
@@ -124,6 +125,7 @@ jobs:
         row: ${{ fromJSON(needs.plan.outputs.rows) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
 
       - uses: ./.github/actions/devenv
 

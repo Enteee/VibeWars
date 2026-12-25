@@ -50,6 +50,7 @@ jobs:
           fi
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
           # The tag's own code; only a dry run captures the dispatched branch.
           ref: ${{ inputs.dry_run && github.sha || format('refs/tags/{0}', env.TAG) }}
