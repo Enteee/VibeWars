@@ -20,7 +20,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { Box } from "./graphics-cull.js";
-import { AIR_CAP, clamp01, none } from "./signature-kit.js";
+import { AIR_CAP, capped, clamp01, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -30,7 +30,6 @@ import type {
   ProjectileFrame,
   SignaturePainter,
   SignatureTable,
-  SkillSignature,
 } from "./skill-signatures.js";
 import { strikeBounds, swingOf } from "./steel-blows.js";
 import {
@@ -285,19 +284,19 @@ const FAN_LANDING: ImpactArt = {
 // --- The skills -------------------------------------------------------------------------
 
 /** Dancing Daggers (#5963): three in a fan, three sticks at the chest and the opening they place. */
-export const DANCING_DAGGERS: SkillSignature = { projectile: THROWN_FAN, impact: FAN_LANDING };
+export const DANCING_DAGGERS = capped({ projectile: THROWN_FAN, impact: FAN_LANDING });
 
 /** Disrupting Dagger (#5963): one blade, laid across the brow when it interrupted. */
-export const DISRUPTING_DAGGER: SkillSignature = {
+export const DISRUPTING_DAGGER = capped({
   projectile: THROWN_BLADE,
   impact: landing((hit) => (hit.interrupted ? "brow" : "chest")),
-};
+});
 
 /** Crippling Dagger (#5963): one blade, at the foot line when it crippled. */
-export const CRIPPLING_DAGGER: SkillSignature = {
+export const CRIPPLING_DAGGER = capped({
   projectile: THROWN_BLADE,
   impact: landing((hit) => (hit.applied.includes("crippled") ? "foot" : "chest")),
-};
+});
 
 export const STEEL_THROWN_SIGNATURES: SignatureTable = {
   // Deadly Arts, the three thrown (F1, #5963).
