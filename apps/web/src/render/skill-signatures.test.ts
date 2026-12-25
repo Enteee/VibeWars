@@ -952,6 +952,7 @@ const HEALS: readonly string[] = [
   "paragon.cautery-signet",
   "paragon.signet-of-return",
   "paragon.leaders-comfort",
+  "paragon.signet-of-synergy",
   "paragon.angelic-bond",
   "ranger.comfort-animal",
   "ranger.revive-animal",
@@ -995,7 +996,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * Wound's seep is drawn only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain readers draw on the body they were used
  * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
  * skill was used on (#5933); steel's step is drawn only when its caster stepped
- * (#6008); Sadist's gain is drawn only on her own heal (#6009).
+ * (#6008); Sadist's gain is drawn only on her own heal (#6009); Leader's Zeal
+ * gathers only where Energy came (#5984).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1022,6 +1024,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "paragon.chorus-of-restoration": { casterApplied: ["chorus-of-restoration"] },
   "paragon.energizing-chorus": { casterApplied: ["energizing-chorus"] },
   "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
+  "paragon.leaders-zeal": { energy: true },
   "paragon.lyric-of-purification": { casterApplied: ["lyric-of-purification"] },
   "paragon.lyric-of-zeal": { casterApplied: ["lyric-of-zeal"] },
   "paragon.song-of-power": { casterApplied: ["song-of-power"] },
