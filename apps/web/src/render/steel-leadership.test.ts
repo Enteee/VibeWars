@@ -25,22 +25,37 @@ import {
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import {
+  ANSWER,
   CLASP,
   CLASP_DOWN,
+  EMBERS_SECONDS,
+  FEATHERS,
   GATHERED,
+  HEART,
+  hotAngle,
   JAW_CLOSED,
   JAW_OPEN,
   JAWS_SECONDS,
   JAWS_STAND,
+  LET_GO,
+  LIGHT,
   POST,
   POST_X,
   RAISED_SECONDS,
   RAISED_UP,
+  REFUSAL,
+  REFUSAL_REACH,
+  REFUSAL_SECONDS,
+  SLIP,
   STEEL_LEADERSHIP_SIGNATURES,
   TEMPER_OUT,
+  THROWN_EMBERS,
+  THROWN_OPEN,
+  WINGS_UP,
 } from "./steel-leadership.js";
+import { BRAND_FLAME } from "./steel-arrows.js";
 import { ownsSliver, SLIVERS } from "./steel-signets.js";
-import { PARAGON_GOLD } from "./steel-spears.js";
+import { PARAGON_CREAM, PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { ELITE_GOLD, FOE_STEEL, IRON, overBand, SPARK, STEEL } from "./steel-vocab.js";
 
@@ -50,6 +65,9 @@ const AWE = "paragon.awe";
 const COMFORT = "paragon.leaders-comfort";
 const FOCUSED = "paragon.focused-anger";
 const NATURAL = "paragon.natural-temper";
+const BOND = "paragon.angelic-bond";
+const PROTECTION = "paragon.angelic-protection";
+const SHIELD = "paragon.burning-shield";
 const RAGE = "warrior.rage-of-the-ntouka";
 const CUNNING = "warrior.warriors-cunning";
 
@@ -132,7 +150,7 @@ const ending = (skill: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[]
   marks((painter) => bodyArt(skill).end?.paint(painter, frameOf(skill, at), t));
 
 describe("Leadership's signets, tests and the leader's own (1F2) (#5933)", () => {
-  it("are six, each with the hooks its card names", () => {
+  it("are nine with the 1F3 three, each with the hooks its card names", () => {
     const hooks = Object.entries(STEEL_LEADERSHIP_SIGNATURES).map(([id, signature]) => [
       id,
       Object.keys(signature ?? {}).sort(),
@@ -144,6 +162,9 @@ describe("Leadership's signets, tests and the leader's own (1F2) (#5933)", () =>
       [COMFORT]: ["impact"],
       [FOCUSED]: ["onBody"],
       [NATURAL]: ["onBody"],
+      [BOND]: ["impact", "onBody"],
+      [PROTECTION]: ["onBody"],
+      [SHIELD]: ["impact", "onBody"],
     });
     for (const [id, signature] of Object.entries(STEEL_LEADERSHIP_SIGNATURES)) {
       expect(getSkill(id), id).toBeDefined();
@@ -441,6 +462,233 @@ describe("the tempers (1F2) (#5933)", () => {
       ).toEqual(worn(skill).map((mark) => mark.points));
       expect(coloured(half, PARAGON_GOLD)[0]?.alpha, skill).toBeCloseTo(0.5, 9);
       expect(ending(skill, 0.5, { reducedMotion: true }), skill).toEqual([]);
+    }
+  });
+});
+
+/** The wings, painted under the body. */
+const under = (skill: string, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    bodyArt(skill).paintUnder(painter, frameOf(skill, at));
+  });
+const pointsOf = (painted: readonly Mark[]): (readonly Point[])[] =>
+  painted.map((mark) => mark.points);
+/** Every pinion and feather is one steel blade. */
+const blades = (painted: readonly Mark[]): Mark[] => coloured(painted, STEEL);
+
+/** frameOf's clock is 12: ended by a save with time to run, or run out. */
+const EARLY = { endsAt: 16 };
+const RUN_OUT = { endsAt: 12 };
+
+describe("the wings (1F3) (#5934)", () => {
+  it("are a pair for the Bond with the elite's hairline, one low wing for the Protection", () => {
+    for (const skill of [BOND, PROTECTION]) {
+      expect(statusOf(skill), skill).toBe(statusIn(skill));
+      expect(coloured(under(skill), PARAGON_GOLD).length > 0, skill).toBe(true);
+      expect(coloured(under(skill), ELITE_GOLD).length > 0, skill).toBe(skill === BOND);
+      expect(getSkill(skill)?.elite ?? false, skill).toBe(skill === BOND);
+    }
+    const sides = (skill: string): Set<number> =>
+      new Set(
+        blades(under(skill))
+          .flatMap((mark) => mark.points)
+          .filter((p) => Math.abs(p.x - FEET.x) > R)
+          .map((p) => Math.sign(p.x - FEET.x)),
+      );
+    expect(sides(BOND)).toEqual(new Set([-1, 1]));
+    expect(sides(PROTECTION)).toEqual(new Set([-1]));
+  });
+
+  it("paint under the body, never over it, still and never turning with it", () => {
+    for (const skill of [BOND, PROTECTION]) {
+      expect(worn(skill), skill).toEqual([]);
+      for (const facing of EIGHT) {
+        expect(under(skill, { facing }), skill).toEqual(under(skill));
+      }
+      expect(under(skill, { clock: 13.7 }), skill).toEqual(under(skill));
+      expect(under(skill, { reducedMotion: true }), skill).toEqual(under(skill));
+    }
+  });
+
+  it("stay inside their bounds, worn and slipping", () => {
+    for (const skill of [BOND, PROTECTION]) {
+      const box = bodyArt(skill).bounds(FEET.x, FEET.y, FIGURE, R);
+      expect(inside(box, under(skill, { tall: FIGURE })), skill).toBe(true);
+      for (const t of [0, 0.5, 0.99]) {
+        expect(inside(box, ending(skill, t, { ...EARLY, tall: FIGURE })), skill).toBe(true);
+      }
+    }
+  });
+
+  it("slip off unlit when another's save ends the Bond early, and only fade when it runs out", () => {
+    const start = pointsOf(under(BOND));
+    const slipped = ending(BOND, 0.5, EARLY);
+    pointsOf(slipped).forEach((points, index) => {
+      points.forEach((p, corner) => {
+        expect(p.x).toBeCloseTo(start[index]?.[corner]?.x ?? NaN, 9);
+        expect(p.y).toBeCloseTo((start[index]?.[corner]?.y ?? NaN) + SLIP / 2, 9);
+      });
+    });
+    expect(coloured(slipped, PARAGON_CREAM)).toEqual([]);
+    expect(slipped.some((mark) => mark.name === "fillCircle")).toBe(false);
+    expect(pointsOf(ending(BOND, 0.5, RUN_OUT))).toEqual(start);
+    expect(blades(ending(BOND, 0.5, RUN_OUT))[0]?.alpha).toBeCloseTo(0.5, 9);
+    // Reduced motion: they fade in place either way.
+    expect(pointsOf(ending(BOND, 0.5, { ...EARLY, reducedMotion: true }))).toEqual(start);
+    expect(bodyArt(BOND).end?.seconds).toBe(FADE_SECONDS);
+  });
+
+  it("skip the saved body's fall, whose refusal is its end", () => {
+    expect(ending(BOND, 0.3, { ...EARLY, endedBySwing: true })).toEqual([]);
+    expect(ending(BOND, 0.3, { ...EARLY, spentBy: "warrior.power-attack" })).toEqual([]);
+  });
+
+  it("only fade for Angelic Protection, however it ends", () => {
+    for (const at of [EARLY, RUN_OUT, { ...EARLY, endedBySwing: true }]) {
+      expect(pointsOf(ending(PROTECTION, 0.5, at))).toEqual(pointsOf(under(PROTECTION)));
+    }
+  });
+});
+
+describe("the refusal (1F3) (#5934)", () => {
+  const saved = [hit({ healed: 164 })];
+  const at = (share: number, more: Partial<ImpactFrame> = {}): Mark[] =>
+    drawn(BOND, share * REFUSAL_SECONDS, { hits: saved, ...more });
+  const widest = (painted: readonly Mark[]): number =>
+    Math.max(...blades(painted).flatMap((mark) => mark.points.map((p) => p.x))) - hit().at.x;
+
+  it("throws the saved body's wings open with light, held, then drops five feathers", () => {
+    expect(widest(at(0))).toBeLessThan(widest(at(THROWN_OPEN)));
+    expect(widest(at(0.4))).toBeCloseTo(widest(at(THROWN_OPEN)), 9);
+    expect(blades(at(LET_GO))).toHaveLength(6);
+    expect(FEATHERS).toHaveLength(5);
+    const [early, late] = [blades(at(LET_GO + 0.05)), blades(at(0.95))];
+    expect(early).toHaveLength(5);
+    expect(late).toHaveLength(5);
+    early.forEach((feather, index) => {
+      expect(late[index]?.points[0]?.y).toBeGreaterThan(feather.points[0]?.y ?? Infinity);
+    });
+    expect(at(1.01)).toEqual([]);
+  });
+
+  it("lights gold discs and a cream heart, one light a refusal", () => {
+    const open = at(THROWN_OPEN);
+    const discs = open.filter((mark) => mark.name === "fillCircle");
+    expect(discs.map((mark) => mark.colour)).toEqual([
+      ...LIGHT.map(() => PARAGON_GOLD),
+      PARAGON_CREAM,
+    ]);
+    [...LIGHT.map(([, alpha]) => alpha), HEART].forEach((alpha, index) => {
+      expect(discs[index]?.alpha).toBeCloseTo(alpha, 9);
+    });
+    const two = at(THROWN_OPEN, { hits: [...saved, hit({ healed: 90, at: { x: 400, y: 300 } })] });
+    expect(two).toHaveLength(2 * open.length);
+  });
+
+  it("paints nothing on the cast's message, and never declines a message", () => {
+    const given = hit({ applied: ["angelic-bond"] });
+    expect(at(0.2, { hits: [given] })).toEqual([]);
+    expect(at(0.2, { hits: [{ ...given, healed: 20 }] })).toEqual([]);
+    expect("takes" in REFUSAL).toBe(false);
+  });
+
+  it("grows from the shoulders, inside its hit's bounds", () => {
+    const { at: feet } = hit();
+    const tall = FIGURE;
+    const box = REFUSAL.hitBounds?.({ x: feet.x, y: feet.y });
+    if (box === undefined) {
+      throw new Error("no hit bounds");
+    }
+    expect(box.right - feet.x).toBe(ACTOR_RADIUS + REFUSAL_REACH);
+    for (const share of [0, THROWN_OPEN, 0.4, 0.6, 0.99]) {
+      const painted = at(share, { hits: [hit({ healed: 164, tall })] });
+      expect(painted.length).toBeGreaterThan(0);
+      expect(inside(box, painted), String(share)).toBe(true);
+    }
+    const heart = coloured(at(0.2, { hits: [hit({ healed: 164, tall })] }), PARAGON_CREAM)[0];
+    const ys = heart?.points.map((p) => p.y) ?? [];
+    expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(feet.y - tall * WINGS_UP, 6);
+  });
+
+  it("under reduced motion stands open, then fades with no feathers", () => {
+    const still = (age: number): Mark[] => drawn(BOND, age, { hits: saved, reducedMotion: true });
+    expect(still(0)).toEqual(still(REFUSAL_SECONDS - 0.01));
+    const fading = still(REFUSAL_SECONDS + FADE_SECONDS / 2);
+    expect(pointsOf(fading)).toEqual(pointsOf(still(0)));
+    expect(blades(fading)[0]?.alpha).toBeCloseTo(0.5, 6);
+    expect(still(REFUSAL_SECONDS + FADE_SECONDS + 0.01)).toEqual([]);
+  });
+});
+
+describe("the hot rim (1F3) (#5934)", () => {
+  const hot = (painted: readonly Mark[]): Mark[] => coloured(painted, BRAND_FLAME);
+  const BLOCKED = { spentBy: SHIELD };
+
+  it("turns with the body on its shield side, heat and three embers on it, off every bar", () => {
+    expect(statusOf(SHIELD)).toBe("burning-shield");
+    expect(hot(worn(SHIELD)).filter((mark) => mark.name === "fillCircle")).toHaveLength(3);
+    // A quarter turn turns it a quarter, where the bar does not push it aside.
+    expect(hotAngle({ x: -1, y: 0 })).toBeCloseTo(hotAngle({ x: 0, y: 1 }) + Math.PI / 2, 9);
+    const box = bodyArt(SHIELD).bounds(FEET.x, FEET.y, FIGURE, R);
+    const looks = new Set<string>();
+    for (const facing of EIGHT) {
+      const painted = worn(SHIELD, { facing, tall: FIGURE });
+      looks.add(JSON.stringify(pointsOf(painted)));
+      expect(inside(box, painted)).toBe(true);
+      expect(inside(box, ending(SHIELD, 0, { ...BLOCKED, facing, tall: FIGURE }))).toBe(true);
+      for (const p of painted.flatMap((mark) => mark.points)) {
+        expect(overBand(p, { at: FEET, tall: FIGURE })).toBe(false);
+      }
+    }
+    expect(looks.size).toBeGreaterThan(4);
+    expect(worn(SHIELD, { reducedMotion: true })).toEqual(worn(SHIELD));
+  });
+
+  it("is a spark on the cold rim for a block, and cools with none on running out", () => {
+    const block = ending(SHIELD, 0.2, BLOCKED);
+    expect(coloured(block, SPARK).length).toBeGreaterThan(0);
+    expect(hot(block)).toEqual([]);
+    const out = ending(SHIELD, 0.2);
+    expect(coloured(out, SPARK)).toEqual([]);
+    expect(hot(out)[0]?.alpha).toBeLessThan(coloured(out, STEEL)[0]?.alpha ?? 0);
+    expect(hot(ending(SHIELD, 0.6))).toEqual([]);
+  });
+
+  it("holds the spark still under reduced motion", () => {
+    const still = (t: number): Mark[] => ending(SHIELD, t, { ...BLOCKED, reducedMotion: true });
+    expect(coloured(still(0), SPARK).length).toBeGreaterThan(0);
+    expect(still((STILL_FLASH / FADE_SECONDS) * 0.9)).toEqual(still(0));
+    expect(still(STILL_FLASH / FADE_SECONDS + 0.01)).toEqual([]);
+  });
+
+  it("throws four embers at each attacker the block set Burning, and none at an archer", () => {
+    const burning = [hit({ applied: ["burning"] })];
+    const seen = new Set<number>();
+    for (let age = 0; age < EMBERS_SECONDS; age += 0.01) {
+      for (const ember of hot(drawn(SHIELD, age, { hits: burning }))) {
+        const [left, right] = ember.points;
+        seen.add(Math.round(((right?.x ?? 0) - (left?.x ?? 0)) * 100));
+      }
+    }
+    expect(seen.size).toBe(THROWN_EMBERS);
+    expect(drawn(SHIELD, 0.1, { hits: [] })).toEqual([]);
+    expect(drawn(SHIELD, 0.1, { hits: [hit()] })).toEqual([]);
+    expect(drawn(SHIELD, 0.1, { hits: burning, reducedMotion: true })).toEqual([]);
+    expect(drawn(SHIELD, EMBERS_SECONDS + 0.01, { hits: burning })).toEqual([]);
+    expect("takes" in ANSWER).toBe(false);
+  });
+
+  it("flies them from the bearer's rim to the attacker's chest, inside the bounds", () => {
+    const burning = [hit({ applied: ["burning"], at: { x: 240, y: 281 } })];
+    const box = ANSWER.bounds(240, 281, 0);
+    const lead = (age: number): number => {
+      const [first] = hot(drawn(SHIELD, age, { hits: burning }));
+      return ((first?.points[0]?.x ?? NaN) + (first?.points[1]?.x ?? NaN)) / 2;
+    };
+    expect(Math.abs(lead(0) - 200)).toBeLessThan(ACTOR_RADIUS + 10);
+    expect(lead(0.24)).toBeGreaterThan(230);
+    for (const age of [0, 0.1, 0.2, 0.3, 0.39]) {
+      expect(inside(box, drawn(SHIELD, age, { hits: burning }))).toBe(true);
     }
   });
 });

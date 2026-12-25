@@ -396,17 +396,6 @@ function paintPinion(painter: SignaturePainter, pinion: Pinion, alpha: number): 
   }
 }
 
-/** The part of `pinion` past the body's edge, `radius` round `c`: an end is painted over the body, not under. */
-function shown(pinion: Pinion, c: Point, radius: number): Pinion {
-  const way = along(pinion.root, pinion.tip);
-  const from = { x: pinion.root.x - c.x, y: pinion.root.y - c.y };
-  const b = from.x * way.x + from.y * way.y;
-  const inside = from.x ** 2 + from.y ** 2 - radius ** 2;
-  return inside < 0
-    ? { ...pinion, root: step(pinion.root, way, Math.sqrt(b * b - inside) - b) }
-    : pinion;
-}
-
 /** The shoulders the wings grow from, screen-space: they never turn with the facing. */
 const shouldersOf = ({ at, tall }: { readonly at: Point; readonly tall: number }): Point => ({
   x: at.x,
@@ -476,7 +465,7 @@ function wings(of: (c: Point, radius: number) => Pinion[], slips: boolean): OnBo
         const c = shouldersOf(frame);
         const down = falling && !frame.reducedMotion ? SLIP * t : 0;
         for (const pinion of of({ x: c.x, y: c.y + down }, frame.radius)) {
-          paintPinion(painter, shown(pinion, c, frame.radius), 1 - t * (falling ? SLIP_LOSS : 1));
+          paintPinion(painter, pinion, 1 - t * (falling ? SLIP_LOSS : 1));
         }
       },
     },
