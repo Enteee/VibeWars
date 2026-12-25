@@ -254,29 +254,6 @@ const pair = (
     ],
     air: o.air ?? "",
   });
-/**
- * Three small scenes side by side at 1.6x, each its own pair, labelled.
- * @param {Array<{ using?: "main" | "off" | "both" | "none", me?: Partial<Actor>, them?: Partial<Actor>, air?: (c: Pt, t: Pt, V: Vocab) => string, label: string }>} three
- */
-const threeUp = (three, y = 112) =>
-  scene({
-    Z: 1.6,
-    actors: three.flatMap((e, i) => {
-      const c = /** @type {Pt} */ ([24 + i * 82, y]);
-      const t = /** @type {Pt} */ ([c[0] + 52, y - 12]);
-      return [
-        her(c, t, e.using ?? "none", { bar: false, ...(e.me ?? {}) }, E16),
-        foe(t, { bar: false, ...(e.them ?? {}) }),
-      ];
-    }),
-    air: three
-      .map((e, i) => {
-        const c = /** @type {Pt} */ ([24 + i * 82, y]);
-        const t = /** @type {Pt} */ ([c[0] + 52, y - 12]);
-        return (e.air ? e.air(c, t, E16) : "") + zoomLabel(50 + i * 82, y + 58, e.label);
-      })
-      .join(""),
-  });
 
 // ---- H's pieces ----------------------------------------------------------------------------
 /** A step's ends: where she stood, the foe she names, and the place beside them she lands on, 2 r off. */
@@ -338,15 +315,15 @@ const SHORT = {
   "dark-prison": "DARK P.",
 };
 /** A small grid of foes, each wearing one scar. @param {readonly string[]} ids */
-const tipGrid = (ids, cols = 5, dx = 48, dy = 70) => {
+const tipGrid = (ids, cols = 5, dx = 48, dy = 71) => {
   const at = (/** @type {number} */ i) =>
-    /** @type {Pt} */ ([28 + (i % cols) * dx, 34 + Math.floor(i / cols) * dy]);
+    /** @type {Pt} */ ([28 + (i % cols) * dx, 38 + Math.floor(i / cols) * dy]);
   return scene({
     Z: 1,
     actors: ids.map((id, i) =>
       foe(at(i), { bar: false, hexed: true, over: E1.stepScar(at(i), id) }),
     ),
-    air: ids.map((id, i) => ctext(at(i)[0], at(i)[1] + 38, SHORT[id] ?? id, 7)).join(""),
+    air: ids.map((id, i) => ctext(at(i)[0], at(i)[1] + 36, SHORT[id] ?? id, 7)).join(""),
   });
 };
 const POISONED = cue(FOE, CUE.poison);
@@ -379,9 +356,9 @@ rows.push({
     scene({
       Z: 2.6,
       actors: /** @type {Pt[]} */ ([
-        [44, 74],
-        [125, 118],
-        [206, 74],
+        [44, 96],
+        [125, 120],
+        [206, 96],
       ]).map((p, i) =>
         foe(p, {
           bar: false,
@@ -390,9 +367,9 @@ rows.push({
         }),
       ),
       air:
-        ctext(44, 146, "Dark Prison", 8) +
-        ctext(125, 206, "Shadow Prison", 8) +
-        ctext(206, 146, "Shadow Fang", 8),
+        ctext(44, 176, "Dark Prison", 8) +
+        ctext(125, 213, "Shadow Prison", 8) +
+        ctext(206, 176, "Shadow Fang", 8),
     }),
     closeUp({
       air: (c, t, V) =>
@@ -432,7 +409,7 @@ rows.push({
     "The end of the cast: one message, the step and the hex together. The eye reads three things in order: the cut shadow and her arrival at once, then the scar. The quarter-second cast itself has no art; the step is its answer.",
     "120 ms on: the shells are shut and the scar springs open from its middle in 100 ms, not G's 300, the links last. The delay is the `onBody`'s own from `startedAt`, on these three ids: the mark reads as what she did on arriving.",
     "Worn: the cut, two links hung off its middle and the hairline. The links do not swing or drag. The slowed walk is the simulation's and is seen; the links only say why.",
-    "Game zoom: worn, in a later slot, and Dark Prison beside it. Two links stand 9 u off the rim, one stands 5: length tells them apart where the hairline is too thin to.",
+    "Game zoom: worn, in a later slot, and Dark Prison beside it. Two links hang 11 u off the cut, one hangs 7: length tells them apart where the hairline is too thin to.",
   ],
 });
 
@@ -572,8 +549,16 @@ rows.push({
 rows.push({
   name: "Signet of Deadly Corruption (free, 1 s, 12 s; melee): after a dual, 29 damage for each condition, at most 130",
   beats: [
-    pair({ air: castBar(ME, 0.6) + E.band(ME, FOE, 0.6) + E.dualGhost(FOE, ME, { a: 0.0 }) }),
-    pair({ air: E.corruption(FOE, ME) + POISONED + float(FOE, "58", FLOAT_DAMAGE) }),
+    pair({
+      air: castBar(ME, 0.6) + E.band(ME, FOE, 0.6) + POISONED + cue(FOE, CUE.crippled, S, 1),
+    }),
+    pair({
+      air:
+        E.corruption(FOE, ME) +
+        POISONED +
+        cue(FOE, CUE.crippled, S, 1) +
+        float(FOE, "58", FLOAT_DAMAGE),
+    }),
     closeUp({ air: (c, t, V) => V.corruption(t, c) }),
     zoomRow([
       { air: (c, t, V) => V.corruption(t, c), label: "after a dual" },
@@ -663,32 +648,25 @@ rows.push({
       ],
       air: ctext(125, 106, "steel's step", 8) + ctext(125, 210, "Consume Corpse", 8),
     }),
-    threeUp([
-      {
-        them: { hexed: true },
-        air: (c, t, V) => V.stepScar(t, "shadow-prison"),
-        label: "Shadow Prison",
-      },
-      {
-        them: { hexed: true },
-        air: (c, t, V) => V.stepScar(t, "scorpion-wire"),
-        label: "Scorpion Wire",
-      },
-      {
-        them: { hexed: true },
-        air: (c, t, V) => V.stepScar(t, "shadow-fang"),
-        label: "Shadow Fang",
-      },
-    ]),
+    scene({
+      Z: 1.6,
+      actors: ["shadow-prison", "scorpion-wire", "shadow-fang"].map((id, i) => {
+        const p = /** @type {Pt} */ ([44 + i * 81, 104]);
+        return foe(p, { bar: false, hexed: true, over: E16.stepScar(p, id) });
+      }),
+      air: ["Shadow Prison", "Scorpion Wire", "Shadow Fang"]
+        .map((name, i) => ctext(44 + i * 81, 166, name, 8))
+        .join(""),
+    }),
     scene({
       Z: 1,
       actors: [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
         const w = (i * Math.PI) / 4;
-        const t = /** @type {Pt} */ ([36 + (i % 4) * 60, i < 4 ? 62 : 160]);
+        const t = /** @type {Pt} */ ([125 + Math.cos(w) * 72, 112 + Math.sin(w) * 62]);
         const from = add(t, [Math.cos(w), Math.sin(w)], 80);
         const c = beside(from, t, 1);
         return [
-          foe(t, { bar: true, hexed: true, over: E1.stepScar(t, "dark-prison") }),
+          foe(t, { bar: false, hexed: true, over: E1.stepScar(t, "dark-prison") }),
           her(c, t, "none", { bar: false, over: E1.shut(from, c, 0.3) }, E1),
         ];
       }),
@@ -715,9 +693,9 @@ rows.push({
     (() => {
       const t = /** @type {Pt} */ ([125, 110]);
       const froms = /** @type {Pt[]} */ ([
-        [22, 60],
-        [228, 60],
-        [212, 200],
+        [28, 62],
+        [222, 62],
+        [208, 192],
       ]);
       const ids = allScarsOf(["shadow-prison", "shadow-fang", "dark-prison"]);
       return scene({
@@ -834,11 +812,11 @@ const extraRow = (ri, title, extras) => {
 };
 /** The kit on a floor: a step landing with a Fang, a poisoned foe branded, her hand and cords. */
 const kitOn = () => {
-  const from = /** @type {Pt} */ ([28, 88]);
-  const b = /** @type {Pt} */ ([146, 52]);
+  const from = /** @type {Pt} */ ([28, 110]);
+  const b = /** @type {Pt} */ ([146, 74]);
   const a = beside(from, b, 1.6);
-  const c = /** @type {Pt} */ ([62, 176]);
-  const d = /** @type {Pt} */ ([160, 160]);
+  const c = /** @type {Pt} */ ([62, 184]);
+  const d = /** @type {Pt} */ ([160, 168]);
   return scene({
     Z: 1.6,
     ground: E16.left(from, a, 0.3),
@@ -926,7 +904,7 @@ const svg =
   text(
     LEFT,
     44,
-    `${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, three-ups 1.6x, game 1 px/unit. H1: rows 1 to 3; H2: rows 4 to 7; H3: rows 8, 9. Halo, floats, cues, pose, bars: the renderer's`,
+    `${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, small scenes 1.6x, game 1 px/unit. H1: rows 1 to 3; H2: rows 4 to 7; H3: rows 8, 9. Halo, floats, cues, pose, bars: the renderer's`,
     10,
     C.inkDim,
   ) +
