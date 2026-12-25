@@ -5,6 +5,7 @@
  * (#6042), so a hung one does not use up the job's. A workflow that checks out
  * also has git abort a stalled fetch, so that checkout retries it (#6052).
  * Only the jobs that format the whole repository check out `docs/art` (#6062).
+ * A diff that lists names turns rename detection off, which would fetch blobs (#6065).
  */
 
 import fs from "node:fs";
@@ -219,5 +220,36 @@ describe("sparse checkouts", () => {
       uses + sparse.replace("!/docs/art/", "!/docs/"),
     ].join("");
     expect(wrongTrees("ci.yml", fixture)).toEqual(["other#2", "other#3", "other#4"]);
+  });
+});
+
+/**
+ * The lines that list changed names with rename detection left on.
+ * @param {string} text
+ */
+function renamingDiffs(text) {
+  return text
+    .split("\n")
+    .filter((line) => /git diff\b.*--name-only/.test(line) && !line.includes("--no-renames"))
+    .map((line) => line.trim());
+}
+
+describe("name-only diffs", () => {
+  it("turn rename detection off in every workflow", () => {
+    const renaming = files.flatMap((file) =>
+      renamingDiffs(fs.readFileSync(path.join(WORKFLOWS, file), "utf8")).map(
+        (line) => file + ": " + line,
+      ),
+    );
+    expect(renaming).toEqual([]);
+  });
+
+  it("catches a diff without --no-renames", () => {
+    const fixture = [
+      "  git diff --name-only --no-renames A B",
+      "  git diff --name-only A B",
+      "  git diff --cached --quiet",
+    ].join("\n");
+    expect(renamingDiffs(fixture)).toEqual(["git diff --name-only A B"]);
   });
 });

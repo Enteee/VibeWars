@@ -230,6 +230,7 @@ jobs:
           applies=false
           if [ "$EVENT" = pull_request ]; then
             git fetch --no-tags --depth=1 origin "$BASE_REF"
+            # names only: rename detection would fetch blobs in the blob-less checkout (#6065)
             changed=$(git diff --name-only --no-renames FETCH_HEAD HEAD)
             # The bench also drives the menus to reach a match (#4951 broke
             # silently after #4939): the files whose selectors or flow it
