@@ -19,19 +19,22 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
+import { GLINT_AT } from "./steel-blows.js";
 import { BREATH_LINE } from "./steel-motivation.js";
 import { BEAD, BREAK_SECONDS, RALLY, rallyPlaces } from "./steel-shouts.js";
 import { BREATH, breathOf } from "./steel-signets.js";
 import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON, IRON_DARK, overBand, STEEL } from "./steel-vocab.js";
+import { ELITE_GOLD, ENERGY, IRON, IRON_DARK, overBand, STEEL } from "./steel-vocab.js";
 
 const SONG = "paragon.song-of-restoration";
 const ARIA = "paragon.aria-of-restoration";
 const CHORUS = "paragon.chorus-of-restoration";
 const BALLAD = "paragon.ballad-of-restoration";
 const RESTORATIONS = [SONG, ARIA, CHORUS, BALLAD] as const;
-/** Command's anthems the four are sung as: a plain one and an elite. */
+const ZEALS = ["paragon.zealous-anthem", "paragon.aria-of-zeal", "paragon.lyric-of-zeal"] as const;
+const ENERGIZING = "paragon.energizing-chorus";
+/** Command's anthems the Restorations are sung as: a plain one and an elite. */
 const PLAIN = "paragon.anthem-of-envy";
 const ELITE = "paragon.crippling-anthem";
 const twinOf = (skill: string): string => (skill === SONG ? ELITE : PLAIN);
@@ -335,6 +338,124 @@ describe("the cast test (1G1) (#5974)", () => {
       const answer = strikeSent(skill, [{ kind: "heal", targetId: "ally", amount: 78 }, spent]);
       expect(answer?.casterApplied, skill).toEqual([]);
       expect(strikeSent(skill, [spent]), skill).toBeUndefined();
+    }
+  });
+});
+
+describe("the Zeals and Energizing Chorus (1G2) (#5975)", () => {
+  const FOUR = [...ZEALS, ENERGIZING] as const;
+
+  it("are sung as a plain anthem, on a cast, an impact and an onBody from their own status", () => {
+    for (const skill of FOUR) {
+      expect(Object.keys(signatureOf(skill) ?? {}).sort(), skill).toEqual([
+        "cast",
+        "impact",
+        "onBody",
+      ]);
+      expect(statusOf(skill), skill).toBe(statusIn(skill));
+      expect(findStatusDefinition(statusIn(skill))?.category, skill).toBe("chant");
+      expect(getSkill(skill)?.elite ?? false, skill).toBe(false);
+      for (const reducedMotion of [false, true]) {
+        expect(held(skill, 0.6, reducedMotion), skill).toEqual(held(PLAIN, 0.6, reducedMotion));
+        const pair = drawn(skill, 0.15, { reducedMotion });
+        expect(skins(pair), skill).toHaveLength(2);
+        expect(pair, skill).toEqual(drawn(PLAIN, 0.15, { reducedMotion }));
+      }
+    }
+  });
+
+  it("wear the Restorations' cup and give up its bead on their own answer alone", () => {
+    for (const skill of FOUR) {
+      expect(RALLY.get(statusIn(skill)), skill).toBe("cup");
+      const plate = worn(skill, frameOf(skill));
+      expect(beads(plate).length, skill).toBeGreaterThan(0);
+      expect(plate, skill).toEqual(worn(ARIA, frameOf(ARIA)));
+      for (const reducedMotion of [false, true]) {
+        for (const seconds of [0, 0.1, 0.2, BREAK_SECONDS + 0.01]) {
+          const end = (id: string, spentBy: string | null): Mark[] =>
+            ending(id, frameOf(id, { spentBy, reducedMotion }), seconds);
+          expect(end(skill, skill), skill).toEqual(end(ARIA, ARIA));
+          expect(end(skill, OTHER), skill).toEqual(end(ARIA, null));
+          expect(end(skill, null), skill).toEqual(end(ARIA, null));
+        }
+      }
+      const taken = beads(ending(skill, frameOf(skill, { spentBy: skill }), 0.2));
+      const kept = beads(ending(skill, frameOf(skill, { spentBy: OTHER }), 0.2));
+      expect(fromFeet(middle(taken[0])), skill).toBeLessThan(fromFeet(middle(kept[0])));
+    }
+  });
+});
+
+describe("the glint (1G2) (#5975)", () => {
+  const HAND = { x: 212, y: 282 };
+  /** `skill` answered: Energy alone, at the ally who is the message's caster. */
+  const paid = (skill: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    drawn(skill, age, {
+      casterApplied: [],
+      hits: [],
+      energy: true,
+      caster: HAND,
+      casterFeet: FEET,
+      ...at,
+    });
+
+  it("is A's blue star at the ally's hand and two motes to the chest, played by energyOnly", () => {
+    for (const skill of ZEALS) {
+      const impact = signatureOf(skill)?.impact;
+      expect(impact?.energyOnly, skill).toBe(true);
+      const painted = paid(skill, GLINT_AT + 0.02);
+      expect(painted.length, skill).toBeGreaterThan(0);
+      expect(coloured(painted, ENERGY), skill).toHaveLength(painted.length);
+      expect(painted.filter((mark) => mark.name === "fillCircle").length, skill).toBe(2);
+      const box = impact?.casterBounds?.(HAND);
+      expect(box, skill).toBeDefined();
+      for (const p of painted.flatMap((mark) => mark.points)) {
+        expect(p.x >= (box?.left ?? NaN) && p.x <= (box?.right ?? NaN), skill).toBe(true);
+        expect(p.y >= (box?.top ?? NaN) && p.y <= (box?.bottom ?? NaN), skill).toBe(true);
+      }
+    }
+  });
+
+  it("is not painted without Energy, nor for the Energy Leadership gave the singer's cast", () => {
+    for (const skill of ZEALS) {
+      const age = GLINT_AT + 0.02;
+      expect(paid(skill, age, { energy: false }), skill).toEqual([]);
+      const cast = drawn(skill, age, { energy: true, caster: HAND, casterFeet: FEET });
+      expect(coloured(cast, ENERGY), skill).toEqual([]);
+    }
+  });
+
+  it("stands whole from the first frame under reduced motion", () => {
+    for (const skill of ZEALS) {
+      const still = paid(skill, 0, { reducedMotion: true });
+      expect(coloured(still, ENERGY).length, skill).toBeGreaterThan(0);
+      expect(paid(skill, 0.1, { reducedMotion: true }), skill).toEqual(still);
+    }
+  });
+
+  it("is never Energizing Chorus's: no Energy came in", () => {
+    expect(signatureOf(ENERGIZING)?.impact?.energyOnly).toBeUndefined();
+    expect(paid(ENERGIZING, GLINT_AT + 0.02)).toEqual([]);
+  });
+});
+
+describe("the cast test (1G2) (#5975)", () => {
+  it("takes the cast and a Zeal's Energy, and declines a message with only the chant's end", () => {
+    for (const statusId of [
+      "zealous-anthem",
+      "aria-of-zeal",
+      "lyric-of-zeal",
+      "energizing-chorus",
+    ] as const) {
+      const skill = `paragon.${statusId}`;
+      const spent = { kind: "status-expired", targetId: "me", statusId } as const;
+      const cast = strikeSent(skill, [
+        { kind: "status-applied", targetId: "me", statusId, durationSeconds: 10 },
+      ]);
+      expect(cast?.casterApplied, skill).toEqual([statusId]);
+      expect(strikeSent(skill, [spent]), skill).toBeUndefined();
+      const answer = strikeSent(skill, [{ kind: "energy-gain", targetId: "me", amount: 7 }, spent]);
+      expect(answer?.energy, skill).toBe(skill === ENERGIZING ? undefined : true);
     }
   });
 });

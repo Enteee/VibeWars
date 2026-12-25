@@ -19,7 +19,7 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_ECHOES_SIGNATURES,
   // Leadership, the signets, the tests and the leader's own (1F2, #5933): the clasp, the raised line, the jaws, the gathering, the temper.
   ...STEEL_LEADERSHIP_SIGNATURES,
-  // Motivation, the Restorations (1G1, #5974): Command's held word and pair, the cup on the anthem plate, the bead taken, the breath with its gold line.
+  // Motivation, the Restorations (1G1, #5974): Command's held word and pair, the cup on the anthem plate, the bead taken, the breath with its gold line; the Zeals and Energizing Chorus (1G2, #5975): the glint.
   ...STEEL_MOTIVATION_SIGNATURES,
   // The sear, from Restoration board E, the costly hands (#5619).
   "paragon.cautery-signet": CAUTERY_SIGNET,

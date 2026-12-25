@@ -145,9 +145,13 @@ const LEAD_IDS = ["lead-the-way", "theyre-on-fire"] as const;
 /** The Paragon's Motivation chants on it too, `steel-motivation.test.ts`. */
 const CUP_IDS = [
   "aria-of-restoration",
+  "aria-of-zeal",
   "ballad-of-restoration",
   "chorus-of-restoration",
+  "energizing-chorus",
+  "lyric-of-zeal",
   "song-of-restoration",
+  "zealous-anthem",
 ] as const;
 /** A shout with no plate of its own: C2's stitches. */
 const UNREGISTERED = "i-will-avenge-you";
