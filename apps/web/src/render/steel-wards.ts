@@ -30,7 +30,7 @@
 import { findStatusDefinition } from "@vibewars/game-core";
 import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
-import { clamp01, none } from "./signature-kit.js";
+import { clamp01, none, STILL_FLASH } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -417,12 +417,18 @@ function paintSeeping(painter: SignaturePainter, frame: OnBodyFrame, alpha: numb
   }
 }
 
-/** The seep drawn out where the hex lands; its pulse, a message with damage alone, is declined. */
+/**
+ * The seep drawn out where the hex lands, or a still flash of it under reduced
+ * motion; its pulse, a message with damage alone, is declined.
+ */
 const SEEP_LAND: ImpactArt = {
   takes: (strike) => strike.hits.some((hit) => hit.applied.includes(SEEPING)),
-  life: () => SEEP_SECONDS,
+  life: ({ reducedMotion }) => (reducedMotion ? STILL_FLASH : SEEP_SECONDS),
   paintGround: none,
   paintAir(painter, { hits, radius, age, reducedMotion }) {
+    if (reducedMotion ? age >= STILL_FLASH : age > SEEP_SECONDS) {
+      return;
+    }
     for (const { at, applied } of hits) {
       if (applied.includes(SEEPING)) {
         paintSeep(painter, placeAt(at, radius, 0), drawnOut(age, reducedMotion), 1);

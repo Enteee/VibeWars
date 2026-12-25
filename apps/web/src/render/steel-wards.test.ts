@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import type { GuardBeat } from "./guard-beats.js";
+import { STILL_FLASH } from "./signature-kit.js";
 import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
 import {
   blowOn,
@@ -452,6 +453,11 @@ describe("Seeping Wound (E3)", () => {
     expect(over(SEEPING, { ...HEXED, startedAt: CLOCK, reducedMotion: true })).toEqual(
       over(SEEPING, HEXED),
     );
+  });
+
+  it("leaves the foe to the worn seep once it has landed, sooner under reduced motion", () => {
+    expect(landing(SEEP_SECONDS + 0.01)).toEqual([]);
+    expect(landing(STILL_FLASH, true)).toEqual([]);
   });
 
   it("draws only on the foe it hexed", () => {
