@@ -1,5 +1,5 @@
 // Study board for #5982: the Dervish's Earth Prayers, board C, the dust (the
-// seven flash enchantments whose cast strikes the foes around her, and
+// seven dust enchantments whose cast strikes the foes around her, and
 // Mystic Sandstorm). It sits on the worn Earth marks
 // (`5273-earth-statuses-study.mjs`) and takes its sand from the scythes
 // (`5273-steel-scythes-study.mjs`, `5273-steel-releases-study.mjs`); it adds,

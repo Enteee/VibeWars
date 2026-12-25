@@ -79,10 +79,20 @@ Confirmed at `f826afb74f`:
   `OnBodyFrame.releasedBy`: the skill of a message whose caster is the body
   and which removed the status. A new field, not a wider `spentBy`, so no
   existing look changes. No wire change.
-- **Neither message carries an area**: the skills have no `skill.area` and
-  the triggers no `logsArea`, so `frame.radius` is the actor's and
-  `frame.at` a hit. The ring draws from `casterFeet` at `AREA_NEARBY` or
-  `AREA_ADJACENT`.
+- **Only Ebon Dust Aura's cast carries an area.** It has a `skill.area`
+  (`catalog/dervish.ts:2739`, `AREA_NEARBY` round the caster), logged with
+  its cast (`match/simulation.ts:6229`): there `frame.at` is her feet and
+  `frame.radius` 81. The other six have none, so on their casts `frame.at`
+  is a hit and `frame.radius` the actor's. No end message has one: none
+  of their triggers sets `logsArea`. The ring draws from `casterFeet` at
+  `AREA_NEARBY` or `AREA_ADJACENT` on all seven, and `bounds` must cover
+  both cases.
+- **She is a hit of her own cast once the hem ships.** `signatureStrikeOf`
+  marks the target of any applied status with an `onBody` look
+  (`combat-feedback.ts:435`), so all seven casts hold her in `frame.hits`,
+  `marked`. Landings skip `hit.marked` (`arcane-burden.ts:748` tests it),
+  or sand and thorns land on her too. With no foe near, `frame.hits` is her
+  alone: the ring and the hem play, no landing does.
 - **Mystic Sandstorm would get no gusts**: `pulseTimes`
   (`skill-signatures.ts:787`) reads only top-level effects, and both storms
   sit inside an `if` (`catalog/dervish.ts:1040`), so it returns none. It
@@ -96,6 +106,13 @@ messages); **C2** the end payoffs, Ebon's cure and the sandstorm.
 
 - **`releasedBy`** is the one new frame field, render-side only (above).
 - **`pulseTimes`** misses effects inside an `if`; C2 fixes it for the storm.
+- **Ebon Dust Aura's cast also gets the generic area flash**
+  (`combat-feedback.ts:931`): the team-coloured disc every skill with an
+  area gets, a 12% fill and a 2 px line for 0.4 s at the same 81 u. The
+  other six do not. It stays, as under every area skill. It is drawn over
+  `paintGround` (the floor band's body), so its line crosses the black ring
+  where the ring comes to rest; the run out from her feet reads inside it.
+  The board's rows do not draw it.
 - **The storm's doubling** has no mark: the ground effect's life is the tell.
 
 ## Beside boards
