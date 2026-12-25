@@ -1,4 +1,5 @@
 import type { SkillBar } from "../build.js";
+import type { CreatureLook } from "../creature-looks.js";
 import { isWeaponSetIndex, type WeaponSetIndex } from "../equipment/loadout.js";
 import {
   creatureResolvedEquipment,
@@ -517,28 +518,6 @@ export interface CreatureOrder {
   readonly kind: "mode";
   readonly mode: CompanionMode;
 }
-
-/**
- * What a creature looks like (#1162): the glyph on its plate. The wire mirrors it as `CREATURE_LOOKS`, a test holding the two.
- */
-export const CREATURE_LOOKS = [
-  "beast",
-  "bone-minion",
-  "bone-horror",
-  "bone-fiend",
-  "vampiric-horror",
-  "flesh-golem",
-  "shambling-horror",
-  "jagged-horror",
-  "binding-spirit",
-  "nature-spirit",
-  "priest",
-  "guild-lord",
-  "guard",
-  "ghostly-hero",
-  "rat",
-] as const;
-export type CreatureLook = (typeof CREATURE_LOOKS)[number];
 
 /** The spirit looks (#5531, #5585): a spirit arrives beside its caster, not on it. */
 const SPIRIT_LOOKS: ReadonlySet<CreatureLook> = new Set(["binding-spirit", "nature-spirit"]);

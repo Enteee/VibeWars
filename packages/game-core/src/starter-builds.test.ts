@@ -8,11 +8,11 @@ import { PROFESSIONS } from "./professions.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "./ruleset.js";
 import { IMPLEMENTED_SKILLS, getSkill } from "./skills/catalog.js";
 import {
-  SOLO_FOE_BUILDS,
   STARTER_BUILDS,
   pickBuildFrom,
   pickSoloFoeBuild,
   pickStarterBuild,
+  soloFoeBuilds,
 } from "./starter-builds.js";
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1.attributes;
@@ -101,7 +101,7 @@ describe("pickStarterBuild (#852)", () => {
   });
 });
 
-describe("SOLO_FOE_BUILDS (#3888)", () => {
+describe("soloFoeBuilds (#3888)", () => {
   const roleOfBuild = (build: PlayerBuild) => {
     const weapon = getWeapon(build.equipment.weaponSets[0].mainHand.weaponId);
     const bar = build.skillBar.flatMap((id) => {
@@ -112,8 +112,8 @@ describe("SOLO_FOE_BUILDS (#3888)", () => {
   };
 
   it("holds starter builds, none a bot plays as a healer", () => {
-    expect(SOLO_FOE_BUILDS.length).toBeGreaterThan(0);
-    for (const build of SOLO_FOE_BUILDS) {
+    expect(soloFoeBuilds().length).toBeGreaterThan(0);
+    for (const build of soloFoeBuilds()) {
       expect(STARTER_BUILDS, build.name).toContain(build);
       expect(roleOfBuild(build), build.name).not.toBe("healer");
     }
@@ -122,9 +122,9 @@ describe("SOLO_FOE_BUILDS (#3888)", () => {
   it("leaves out the pure-heal Monk, and only the healers", () => {
     const wordOfHealing = (build: PlayerBuild) => build.name.startsWith("Word of Healing (");
     expect(STARTER_BUILDS.some(wordOfHealing)).toBe(true);
-    expect(SOLO_FOE_BUILDS.some(wordOfHealing)).toBe(false);
+    expect(soloFoeBuilds().some(wordOfHealing)).toBe(false);
     const healers = STARTER_BUILDS.filter((build) => roleOfBuild(build) === "healer");
-    expect(SOLO_FOE_BUILDS.length + healers.length).toBe(STARTER_BUILDS.length);
+    expect(soloFoeBuilds().length + healers.length).toBe(STARTER_BUILDS.length);
   });
 
   it("pickSoloFoeBuild never picks a healer", () => {

@@ -191,11 +191,11 @@ export {
 export type { JoinLoadout, JoinRefusal } from "./join-loadout.js";
 export { loadoutOf, resolveJoinLoadout } from "./join-loadout.js";
 export {
-  SOLO_FOE_BUILDS,
   STARTER_BUILDS,
   pickBuildFrom,
   pickSoloFoeBuild,
   pickStarterBuild,
+  soloFoeBuilds,
 } from "./starter-builds.js";
 export { ELITE_ZAISHEN_MAP, drawZaishen, zaishenMoraleBoost } from "./elite-zaishen.js";
 export {
@@ -272,12 +272,12 @@ export { fighter, runHeadlessMatch } from "./tools/headless-match.js";
 export type { BenchCrowd, BenchField, TickBench } from "./tools/tick-bench.js";
 export { DENSE_FIELD, runTickBench, tickStats } from "./tools/tick-bench.js";
 
+export { CREATURE_LOOKS, type CreatureLook } from "./creature-looks.js";
 export type {
   Creature,
   CreatureKind,
   CompanionMode,
   CreatureOrder,
-  CreatureLook,
   GroundEffect,
   MatchLayers,
   MatchMapFields,
@@ -292,7 +292,6 @@ export type {
 } from "./match/simulation.js";
 export {
   countsForTeam,
-  CREATURE_LOOKS,
   loadoutSpec,
   MAX_CREATURES,
   MAX_MAP_CREATURES,

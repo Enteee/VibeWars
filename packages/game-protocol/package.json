@@ -4,6 +4,7 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Wire contract shared by client and server: message names, payload shapes, protocol version.",
   "exports": {
     ".": {
