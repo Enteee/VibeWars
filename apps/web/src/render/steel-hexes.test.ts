@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { STILL_FLASH } from "./signature-kit.js";
-import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
+import {
+  onBodyOf,
+  signatureOf,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
 import {
   bodyArt,
+  hit,
   inkOf,
   marks,
   onBody,
@@ -11,10 +18,14 @@ import {
   strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
-import { SHADOW } from "./steel-daggers.js";
+import { laidPalmOf, PALM_CAST, paintPalm } from "./steel-crits.js";
+import { landingOf, SHADOW, thrustAlpha } from "./steel-daggers.js";
+import { bandsOf } from "./steel-hammers.js";
 import {
   DEADLY_HEXES,
   ELITE_HEXES,
+  HASTE,
+  HASTE_LONG,
   hastePlace,
   PROMISE_PAID,
   SCAR,
@@ -37,6 +48,9 @@ const LANDED = 10;
 const CLOCK = 12;
 const WALKING = { x: 1, y: 0 };
 
+const SHROUD = "shroud-of-silence";
+const SIPHON = "siphon-speed";
+const HASTED = "siphon-speed-haste";
 const TOXIN = "enduring-toxin";
 const FEAR = "shameful-fear";
 const PROMISE = "assassins-promise";
@@ -74,22 +88,26 @@ function cutLong(painted: readonly Mark[]): number {
   return to - from;
 }
 
+/** What a hex has besides its worn look: the Promise's pay (G2), the Shroud's hand and her haste (G3). */
+const HOOKS: Readonly<Record<string, readonly string[]>> = {
+  [PROMISE]: ["impact", "onBody"],
+  [SHROUD]: ["cast", "impact", "onBody"],
+  [SIPHON]: ["onBody", "onBodyCaster"],
+};
+
 describe("the scar's hooks (G1)", () => {
   it("registers the eleven, each a worn look alone on the status its skill puts on the foe", () => {
     expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(DEADLY_HEXES.map(skillOf));
     for (const id of DEADLY_HEXES) {
-      // The Promise's impact is its pay (G2).
-      const hooks = id === PROMISE ? ["onBody", "impact"] : ["onBody"];
-      expect(Object.keys(signatureOf(skillOf(id)) ?? {})).toEqual(hooks);
+      expect(Object.keys(signatureOf(skillOf(id)) ?? {}).sort()).toEqual(HOOKS[id] ?? ["onBody"]);
       expect(statusOf(skillOf(id))).toBe(id);
       expect(onBodyOf(id)).toEqual({ skillId: skillOf(id), art: SCAR });
       expect(bodyArt(skillOf(id))).toBe(SCAR);
     }
   });
 
-  it("draws nothing on her for Siphon Speed's haste, nor under any body", () => {
-    expect(onBodyOf("siphon-speed-haste")).toBeUndefined();
-    expect(over("siphon-speed-haste")).toEqual([]);
+  it("draws no scar for Siphon Speed's haste, and nothing under any body", () => {
+    expect(over(HASTED)).toEqual([]);
     const under = marks((painter) => {
       SCAR.paintUnder(painter, wearing(TOXIN));
     });
@@ -448,5 +466,107 @@ describe("Assassin's Promise paid (G2)", () => {
     expect(paid(0, true)).not.toEqual([]);
     expect(paid(STILL_FLASH - 0.01, true)).toEqual(paid(0, true));
     expect(paid(STILL_FLASH, true)).toEqual([]);
+  });
+});
+
+describe("Shroud of Silence's hand (G3)", () => {
+  const shroud = signatureOf(skillOf(SHROUD));
+  const laid = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    marks((painter) => {
+      shroud?.impact?.paintAir(painter, strike(age, { hits: [hit({ targeted: true })], ...at }));
+    });
+  /** The palm at `alpha` where F2 lays it, and nothing else. */
+  const palmAt = (alpha: number): Mark[] => {
+    const frame = strike(0.05, { hits: [hit({ targeted: true })] });
+    const land = landingOf(frame, hit({ targeted: true }));
+    const palm = land && laidPalmOf(land, bandsOf(frame), false);
+    if (palm === undefined) {
+      throw new Error("no palm");
+    }
+    return marks((painter) => {
+      paintPalm(painter, palm.at, 1, palm.thumb, alpha);
+    });
+  };
+
+  it("casts with the hand drawn back, as F's touches do", () => {
+    expect(shroud?.cast).toBe(PALM_CAST);
+  });
+
+  it("lays the open palm over nothing, whatever it applied", () => {
+    expect(laid(0.05)).toEqual(palmAt(thrustAlpha(0.05, false)));
+    expect(laid(0.05)).not.toEqual([]);
+    for (const applied of [[], [SHROUD]]) {
+      expect(laid(0.05, { hits: [hit({ targeted: true, applied })] })).toEqual(laid(0.05));
+    }
+    expect(laid(AIR_CAP)).toEqual([]);
+  });
+
+  it("is one short still under reduced motion", () => {
+    expect(laid(0, { reducedMotion: true })).toEqual(palmAt(1));
+    expect(laid(STILL_FLASH - 0.01, { reducedMotion: true })).toEqual(palmAt(1));
+    expect(laid(STILL_FLASH, { reducedMotion: true })).toEqual([]);
+  });
+});
+
+describe("Siphon Speed's haste on her (G3)", () => {
+  const her = (at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+    onBody(CLOCK, { statusId: HASTED, worn: [HASTED], ...at });
+  const hasted = (at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) => {
+      HASTE.paintOver(painter, her(at));
+    });
+  /** How far `painted` runs along her shoulder, u from the haste's middle, without the round ends. */
+  const long = (painted: readonly Mark[]): number => {
+    const { middle, way } = hastePlace(FEET, R);
+    const along = coloured(painted, MOTION)
+      .flatMap(inkOf)
+      .map((p) => (p.x - middle.x) * way.x + (p.y - middle.y) * way.y);
+    return Math.max(...along) - Math.min(...along) - 1.2;
+  };
+
+  it("is her status's look, and the scar still the foe's", () => {
+    expect(onBodyOf(HASTED)).toEqual({ skillId: skillOf(SIPHON), art: HASTE });
+    expect(onBodyOf(SIPHON)).toEqual({ skillId: skillOf(SIPHON), art: SCAR });
+  });
+
+  it("lies at her left shoulder, a grey streak with a steel head", () => {
+    const { middle } = hastePlace(FEET, R);
+    const painted = hasted();
+    expect(painted.map(({ colour }) => colour)).toEqual([MOTION, SHADOW, STEEL]);
+    for (const p of painted.flatMap(inkOf)) {
+      expect(Math.hypot(p.x - middle.x, p.y - middle.y)).toBeLessThan(HASTE_LONG / 2 + 1);
+    }
+  });
+
+  it("draws in over 300 ms, half of it at 150", () => {
+    const at = (age: number): Mark[] => hasted({ clock: LANDED + age });
+    expect(long(at(0.15))).toBeCloseTo(HASTE_LONG / 2);
+    expect(long(at(0.3))).toBeCloseTo(HASTE_LONG);
+    expect(at(0.3)).toEqual(hasted());
+  });
+
+  it("is whole at once under reduced motion and when it was put on again", () => {
+    expect(hasted({ clock: LANDED, reducedMotion: true })).toEqual(hasted());
+    expect(hasted({ clock: LANDED, renewedAt: LANDED })).toEqual(hasted());
+  });
+
+  it("fades over 0.3 s at its end", () => {
+    const ending = (t: number): Mark[] => marks((painter) => HASTE.end?.paint(painter, her(), t));
+    expect(HASTE.end?.seconds).toBe(FADE_SECONDS);
+    expect(ending(0)).toEqual(hasted());
+    ending(0.5).forEach(({ alpha }, index) => {
+      expect(alpha).toBeCloseTo((hasted()[index]?.alpha ?? 0) / 2);
+    });
+    expect(ending(1).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
+  it("stays put and clear of the scars she wears herself", () => {
+    const worn = [...DEADLY_HEXES.slice(0, 4), HASTED];
+    expect(hasted({ worn })).toEqual(hasted());
+    const scars = DEADLY_HEXES.slice(0, 4).flatMap((id) => over(id, { worn }).flatMap(inkOf));
+    const streak = hasted({ worn }).flatMap(inkOf);
+    for (const p of streak) {
+      expect(Math.min(...scars.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))).toBeGreaterThan(1);
+    }
   });
 });

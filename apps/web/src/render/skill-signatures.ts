@@ -717,6 +717,8 @@ export interface SkillSignature {
   readonly impact?: ImpactArt;
   /** Its status on the bodies that carry it (#5283). */
   readonly onBody?: OnBodyArt;
+  /** What its hex's `casterStatus` wears on its caster (#5993): nothing unless declared. */
+  readonly onBodyCaster?: OnBodyArt;
   /** The nature spirit it plants (#5607): the patch at its feet and the token in its halo. */
   readonly spiritBody?: SpiritBodyArt;
 }
@@ -941,9 +943,29 @@ const ON_BODY_SKILL = new Map<string, string>(
   }),
 );
 
-/** The `onBody` art a status wears on a body, and the skill it is that skill's for. */
+/**
+ * The skill whose `onBodyCaster` art each `casterStatus` wears (#5993). Only
+ * of the skills that declare one: Life Siphon's regeneration must not wear
+ * the hex's own mark on the Necromancer.
+ */
+const ON_BODY_CASTER_SKILL = new Map<string, string>(
+  Object.entries(SKILL_SIGNATURES).flatMap(([skillId, signature]) => {
+    const skill = getSkill(skillId);
+    if (signature?.onBodyCaster === undefined || skill === undefined) {
+      return [];
+    }
+    return ownStatusesOf(skill).flatMap((statusId) => {
+      const casterStatus = findStatusDefinition(statusId)?.casterStatus;
+      return casterStatus === undefined ? [] : [[casterStatus, skillId] as const];
+    });
+  }),
+);
+
+/** The `onBody` or `onBodyCaster` art a status wears on a body, and the skill it is that skill's for. */
 export function onBodyOf(statusId: string): { skillId: string; art: OnBodyArt } | undefined {
-  const skillId = ON_BODY_SKILL.get(statusId);
-  const art = skillId === undefined ? undefined : signatureOf(skillId)?.onBody;
+  const own = ON_BODY_SKILL.get(statusId);
+  const skillId = own ?? ON_BODY_CASTER_SKILL.get(statusId);
+  const signature = skillId === undefined ? undefined : signatureOf(skillId);
+  const art = own === undefined ? signature?.onBodyCaster : signature?.onBody;
   return skillId === undefined || art === undefined ? undefined : { skillId, art };
 }

@@ -371,7 +371,7 @@ function paintShove(
  * A palm's land: `open` wide, over the `mark` its skill places, the shove behind
  * it when it knocked the foe down; no shove under reduced motion, being motion.
  */
-function palmLand(mark: "opening" | "latch" | "none", open = 1): ImpactArt {
+export function palmLand(mark: "opening" | "latch" | "none", open = 1): ImpactArt {
   return {
     // A strip that found nothing sends no event, and the hand still grasps.
     ...(mark === "none" ? { emptyTarget: true as const } : {}),
