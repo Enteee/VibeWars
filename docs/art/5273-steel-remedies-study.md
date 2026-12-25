@@ -56,3 +56,49 @@ vocab are not written. The wire facts under "To check" are open.
   `5273-steel-remedies-study.mjs`, modelled on
   `5273-steel-motivation-study.mjs`. Two slices, lane `area:render-5`, after
   #5976: the two chants; the three signets.
+
+## Settled since (write the doc from this)
+
+The vocab and the script are written and the board renders. LEFT: look at
+the png (each row, downscaled), fix what reads badly, replace this file with
+the real doc (headings as board G's), typecheck/lint/prettier, PR, CI.
+
+- **Aria**: `#useNextSkill` (`simulation.ts:6649`), after the spell, one
+  message under the aria's id, source the ally: `status-removed` of the hex
+  and the aria's `status-expired`. No hex: the expired alone, so the bead
+  alone. The art needs `removalHits`; `removedHexes` is exact.
+- **Song**: `#useNextSkillRules` (`:4607`) as the skill starts; the
+  `status-expired` alone, under the song's id, as Energizing Chorus. Any
+  skill spends it. A swallowed interrupt DOES reach the client, as
+  `interrupt-missed` (`effects.ts:2834`, `castInterruptible` `:1277`), but
+  nothing in it says the song was why: the named gap.
+- **Aggression**: `adrenaline-gained` and `effect-skipped` are dropped at
+  `wire.ts:482-484` (the card says they reach the client: wrong). The slice
+  reads the caster's worn shout or chant (`findStatusDefinition(id)
+.category`) from the snapshot, beside `casterDown` in
+  `strikeInSnapshot` (`combat-feedback.ts`). It must look at the snapshot
+  before the message too: a chant kept for the next skill or signet (Lyric
+  of Zeal) is spent by this very signet in the same tick. The cleaner way is
+  a game-core card that lets `adrenaline-gained` on the wire; board H's
+  Inspirational Speech wants it too.
+- **Notches** sit under the hand, not over the clasp: the spear's head is
+  there.
+- **The clasp lights on release always**, F's rule unchanged (this replaces
+  "Direction proposed" 4). An empty cast is the clasp and then nothing: the
+  art accepts the message and paints nothing, as `costly(seared, ...)` does,
+  for a `takes` that declines leaves it to the generic marks.
+- **Remedy**: `removalHits`, a hit on her with `removed`.
+- **Cautery is already drawn on main**, in the Ritualist's ash:
+  `CAUTERY_SIGNET` (`spirit-heals.ts`, #5619, `signatures/paragon.ts`;
+  `5273-spirit-heals-study.md` row 10). Proposed: this board redraws it in
+  steel and the signet slice removes the ash one (its `sear` and tests too).
+  The architect was told on Telegram and has not answered yet.
+- **Cautery's wire**: `remove-status` asks for conditions only, so
+  `hit.removed` is exactly the conditions (the card's "imprecision" does not
+  arise). Party is players and party members on her team, no creatures, any
+  range, so `hitBounds`. Zero removed: `apply-status` returns before
+  landing (`effects.ts:2526`), so no Burning. Heat keys on
+  `frame.casterApplied` holding `burning`, not `hit.burned`: Infuse
+  Condition can move the Burning to a minion.
+- The notches and the hot clasp are drawn at `frame.caster` and need
+  `casterBounds`.
