@@ -66,10 +66,11 @@ violet; steel on the two that cut and the one honed against the foe.
   frayed to three dashes under one hairline (Mark of Insecurity); a steel
   point 2.8 u long at the leading end aimed at the body (Augury of Death);
   the edge turned, lit steel along the inner side (Siphon Strength); a thin
-  wire run 5.2 u off the rim from the leading end, outward and forward, to
-  a barb (Scorpion Wire). Each differs in shape, not tone. Every tail and
-  the wire leave the rim outward: scar ends are 2.4 u apart, and nothing
-  of one slot lies on the next.
+  wire run 5.2 u off the cut's middle, outward and forward, to a barb
+  (Scorpion Wire). Each differs in shape, not tone. Every tail and the
+  wire leave the rim outward, and nothing sits at a leading end but the
+  seal, the hook and the point, which turn in or across: scar ends are
+  2.4 u apart, and nothing of one slot lies on the next.
 - **Hers.** What she whets sits at her lower right (E's hones); what she
   takes sits at her left shoulder, 4.6 u out at 10 o'clock, up-screen of
   the scars' quarter: Siphon Speed's haste, a grey streak 7 u long with a
@@ -279,12 +280,16 @@ zoom with bars, a ring and a band.
 - The enchantment ring at r+2.5 and the stance band inside it never reach
   4.6 u out; the scars sit outside both.
 - Every tail and the wire leave the rim outward: the toxin's beads drip
-  off its tail end from 1.2 u out, the fear's ticks run out splayed, the
-  speed's streak goes out and back at 0.6 rad, the wire out and forward at
-  0.5 rad. Scar ends are 2.4 u apart, centre to centre 8.4 u, so a tip run
-  along the rim lay on the next cut (the first toxin tail did, by 1.3 u
-  standing and 1.9 u moving, charcoal on charcoal). Off the rim, every tip
-  is past 2.4 u out before it is 2.4 u along, and reads whole with a cut on
+  off its tail end from 1.2 u out, the fear's ticks leave the tail a full
+  unit out, splayed 0.15 and 0.55 rad back, the speed's streak goes out and
+  back at 0.6 rad, the wire leaves the cut's middle out and forward at 0.4
+  rad, 2 u short of its own leading end and clear of the motion streak
+  that out-and-back would meet from slot 4. Scar ends are 2.4 u apart, centre to centre 8.4 u, and each cut's
+  round cap reaches 1.45 u past its end, so a tip run along the rim lay on
+  the next cut (the first toxin tail did, by 1.3 u standing and 1.9 u
+  moving, charcoal on charcoal; the first wire left the leading end, where
+  the fear's ticks from the slot before arrive). Off the rim, every tip is
+  clear of the next cap by at least 1.1 u, and reads whole with a cut on
   both sides: row 12, panel 2, the seal, the stretched tail, the lit ticks
   and the wire in slots 1 to 4 beside the seep.
 
@@ -412,8 +417,8 @@ eleven has a signature. The frames: `OnBodyFrame` (`skill-signatures.ts:537`:
 5. **`worn` has no source.** Four Assassins' hexes on one foe are told
    apart by nothing, and the halo is one. Accepted: slots by catalog order.
 6. **No caster position on `OnBodyFrame`.** Scorpion Wire's wire cannot
-   point at her; it leaves the rim outward and forward, the same way on
-   every body. Accepted.
+   point at her; it leaves the cut's middle outward and forward, the same way
+   on every body. Accepted.
 7. **The faster expiry is not drawn** (Mark of Insecurity): the rings are
    the renderer's and run down at their own pace on screen. The fray is the
    sign. Accepted.

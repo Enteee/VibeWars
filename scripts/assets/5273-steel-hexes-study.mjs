@@ -280,15 +280,18 @@ const threeUp = (three, y = 112) =>
 const hexed = (t, ids, o = {}, more = {}, V = E) =>
   foe(t, { hexed: true, ...more, over: V.scars(t, ids, o) + (more.over ?? "") });
 /**
- * The foe's `them` for `pair`: hexed, wearing one scar `id` with `o` (its landing `k`, `moving`).
- * @param {HexId} id @param {{ k?: number, moving?: Pt, a?: number }} [o] @param {Partial<Actor>} [more]
+ * The foe's `them` for `pair`: hexed, wearing one scar `id` with `o` (its landing `k`, `moving`),
+ * standing `at` (the near foe unless `pair` puts them far).
+ * @param {HexId} id @param {{ k?: number, moving?: Pt, a?: number, at?: Pt }} [o] @param {Partial<Actor>} [more]
  */
-const wearing = (id, o = {}, more = {}) =>
-  /** @type {Partial<Actor>} */ ({
+const wearing = (id, o = {}, more = {}) => {
+  const { at = FOE, ...rest } = o;
+  return /** @type {Partial<Actor>} */ ({
     hexed: true,
     ...more,
-    over: E.scar(FOE, id, { slot: 1, ...o }) + (more.over ?? ""),
+    over: E.scar(at, id, { slot: 1, ...rest }) + (more.over ?? ""),
   });
+};
 /** Short names for the grids. @type {Record<HexId, string>} */
 const SHORT = {
   "shroud-of-silence": "shroud",
@@ -623,7 +626,7 @@ rows.push({
   ],
   captions: [
     "The cast: 1 s, the scar drawn out at the landing. The foe is faster at once, and a frightened foe that stands still is safe: the mark must say both.",
-    "Worn still: two charcoal ticks running off the scar's tail, angled apart, the feet of something fleeing. Dark while the foe stands.",
+    "Worn still: two charcoal ticks running off the scar's tail, a unit off the rim and angled apart, the feet of something fleeing. Dark while the foe stands.",
     "Worn moving: the ticks turn to steel's edge while `moving` is set, the sting shown live. The pulse (`simulation.ts:3243`) sends one message a second under the hex's id, with damage only when the foe moved; G declines it through `takes` as E3 declined the seep's, so the renderer's float and burst stay. The lit ticks and the float say one thing from two sides.",
     "Game zoom: dark, lit with the float, and beside the seep (Seeping Wound's bead is red and at its leading end; the fear's ticks are at its tail and never red).",
   ],
@@ -666,7 +669,7 @@ rows.push({
 rows.push({
   name: "Augury of Death (5e, 1 s, 20 s; half range): under half health, Deep Wound 17 s and she steps to them, 29 s; the point, then driven in",
   beats: [
-    pair({ far: true, them: wearing("augury-of-death", { k: 0.4 }), air: castBar(ME, 1) }),
+    pair({ far: true, them: wearing("augury-of-death", { k: 0.4, at: FAR }), air: castBar(ME, 1) }),
     pair({ them: wearing("augury-of-death") }),
     scene({
       actors: [
@@ -746,8 +749,8 @@ rows.push({
 rows.push({
   name: "Scorpion Wire (5e, 1 s, 10 s; half range): more than 75' apart, she steps to them and they are knocked down, 17.6 s; the wire, then snapped",
   beats: [
-    pair({ far: true, them: wearing("scorpion-wire", { k: 0.4 }), air: castBar(ME, 1) }),
-    pair({ far: true, them: wearing("scorpion-wire") }),
+    pair({ far: true, them: wearing("scorpion-wire", { k: 0.4, at: FAR }), air: castBar(ME, 1) }),
+    pair({ far: true, them: wearing("scorpion-wire", { at: FAR }) }),
     scene({
       actors: [
         her(ME, FOE, "none", { fade: 0.25, bar: false }),
@@ -767,7 +770,7 @@ rows.push({
   ],
   captions: [
     "The cast: 1 s at half range, `aftercast: false`, the scar drawn out at the far landing. The foe wears it close or far; it fires only far.",
-    "Worn: a thin charcoal wire run on from the scar's leading end, 5.2 u, to a barb, outward and forward off the rim (0.5 rad off the normal). It points at nobody: the frame names no caster position. Off the rim it clears the slot before it and the seep.",
+    "Worn: a thin charcoal wire run off the scar's middle, 5.2 u, to a barb, outward and forward off the rim (0.4 rad off the normal). It points at nobody: the frame names no caster position. Nothing of it at either end, so the slot before and the seep never touch it.",
     "Fired: `#fireSourceApart` (`simulation.ts:3347`) sends one message under the hex's id: `shadow-stepped` of her to them, `knocked-down` on the bearer, the hex expired. G: the wire taut and lit for the first third, then snapped at its middle with a spark, two lit ends, the scar fading under it. The fall is the renderer's pose; the step is her body moved (decision 3).",
     "Game zoom: the wire worn, taut and lit, snapped over the fallen body. Snapped is the one moment a G mark is brighter than its halo, and the halo is gone the same frame.",
   ],
@@ -807,7 +810,7 @@ rows.push({
   ],
   captions: [
     "Scar, seep, hone at 1.6x. The seep is the same charcoal, longer, at the lower right, with a red bead when it bites. The hone is on her, with a lit edge and a kind on it. The scar is on them, short, with a tip. Charcoal on a foe's lower rim is always a Deadly Arts hex.",
-    "Neighbours at 2.6x, the worst case: the seep in slot 0, the seal, the toxin and the fear on a moving foe, the wire in slot 4. Every tail and the wire leave the rim outward, so the stretched beads, the lit ticks and the wire each read whole with a cut on either side; nothing of one slot lies on the next. A Necromancer's leech or a Mesmer's pane on the same foe hangs at the head, not on the rim.",
+    "Neighbours at 2.6x, the worst case: the seep in slot 0, the seal, the toxin and the fear on a moving foe, the wire in slot 4. Every tail and the wire leave the rim outward: stretched beads, lit ticks and wire each read whole beside their cuts; nothing of one slot lies on the next. A Necromancer's leech or a Mesmer's pane on the same foe hangs at the head, not on the rim.",
     "The bar line (#5883): the dashed r+8 and the bar's column boxed. Every slot is below the body's centre, so no scar, tip, wire or tail reaches the band at any zoom; the halo above the bar is the renderer's. Eight facings change nothing: the slots are screen-fixed, as E's hones.",
     "The eleven at game zoom, one each: the seal, the gap, the beads, the cross, the thin streak, the hook, the ticks, the dashes, the point, the lit inner edge, the wire. Each differs in shape, not tone; four carry the hairline.",
   ],

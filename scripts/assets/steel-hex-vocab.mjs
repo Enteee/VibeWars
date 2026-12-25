@@ -19,7 +19,7 @@
 //   mark-of-insecurity  frayed, the scar in three dashes
 //   augury-of-death     the point, steel at the leading end aimed at the body
 //   siphon-strength     the edge turned, lit steel along its inner side
-//   scorpion-wire       the wire, a thin line run on from the leading end
+//   scorpion-wire       the wire, a thin line run off the cut's middle
 //                       to a barb
 // The elites (Shroud, Promise, Insecurity, Siphon Strength) carry E's
 // hairline. Palette: E's charcoal and iron, steel for the two blades and
@@ -91,8 +91,10 @@ export function steelHexVocab(S) {
   const HASTE_AT = Math.PI + 0.6;
   const HASTE_LEN = 7;
 
-  /** The wire's line off a place: outward and forward, 0.5 rad off the normal. @param {{ n: Pt }} P */
-  const WIRE_D = (P) => rot(P.n, -0.5);
+  /** The wire's line off a place: outward and forward, 0.4 rad off the normal; back would end it in the trailing motion streak. @param {{ n: Pt }} P */
+  const WIRE_D = (P) => rot(P.n, -0.4);
+  /** Where the wire leaves its cut: the middle, 0.3 u out, so the junction with the slot before stays bare. @param {{ p: Pt, n: Pt }} P */
+  const wireRoot = (P) => add(P.p, P.n, u(0.3));
   /** @param {Pt} c @param {number} r @param {number} a */
   const on = (c, r, a) => /** @type {Pt} */ ([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]);
 
@@ -207,13 +209,14 @@ export function steelHexVocab(S) {
         const fill = o.moving ? STEEL.edge : SHADOW.cast;
         const w = o.moving ? 1.0 : 1.2;
         let s = "";
-        // both run outward off the rim, splayed, and end inside the 2.4 u
-        // before the next slot's cut
+        // both leave the tail a full unit off the rim, splayed outward and a
+        // little back, so neither lies on the next slot's cap (its end is
+        // 2.6 u on, 1.45 u wide): the far tick ends 1.1 u clear of it
         for (const [k, turn] of [
-          [0.3, 0.3],
-          [1.0, 0.85],
+          [0.3, 0.15],
+          [1.0, 0.55],
         ]) {
-          const r = add(tail, P.t, -u(k));
+          const r = add(add(tail, P.t, -u(k)), P.n, u(0.7));
           s += line([r, add(r, rot(P.n, turn), u(1.7))], fill, u(w), a);
         }
         return s;
@@ -233,13 +236,14 @@ export function steelHexVocab(S) {
         return run(P, -h + 0.4, h - 0.4, -1.0, STEEL.edge, 0.8, a);
       }
       case "scorpion-wire": {
-        // the wire: a thin line run on from the leading end to a barb,
-        // outward and forward off the rim (0.5 rad off the normal), clear
-        // of the slot before it and of the seep
-        const e = add(lead, WIRE_D(P), u(5.2));
+        // the wire: a thin line run off the cut's middle to a barb, outward
+        // and forward off the rim (0.4 rad off the normal): nothing of it at
+        // either end, so the slot before and the seep never touch it
+        const root = wireRoot(P);
+        const e = add(root, WIRE_D(P), u(5.2));
         const barb = add(e, rot(WIRE_D(P), 2.3), u(1.6));
         return (
-          line([lead, e], SHADOW.cast, u(0.6), a) +
+          line([root, e], SHADOW.cast, u(0.6), a) +
           line([e, barb], SHADOW.cast, u(0.9), a) +
           disc(e[0], e[1], u(0.45), STEEL.ironDark, a)
         );
@@ -319,7 +323,7 @@ export function steelHexVocab(S) {
    */
   const wireSnap = (t, slot, k = 0.5) => {
     const P = scarPlace(t, slot);
-    const lead = add(add(P.p, P.t, u(SCAR_LEN / 2)), P.n, u(0.3));
+    const lead = wireRoot(P);
     const d = WIRE_D(P);
     const e = add(lead, d, u(5.2));
     const a = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
