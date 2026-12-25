@@ -1,7 +1,8 @@
 # Earth Prayers, board C: the dust (#5982)
 
-DRAFT: decisions and findings settled; the board, vocab and the sections
-marked TODO are not made yet.
+Board: `5273-earth-dust-study.png`, drawn by
+`scripts/assets/5273-earth-dust-study.mjs` with
+`scripts/assets/earth-dust-vocab.mjs`. Values at rank 12.
 
 ## Family language
 
@@ -23,16 +24,16 @@ height; they are grey or brown on it.
 
 ## The eight
 
-| skill                 | sign on the hem                                             | the cast carries                 | the end                                                     |
-| --------------------- | ----------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
-| Staggering Force      | dark cracks through the lobes                               | sand slap (earth)                | a piece splits on each foe's chest: Cracked Armor           |
-| Dust Cloak            | loose grains adrift at 0.35 to 0.65 r                       | sand slap (earth)                | a band of sand across each foe's face: Blind                |
-| Aura of Thorns        | barbs standing out, r+2 to r+6                              | barbs (Bleeding)                 | three barbs in the ground at each foe's feet: Crippled      |
-| Mirage Cloak          | two pale ghosts of the hem, 4 u either side, under the body | sand slap (earth)                | crumbles                                                    |
-| Veil of Thorns        | thin barbed strands crossing up both flanks, inside the rim | barbs (piercing)                 | crumbles                                                    |
-| Ebon Dust Aura, elite | the crust itself black (`#15121a`, `#3a2f48`)               | black grains at the face (Blind) | black grains lift off her eyes and fall, only when it cured |
-| Armor of Sanctity     | smooth scales, one lit line on the top edge                 | the ring to 40 u only (Weakness) | crumbles                                                    |
-| Mystic Sandstorm      | none worn                                                   | the Elementalist's Sandstorm     | its own thinning                                            |
+| skill                 | sign on the hem                                                             | the cast carries                 | the end                                                     |
+| --------------------- | --------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
+| Staggering Force      | dark cracks through the lobes                                               | sand slap (earth)                | a piece splits on each foe's chest: Cracked Armor           |
+| Dust Cloak            | loose grains adrift at 0.35 to 0.65 r                                       | sand slap (earth)                | a band of sand across each foe's face: Blind                |
+| Aura of Thorns        | barbs standing out, r+2 to r+6                                              | barbs (Bleeding)                 | three barbs in the ground at each foe's feet: Crippled      |
+| Mirage Cloak          | two pale ghosts of the hem, 6 u either side, under the body                 | sand slap (earth)                | crumbles                                                    |
+| Veil of Thorns        | thin barbed strands crossing up both flanks, inside the rim                 | barbs (piercing)                 | crumbles                                                    |
+| Ebon Dust Aura, elite | the crust itself black (`#15121a`, `#3a2f48`), edged in the glint `#d8c8f0` | black grains at the face (Blind) | black grains lift off her eyes and fall, only when it cured |
+| Armor of Sanctity     | smooth scales, one lit line on the top edge                                 | the ring to 40 u only (Weakness) | crumbles                                                    |
+| Mystic Sandstorm      | none worn                                                                   | the Elementalist's Sandstorm     | its own thinning                                            |
 
 ## Decisions on the open points
 
@@ -55,7 +56,7 @@ height; they are grey or brown on it.
    other draws only its sign, and each sign has its own place.
 7. **Reduced motion**: the hem whole at once, the ring at rest at its
    radius, the pieces already landed, the ends as stills; the storm's
-   ground art holds and goes.
+   ground art holds and goes. Times in § Reduced motion.
 
 ## For the renderer
 
@@ -91,8 +92,79 @@ Slices, lane `area:render-5`, after #5976: **C1** the hem, the signs, their
 ends, `releasedBy`, the cast ring and its landings (`takes` declines the end
 messages); **C2** the end payoffs, Ebon's cure and the sandstorm.
 
-## TODO
+### Gaps, named
 
-Beside boards, The prayer board plan (17 + 17 + 27 + 23 + 1 = 85 counted and
-confirmed; Enchanted Haste is the one with no attribute; C 8 and D 9 as the
-issue lists), Reads apart, The stack, Floors, Gaps, Out of scope.
+- **`releasedBy`** is the one new frame field, render-side only (above).
+- **`pulseTimes`** misses effects inside an `if`; C2 fixes it for the storm.
+- **The storm's doubling** has no mark: the ground effect's life is the tell.
+
+## Beside boards
+
+- **Earth's worn marks** (`5273-earth-statuses-study.md`): the rule, the dark
+  edge, r+6 and the 600 ms end are theirs. The material and the hem are new.
+- **Scythe Mastery A and B** (`5273-steel-scythes-study.md`,
+  `5273-steel-releases-study.md`): the sand pair and B's ring, unchanged. B's
+  "sand shroud" is this hem.
+- **Earth's areas** (`5273-earth-areas-study.md`): `SANDSTORM`, unchanged.
+
+## The prayer board plan
+
+`catalog/dervish.ts` has 85 skills: Scythe Mastery 17 (boards A and B, done),
+Earth Prayers 17, Mysticism 27, Wind Prayers 23, no attribute 1 (Enchanted
+Haste).
+
+| board   | line          | skills                                                                                                                                                        |
+| ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C       | Earth Prayers | 8: this board                                                                                                                                                 |
+| D       | Earth Prayers | 9: Mystic Regeneration, Fleeting Stability, Vital Boon, Conviction, Vow of Strength, Sand Shards, Shield of Force, Signet of Pious Light, Pious Concentration |
+| E, F, G | Mysticism     | 27, split by their own studies                                                                                                                                |
+| H, I    | Wind Prayers  | 23, split by their own studies, and Enchanted Haste on the last                                                                                               |
+
+## Reads apart
+
+- **The seven** (row 9, panel 1): the hem says a Dervish's Earth prayer.
+  Black, barbs and ghosts read at game zoom; the other four need a look, and
+  the icons name them.
+- **Staggering Force from Dust Cloak**: one cast, two signs, two ends: split
+  on the chest, or a band on the face.
+- **The two Blinds**: Dust Cloak's is one sand band, Ebon Dust Aura's a
+  scatter of black grains.
+- **Thorns in the body bleed or pierce; thorns in the ground cripple.**
+- **Earth's armours** (row 9, panel 2): ochre shoulders, grey skin, grey
+  haze, grey shins. Only the hem is pale sand in a band at the feet.
+- **Holy** (row 9, panel 4): light with no outline, from above, against
+  matter with a dark edge. Armor of Sanctity stays matte.
+- **Mystic Sandstorm from Sandstorm**: they do not read apart, on purpose.
+
+## The stack
+
+Row 10. Four prayers are one hem and four signs, each in its own place. All
+seven are crowded but stay inside r+6. With Armor of Earth the chest plate
+stops above the hem. The hem and its signs are the screen's and never turn;
+the split plate and the bands at the eyes turn with the foe. Nothing on the
+hem comes near the bar line (r+8).
+
+**Load** (row 12): three Dervishes in one second are three ground rings, each
+gone 100 ms after it arrives, and one landing a body for each cast. Their
+ends are short straight lines, 200 ms.
+
+## Floors
+
+Row 11. On wet sand and sandstone the grains are near the floor in hue, and
+the shade line and dark edge hold them. On grass and in the hall the black
+ring is the weakest mark; every fourth grain is the glint, and the grains at
+the eyes and the Blind icon carry the hit.
+
+## Reduced motion
+
+Row 12, panels 3 and 4. An impact's air art is cut at `STILL_FLASH`, 0.15 s
+(`capped`, `signature-kit.ts:59`), so every landing stands still for 150 ms
+with the ring at its reach. The hem is whole at once. The end is one frame of
+the lumps on the ground for its 600 ms. The storm's ground holds, then goes.
+
+## Out of scope
+
+Any `.ts` under `apps/web/src/render`; catalogue, status or wire changes;
+board D, Mysticism and Wind Prayers beyond the counts; Scythe Mastery's A and
+B; the Elementalist's Sandstorm; the status icons; the brass ring. Player
+docs: none, an art study.
