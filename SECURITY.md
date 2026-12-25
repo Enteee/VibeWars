@@ -876,8 +876,17 @@ What it reports, and why each is not a finding:
   numbers only. An id the client does not know maps to the `unknown` icon,
   and the badge name is passed through `escapeAttribute`.
 - `generic_error_disclosure` in `scripts/bots/`: the messages stay on the
-  company's own host. `regex_dos` there and in `scripts/pvx/`: short patterns
-  over our own tooling's text.
+  company's own host.
+- `regex_dos` in `scripts/bots/` (`creds`, `hub-board`, `hub-filter`, `kpi`,
+  `protocol`, `runner-logs`, `runner-supervisor`, `runner-tail` and
+  `support-proxy`): some read outside text, such as a CI job's log, a run's
+  title or a jail's request line, but every flagged pattern is linear. Each
+  is anchored, tests one character, or repeats a class that cannot hold the
+  `-----` that starts it.
+- `regex_dos` in `scripts/pvx/import-dump.mjs`: an offline importer run by
+  hand over the PvX dump, which is untrusted text. A slow match only stalls
+  that run. In `scripts/ci/print-failures.mjs` and `scripts/readme-shots.mjs`:
+  linear patterns over a trace's entry names and our own page.
 - `regex_dos` in `net/transport/` (`player-key.ts`, `relay-offer.ts`,
   `ticket-key.ts`): anchored single-character-class patterns, linear in
   their input. `relay-offer.ts` also caps the content length before
