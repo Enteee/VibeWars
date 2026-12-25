@@ -947,6 +947,9 @@ const HEALS: readonly string[] = [
   "ranger.heal-as-one",
 ];
 
+/** Swung at arm's length (#5932): the one shot that draws nothing of its flight. */
+const SWUNG = "paragon.spear-swipe";
+
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
 const STRIKE_SKILLS = Object.keys(SKILL_SIGNATURES).filter(
   (id) =>
@@ -1057,6 +1060,12 @@ describe("every strike (#5279)", () => {
         art.paintGround(painter, frame);
         art.paintAir(painter, frame);
       };
+      if (id === SWUNG) {
+        expect(art.noSprite).toBe(true);
+        expect(seen(paint(shot(3)))).toEqual([]);
+        return;
+      }
+      expect(art.noSprite).toBeUndefined();
       expect(seen(paint(shot(3))).length).toBeGreaterThan(0);
       expect(seen(paint(shot(3, { reducedMotion: true })))).toEqual(
         seen(paint(shot(3.37, { reducedMotion: true }))),
