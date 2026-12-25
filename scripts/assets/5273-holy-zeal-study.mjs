@@ -313,7 +313,7 @@ const endPanel = (
 ) =>
   scene({
     ground: SKILL[id].endRing ? V.endRing(ME, REACH.nearby, Math.min(1.4, t + 0.5)) : "",
-    actors: [her(ME, NEAR_A, { over: V.zealEnd(ME, id, t, rnd) }), ...actors],
+    actors: [her(ME, NEAR_A, { over: V.zealEnd(ME, id, t) }), ...actors],
     air: pay(ME, V),
   });
 
@@ -414,7 +414,7 @@ row(
       },
       { me: { over: V1.zeal([106, 118], "heart-of-holy-flame") }, label: "worn: the tongue" },
       {
-        me: { over: V1.zealEnd([180, 118], "heart-of-holy-flame", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "heart-of-holy-flame", 0.5) },
         air: (c, t, K) => K.endRing(c, REACH.nearby * 0.5, 1) + cue(t, CUE.burning, 1),
         label: "end: ring, burning",
       },
@@ -443,7 +443,7 @@ row(
       },
       { me: { over: V1.zeal([106, 118], "balthazars-rage") }, label: "worn: two tongues" },
       {
-        me: { over: V1.zealEnd([180, 118], "balthazars-rage", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "balthazars-rage", 0.5) },
         label: "end: light alone",
       },
     ]),
@@ -451,7 +451,7 @@ row(
   [
     "The cast: the same ray on her feet and the same ring to nearby, 81 u; what the foes get is Burning 2.6 s, their cue, and no float. Two tongues in slot 0, the fire god's: twice Heart of Holy Flame's one in slot 1, so the pair reads two-and-one, 4.6 u apart.",
     "Worn, 20 s: the wash and two tongues at the right. No bead: nothing comes back to her that the client could show. Beside Heart of Holy Flame (slot 1, one tongue) the pair reads as three tongues in a row, two and one, 4.6 u apart.",
-    "The end pays 1.8 strikes of adrenaline if a foe is in earshot, and the wire drops adrenaline-gained (wire.ts:482): the client sees status-expired and nothing else. Decision: the light alone. The end beat plays as every zeal's, wash out, tongues up, three motes, and no energy cue: motes mean energy and there was none. A wire field for it would be a game-core card; not asked for.",
+    "The end pays 1.8 strikes of adrenaline if a foe is in earshot, and the wire drops adrenaline-gained (wire.ts:482): the client sees status-expired and nothing else. Decision: the light alone. The end beat plays as every zeal's, wash out, tongues up, and no motes: motes mean energy and there was none. A wire field for it would be a game-core card; not asked for.",
     "Game zoom: the cast's ring with the Burning cue on the foe; worn, two points; the end, the light going up and nothing else. A player who knows the skill knows the adrenaline came; the bar's own adrenaline fill is the only true cue and stays the renderer's.",
   ],
 );
@@ -467,7 +467,7 @@ row(
       (c, K) => K.payMotes(c, "zealous-renewal", rnd, 0.6) + float(c, "+1", FLOAT_ENERGY, CZ),
     ),
     scene({
-      actors: [her(ME, NEAR_A, { over: V.zealEnd(ME, "zealous-renewal", 0.4, rnd) }), foe(NEAR_A)],
+      actors: [her(ME, NEAR_A, { over: V.zealEnd(ME, "zealous-renewal", 0.4) }), foe(NEAR_A)],
       air:
         V.payMotes(ME, "zealous-renewal", rnd, 0.7) +
         float(ME, "+4", FLOAT_ENERGY) +
@@ -485,7 +485,7 @@ row(
         label: "a hit: motes",
       },
       {
-        me: { over: V1.zealEnd([180, 118], "zealous-renewal", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "zealous-renewal", 0.5) },
         air: (c, t, K) => K.payMotes(c, "zealous-renewal", rnd, 0.7),
         label: "spent: motes",
       },
@@ -493,8 +493,8 @@ row(
   ],
   [
     "The cast: ray on her, ring to nearby, 25 holy on each foe it reaches, as Heart of Holy Flame's. Harm and help in one skill are held in one tell: the tongue for the harm going out, the bead beside it for the energy coming back, slot 2.",
-    "Worn, 21 s, at -1 energy regeneration (the bar's own pips, no mark): every hit she lands pays +1 energy, bearer-hits under this id, energyGained a flag on the swing's hit. The answer: three 1 u motes off the bead, whatever the amount, the Mesmer's rule (arcane-tempo.ts:21). The swing's steel is at the foe, the motes at her rim; they never meet.",
-    "Ended early, by a B scythe, a signet or a strip: +4 energy, ends-early under this id. The grains leave her (B's release, Decision 7), the zeal has no end beat of its own under the ring (spentBy set), and the payoff still plays: motes off where the bead was. Run out at 21 s, nothing is paid and the plain end beat plays.",
+    "Worn, 21 s, at -1 energy regeneration (the bar's pips, no mark): every hit she lands pays +1 energy, a message of its own under this id (triggers.ts:325), never in the swing's; energy is a flag on it (energyOnly). The answer: three 1 u motes off the bead, whatever the amount (arcane-tempo.ts:21). The steel is at the foe, the motes at her rim.",
+    "Ended early, by a B scythe, a signet or a strip: +4 energy, ends-early under this id. The grains leave her (B's release, Decision 7), the zeal has no end beat of its own under the ring (releasedBy set; spentBy never is, a spend is status-removed), and the payoff still plays: motes off where the bead was. Run out at 21 s, nothing is paid and the plain end beat plays.",
     "Game zoom: the cast as Heart of Holy Flame's, told apart worn by the bead beside the tongue; a hit, three motes at her lower rim; spent, motes without a wash. At 1 px per unit a mote is a dot: three dots rising from a Dervish are energy back, from any of these.",
   ],
 );
@@ -516,7 +516,7 @@ row(
       },
       { me: { over: V1.zeal([106, 118], "mystic-corruption") }, label: "worn: the hollow" },
       {
-        me: { over: V1.zealEnd([180, 118], "mystic-corruption", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "mystic-corruption", 0.5) },
         them: null,
         air: (c, t, K) => K.cure(c, 0.7, rnd),
         label: "end: the cure",
@@ -559,7 +559,7 @@ row(
         label: "worn: bead and bar",
       },
       {
-        me: { over: V1.zealEnd([180, 118], "pious-renewal", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "pious-renewal", 0.5) },
         them: null,
         air: (c, t, K) => K.payMotes(c, "pious-renewal", rnd, 0.6) + K.payBloom(c, 24, 0.8, rnd),
         label: "end: motes, bloom",
@@ -593,7 +593,7 @@ row(
       },
       { me: { over: V1.zeal([106, 118], "eremites-zeal") }, label: "worn: two beads" },
       {
-        me: { over: V1.zealEnd([180, 118], "eremites-zeal", 0.5, rnd) },
+        me: { over: V1.zealEnd([180, 118], "eremites-zeal", 0.5) },
         air: (c, t, K) => K.payMotes(c, "eremites-zeal", rnd, 0.6),
         label: "end: motes",
       },
@@ -619,7 +619,7 @@ row(
           over:
             V.zeal(ME, "meditation", 1, 0.8) +
             V.zeal(ME, "heart-of-holy-flame") +
-            V.zealEnd(ME, "pious-renewal", 0.5, rnd),
+            V.zealEnd(ME, "pious-renewal", 0.5),
         }),
         foe(NEAR_A),
       ],
@@ -636,7 +636,7 @@ row(
         me: {
           over:
             V1.zeal([180, 118], "meditation", 1, 0.8) +
-            V1.zealEnd([180, 118], "eremites-zeal", 0.5, rnd),
+            V1.zealEnd([180, 118], "eremites-zeal", 0.5),
         },
         air: (c, t, K) => K.payMotes(c, "meditation", rnd, 0.6),
         label: "an end: flare, motes",
@@ -730,7 +730,7 @@ row(
   [
     "The cast, 0.25 s: the wash arrives with the bar in slot 5, health to come. Nothing bursts.",
     "Worn, 20 s: the bar, the one plain bar on the ladder, between Pious Renewal's elite pair and Eremite's two beads. Health back on a hit, the thing a scythe build wears it for.",
-    "The engine: every hit she lands heals her 13 per enchantment, at most 25, a heal on herself in the swing's message (healed and healedFor on her hit). The answer: the bar flares and the Monk's answer bloom opens on her chest, 4 u and a unit per 18 health: 4.7 u for 13, 5.4 u for 25. The swing's steel is at the foe, the bloom at her chest: nothing overlaps.",
+    "The engine: every hit she lands heals her 13 per enchantment, at most 25, a heal on herself in a message of its own under this id (triggers.ts:325; healed, healedFor on her own hit), nothing in the swing's. The answer: the bar flares and the answer bloom opens on her chest, 4 u and a unit per 18 health: 4.7 u for 13, 5.4 u for 25. Steel at the foe, bloom at her chest.",
     "Game zoom: a flared point at the bottom right and a soft bloom on her while the foe takes the hit. The bloom is the Monk's, sized by healedFor, so a Dervish healing herself and a Monk's lamp answering look the same at the chest and differ at the rim: a flared point there is a zeal, a flared lamp at the heart side is Healing Prayers.",
   ],
 );
@@ -848,10 +848,10 @@ row(
     ]),
   ],
   [
-    "A B scythe (Mystic Sweep, Eremite's Attack) ends Pious Renewal early: the swing's message carries her status-expired, spentBy is that skill, casterRemoved holds the id, and B's release plays: fourteen grains leaving her, matte, no wash. The zeal's own end beat does not play (releases Decision 7: a worn mark simply ends under the ring). Wash and tell go with the strike.",
+    "A B scythe (Mystic Sweep, Eremite's Attack) ends Pious Renewal early: the swing's message carries her status-removed, casterRemoved holds the id, B's release plays: fourteen grains leaving her. The end beat declines on OnBodyFrame.releasedBy (board C's field, C1); spentBy reads only status-expired and stays null. Wash and tell go with the strike.",
     "The next message, under Pious Renewal's id: its end payoff, +4 energy and +24 health, exactly as when it runs out. Three motes off where the bead was, the answer bloom on her chest. The spend and the payoff are two messages, and the art is two beats: grains, then motes and bloom. Nothing is lost by the early end; that is the skill's whole point.",
-    "Signet of Pious Light, Pious Haste or Pious Fury spending Eremite's Zeal: no scythe, the same casterRemoved, the same grains (B's ring is the spend, whoever spends), the signet's cast bar, and Eremite's end payoff in its own message: motes. A strip by a foe (status-removed) is neither: no grains, the plain end beat; whether an end pays is the sim's, and the art follows the messages.",
-    "Game zoom: grains leaving a body whose wash is fading, then motes and a bloom on a bare body, then the same under a cast bar. OnBodyEnd with spentBy set declines (returns at once); with it null it plays the end beat. The payoff is an impact under the zeal's id and never looks at spentBy.",
+    "Signet of Pious Light, Pious Haste or Pious Fury spending Eremite's Zeal: no scythe, the same casterRemoved, the same grains (B's ring is the spend, whoever spends), the signet's cast bar, and Eremite's payoff in its own message: motes. A foe's strip is the same status-removed in the foe's message: releasedBy null, no grains, the plain end beat.",
+    "Game zoom: grains leaving a body whose wash is fading, then motes and a bloom on a bare body, then the same under a cast bar. OnBodyEnd with releasedBy set declines (returns at once); with it null it plays the end beat. The payoff is an impact under the zeal's id and never looks at releasedBy.",
   ],
 );
 
@@ -892,7 +892,7 @@ row(
       actors: [
         her([62, 112], [120, 90], { over: V.zeal([62, 112], "heart-of-holy-flame", 0.8) }),
         her([180, 112], [240, 90], {
-          over: V.zealEnd([180, 112], "heart-of-holy-flame", 0.5, rnd),
+          over: V.zealEnd([180, 112], "heart-of-holy-flame", 0.5),
         }),
       ],
       air: ctext(62, 200, "the cast: ray and ring", 8) + ctext(180, 200, "the end: ring alone", 8),
@@ -905,8 +905,8 @@ row(
   [
     "Light against dust, the same second: Heart of Holy Flame's ring, gold and thin, running out from a ray, and a dust ring (standing in for board C's Dust Cloak) settling round a Dervish gathering her crust. Holy's ring is one line of light gone in 0.3 s; Earth's is ochre grains that settle and stay. Nothing of Holy touches the ground but the ring; nothing of Earth leaves it.",
     "Four facings (right, down, left, up-left) at 1.6x with Zealous Renewal: the wash and the slot stay where they are in view coordinates; only the scythe turns, and its haft lies over whichever slot it crosses (facing down it crosses slot 2). A tell under the haft is a tell behind a weapon, as a brand behind a Monk's staff is; the wash still says Holy, and a facing lasts a second.",
-    "The end against the cast, under one id: Heart of Holy Flame's cast has the ray on her feet and the ring; its end has the ring from the rim and no ray, with the tongue rising. A ray means she cast; no ray means it ended. The two never play in the same second (the enchantment lasts 30 s, recharges in 10), so the ring alone is never ambiguous.",
-    "The bands (#5883, #5652): the wash and the tells are inside r; nothing of a zeal reaches r+6; the end's motes rise off the slot at the lower rim and are gone by r+4; the answer bloom is on the chest. The bar line at r+8, the cast bar under the feet, the floats above the bar: all the renderer's, and nothing here enters the band over the bar.",
+    "The end against the cast, under one id: Heart of Holy Flame's cast has the ray on her feet and the ring; its end has the ring from the rim and no ray, with the tongue rising. A ray means she cast; no ray means it ended. A B scythe can spend it the second after the cast, so timing tells nothing; the ray does, every time.",
+    "The bands (#5883, #5652): the wash and the tells are inside r; nothing of a zeal reaches r+6; the energy motes rise off the slot at the lower rim and are gone by r+4; the answer bloom is on the chest. The bar line at r+8, the cast bar under the feet, the floats above the bar: all the renderer's, and nothing here enters the band over the bar.",
   ],
 );
 
@@ -930,7 +930,7 @@ row(
         her(
           [200, 70],
           [240, 60],
-          { over: V1.zealEnd([200, 70], "pious-renewal", 0.5, rnd), bar: true },
+          { over: V1.zealEnd([200, 70], "pious-renewal", 0.5), bar: true },
           V1,
         ),
         her(
@@ -1066,7 +1066,7 @@ const kitOn = () => {
     actors: [
       her(a, b, { over: STACK.map((id) => V.zeal(a, id)).join("") }),
       her(b, d, { over: V.zeal(b, "mystic-corruption", 0.9) }),
-      her(c, d, { over: V.zealEnd(c, "pious-renewal", 0.5, rnd) }),
+      her(c, d, { over: V.zealEnd(c, "pious-renewal", 0.5) }),
       foe(d, { over: cue(d, CUE.disease) }),
     ],
     air: V.payMotes(c, "pious-renewal", rnd, 0.6) + V.payBloom(c, 24, 0.8, rnd),

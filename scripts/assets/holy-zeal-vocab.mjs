@@ -28,10 +28,11 @@
 // HER feet and the burst ring running out to its reach (adjacent 40 u,
 // nearby 81 u), no ray on the foes: what it does to them is their own look.
 // The END is the light going out upward: the wash fading, the tell rising
-// and gone to motes. An end that strikes is the burst ring again with no
+// and gone, no motes. An end that strikes is the burst ring again with no
 // ray. Energy back is three 1 u motes off the tell (`energyGained` is a
-// flag; the Mesmer's rule); health back is the Monk's answer bloom on her
-// chest, sized by `healedFor`. An engine's answer is the tell's flare.
+// flag; the Mesmer's rule), and only energy back: motes always mean
+// energy. Health back is the Monk's answer bloom on her chest, sized by
+// `healedFor`. An engine's answer is the tell's flare.
 
 import { disc, f, line } from "./skill-signature-study-lib.mjs";
 import { holyWornVocab } from "./holy-worn-vocab.mjs";
@@ -220,12 +221,10 @@ export const holyZealVocab = (/** @type {number} */ S) => {
   };
   /**
    * The end: the light going out upward. The wash fades, the tell rises
-   * 0.25 r and fades, three 1 u motes leave off it. `t` 0..1. @param {Pt} b @param {ZealId} id @param {number} t @param {Rnd} rnd
+   * 0.25 r and fades. No motes: motes mean energy back (`payMotes`), and a
+   * plain end pays none. `t` 0..1. @param {Pt} b @param {ZealId} id @param {number} t
    */
-  const zealEnd = (b, id, t, rnd) =>
-    wash(b, 1 - t) +
-    tell(b, id, 1 - t, 0, 0.25 * t) +
-    holyMotes(slotAt(b, slotOf(id)), 3, 6, rnd, Math.max(0.05, t), 1 - t * 0.5);
+  const zealEnd = (b, id, t) => wash(b, 1 - t) + tell(b, id, 1 - t, 0, 0.25 * t);
   /**
    * Energy back: three 1 u motes rising off the tell, whatever the amount
    * (`energyGained` is a flag). `k` the beat. @param {Pt} b @param {ZealId} id @param {Rnd} rnd

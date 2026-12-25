@@ -99,20 +99,25 @@ her (none is a form: `category: "form"` is the Avatars', S:394-514).
 | ------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | Heart of Holy Flame (C:781, S:261)   | 10e, flash, 10 s; 30 s, `attackDamageType "holy"` | cast: 25 holy on nearby foes (81 u) in the cast's message; `ends`: Burning 4 s on nearby foes, `status-applied` per foe under this id                                                                                       | 1, a tongue                     |
 | Balthazar's Rage (C:817, S:285)      | 10e, flash, 10 s; 20 s                            | cast: Burning 2.6 s nearby; `ends`: 1.8 strikes of adrenaline if a foe is in earshot, and `adrenaline-gained` is dropped at the wire (`game-session/src/wire.ts:482-484`)                                                   | 0, two tongues                  |
-| Zealous Renewal (C:1405, S:602)      | 5e, flash, 10 s; 21 s, `energyPips -1`            | cast: 25 holy nearby; `bearer-hits`: +1 energy, `energy-gain` on the swing's hit, `energyGained` a flag (`combat-feedback.ts:451-453`); `ends-early`: +4 energy under this id                                               | 2, a tongue and a bead          |
+| Zealous Renewal (C:1405, S:602)      | 5e, flash, 10 s; 21 s, `energyPips -1`            | cast: 25 holy nearby; `bearer-hits`: +1 energy, a message of its own under this id (`skills/triggers.ts:325`, `#logFired`), `energy` set on it; `ends-early`: +4 energy under this id                                       | 2, a tongue and a bead          |
 | Mystic Corruption (C:2307, S:916)    | 5e, flash, 10 s; 20 s                             | cast: Disease on adjacent foes (40 u), 10.4 s if she was enchanted, 5.2 s if not (C:2330-2364, two branches); `ends`: Disease removed from everyone in earshot, her included, a `status-removed` per cured body (S:920-930) | 3, a hollow                     |
 | Pious Renewal (C:2498, S:369), elite | 5e, flash, 8 s; 8 s                               | cast: the status only (C:2513); `ends`: `recharge-reset` (an effect, no event), +4 energy, +24 health (`heal`, `received: "gain"`) in one message under this id (S:373-383)                                                 | 4, a bead and a bar, elite gold |
 | Eremite's Zeal (C:2163, S:827)       | 5e, 0.25 s, 15 s; 10 s                            | cast: 2.6 energy per foe in earshot (350 u), at most 8, in the cast's message (C:2181-2187); `ends`: the same (S:831-839)                                                                                                   | 6, two beads                    |
 | Meditation (C:2375, S:942)           | 10e, 0.25 s, 15 s, `losesAllAdrenaline`; 20 s     | `bearer-loses-enchantment`: +3.4 energy, a message under this id (S:946-951); its own end pays nothing (S:940-941)                                                                                                          | 8, a hollow and a bead          |
 | Arcane Zeal (C:1992, S:769), elite   | 10e, 1 s, 5 s; 10 s                               | `bearer-casts-spell`: 2 energy per enchantment on her, at most 6 (S:773-781)                                                                                                                                                | 7, a bead, elite gold           |
-| Mystic Vigor (C:2010, S:793)         | 5e, 0.25 s, 15 s; 20 s                            | `bearer-hits`: 13 health per enchantment, at most 25, a `heal` on herself in the swing's message; `healed`, `healedFor` on her hit (`combat-feedback.ts:418-421`)                                                           | 5, a bar                        |
+| Mystic Vigor (C:2010, S:793)         | 5e, 0.25 s, 15 s; 20 s                            | `bearer-hits`: 13 health per enchantment, at most 25, a `heal` on herself in a message of its own under this id (`triggers.ts:325`); `healed`, `healedFor` on her own hit (`combat-feedback.ts:418-421`)                    | 5, a bar                        |
 
 Every one begins with `status-applied` on her under its id (the duration
 on the wire, `wire.ts:382-389`) and ends with `status-expired` or
 `status-removed` (`wire.ts:413-415`). The wire keeps the energy and heal
 amounts (`wire.ts:369-381`); the client flattens energy to a flag
-(`combat-feedback.ts:446-453`) and keeps `healedFor`. `adrenaline-gained`
-and `effect-skipped` never leave the server.
+(`combat-feedback.ts:446-453`) and keeps `healedFor`. A worn trigger
+(`bearer-hits`, `bearer-casts-spell`, `bearer-loses-enchantment`, an end)
+fires through `skills/triggers.ts:325` and `#logFired` logs it under the
+status's own skill id, never inside the swing's or the spell's message.
+Her own `status-applied` makes her a `marked` hit of every cast
+(`combat-feedback.ts:433-435`). `adrenaline-gained` and `effect-skipped`
+never leave the server.
 
 ## The Mysticism board plan
 
@@ -189,11 +194,19 @@ around her; the spend under B's ring with the payoff in its own message.
    body in the same second: Holy's ring is one thin line of light, gold
    over the warm edge, from a ray, gone in 0.3 s; Earth's is ochre
    grains on the ground that settle and stay. Nothing of Holy touches
-   the ground but the ring; nothing of Earth leaves it.
+   the ground but the ring; nothing of Earth leaves it. The ray and the
+   ring play whether or not a foe is in reach: she is the target, the ray
+   lands on her, and the cast is the one cue a flash gives. Only Pious
+   Renewal, which never strikes anyone, has none. She is also a `marked`
+   hit of her own cast (`combat-feedback.ts:433-435`), so anything drawn
+   per hit skips `hit.marked`; the ray and the ring are drawn from
+   `casterFeet`, never from a hit.
 3. **The ends that give.** The end beat on her is the light going out
    upward, Holy's way: the wash fades over 0.6 s, the tell rises a
-   quarter radius and fades, three 1 u motes leave off it. Never pieces
-   falling (that is Earth). Energy back (Pious Renewal, Eremite's Zeal,
+   quarter radius and fades, and nothing leaves it. Never pieces falling
+   (that is Earth), and never motes: motes mean energy back, a plain end
+   pays none, so Meditation or Zealous Renewal running out never looks
+   paid. Energy back (Pious Renewal, Eremite's Zeal,
    Zealous Renewal's early end) is three motes off the tell, whatever the
    amount, because `energyGained` and `ImpactFrame.energy` are flags and
    the Mesmer's rule holds (`arcane-tempo.ts:21`). Health back (Pious
@@ -204,10 +217,11 @@ around her; the spend under B's ring with the payoff in its own message.
    `status-removed` in the end's message, nothing on a body with none.
    An end that strikes (Heart of Holy Flame's Burning) runs the burst
    ring out once more, from the rim this time, with no ray: the cast has
-   the ray, the end does not, and the two never share a second (30 s
-   worn, 10 s recharge). **Balthazar's Rage's end shows the light
-   alone**: the end beat as every zeal's, no motes, because motes mean
-   energy and there was none on the wire. A field carrying the bearer's
+   the ray, the end does not, and the ray alone tells them apart: a B
+   scythe can spend Heart of Holy Flame the second after its cast, so
+   timing never may. **Balthazar's Rage's end shows the light
+   alone**: the plain end beat as every zeal's, no motes, because there
+   was no energy on the wire and motes mean energy. A field carrying the bearer's
    adrenaline would be a game-core card; this board does not ask for it,
    because the bar's own adrenaline fill is the only true cue and stays
    the renderer's.
@@ -228,20 +242,27 @@ around her; the spend under B's ring with the payoff in its own message.
    left is Healing Prayers.
 5. **The spend.** A B scythe, Signet of Pious Light, Pious Haste or
    Pious Fury ending a zeal early: the spending skill's message carries
-   her `status-expired`, so `OnBodyFrame.spentBy` is that skill
-   (`skill-signatures.ts:613`) and `ImpactFrame.casterRemoved` holds the
-   id (`:394`): B's release plays, fourteen grains leaving her, and the
-   zeal's `OnBodyEnd` declines (releases Decision 7: a worn mark simply
-   ends under the ring). The payoff is a later message under the zeal's
-   own id (Pious Renewal's energy and health, Eremite's energy, Zealous
-   Renewal's `ends-early` energy) and its impact plays as when the zeal
-   ran out: motes, bloom. Two messages, two beats: grains, then the
-   payoff. A strip by a foe (`status-removed`) is neither: no grains, the
-   plain end beat; whether that end pays is the sim's business, and the
-   art follows the messages. Confirmed: `OnBodyEnd` is played from the
-   last worn frame once the status drops out of the snapshot
-   (`skill-signatures.ts:660-669`), so the frame it gets carries
-   `spentBy`, and declining is one check.
+   her `status-removed` (a spend is a `remove-status`) and
+   `ImpactFrame.casterRemoved` holds the id (`skill-signatures.ts:396`):
+   B's release plays, fourteen grains leaving her. The zeal's own
+   `OnBodyEnd` must decline (releases Decision 7: a worn mark simply ends
+   under the ring), and **`spentBy` cannot tell it to**: `SpentEnds` reads
+   only `status-expired` (`guard-beats.ts:183-207`), so on a spend
+   `spentBy` stays null and the light would go out under B's ring. The
+   decline keys on **`OnBodyFrame.releasedBy`**, the render-side field
+   board C names (`5273-earth-dust-study.md`, § For the renderer and §
+   Gaps): the skill of a message whose caster is the body and which
+   removed the status. C1 (#5994) adds it; E1 reads it. A strip by a foe
+   is the same `status-removed`, told apart by whose message it is: the
+   foe's skill removed it, `releasedBy` stays null, no grains, the plain
+   end beat. The payoff is a later message under the zeal's own id (Pious
+   Renewal's energy and health, Eremite's energy, Zealous Renewal's
+   `ends-early` energy) and its impact plays as when the zeal ran out:
+   motes, bloom. Two messages, two beats: grains, then the payoff.
+   Whether a strip's end pays is the sim's business; the art follows the
+   messages. Confirmed: `OnBodyEnd` is played from the last worn frame
+   once the status drops out of the snapshot (`skill-signatures.ts:666-669`),
+   so the frame it gets carries `releasedBy`, and declining is one check.
 6. **Reads apart and the stack.** Row 10 and row 13: Pious Renewal,
    Heart of Holy Flame, Mystic Vigor and the crust on one Dervish (one
    wash at 0.74, three tells in slots 4, 1, 5, plates over the wash and
@@ -258,12 +279,12 @@ around her; the spend under B's ring with the payoff in its own message.
    keep Holy's warm edge `#a87a2a` outside the light and carry on snow
    and the heavenly floor as every Holy ring does. An 8v8 with three
    Dervishes recasting Pious Renewal every 8 s: per cycle a wash arriving
-   (one gradient fill), an end beat (a fading fill, a moving tell, three
-   motes) and a bloom; Mystic Vigor on a scythe at 1.33 swings a second
+   (one gradient fill), an end beat (a fading fill, a moving tell), three
+   motes and a bloom; Mystic Vigor on a scythe at 1.33 swings a second
    is a flare and a bloom per hit, the dearest thing here, and still one
    bloom. Nothing on the ground persists. Reduced motion is Holy's: the
    wash laid whole, the burst ring at rest at its reach for 0.3 s, the
-   end dimming in place with no rise and no motes, the flare a still
+   end dimming in place with no rise, the flare a still
    white core, the bloom at full size.
 
 ## Reads apart
@@ -313,7 +334,8 @@ pale floors by the statuses and healing boards.
 The wash laid whole at the cast, no growing in. The burst ring at rest
 at its full reach for 0.3 s, no run; the ray as the statuses board draws
 it still. The tell lit at once. The end dims in place, wash and tell
-fading together, no rise, no motes. An end that strikes shows its ring
+fading together, no rise; energy motes stand still at the tell. An end
+that strikes shows its ring
 at rest at the reach. An engine's flare is a still white core for 0.4 s.
 The bloom opens at full size. Floats, cues and bars are the renderer's
 and already still.
@@ -330,50 +352,67 @@ and fields, `apps/web/src/render/skill-signatures.ts`:
   tell lights at 0.6), `endsAt` (`:559`) unused (no mark counts down),
   `renewedAt` (`:607`) unused (none of the nine renews silently),
   `moving` and `facing` (`:549, :554`) unused (the wash and the slots do
-  not turn), `spentBy` (`:613`): when set the `end` returns at once, else
-  it plays the light going out. Each zeal paints its own wash; the
+  not turn), `releasedBy` (board C's render-side field, § Gaps; not `spentBy`,
+  `:615`, which a spend never sets): when set the `end` returns at once,
+  else it plays the light going out. Each zeal paints its own wash; the
   compositor sums them. The wash is a radial gradient from r-3.5 (alpha 0) to r (0.36), light `#ffe9b0`; the tell is drawn with no line caps
   that matter (the bar is a 2.6 u round-capped stroke, the tongue a
   filled path, the bead and the hollow circles).
 - **The cast burst is `impact`** under the four flash ids
   (`heart-of-holy-flame`, `balthazars-rage`, `zealous-renewal`,
   `mystic-corruption`): drawn when `casterApplied` (`ImpactFrame`,
-  `:392`) holds the id and the message is the cast's (the hits carry
-  `damage` or `applied` on foes); the ray at `casterFeet` (`:376`), the
-  ring from it to the reach, 81 u or 40 u by id. It declines a message
-  with the id in `casterApplied` and no hit (there is none: the cast and
-  the splash are one message), and declines every later message under
-  the id (the ends: no `casterApplied`). Pious Renewal has no cast art.
+  `:392`) holds the id: that is the cast's message and no other (the
+  ends carry no `casterApplied`), so every later message under the id
+  declines. The ray at `casterFeet` (`:378`), the ring from it to the
+  reach, 81 u or 40 u by id, both whether or not a foe is in reach
+  (Decision 2). She is herself a hit of the cast, `marked`
+  (`combat-feedback.ts:433-435`), so with no foe near `hits` is her
+  alone; nothing here is drawn per hit, and anything that ever is skips
+  `hit.marked`. Pious Renewal has no cast art.
 - **The end payoffs are `impact`** under the zeal's id, drawn on the end's
   message: Heart of Holy Flame when the hits carry `applied` holding
   `burning` and `casterApplied` does not hold the id (the ring, no ray);
-  Mystic Corruption when a hit's `removedIds` (`:322`) holds `disease`
-  (the smudge burning off each such body); Pious Renewal, Eremite's Zeal and Zealous
-  Renewal when `energy` (`:379`) is set and no hit carries damage (three
-  motes at the slot's point on the caster); Pious Renewal's bloom from
+  Mystic Corruption when a hit's `removedIds` holds `disease` (the smudge
+  burning off each such body), which needs the art to set
+  **`removalHits: true`** (#5374): the cure only removes statuses, and
+  without it the message makes no hit and `removedIds` is read off an
+  empty list; Pious Renewal, Eremite's Zeal and Zealous
+  Renewal when `energy` is set (three motes at the slot's point on the
+  caster), which needs **`energyOnly: true`** (`ImpactArt`, `:490`;
+  `playsAtCaster`, `combat-feedback.ts:244-248`): an energy-only message
+  has no hits and no `skill-used`, and without the opt-in it never plays.
+  Pious Renewal's end has her heal as a hit and sets it all the same; Pious Renewal's bloom from
   her own `healedFor`. The impact needs the caster's slot point: the
   slot angle is a constant per id and the caster's radius is the
   body's, so `casterFeet` and `ACTOR_RADIUS` suffice (the slot is 2.2 u
   inside the rim, feet are 0.85 r below the centre). Balthazar's Rage
   has no end art beyond `OnBodyEnd`.
-- **The engines are `impact`** under their own id with `energy` set
-  (Meditation, Arcane Zeal) or `healed` on the caster's own hit (Mystic
-  Vigor, inside the swing's message under the attack's id: the hook is a
-  `firedAt`-style one on the status, keyed by `healed` on herself while
-  worn, as `OnBodyFrame.firedAt` (`:601`) already carries for the
-  looks that answer their own message). The flare is the tell redrawn
+- **The engines are `impact`** under their own id, each a message of its
+  own fired by the worn trigger (`skills/triggers.ts:325`, logged by
+  `#logFired`), never inside the swing's or the spell's message: `energy`
+  set, with `energyOnly` (Meditation, Arcane Zeal, Zealous Renewal's +1),
+  or `healed` on the caster's own hit (Mystic Vigor). Nothing hooks the
+  attack's message. The flare is the tell redrawn
   with `flare` 1 for 0.4 s; the motes and the bloom as above.
-- **The spend** needs nothing new: `casterRemoved` (`:394`) is B's ring,
-  `spentBy` is the decline.
+- **The spend** needs board C's `releasedBy`: `casterRemoved` (`:396`) is
+  B's ring, `releasedBy` the decline (Decision 5). `spentBy` stays null on
+  a spend and is never read here.
 - **Declines through `takes`**: every message under a zeal's id that
   carries neither `casterApplied` with the id, nor `energy`, nor
-  `healed` on the caster, nor a hit with `applied` or `removedIds`.
+  `healed` on the caster, nor a hit with `applied` or `removedIds`. Her
+  own `marked` hit from the cast counts for none of these.
   A strip (`status-removed` by a foe's skill) arrives under the foe's
   skill id and never reaches a zeal's hooks; the body's `end` plays.
 
 ### Gaps, named
 
-Each needs data the client lacks. None is added.
+Each needs data the client lacks. None is added here; one,
+`releasedBy`, is C1's.
+
+- **`releasedBy`** (`OnBodyFrame`, render-side, no wire change): the
+  skill of the message whose caster is the body and which removed the
+  status. Named by board C, added by C1 (#5994), read by every zeal's
+  `end` to decline under B's ring. Not on `main` at `56cada89ac`.
 
 - **Balthazar's Rage's adrenaline**: `adrenaline-gained` is dropped at
   the wire (`wire.ts:482-484`). The end shows the light alone. A wire
@@ -400,12 +439,15 @@ Lane `area:render-5`, after C's and D's slices, two slices:
   same code with a per-id tell table, so E1 lays all nine marks); the
   cast burst for the four flash ids; the end ring for Heart of Holy
   Flame, the cures for Mystic Corruption, Pious Renewal's motes and
-  bloom, Zealous Renewal's early-end motes. Everything it keys on
+  bloom, Zealous Renewal's early-end motes; `energyOnly` on the energy
+  payoffs, `removalHits` on the cure. Everything it keys on
   (`casterApplied`, `casterFeet`, `energy`, `healedFor`, `applied`,
-  `spentBy`) is on the frames today.
+  `removedIds`) is on the frames today but `releasedBy`, which is C1's
+  (#5994): E1 goes after C1.
 - **E2, the engines and the payoffs** (rows 6 to 9): Eremite's Zeal's
   cast and end motes, Meditation's and Arcane Zeal's flare and motes,
-  Mystic Vigor's flare and bloom on her own `healed`. After E1.
+  Zealous Renewal's +1 motes, Mystic Vigor's flare and bloom on her own
+  `healed`, each in its own message. After E1.
 
 ## Out of scope
 
