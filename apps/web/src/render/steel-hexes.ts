@@ -24,7 +24,7 @@
  */
 
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, clamp01, none } from "./signature-kit.js";
+import { boundsAround, clamp01, none, STILL_FLASH } from "./signature-kit.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -499,6 +499,9 @@ export const PROMISE_PAID: ImpactArt = {
   life: () => FADE_SECONDS,
   paintGround: none,
   paintAir(painter, { at, radius, age, reducedMotion }) {
+    if (reducedMotion && age >= STILL_FLASH) {
+      return;
+    }
     const t = reducedMotion ? 0 : clamp01(age / FADE_SECONDS);
     const alpha = heldThenGone(t, PAID_HOLD);
     const { middle, way, out } = hastePlace(at, radius);

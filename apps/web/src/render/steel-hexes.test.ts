@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STILL_FLASH } from "./signature-kit.js";
 import { onBodyOf, signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
 import {
   bodyArt,
@@ -443,8 +444,9 @@ describe("Assassin's Promise paid (G2)", () => {
     expect(paid(FADE_SECONDS)).toEqual([]);
   });
 
-  it("holds still under reduced motion", () => {
-    expect(paid(0.2, true)).toEqual(paid(0, true));
+  it("is one short still under reduced motion", () => {
     expect(paid(0, true)).not.toEqual([]);
+    expect(paid(STILL_FLASH - 0.01, true)).toEqual(paid(0, true));
+    expect(paid(STILL_FLASH, true)).toEqual([]);
   });
 });
