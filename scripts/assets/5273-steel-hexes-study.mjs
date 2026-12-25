@@ -476,7 +476,7 @@ rows.push({
   captions: [
     "The cast: a quarter second, the scar drawn out over 300 ms at the landing, as every spell hex on this board. No earth, no green: degeneration has no colour of its own here, the health bar draining is the renderer's.",
     "Worn still: the scar with three charcoal beads dripping off its tail, 1.5 u apart, shrinking. The foe standing still is the foe letting it run out: five seconds.",
-    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`); the tail stretches to four beads 2.6 u apart, the toxin drawn behind them. The renewal sends nothing (`status.ts:5174` sets a full 5 s again), so the stretch is the live read of `moving`; `renewedAt` ticks with it and holds the scar whole, no redraw.",
+    "Worn moving: the mark reads the frame's `moving` (a unit vector while the body moved within 0.15 s, `arena-scene.ts:6521`); the tail stretches to four beads 2.6 u apart, the toxin behind them. The renewal sends nothing (`status.ts:5174` sets a full 5 s again): the stretch is the live read of `moving`, and `renewedAt` holds the scar whole, no redraw.",
     "Game zoom: still, moving, and beside Shameful Fear in slot 2 (both have tails: the toxin's beads and the fear's two ticks sit off opposite ends of their own scars, so two tails in neighbouring slots never touch).",
   ],
 });
