@@ -263,7 +263,7 @@ rows.push({
         foe: over(L.rake(FOE, HER, prng(103))),
         worn: { moving: true },
       }),
-      "The answer, only on a moving foe: one talon's rake down the near side, on top of the scythe's own bite, 200 ms. The 10 is inside the swing's number.",
+      "The answer, only on a moving foe: one talon's rake down the near side, on top of the scythe's own bite, 200 ms. The 10 comes in a message of its own, sent only when the foe was moving.",
     ],
     [
       landing(L2.rake(MID, [MID[0] - 120, MID[1]], prng(104)), "the rake, struck from the left"),

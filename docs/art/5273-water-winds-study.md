@@ -97,19 +97,20 @@ loose collar for 300 ms, and the ribbons are not drawn, only what they leave.
 Read at `7e6f897840`. All worn marks are `onBody` art with an `end`; one owner
 among `worn` paints the collar and tail, as `arcane-burden.ts` `ownerOf`.
 
-| what                         | hook     | keys on                                                                                                 |
-| ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| collar, signs, tail          | `onBody` | `worn`, `moving`, `facing`, `startedAt`                                                                 |
-| Guiding Hands' blade         | `onBody` | `wantsTip`                                                                                              |
-| Zealous Vow's drop           | `onBody` | `firedAt`. Its Energy is a message of its own on her, never a hit's `energyGained`; `takes` declines it |
-| Attacker's Insight's lens    | `onBody` | `guardBeat`                                                                                             |
-| Vow of Piety's light         | `onBody` | `renewedAt`                                                                                             |
-| the cast's motes             | `impact` | `casterRemoved` with `casterRemovedOnly`                                                                |
-| Harrier's Grasp, Grenth's    | `impact` | the hit's `applied` holds `crippled`; Grenth's motes are `casterRemoved`                                |
-| Whirling Charge's cold       | `impact` | a message of its own, without the struck foe: draw on each hit, no ring                                 |
-| Lyssa's cast against its end | `impact` | `casterApplied` holds `lyssas-haste` at the cast only; frost on a hit's `interrupted`                   |
-| Attacker's Insight's end     | `impact` | a hit's `applied` holds `weakness`                                                                      |
-| Enchanted Haste cut short    | `impact` | `casterRemoved`, no hit: `casterRemovedOnly`                                                            |
+| what                         | hook     | keys on                                                                                                                                     |
+| ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| collar, signs, tail          | `onBody` | `worn`, `moving`, `facing`, `startedAt`                                                                                                     |
+| Guiding Hands' blade         | `onBody` | `wantsTip`                                                                                                                                  |
+| Zealous Vow's drop           | `onBody` | `firedAt`. Its Energy is a message of its own on her, never a hit's `energyGained`; `takes` declines it                                     |
+| Attacker's Insight's lens    | `onBody` | `guardBeat`                                                                                                                                 |
+| Vow of Piety's light         | `onBody` | `renewedAt`                                                                                                                                 |
+| the cast's motes             | `impact` | `casterRemoved` with `casterRemovedOnly`                                                                                                    |
+| Harrier's Haste's rake       | `impact` | a message of its own under its id, only when the struck foe was moving: draw on a hit with `damage`; the cast has none, `takes` declines it |
+| Harrier's Grasp, Grenth's    | `impact` | the hit's `applied` holds `crippled`; Grenth's motes are `casterRemoved`                                                                    |
+| Whirling Charge's cold       | `impact` | a message of its own, without the struck foe: draw on each hit, no ring                                                                     |
+| Lyssa's cast against its end | `impact` | `casterApplied` holds `lyssas-haste` at the cast only; frost on a hit's `interrupted`                                                       |
+| Attacker's Insight's end     | `impact` | a hit's `applied` holds `weakness`                                                                                                          |
+| Enchanted Haste cut short    | `impact` | `casterRemoved`, no hit: `casterRemovedOnly`                                                                                                |
 
 - **No message here carries an area.** None of the thirteen has a
   `skill.area` and none of their triggers sets `logsArea`, so `frame.at` is a
@@ -120,6 +121,9 @@ among `worn` paints the collar and tail, as `arcane-burden.ts` `ownerOf`.
   the collar ships she is in `frame.hits`, `marked`. Nothing drawn per hit
   lands on her: skip `hit.marked`, as `arcane-burden.ts:748` does. Lyssa's
   cast with no foe near is the ring alone.
+- **Harrier's Haste's 10 is a rider** (`applyRiders`, `weapon-attack.ts:1002`):
+  its damage sits in `if target-moving` (`statuses/dervish.ts:314`) and a rider
+  that made no event sends nothing, so the message is the motion test.
 - **Whirling Charge ends as `status-expired`** in the swing's message
   (`countHit`, `weapon-attack.ts:940`), not as a removal.
 - **Guiding Hands' last attack** ends it the same way
@@ -134,9 +138,6 @@ Whirling Charge's cold, the cast motes, the drop, the lens and the light;
 
 ### Gaps, named
 
-- **Harrier's Haste's 10 is inside the swing's own number**, so no message
-  says the foe was moving. H2 needs a render-side test of the struck body's
-  own motion at the hit, or shows no rake. To settle on H2's card.
 - **`releasedBy`**, the render-side field board C names: a scythe's spend is a
   `status-removed`, which `SpentEnds` (`guard-beats.ts:183`) does not read.
 - **The counts** (`unblockableLeft` and the trigger and use counts) are not on
