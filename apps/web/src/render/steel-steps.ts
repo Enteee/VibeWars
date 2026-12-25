@@ -1,7 +1,8 @@
 /**
  * The Assassin's Deadly Arts board H (epic #5273), as the asset-designer's
  * study draws it (docs/art/5273-steel-steps-study.md, #5966): steel's step
- * (H1, #6008). The three hexes that step wear board G's scar, steel-hexes.ts.
+ * (H1, #6008) and the four signets (H2, #6009). The three hexes that step
+ * wear board G's scar, steel-hexes.ts.
  *
  * The step is two ends and no path: the Assassin's shadow cut in two along
  * the way she went, where she leaves, and two shells shut on her where she
@@ -11,15 +12,60 @@
  * It reads the frame's `step` and nothing else, so any skill that shadow
  * steps its caster takes `STEEL_STEP` whole, or its two painters. A step too
  * short to be one, from beside the foe already, draws nothing.
+ *
+ * A signet is an iron band closing on her main dagger through the cast, a
+ * gold line growing in it, and gone once let go or stopped. What lands is its
+ * brand on the foe's near side, with what the signet read drawn out of it:
+ * the poison forced out in beads, the dark struck through as shadows, the
+ * dual's ghost with the stain run in. Sadist's is on her alone: the band
+ * again, its line red, and three drops run into it. Only a hit that proves
+ * the payoff is taken, so a signet that found nothing lands nothing.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { BUBBLE_COLOUR } from "./body-conditions.js";
+import { GOLD } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, CASTER_HAND, clamp01, STILL_FLASH } from "./signature-kit.js";
-import type { ImpactArt, ImpactFrame, Point, SignaturePainter } from "./skill-signatures.js";
-import { SHADOW } from "./steel-daggers.js";
+import { boundsAround, capped, CASTER_HAND, clamp01, none, STILL_FLASH } from "./signature-kit.js";
+import type {
+  CastArt,
+  CastFrame,
+  ImpactArt,
+  ImpactFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
+import { strikeBounds } from "./steel-blows.js";
+import { slidFrom } from "./steel-crits.js";
+import {
+  handOf,
+  inBands,
+  type Landing,
+  MAIN_HAND,
+  paintCloth,
+  reach,
+  SHADOW,
+} from "./steel-daggers.js";
+import { bandsOf } from "./steel-hammers.js";
 import { MOTION } from "./steel-swords.js";
-import { along, CASTER_TALL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+import { aimedAt, heldAlpha, paintDualGhost, STICK_SECONDS } from "./steel-thrown.js";
+import {
+  along,
+  type BarBody,
+  CASTER_TALL,
+  IRON,
+  lerpPoint,
+  STAIN,
+  STEEL,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+  WOUND,
+} from "./steel-vocab.js";
+
+// --- The step ---------------------------------------------------------------------------
 
 /** How long a step plays, s; and how long its cut lies still under reduced motion. */
 export const STEP_SECONDS = 0.25;
@@ -146,4 +192,290 @@ export const STEEL_STEP: ImpactArt = {
   bounds: boundsAround,
   stepBounds: stepBox,
   casterBounds: ({ x, y }) => stepBox({ x, y: y + CASTER_TALL * CASTER_HAND }),
+};
+
+// --- The band ---------------------------------------------------------------------------
+
+/** The way the main dagger lies at rest, off her facing, rad, and how far up its blade the band sits, u. */
+const REST_TURN = 2.5;
+const BAND_UP = 4.6;
+/** The iron and the gold line in it: each one's half length and width, u. */
+const BAND_HALF = 2.8;
+const BAND_WIDE = 4;
+const LINE_HALF = 2.4;
+const LINE_WIDE = 1.4;
+/** The ring closing on it: its radius as the cast starts and how far it closes, its iron and its steel, u. */
+const RING_FROM = 9;
+const RING_IN = 5.5;
+const RING_IRON = 2;
+const RING_STEEL = 0.9;
+
+/** Where the band sits, and the way the blade in it runs. */
+interface Band {
+  readonly at: Point;
+  readonly way: Point;
+}
+
+/** The band on the main dagger of the Assassin at `feet`, by A's hand rule, so the cast and Sadist's gain agree. */
+export function bandOf(feet: Point, facing: Point): Band {
+  const hand = handOf({ x: feet.x, y: feet.y - CASTER_TALL * CASTER_HAND }, facing, MAIN_HAND);
+  const way = turn(facing, REST_TURN);
+  return { at: step(hand, way, BAND_UP), way };
+}
+
+/** The band, its line `grown` 0..1 of its length in `colour`. */
+function paintBand(
+  painter: SignaturePainter,
+  { at, way }: Band,
+  grown: number,
+  colour: number,
+  alpha: number,
+): void {
+  const side = turn(way, Math.PI / 2);
+  const across = (half: number): Point[] => [step(at, side, half), step(at, side, -half)];
+  stroke(painter, across(BAND_HALF), BAND_WIDE, IRON, alpha);
+  if (grown > 0) {
+    stroke(painter, across(LINE_HALF * grown), LINE_WIDE, colour, alpha);
+  }
+}
+
+/** Every one of the four's cast: the ring closing on the band as the bar fills; shut from the start under reduced motion. */
+export const BAND_CAST: CastArt = {
+  paintGround: none,
+  paintAir(painter, { beat, feet, facing, reducedMotion }: CastFrame) {
+    if (beat.phase !== "casting") {
+      return;
+    }
+    const k = reducedMotion ? 1 : clamp01(beat.progress);
+    const band = bandOf(feet, facing);
+    if (k < 1) {
+      const radius = RING_FROM - RING_IN * k;
+      painter.lineStyle(RING_IRON, IRON, 0.8);
+      painter.strokeCircle(band.at.x, band.at.y, radius);
+      painter.lineStyle(RING_STEEL, STEEL, 1);
+      painter.strokeCircle(band.at.x, band.at.y, radius);
+    }
+    paintBand(painter, band, k, GOLD, 1);
+  },
+};
+
+// --- The brand --------------------------------------------------------------------------
+
+/** The brand: its radius, the iron past it, its steel, and the line across it, u. */
+const BRAND = 3.6;
+const BRAND_IRON = 1;
+const BRAND_STEEL = 0.8;
+const BRAND_HALF = 2.6;
+
+/** `land` slid until the whole brand clears every band; none past the slide. */
+function brandOf(land: Landing, bodies: readonly BarBody[]): Landing | undefined {
+  return slidFrom(land.at, (at) =>
+    inBands(at, bodies, BRAND + BRAND_IRON) ? undefined : { ...land, at },
+  );
+}
+
+/** The way out of the foe at `angle`. */
+const outAt = (angle: number): Point => ({ x: Math.cos(angle), y: Math.sin(angle) });
+
+/** The brand: the band's mark, an iron ring with the gold line across it. */
+function paintBrand(painter: SignaturePainter, { at, angle }: Landing, alpha: number): void {
+  painter.fillStyle(IRON, alpha);
+  painter.fillCircle(at.x, at.y, BRAND + BRAND_IRON);
+  painter.fillStyle(SHADOW, alpha);
+  painter.fillCircle(at.x, at.y, BRAND);
+  painter.lineStyle(BRAND_STEEL, STEEL, alpha);
+  painter.strokeCircle(at.x, at.y, BRAND);
+  const side = turn(outAt(angle), Math.PI / 2);
+  const line = [step(at, side, BRAND_HALF), step(at, side, -BRAND_HALF)];
+  stroke(painter, line, LINE_WIDE, GOLD, alpha);
+}
+
+/** What a signet read, drawn out of its brand at `land`, under it. */
+type Read = (
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  land: Landing,
+  bodies: readonly BarBody[],
+  alpha: number,
+) => void;
+
+/** A brand's land: only for a hit that hurt, which proves the payoff. */
+function branded(read: Read, paintGround: ImpactArt["paintGround"] = none): ImpactArt {
+  return {
+    takes: ({ hits }) => hits.some((hit) => hit.targeted && hit.damage > 0),
+    life: () => STICK_SECONDS,
+    paintGround,
+    paintAir(painter, frame) {
+      const alpha = heldAlpha(frame);
+      const aimed = aimedAt(frame);
+      const bodies = bandsOf(frame);
+      const land = aimed && brandOf(aimed.land, bodies);
+      if (alpha <= 0 || land === undefined) {
+        return;
+      }
+      read(painter, frame, land, bodies, alpha);
+      paintBrand(painter, land, alpha);
+    },
+    bounds: strikeBounds,
+  };
+}
+
+/** Toxic Shock's beads: how far apart round the brand, rad; how far off it they start and fly, their track's width, their radius and the rim's, u. */
+const BEADS = [-0.75, 0, 0.75] as const;
+const BEAD_OFF = BRAND + 3;
+const BEAD_FLIES = 6;
+const BEAD_TRACK = 1.4;
+const BEAD = 1.5;
+const BEAD_RIM = 2.1;
+/** The share of its flight a bead has flown in its still. */
+const BEAD_STILL = 0.5;
+
+/** The poison forced out: three beads on their tracks, thrown off the brand toward her. */
+const paintShock: Read = (painter, frame, land, bodies, alpha) => {
+  const k = frame.reducedMotion ? BEAD_STILL : clamp01(frame.age / STICK_SECONDS);
+  for (const off of BEADS) {
+    const way = outAt(land.angle + off);
+    const at = step(land.at, way, BEAD_OFF + BEAD_FLIES * k);
+    if (inBands(at, bodies, BEAD_RIM)) {
+      continue;
+    }
+    stroke(painter, [step(land.at, way, BRAND), at], BEAD_TRACK, SHADOW, alpha);
+    painter.fillStyle(SHADOW, alpha);
+    painter.fillCircle(at.x, at.y, BEAD_RIM);
+    painter.fillStyle(BUBBLE_COLOUR, alpha);
+    painter.fillCircle(at.x, at.y, BEAD);
+  }
+};
+
+/** A line into the body from the brand: how far off straight in, rad, and how long, u. */
+interface Inward {
+  readonly off: number;
+  readonly length: number;
+}
+/** The shadows struck through: two, or four and longer on a Blind foe; each one's half width and its rim, u. */
+const SHADOWS: readonly Inward[] = [
+  { off: -0.3, length: 13 },
+  { off: 0.3, length: 13 },
+];
+const BLIND_SHADOWS: readonly Inward[] = [
+  { off: -0.62, length: 17 },
+  { off: -0.21, length: 22 },
+  { off: 0.21, length: 22 },
+  { off: 0.62, length: 17 },
+];
+const SHADOW_HALF = 1.9;
+const SHADOW_RIM = 0.7;
+/** The least of a shadow or a vein worth drawing past the brand, u. */
+const INWARD_LEAST = BRAND + 3;
+
+/** The dark struck through the body behind the brand, each shadow cut at the first band. */
+const paintShadows: Read = (painter, frame, land, bodies, alpha) => {
+  const blind = aimedAt(frame)?.hit.firstCondition === "blind";
+  for (const { off, length } of blind ? BLIND_SHADOWS : SHADOWS) {
+    const way = outAt(land.angle + Math.PI + off);
+    const tip = reach(land.at, step(land.at, way, length), bodies, SHADOW_RIM);
+    if (Math.hypot(tip.x - land.at.x, tip.y - land.at.y) < INWARD_LEAST) {
+      continue;
+    }
+    const side = turn(way, Math.PI / 2);
+    const wedge = [step(land.at, side, SHADOW_HALF), tip, step(land.at, side, -SHADOW_HALF)];
+    paintCloth(painter, wedge, alpha, SHADOW_RIM, 1);
+  }
+};
+
+/** Corruption's veins: each one's way in and length; where it bends and how far aside, its stain and its red, u; how long they run in, s. */
+const VEINS: readonly Inward[] = [
+  { off: -0.8, length: 9 },
+  { off: 0, length: 13 },
+  { off: 0.8, length: 9 },
+];
+const VEIN_BEND = 0.55;
+const VEIN_ASIDE = 1.5;
+const VEIN_STAIN = 2.4;
+const VEIN_RED = 0.9;
+export const VEIN_SECONDS = 0.12;
+
+/** The stain run into the body from the brand: three veins, the Assassin's only red that runs inward. */
+const paintVeins: Read = (painter, frame, land, bodies, alpha) => {
+  const grown = frame.reducedMotion ? 1 : clamp01(frame.age / VEIN_SECONDS);
+  for (const { off, length } of VEINS) {
+    const way = outAt(land.angle + Math.PI + off);
+    const bend = step(step(land.at, way, length * VEIN_BEND), turn(way, Math.PI / 2), VEIN_ASIDE);
+    const end = step(land.at, way, length);
+    const vein =
+      grown <= VEIN_BEND
+        ? [land.at, lerpPoint(land.at, bend, grown / VEIN_BEND)]
+        : [land.at, bend, lerpPoint(bend, end, (grown - VEIN_BEND) / (1 - VEIN_BEND))];
+    if (vein.some((p) => inBands(p, bodies, VEIN_STAIN / 2))) {
+      continue;
+    }
+    stroke(painter, vein, VEIN_STAIN, STAIN, alpha);
+    stroke(painter, vein, VEIN_RED, WOUND, alpha);
+  }
+};
+
+// --- Sadist's gain ----------------------------------------------------------------------
+
+/** Her drops: the ways they come from, off her facing, rad; how far off the band they start and end, their tail, their stain and their red, u; how long they run in, s. */
+const DROPS = [-0.9, 0, 0.9] as const;
+const DROP_FROM = 12;
+const DROP_TO = 4;
+const DROP_TAIL = 4;
+const DROP_TAIL_WIDE = 1.2;
+const DROP_STAIN = 1.8;
+const DROP_RED = 1.2;
+export const DROP_SECONDS = 0.18;
+/** The share of its run a drop has gone in its still. */
+const DROP_STILL = 0.4;
+
+/** The gain, on her alone: the band with its line red, and three drops run into it from the foe's side. */
+const SADISTS_GAIN: ImpactArt = {
+  takes: ({ hits, casterId }) => hits.some((hit) => hit.id === casterId && hit.healedFor > 0),
+  life: () => STICK_SECONDS,
+  paintGround: none,
+  paintAir(painter, frame) {
+    const alpha = heldAlpha(frame);
+    const hers = frame.hits.find((hit) => !hit.targeted && hit.healedFor > 0);
+    if (alpha <= 0 || hers === undefined) {
+      return;
+    }
+    const band = bandOf(hers.at, hers.facing);
+    const k = frame.reducedMotion ? DROP_STILL : clamp01(frame.age / DROP_SECONDS);
+    for (const off of k < 1 ? DROPS : []) {
+      const way = turn(hers.facing, off);
+      const at = step(band.at, way, DROP_FROM + (DROP_TO - DROP_FROM) * k);
+      stroke(painter, [at, step(at, way, DROP_TAIL)], DROP_TAIL_WIDE, WOUND, 0.8 * alpha);
+      painter.fillStyle(STAIN, alpha);
+      painter.fillCircle(at.x, at.y, DROP_STAIN);
+      painter.fillStyle(WOUND, alpha);
+      painter.fillCircle(at.x, at.y, DROP_RED);
+    }
+    paintBand(painter, band, 1, WOUND, alpha);
+  },
+  bounds: strikeBounds,
+};
+
+// --- The four signets -------------------------------------------------------------------
+
+/** Signet of Toxic Shock: the brand, the poison forced out of it. */
+export const SIGNET_OF_TOXIC_SHOCK = capped({ cast: BAND_CAST, impact: branded(paintShock) });
+
+/** Signet of Shadows: the brand, two shadows behind it, four on a Blind foe. */
+export const SIGNET_OF_SHADOWS = capped({ cast: BAND_CAST, impact: branded(paintShadows) });
+
+/** Sadist's Signet: no brand, her own gain. */
+export const SADISTS_SIGNET = capped({ cast: BAND_CAST, impact: SADISTS_GAIN });
+
+/** Signet of Deadly Corruption: the brand over the dual's ghost, the stain run in. */
+export const SIGNET_OF_DEADLY_CORRUPTION = capped({
+  cast: BAND_CAST,
+  impact: branded(paintVeins, paintDualGhost),
+});
+
+export const STEEL_STEPS_SIGNATURES: SignatureTable = {
+  // Deadly Arts, the four signets (H2, #6009).
+  "assassin.signet-of-toxic-shock": SIGNET_OF_TOXIC_SHOCK,
+  "assassin.signet-of-shadows": SIGNET_OF_SHADOWS,
+  "assassin.sadists-signet": SADISTS_SIGNET,
+  "assassin.signet-of-deadly-corruption": SIGNET_OF_DEADLY_CORRUPTION,
 };

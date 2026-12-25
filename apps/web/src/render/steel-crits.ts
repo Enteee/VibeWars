@@ -133,14 +133,21 @@ export interface Palm {
  */
 export function palmPlaceOf(at: Point, thumb: Thumb, bodies: readonly BarBody[]): Palm | undefined {
   const other = thumb === 1 ? -1 : 1;
+  return slidFrom(at, (slid) => {
+    if (palmClears(slid, thumb, bodies)) {
+      return { at: slid, thumb };
+    }
+    return palmClears(slid, other, bodies) ? { at: slid, thumb: other } : undefined;
+  });
+}
+
+/** What `placed` gives at the nearest place to `at`, 4 u away at most, where it gives anything. */
+export function slidFrom<T>(at: Point, placed: (slid: Point) => T | undefined): T | undefined {
   for (let index = 0; index <= SLIDE_STEPS; index += 1) {
     for (const way of SLIDES) {
-      const slid = step(at, way, SLIDE_STEP * index);
-      if (palmClears(slid, thumb, bodies)) {
-        return { at: slid, thumb };
-      }
-      if (palmClears(slid, other, bodies)) {
-        return { at: slid, thumb: other };
+      const found = placed(step(at, way, SLIDE_STEP * index));
+      if (found !== undefined) {
+        return found;
       }
     }
   }
