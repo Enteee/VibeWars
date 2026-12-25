@@ -309,8 +309,8 @@ zoom with bars, a ring and a band.
   first toxin tail did, by 1.3 u standing and 1.9 u moving, charcoal on
   charcoal; the first wire left the leading end, where the fear's ticks
   from the slot before arrive). Off the rim, every tip is clear of the
-  next cut by more than a unit, and reads whole with a cut on
-  both sides: row 12, panel 2, the seal, the stretched tail, the lit ticks
+  next cut by more than a unit, so the two 0.5 u rims between them never
+  join, and reads whole with a cut on both sides: row 12, panel 2, the seal, the stretched tail, the lit ticks
   and the wire in slots 1 to 4 beside the seep.
 
 ## Floors
