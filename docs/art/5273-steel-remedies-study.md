@@ -172,8 +172,7 @@ at 300 ms a mark.
 Row 8, panel 4. The held word stands at full size through the cast and the
 pair is held, as D. The clasp is drawn whole with no line growing, as F. A
 bead taken is the plain end of a plate. The wipe, the cut link with its
-halves half parted, both notches and the hot line each stand still at one
-frame for 300 ms.
+halves half parted, both notches and the hot line each stand still at one frame for 150 ms, the renderer's cap on a held impact (`STILL_FLASH`, `signature-kit.ts:27`).
 
 ## For the renderer
 
@@ -214,10 +213,17 @@ will leave them. Paths are under `apps/web/src/render` and
   slice reads the caster's worn statuses instead, any whose
   `findStatusDefinition(id)?.category` is `shout` or `chant`, in
   `strikeInSnapshot` (`combat-feedback.ts:573`) beside `casterDown`. An echo
-  is neither. **It must look at the snapshot before the message as well**: a
-  chant kept for the next skill or the next signet (Song of Concentration,
-  Lyric of Zeal) is spent by this very signet and is gone from the snapshot
-  that comes with it.
+  is neither. **The words the signet's own use ends count too**: it pays, then they go in
+  the same tick, before the snapshot. They are Lyric of Zeal, Lyric of
+  Purification and Song of Purification's fifth (`#useNextSkill`,
+  `simulation.ts:6409`), and Song of Restoration and Song of Power
+  (`#endOnUseSkill`, `:6410`). The test is a `status-expired` of a shout
+  or chant on her, in that tick, in a message that names a skill: a run-out
+  names none (`wire.ts:504`). Do not read the snapshot before instead: a word
+  that ran out between the two would draw notches for a signet that paid
+  nothing. **Song of Concentration alone pays nothing**: it is a
+  `nextSkillRule`, spent as the signet's cast starts, and the signet looks
+  for a word when the cast ends (`effects.ts:3417`). Slice 1I2 tests both.
 - **The clasp** lights on `released`, F's rule. The payoffs are impacts and
   follow it.
 - **The empty casts** need no flag: all three signets are cast on herself, so

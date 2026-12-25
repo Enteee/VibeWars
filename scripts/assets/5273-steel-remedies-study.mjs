@@ -570,7 +570,7 @@ extraRow(
           ],
           air: note(18, 18, "held"),
         }),
-        "Reduced motion: the held word, the pair and the clasp stand full, as D and F. A bead taken is the plain fade. The cut link stands with its halves half parted, the notches both drawn, the hot line whole: each one still frame, 300 ms.",
+        "Reduced motion: the held word, the pair and the clasp stand full, as D and F. A bead taken is the plain fade. The cut link stands with its halves half parted, the notches both drawn, the hot line whole: each one still frame, 150 ms.",
         STUDY,
       ],
     ],
