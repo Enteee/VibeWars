@@ -1129,6 +1129,8 @@ interface ChainLook {
   /** The strike comes down on a lying foe. */
   readonly stoop?: boolean;
   readonly payoff?: ChainPayoff;
+  /** How many damage events light a dual's second star; absent, 2: one a blow. */
+  readonly bothAt?: number;
   /** A's glint at the hand, when it took Energy. */
   readonly glint?: boolean;
   /** A's gold hairline on the blade and the latch. */
@@ -1236,7 +1238,7 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
           paintLatch(painter, land, latchOf(land, bodies), alpha, elite);
         }
         // Two damage events on a dual, one a blade: both landed.
-        if (mark === "dual" && hit.damage >= 2) {
+        if (mark === "dual" && hit.damage >= (look.bothAt ?? 2)) {
           paintStar(painter, secondStarAt(land), STAR_RADIUS, bodies, alpha);
         }
         critFlash(painter, frame, hit, land, thrusts[0]);
@@ -1438,7 +1440,7 @@ function offHand(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSign
 }
 
 /** A dual's signature, a thrust from each hand. */
-function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+export function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
   return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "dual" }) });
 }
 
