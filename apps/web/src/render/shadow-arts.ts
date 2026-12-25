@@ -1,0 +1,310 @@
+/**
+ * The Assassin's Shadow Arts board I (epic #5273), as the asset-designer's
+ * study draws it (docs/art/5273-steel-shadows-study.md, #5978): the six spells
+ * that shadow step (I1, #6023).
+ *
+ * The step is board H's, line for line, for all six: her shadow cut where she
+ * leaves, two shells shut on her where she lands. Who stands at the landing
+ * tells a foe, an ally or open ground apart, so none has a shape of its own.
+ * What a spell adds sits at the step's ends. The stitches: it healed her, and
+ * her shut shadow is sewn at its two seams. The parting: a blow struck where
+ * she stood, a hard ring broken in eight that opens to the adjacent radius,
+ * green beads in its gaps to poison or caltrops to cripple. The haze: the foe's
+ * outline seen double. Without a step the cut and the shells are not drawn, and
+ * the rest still is.
+ */
+import { AREA_ADJACENT } from "@vibewars/game-core";
+
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { BUBBLE_COLOUR } from "./body-conditions.js";
+import type { Box } from "./graphics-cull.js";
+import { boundsAround, CASTER_HAND, clamp01, STILL_FLASH, TURN } from "./signature-kit.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+  SkillSignature,
+} from "./skill-signatures.js";
+import { SHADOW } from "./steel-daggers.js";
+import { paintStepLanded, paintStepLeft, STEP_STILL, stepBox } from "./steel-steps.js";
+import { MOTION } from "./steel-swords.js";
+import { along, CASTER_TALL, ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+
+/** The motion grey round a charcoal line: how far past it on each side, u, and its alpha. */
+const RIM = 0.5;
+const RIM_ALPHA = 0.9;
+/** The share of its life a mark holds before it fades. */
+const HOLD = 0.6;
+
+/** A mark's alpha `k` of the way through, 0..1. */
+const fade = (k: number): number => clamp01((1 - k) / (1 - HOLD));
+
+/** A charcoal line `width` wide, rimmed so a dark floor cannot hide it. */
+function paintChar(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  width: number,
+  alpha: number,
+): void {
+  stroke(painter, points, width + 2 * RIM, MOTION, RIM_ALPHA * alpha);
+  stroke(painter, points, width, SHADOW, alpha);
+}
+
+// --- The caltrop ------------------------------------------------------------------------
+
+/** The three spikes on the ground, rad, and how flat they lie; the fourth stands. */
+const SPIKES = [0.5, 2.6, 4.2] as const;
+const SPIKE_FLAT = 0.62;
+const STANDING: Point = { x: 0.13, y: -1.1 };
+/** A spike's width and its steel's, and where the steel starts, shares of the caltrop's size. */
+const SPIKE_WIDE = 0.42;
+const SPIKE_STEEL = 0.24;
+const STEEL_FROM = 0.4;
+
+/** A caltrop's look: how it lies, rad; whether its spikes are steel, else charcoal; its alpha. */
+export interface CaltropLook {
+  readonly turn: number;
+  readonly lit: boolean;
+  readonly alpha: number;
+}
+
+/** One caltrop at `at`, `size` from its middle to a point, u. */
+export function paintCaltrop(
+  painter: SignaturePainter,
+  at: Point,
+  size: number,
+  look: CaltropLook,
+): void {
+  const lying = (angle: number): Point =>
+    step(at, { x: Math.cos(angle + look.turn), y: SPIKE_FLAT * Math.sin(angle + look.turn) }, size);
+  const [one, two, three] = [lying(SPIKES[0]), lying(SPIKES[1]), lying(SPIKES[2])];
+  const top = step(at, STANDING, size);
+  // Two bent lines, not four, so no notch shows where the spikes meet.
+  const pairs = [
+    [one, at, two],
+    [three, at, top],
+  ];
+  for (const pair of pairs) {
+    stroke(painter, pair, size * SPIKE_WIDE + 2 * RIM, MOTION, RIM_ALPHA * look.alpha);
+  }
+  for (const pair of pairs) {
+    stroke(painter, pair, size * SPIKE_WIDE, SHADOW, look.alpha);
+  }
+  if (look.lit) {
+    for (const point of [one, two, three, top]) {
+      const from = step(at, along(at, point), size * STEEL_FROM);
+      stroke(painter, [from, point], size * SPIKE_STEEL, STEEL_EDGE, look.alpha);
+    }
+  }
+}
+
+// --- The steps (I1, #6023) --------------------------------------------------------------
+
+/** How long the stitches, the parting and the haze play, s. */
+export const STITCH_SECONDS = 0.4;
+export const PARTING_SECONDS = 0.3;
+export const HAZE_SECONDS = 0.3;
+
+/** The seams, u from her middle: where each starts and ends, and its width. */
+const SEAM_IN = ACTOR_RADIUS - 6;
+const SEAM_OUT = ACTOR_RADIUS + 4;
+const SEAM_WIDE = 1.4;
+/** The three stitches on a seam, u: their places along it, half length, slant, bed and steel; and the share of their life between two. */
+const STITCHES = [ACTOR_RADIUS - 4.4, ACTOR_RADIUS - 1, ACTOR_RADIUS + 2.4] as const;
+const STITCH_HALF = 3.4;
+const STITCH_SLANT = 0.9;
+const STITCH_BED = 2.4;
+const STITCH_STEEL = 1.3;
+const STITCH_EVERY = 0.12;
+/** The way the seams stand when she did not move. */
+const UPRIGHT: Point = { x: 0, y: -1 };
+
+/** She was healed: her shadow sewn at its two seams, along the way she came, for as long as the heal is told. */
+function paintStitches(painter: SignaturePainter, frame: ImpactFrame): void {
+  const her = frame.hits.find(({ targeted, healedFor }) => !targeted && healedFor > 0);
+  if (her === undefined || frame.age >= STITCH_SECONDS) {
+    return;
+  }
+  const way = frame.step === undefined ? UPRIGHT : along(frame.step.from, frame.step.to);
+  const side = turn(way, Math.PI / 2);
+  const k = frame.reducedMotion ? HOLD : frame.age / STITCH_SECONDS;
+  const alpha = fade(k);
+  for (const end of [1, -1]) {
+    const seam = (out: number): Point => step(her.at, way, end * out);
+    paintChar(painter, [seam(SEAM_IN), seam(SEAM_OUT)], SEAM_WIDE, alpha);
+    STITCHES.forEach((out, index) => {
+      if (k < STITCH_EVERY * index) {
+        return;
+      }
+      const middle = seam(out);
+      const thread = [
+        step(step(middle, side, STITCH_HALF), way, STITCH_SLANT),
+        step(step(middle, side, -STITCH_HALF), way, -STITCH_SLANT),
+      ];
+      stroke(painter, thread, STITCH_BED, SHADOW, alpha);
+      stroke(painter, thread, STITCH_STEEL, STEEL_EDGE, alpha);
+    });
+  }
+}
+
+/** The parting's ring: its pieces, the points each is drawn through, where in its eighth one starts and how much it spans, rad, its width, u, and its alpha. */
+const PIECES = 8;
+const PIECE_POINTS = 7;
+const PIECE_FROM = 0.2;
+const PIECE_SPAN = 0.385;
+const PIECE_WIDE = 1.5;
+const PIECE_ALPHA = 0.85;
+/** A bead in a gap, u: its bed, itself, and the track behind it; and a caltrop's size. */
+const BEAD_BED = 2.5;
+const BEAD = 1.7;
+const BEAD_TRACK = 6;
+const BEAD_TRACK_WIDE = 1.4;
+const BEAD_TRACK_ALPHA = 0.8;
+const CALTROP = 3.4;
+/** How far past the ring its beads and caltrops paint, u. */
+const PARTING_PAST = 6;
+
+/** What the parting carries in its gaps: beads poison, caltrops cripple. */
+type Gap = "beads" | "caltrops";
+
+/** The blow struck where she stood: the broken ring opening from her to the adjacent radius, whoever stands in it. */
+function paintParting(painter: SignaturePainter, frame: ImpactFrame, gap: Gap): void {
+  const from = frame.step?.from ?? frame.casterFeet;
+  if (from === undefined || frame.age >= (frame.reducedMotion ? STEP_STILL : PARTING_SECONDS)) {
+    return;
+  }
+  const k = frame.reducedMotion ? HOLD : frame.age / PARTING_SECONDS;
+  const alpha = fade(k);
+  const radius = ACTOR_RADIUS + (AREA_ADJACENT - ACTOR_RADIUS) * clamp01(k / HOLD);
+  for (let index = 0; index < PIECES; index += 1) {
+    const angle = (index * TURN) / PIECES;
+    const piece = Array.from({ length: PIECE_POINTS }, (_, point) => {
+      const at = angle + PIECE_FROM + (PIECE_SPAN * point) / (PIECE_POINTS - 1);
+      return step(from, { x: Math.cos(at), y: Math.sin(at) }, radius);
+    });
+    paintChar(painter, piece, PIECE_WIDE, PIECE_ALPHA * alpha);
+    const out = { x: Math.cos(angle), y: Math.sin(angle) };
+    const at = step(from, out, radius);
+    if (gap === "caltrops") {
+      paintCaltrop(painter, at, CALTROP, { turn: angle, lit: true, alpha });
+      continue;
+    }
+    const track = [step(at, out, -BEAD_TRACK), at];
+    stroke(painter, track, BEAD_TRACK_WIDE, SHADOW, BEAD_TRACK_ALPHA * alpha);
+    painter.fillStyle(SHADOW, alpha);
+    painter.fillCircle(at.x, at.y, BEAD_BED);
+    painter.fillStyle(BUBBLE_COLOUR, alpha);
+    painter.fillCircle(at.x, at.y, BEAD);
+  }
+}
+
+/** The haze's arcs, u: how far aside each starts and holds; the points each is drawn through. */
+const HAZE_FROM = 5.2;
+const HAZE_SWING = 1.2;
+const HAZE_POINTS = 11;
+/** Each arc's share of the foe's outline, rad, its width, and how far off the outline it runs, u. */
+const HAZE_BODY = { from: -0.95, to: 0.75, wide: 2.4 } as const;
+const HAZE_STEEL = { from: -0.8, to: 0.6, wide: 0.7 } as const;
+const HAZE_GOLD = { from: -0.5, to: 0.3, wide: 0.5, off: 2.1 } as const;
+
+/** Beguiling Haze on the foe she steps to: the outline seen double, an arc off each side. */
+function paintHaze(painter: SignaturePainter, frame: ImpactFrame): void {
+  const foe = frame.hits.find(({ targeted }) => targeted);
+  if (foe === undefined || frame.age >= (frame.reducedMotion ? STILL_FLASH : HAZE_SECONDS)) {
+    return;
+  }
+  const k = frame.reducedMotion ? HOLD : frame.age / HAZE_SECONDS;
+  const alpha = fade(k);
+  const aside = HAZE_FROM - HAZE_SWING * clamp01(2 * k);
+  for (const side of [1, -1]) {
+    const arc = (radius: number, from: number, to: number): Point[] =>
+      Array.from({ length: HAZE_POINTS }, (_, index) => {
+        const angle = from + ((to - from) * index) / (HAZE_POINTS - 1);
+        return {
+          x: foe.at.x + side * (aside + Math.cos(angle) * radius),
+          y: foe.at.y + Math.sin(angle) * radius,
+        };
+      });
+    const { from, to, wide } = HAZE_BODY;
+    paintChar(painter, arc(ACTOR_RADIUS, from, to), wide, alpha);
+    const steel = arc(ACTOR_RADIUS, HAZE_STEEL.from, HAZE_STEEL.to);
+    stroke(painter, steel, HAZE_STEEL.wide, STEEL_EDGE, alpha);
+    const gold = arc(ACTOR_RADIUS + HAZE_GOLD.off, HAZE_GOLD.from, HAZE_GOLD.to);
+    stroke(painter, gold, HAZE_GOLD.wide, ELITE_GOLD, alpha);
+  }
+}
+
+/** What the parting paints round `at`. */
+function partingBox({ x, y }: Point): Box {
+  const out = AREA_ADJACENT + PARTING_PAST;
+  return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+}
+
+/** What a spell adds to the step: how long it plays, s, and its paint on either layer. */
+interface Added {
+  readonly seconds: number;
+  readonly air?: (painter: SignaturePainter, frame: ImpactFrame) => void;
+  readonly gap?: Gap;
+}
+
+/** A spell that steps her: board H's step, and what it adds at its ends, with a step or without. */
+function stepping({ seconds, air, gap }: Added): ImpactArt {
+  const boxAt = gap === undefined ? stepBox : partingBox;
+  return {
+    life: ({ reducedMotion }) => (reducedMotion ? STEP_STILL : seconds),
+    paintGround(painter, frame) {
+      if (gap !== undefined) {
+        paintParting(painter, frame, gap);
+      }
+      paintStepLeft(painter, frame);
+    },
+    paintAir(painter, frame) {
+      paintStepLanded(painter, frame);
+      air?.(painter, frame);
+    },
+    bounds: boundsAround,
+    stepBounds: boxAt,
+    casterBounds: ({ x, y }) => boxAt({ x, y: y + CASTER_TALL * CASTER_HAND }),
+  };
+}
+
+/** `art` for a spell aimed at another body: it plays though nothing happened there. */
+const aimed = (art: ImpactArt): ImpactArt => ({ ...art, emptyTarget: true });
+
+const SEWN = stepping({ seconds: STITCH_SECONDS, air: paintStitches });
+
+/** Death's Charge: the step to a foe, sewn if it healed her. */
+export const DEATHS_CHARGE: SkillSignature = { impact: aimed(SEWN) };
+
+/** Heart of Shadow: the step away, sewn. */
+export const HEART_OF_SHADOW: SkillSignature = { impact: SEWN };
+
+/** Viper's Defense: the parting with beads, the step away. */
+export const VIPERS_DEFENSE: SkillSignature = {
+  impact: stepping({ seconds: PARTING_SECONDS, gap: "beads" }),
+};
+
+/** Death's Retreat: the step to an ally, sewn if it healed her. */
+export const DEATHS_RETREAT: SkillSignature = { impact: aimed(SEWN) };
+
+/** Beguiling Haze: the step to a foe, the foe seen double. */
+export const BEGUILING_HAZE: SkillSignature = {
+  impact: aimed(stepping({ seconds: HAZE_SECONDS, air: paintHaze })),
+};
+
+/** Return: the parting with caltrops, the step to an ally. */
+export const RETURN: SkillSignature = {
+  impact: aimed(stepping({ seconds: PARTING_SECONDS, gap: "caltrops" })),
+};
+
+export const SHADOW_ARTS_SIGNATURES: SignatureTable = {
+  // Shadow Arts, the steps (I1, #6023).
+  "assassin.deaths-charge": DEATHS_CHARGE,
+  "assassin.heart-of-shadow": HEART_OF_SHADOW,
+  "assassin.vipers-defense": VIPERS_DEFENSE,
+  "assassin.deaths-retreat": DEATHS_RETREAT,
+  "assassin.beguiling-haze": BEGUILING_HAZE,
+  "assassin.return": RETURN,
+};
