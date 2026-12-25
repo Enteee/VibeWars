@@ -129,6 +129,8 @@ const note = (/** @type {number} */ x, /** @type {number} */ y, /** @type {strin
 };
 /** A label centred under a body at `c`. @param {Pt} c @param {string} s */
 const label = (c, s, drop = 34) => note(c[0] - s.length * 2.6, c[1] + drop, s);
+/** A top-of-panel note, clear of the far foe's bar in the top-left corner. @param {string} s */
+const topNote = (/** @type {string} */ s) => note(76, 16, s);
 const foe = (/** @type {Pt} */ at, /** @type {Mark[]} */ ...marks) =>
   /** @type {Actor} */ ({ at, team: C.foe, marks });
 const HEAL = "#7ee787";
@@ -166,7 +168,7 @@ const ADJ = /** @type {Pt[]} */ ([
   [60, 150],
   [142, 170],
 ]);
-const FAR = /** @type {Pt} */ ([36, 54]);
+const FAR = /** @type {Pt} */ ([38, 64]);
 /** The quiet casts at WIDE: C's layout, her among three nearby foes and one out of reach. */
 const HERW = /** @type {Pt} */ ([118, 112]);
 const NEARW = /** @type {Pt[]} */ ([
@@ -444,7 +446,7 @@ const rows = [];
       ],
       air:
         L.reap(HER, [ADJ[0] ?? HER], { others: ADJ.slice(1), blade: hit }) +
-        note(10, 16, hit ? "hit: the bite and the arc" : "missed: the arc still throws"),
+        topNote(hit ? "hit: the bite and the arc" : "missed: the arc still throws"),
     });
   const g = /** @type {Pt} */ ([110, 110]);
   const gv = toward(g, [170, 90]);
@@ -501,7 +503,7 @@ const rows = [];
         air:
           L.reap(HER, [hit], { others }) +
           L.shardFlight(hit, others, 0.6, prng(602)) +
-          note(10, 16, "a hit: shards from the struck foe"),
+          topNote("a hit: shards from the struck foe"),
       }),
       scene({
         Z: 2.6,
@@ -529,7 +531,7 @@ const rows = [];
         air:
           L.reap(HER, [hit], { others }) +
           L.shardFlight(hit, others, 0.4, prng(605)) +
-          note(10, 16, "the fourth hit") +
+          topNote("the fourth hit") +
           note(18, 206, "the fourth hit: shards fly, the mark comes loose"),
       }),
     ],
@@ -564,7 +566,7 @@ const rows = [];
           L.swingFlash(att, HER) +
           L.guardFlare(HER, toward(HER, att), ADJ) +
           burstA.air +
-          note(10, 16, "the block: the flare, then the buckler flies"),
+          topNote("the block: flare, buckler flies"),
       }),
       scene({
         Z: 2.6,
@@ -586,11 +588,11 @@ const rows = [];
             extra: [over(L1.bucklerFall(g2, 0.5, prng(707)))],
             enchanted: false,
           }),
-          foe([g2[0] + 62, g2[1] - 40]),
+          foe([g2[0] + 52, g2[1] - 46]),
         ],
         air:
           L1.guardFlare(g1, toward(g1, [g1[0] + 30, g1[1] - 14])) +
-          L1.guardFlare(g2, toward(g2, [g2[0] + 62, g2[1] - 40])) +
+          L1.guardFlare(g2, toward(g2, [g2[0] + 52, g2[1] - 46])) +
           label(g1, "melee: knocked", 30) +
           label(g2, "ranged: no one adjacent", 30) +
           note(18, 206, "game zoom: the shield off, caught or run out"),
@@ -634,7 +636,7 @@ const rows = [];
         air:
           L.release(a, { k: 0.5, others: [ally, FAR] }) +
           L.gift(a, ally, 0.45, prng(801)) +
-          note(10, 16, "the spend: B's grains, and one piece to the ally"),
+          topNote("the spend: grains, a piece flies"),
       }),
       scene({
         Z: 2.6,
@@ -654,9 +656,7 @@ const rows = [];
           { at: ally, float: ["+126", HEAL] },
           foe(FAR),
         ],
-        air:
-          note(10, 16, "nothing to remove") +
-          note(18, 206, "no enchantment on her: the float alone"),
+        air: topNote("nothing to remove") + note(18, 206, "no enchantment on her: the float alone"),
       }),
     ],
     captions: [
@@ -672,7 +672,7 @@ const rows = [];
 {
   const a = /** @type {Pt} */ ([66, 112]),
     b = /** @type {Pt} */ ([184, 112]);
-  const mes = /** @type {Pt} */ ([206, 60]);
+  const mes = /** @type {Pt} */ ([198, 64]);
   const g1 = /** @type {Pt} */ ([70, 110]),
     g2 = /** @type {Pt} */ ([180, 110]);
   const mark1 = L1.tooth(g2, EAST, prng(905));
@@ -698,7 +698,7 @@ const rows = [];
           { at: mes, team: C.foe, cast: 1 },
         ],
         air:
-          note(10, 16, "an interrupt swallowed: her cast goes on") +
+          note(10, 16, "swallowed: her cast goes on") +
           note(18, 206, "Vital Boon comes off; no interrupt cue"),
       }),
       scene({
@@ -713,7 +713,7 @@ const rows = [];
             seed: 909,
           },
           { at: g2, stance: EAST, tooth: false, cast: 0.3 },
-          { at: [226, 70], team: C.foe, cast: 1 },
+          { at: [222, 72], team: C.foe, cast: 1 },
         ],
         air:
           L1.spend(g2, EAST, mark1, 0.5) +
@@ -782,7 +782,7 @@ rows.forEach((row, ri) => {
   ]);
   const de = /** @type {Pt} */ ([125, 108]);
   const p = /** @type {Pt} */ ([66, 118]),
-    q = /** @type {Pt} */ ([176, 134]);
+    q = /** @type {Pt} */ ([170, 140]);
   const pf = /** @type {Pt} */ ([p[0] + 60, p[1] - 44]);
   const qa = /** @type {Pt} */ ([q[0] + 38, q[1] - 56]);
   boardRow(
