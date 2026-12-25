@@ -69,6 +69,7 @@ import {
   POLE_HALF,
   wrap,
 } from "./steel-signets.js";
+import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS, spentOf } from "./steel-stances.js";
 import {
   ELITE_GOLD,
@@ -84,10 +85,11 @@ import {
 /**
  * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
  * in and bracket, the two self shouts' capped bar and sawtooth (#5630),
- * "For Great Justice!"'s crossed blades (#5650), and Leadership's crest.
+ * "For Great Justice!"'s crossed blades (#5650), Leadership's crest, and
+ * Motivation's cup (#5974): a filled bowl open outward with a gold bead in it.
  */
 export type RallyKind =
-  "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice" | CrestKind;
+  "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice" | "cup" | CrestKind;
 
 /**
  * Leadership's crest in its three states (#5937, `steel-echoes.ts`): a
@@ -100,8 +102,9 @@ export type CrestKind = "bare" | "hot" | "walled";
  * each one's shape. Only those with a look: an id here that paints nothing
  * would take the plate from the one that does. The Paragon's Command and
  * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
- * `steel-chants.ts`) and Leadership chants (#5937) share it, so a body under
- * both professions wears one plate.
+ * `steel-chants.ts`), Leadership chants (#5937) and Motivation chants (#5974,
+ * `steel-motivation.ts`) share it, so a body under both professions wears one
+ * plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-disruption", "fear"],
@@ -110,9 +113,12 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["anthem-of-fury", "bare"],
   ["anthem-of-guidance", "fear"],
   ["anthem-of-weariness", "fear"],
+  ["aria-of-restoration", "cup"],
+  ["ballad-of-restoration", "cup"],
   ["brace-yourself", "shields"],
   ["cant-touch-this", "shields"],
   ["charge", "charge"],
+  ["chorus-of-restoration", "cup"],
   ["crippling-anthem", "fear"],
   ["defensive-anthem", "walled"],
   ["fall-back", "charge"],
@@ -128,6 +134,7 @@ export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["song-of-restoration", "cup"],
   ["stand-your-ground", "shields"],
   ["theyre-on-fire", "shields"],
   ["to-the-limit", "limit"],
@@ -164,6 +171,14 @@ const MOVING_WIDTH = 0.9;
 const POST_AT = 1.6;
 /** The hot crest's tip: the fire pool's own colour. */
 const HOT_TIP = GROUND_ART_LOOK.fire.pool;
+/** The cup's bowl, how far its lip stands out from the plate's middle, and the bead in it, u. */
+export const BOWL = 2.1;
+export const LIP = 0.7;
+export const BEAD = 1.15;
+const BEAD_RIM = 0.35;
+/** The bead's lit core, as a share of it. */
+const BEAD_CORE = 0.45;
+const BOWL_STEPS = 8;
 const ARC_STEPS = 6;
 /** The break's life, s; its first gap and its slide along the rim, rad; how much the halves fade. */
 export const BREAK_SECONDS = 0.25;
@@ -171,6 +186,10 @@ const BREAK_GAP = 0.04;
 export const BREAK_SLIDE = 0.2;
 const BREAK_FADE = 0.8;
 const CRACK = 0.9;
+/** The bead taken: how far behind it its tail reaches, as a share of its run, and the tail's width, u, and alpha. */
+const TAIL = 0.35;
+const TAIL_WIDE = 1.3;
+const TAIL_ALPHA = 0.9;
 
 /** The plate's owner among `worn`: the first rally id in it, as the renderer sorts it. */
 export function rallyOwner(worn: readonly string[]): string | undefined {
@@ -342,13 +361,13 @@ export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[]
       [p(POST_AT, -1.1), p(POST_AT, 1.1)],
     ];
   }
-  if (kind === "bare" || kind === "hot") {
+  if (kind === "bare" || kind === "hot" || kind === "cup") {
     return [];
   }
   return [[p(-1.8, -0.7), p(-0.9, 0.9), p(0, -0.7), p(0.9, 0.9), p(1.8, -0.7)]];
 }
 
-/** The shape's filled parts on a plate at `a`: the eye's pupil, the crest's spearhead and its hot tip. */
+/** The shape's filled parts on a plate at `a`: the eye's pupil, the crest's spearhead and its hot tip, the cup's bowl. */
 function fillsOf(
   kind: RallyKind,
   frame: OnBodyFrame,
@@ -367,7 +386,24 @@ function fillsOf(
       ...(kind === "hot" ? [{ points: tip, colour: HOT_TIP }] : []),
     ];
   }
+  if (kind === "cup") {
+    const bowl = Array.from({ length: BOWL_STEPS + 1 }, (_, index) => {
+      const q = Math.PI * (1 + index / BOWL_STEPS);
+      return p(Math.cos(q) * BOWL, LIP + Math.sin(q) * BOWL);
+    });
+    return [{ points: bowl, colour: IRON }];
+  }
   return [];
+}
+
+/** The cup's bead at `p`: gold in an iron rim, its core lit. */
+function paintBead(painter: SignaturePainter, p: Point, alpha: number): void {
+  painter.fillStyle(IRON, alpha);
+  painter.fillCircle(p.x, p.y, BEAD + BEAD_RIM);
+  painter.fillStyle(PARAGON_GOLD, alpha);
+  painter.fillCircle(p.x, p.y, BEAD);
+  painter.fillStyle(SPARK, alpha);
+  painter.fillCircle(p.x, p.y, BEAD * BEAD_CORE);
 }
 
 /** What a plate wears beside its shape, and when its end is the break. */
@@ -378,6 +414,8 @@ export interface RallyLook {
   readonly movingEdge: boolean;
   /** Whether the end `frame` breaks the plate, rather than fading it. */
   readonly breaks: (frame: OnBodyFrame) => boolean;
+  /** Whether the end `frame` takes the cup's bead to the chest (#5974): what the chant kept, received. */
+  readonly taken?: (frame: OnBodyFrame) => boolean;
   /** The line along the plate's middle, under the shape: the Paragon's (#5889). */
   readonly spine?: Spine;
   /** Whether the spine is a chant's two lines for one (#5923). */
@@ -417,7 +455,10 @@ function paintSpine(
   }
 }
 
-/** One plate of `kind` centred on `a`: the skin, its spine, its lit edge, the shape, the hairline and the moving edge. */
+/**
+ * One plate of `kind` centred on `a`: the skin, its spine, its lit edge, the
+ * shape, the hairline and the moving edge; `emptied`, a cup whose bead has gone.
+ */
 function paintPlate(
   painter: SignaturePainter,
   frame: OnBodyFrame,
@@ -425,6 +466,7 @@ function paintPlate(
   look: RallyLook,
   a: number,
   alpha: number,
+  emptied = false,
 ): void {
   const c = frame.at;
   const r = frame.radius;
@@ -438,6 +480,9 @@ function paintPlate(
   for (const { points, colour } of fillsOf(kind, frame, a)) {
     painter.fillStyle(colour, alpha);
     painter.fillPoints(points, true);
+  }
+  if (kind === "cup" && !emptied) {
+    paintBead(painter, plateSpot(frame, a)(0, LIP), alpha);
   }
   if (look.hairline) {
     stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
@@ -510,6 +555,27 @@ function paintBreak(
   }
 }
 
+/**
+ * The bead taken from the plate at `a`, `k` 0..1 through its 250 ms: the
+ * bead runs from the cup to the chest with a gold tail, the empty plate going
+ * out behind it. Nothing snaps.
+ */
+function paintTaken(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  kind: RallyKind,
+  look: RallyLook,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  paintPlate(painter, frame, kind, look, a, alpha * (1 - k * BREAK_FADE), true);
+  const run = (share: number): Point =>
+    on(frame.at, (frame.radius - GLYPH_AT + LIP) * (1 - Math.max(0, share)), a);
+  stroke(painter, [run(k - TAIL), run(k)], TAIL_WIDE, PARAGON_GOLD, TAIL_ALPHA * alpha);
+  paintBead(painter, run(k), alpha);
+}
+
 /** Whether the end frame's `worn` holds a rally id besides its own: the next owner takes the plate. */
 function othersWorn(frame: OnBodyFrame): boolean {
   return frame.worn.some((id) => id !== frame.statusId && RALLY.has(id));
@@ -523,7 +589,8 @@ function rallyBounds(x: number, y: number, _tall: number, radius: number) {
 
 /**
  * A party shout's worn look (#5629): `kind`'s plate on the rim while its
- * status owns it, and its end, the break where `look` says so or C2's fade.
+ * status owns it, and its end: the break or the bead taken where `look` says
+ * so, or C2's fade.
  */
 export function rally(kind: RallyKind, look: RallyLook = warriorLook(kind)): OnBodyArt {
   return {
@@ -547,6 +614,17 @@ export function rally(kind: RallyKind, look: RallyLook = warriorLook(kind)): OnB
           const k = frame.reducedMotion ? 0 : age / BREAK_SECONDS;
           for (const { angle, share } of rallyPlaces(frame.facing)) {
             paintBreak(painter, frame, angle, k, share, look);
+          }
+          return;
+        }
+        if (look.taken?.(frame) === true) {
+          const age = t * FADE_SECONDS;
+          if (age > BREAK_SECONDS) {
+            return;
+          }
+          const k = frame.reducedMotion ? 1 : age / BREAK_SECONDS;
+          for (const { angle, share } of rallyPlaces(frame.facing)) {
+            paintTaken(painter, frame, kind, look, angle, k, share);
           }
           return;
         }
