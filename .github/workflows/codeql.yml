@@ -61,6 +61,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
