@@ -1,7 +1,9 @@
-import { AREA_ADJACENT, AREA_NEARBY, getSkill } from "@vibewars/game-core";
+import { AREA_ADJACENT, AREA_NEARBY, getSkill, type StatusId } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import {
+  pulseTimes,
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
@@ -9,18 +11,24 @@ import {
   type Point,
 } from "./skill-signatures.js";
 import {
+  CURE_SECONDS,
+  FLIGHT_SECONDS,
   FORM_SECONDS,
   HEM_FROM,
   HEM_IN,
   HEM_TO,
   hemOwner,
   LANDING_SECONDS,
+  PIECE_SECONDS,
   RING_FADE,
   RING_SECONDS,
 } from "./earth-prayers.js";
-import { OBSIDIAN, OBSIDIAN_GLINT, OBSIDIAN_MID } from "./earth-strikes.js";
+import { SANDSTORM } from "./earth-areas.js";
+import { CRACK, OBSIDIAN, OBSIDIAN_GLINT, OBSIDIAN_MID } from "./earth-strikes.js";
 import { STILL_FLASH } from "./signature-kit.js";
+import { playsAtCaster } from "./combat-feedback.js";
 import {
+  blowOn,
   bodyArt,
   hit,
   inkOf,
@@ -321,23 +329,163 @@ describe("the dust cast (C1) (#5994)", () => {
     }
   });
 
-  it("takes the cast alone: not the end, the extra damage nor the cure under its id", () => {
-    const sent = (status: string, events: Parameters<typeof strikeSent>[1]): boolean =>
-      strikeSent(skillOf(status), events) !== undefined;
+  it("takes the cast, and no weapon hit's extra damage under its id", () => {
     for (const status of SEVEN) {
-      expect(
-        sent(status, [
-          { kind: "status-applied", targetId: "me", statusId: status, durationSeconds: 30 },
-        ]),
-        status,
-      ).toBe(true);
-      expect(
-        sent(status, [
-          { kind: "status-applied", targetId: "foe", statusId: "blind", durationSeconds: 3 },
-        ]),
-        status,
-      ).toBe(false);
+      expect(sent(status, [given("me", status)]), status).toBe(true);
+      expect(sent(status, [blowOn("foe")]), status).toBe(false);
     }
-    expect(sent(EBON, [{ kind: "status-removed", targetId: "me", statusId: "blind" }])).toBe(false);
+  });
+});
+
+const given = (targetId: string, statusId: StatusId): CombatMessage["events"][number] => ({
+  kind: "status-applied",
+  targetId,
+  statusId,
+  durationSeconds: 3,
+});
+const sent = (status: string, events: CombatMessage["events"]): boolean =>
+  strikeSent(skillOf(status), events) !== undefined;
+
+/** The three whose end strikes, and the condition it lays. */
+const ENDS = [
+  ["staggering-force", "cracked-armor"],
+  ["dust-cloak", "blind"],
+  ["aura-of-thorns", "crippled"],
+] as const;
+
+describe("the dust that flies (C2) (#5995)", () => {
+  /** She at `FEET`, and the end's condition `lays` on a foe at `FOE` and one north of her. */
+  const NORTH: Point = { x: 200, y: 230 };
+  const ending = (lays: string, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, {
+      at: FOE,
+      casterFeet: FEET,
+      hits: [FOE, NORTH].map((foe) => hit({ at: foe, damage: 0, applied: [lays] })),
+      ...at,
+    });
+
+  it("takes an end that struck, and none that struck nobody", () => {
+    for (const [status, lays] of ENDS) {
+      expect(sent(status, [given("foe", lays)]), status).toBe(true);
+      expect(sent(status, []), status).toBe(false);
+    }
+    for (const status of ["mirage-cloak", "veil-of-thorns", SANCTITY, EBON]) {
+      expect(sent(status, [given("foe", "blind")]), status).toBe(false);
+    }
+  });
+
+  it("flies one piece straight to each foe in 200 ms, with no ring", () => {
+    for (const [status, lays] of ENDS) {
+      const lumps = (age: number): Mark[] =>
+        facesOf(air(status, ending(lays, age)), SAND_GRAIN).filter((m) => m.points.length === 9);
+      const middle = ({ points }: Mark): Point => ({
+        x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+        y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+      });
+      const [east, north] = lumps(FLIGHT_SECONDS / 2).map(middle);
+      expect(lumps(FLIGHT_SECONDS / 2), status).toHaveLength(2);
+      expect(Math.abs((east?.x ?? 0) - (FEET.x + FOE.x) / 2), status).toBeLessThan(1);
+      expect(Math.abs((east?.y ?? 0) - FEET.y), status).toBeLessThan(1);
+      expect(Math.abs((north?.y ?? 0) - (FEET.y + NORTH.y) / 2), status).toBeLessThan(1);
+      for (const age of [0, 0.1, FLIGHT_SECONDS, 0.4]) {
+        expect(ground(status, ending(lays, age)), status).toEqual([]);
+      }
+      expect(air(status, ending(lays, 0.1, { hits: [] })), status).toEqual([]);
+      // Only what the end laid its condition on.
+      const other = ending(lays, 0.1, { hits: [hit({ at: FOE, applied: ["burning"] })] });
+      expect(air(status, other), status).toEqual([]);
+      // She left as it ended: nothing flies, and it still lands.
+      expect(air(status, ending(lays, 0.1, { casterFeet: undefined })), status).toEqual([]);
+      const landed = ending(lays, FLIGHT_SECONDS, { casterFeet: undefined });
+      expect(air(status, landed).length, status).toBeGreaterThan(0);
+    }
+  });
+
+  /** `status`'s landing on one foe at `FOE` facing `facing`. */
+  const landing = (status: string, lays: string, facing: Point, at?: Partial<ImpactFrame>) =>
+    air(
+      status,
+      ending(lays, FLIGHT_SECONDS, { hits: [hit({ at: FOE, facing, applied: [lays] })], ...at }),
+    );
+  const EAST: Point = { x: 1, y: 0 };
+  const WEST: Point = { x: -1, y: 0 };
+
+  it("splits on the chest, or lies across the face, turned with the foe", () => {
+    const split = landing("staggering-force", "cracked-armor", EAST);
+    expect(facesOf(split, SAND_GRAIN)).toHaveLength(2);
+    expect(split.some((mark) => mark.colour === CRACK)).toBe(true);
+    const band = facesOf(landing("dust-cloak", "blind", EAST), SAND_GRAIN);
+    expect(band).toHaveLength(1);
+    expect(band[0]?.points.every((p) => p.x > FOE.x)).toBe(true);
+    const turned = facesOf(landing("dust-cloak", "blind", WEST), SAND_GRAIN);
+    expect(turned[0]?.points.every((p) => p.x < FOE.x)).toBe(true);
+    expect(landing("staggering-force", "cracked-armor", WEST)).not.toEqual(split);
+  });
+
+  it("stands three barbs in the ground at the feet, however the foe faces", () => {
+    const snare = landing("aura-of-thorns", "crippled", EAST);
+    const barbs = snare.filter((mark) => mark.name === "fillTriangle");
+    expect(barbs).toHaveLength(3);
+    for (const { points } of barbs) {
+      // Its butt south of the rim's middle, its point up.
+      expect(points[0]?.y).toBeGreaterThan(FOE.y + R / 2);
+      expect(points[1]?.y).toBeLessThan(points[0]?.y ?? 0);
+    }
+    expect(landing("aura-of-thorns", "crippled", WEST)).toEqual(snare);
+  });
+
+  it("is gone 300 ms after it lands, and stands landed for 150 ms under reduced motion", () => {
+    for (const [status, lays] of ENDS) {
+      const over = FLIGHT_SECONDS + PIECE_SECONDS;
+      expect(impactOf(status).life(ending(lays, 0)), status).toBeCloseTo(over);
+      expect(air(status, ending(lays, over - 0.05)).length, status).toBeGreaterThan(0);
+      const still = (age: number): Mark[] =>
+        air(status, ending(lays, age, { reducedMotion: true }));
+      expect(still(0), status).toEqual(air(status, ending(lays, FLIGHT_SECONDS)));
+      expect(still(0.1), status).toEqual(still(0));
+      expect(still(STILL_FLASH), status).toEqual([]);
+    }
+  });
+
+  it("lifts the black grains off her eyes, only when Ebon Dust Aura cured her", () => {
+    const cure: CombatMessage["events"] = [
+      { kind: "status-removed", targetId: "me", statusId: "blind" },
+    ];
+    const cured = strikeSent(skillOf(EBON), cure);
+    expect(cured && playsAtCaster(cured, impactOf(EBON))).toBe(true);
+    expect(sent(EBON, [{ kind: "status-removed", targetId: "me", statusId: "bleeding" }])).toBe(
+      false,
+    );
+    const grains = (age: number, reducedMotion = false): Point[] =>
+      air(
+        EBON,
+        strike(age, {
+          at: FEET,
+          casterFeet: FEET,
+          hits: [],
+          casterRemoved: ["blind"],
+          shoutedFrom: { at: FEET, facing: EAST, radius: R },
+          reducedMotion,
+        }),
+      )
+        .filter((mark) => mark.colour === OBSIDIAN)
+        .map((mark) => mark.points[1] ?? FEET);
+    const mean = (points: readonly Point[]): number =>
+      points.reduce((sum, p) => sum + p.y, 0) / points.length;
+    expect(grains(0)).toHaveLength(12);
+    expect(grains(0).every((p) => p.x > FEET.x)).toBe(true);
+    // Up off her eyes, then down past where they lay.
+    expect(mean(grains(0.2))).toBeLessThan(mean(grains(0)) - 3);
+    expect(mean(grains(CURE_SECONDS - 0.01))).toBeGreaterThan(mean(grains(0)) + 3);
+    expect(grains(CURE_SECONDS)).toEqual([]);
+    expect(mean(grains(0, true))).toBeGreaterThan(mean(grains(0)) + 3);
+    expect(grains(0.1, true)).toEqual(grains(0, true));
+  });
+
+  it("gives Mystic Sandstorm the Elementalist's storm, a gust each second", () => {
+    const id = "dervish.mystic-sandstorm";
+    expect(signatureOf(id)).toEqual({ groundPulse: SANDSTORM });
+    const skill = getSkill(id);
+    expect(skill && pulseTimes(skill, 10)).toEqual([10, 11, 12, 13, 14, 15]);
   });
 });
