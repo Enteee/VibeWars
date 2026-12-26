@@ -520,31 +520,39 @@ describe("the engines and the payoffs (E2) (#6020)", () => {
     expect(impactOf(VIGOR).energyOnly).toBeUndefined();
   });
 
+  /** The swollen halos of `painted`: the gold laid between the seats and the pieces. */
+  const halos = (id: ZealId, painted: readonly Mark[]): Mark[] =>
+    painted.filter(({ colour }) => colour !== SEAT).slice(0, TELLS[id].pieces.length);
+
   it("flare the tell in its own slot, white at the core, its own gold round it", () => {
     for (const id of ENGINES) {
       const lit = flare(id, air(id, answer(id, 0.05)));
       const { pieces, tone } = TELLS[id];
+      const swollen = halos(id, lit);
+      expect(
+        swollen.map(({ colour }) => colour),
+        id,
+      ).toEqual(pieces.map(() => HOLY_GOLD));
       expect(
         lit.filter(({ colour }) => colour === HOLY_CORE),
         id,
       ).toHaveLength(pieces.length);
       expect(
-        lit.filter(({ colour }) => colour === tone),
+        lit.filter((mark) => mark.colour === tone && !swollen.includes(mark)),
         id,
       ).toHaveLength(pieces.length);
       expect(
         lit.filter(({ colour }) => colour === HOLY_LIGHT),
         id,
-      ).toHaveLength(pieces.length);
+      ).toEqual([]);
     }
-    expect(gold(air(ARCANE, paid(0.05))).map(({ colour }) => colour)).toEqual([ELITE_GOLD]);
   });
 
   it("swell the halo to 2.5 pieces, held inside the rim", () => {
-    const [halo] = flare(ARCANE, air(ARCANE, paid(0.05)));
+    const [halo] = halos(ARCANE, flare(ARCANE, air(ARCANE, paid(0.05))));
     expect(halo?.width).toBeCloseTo(Math.min(FLARE_MOST, 0.9 * FLARE_HALO));
-    const bar = nth(flare(VIGOR, air(VIGOR, healed(0.05, 13))), 0);
-    expect(bar.colour).toBe(HOLY_LIGHT);
+    const bar = nth(halos(VIGOR, flare(VIGOR, air(VIGOR, healed(0.05, 13)))), 0);
+    expect(bar.colour).toBe(HOLY_GOLD);
     // Out from her feet across the bar, and along the rim beside it: a bar still, no cross.
     const slot = slotOf(VIGOR);
     const out = {
@@ -558,7 +566,8 @@ describe("the engines and the payoffs (E2) (#6020)", () => {
     expect(span(out)).toBeCloseTo(FLARE_HALO);
     expect(span({ x: -out.y, y: out.x })).toBeCloseTo(1.6 + FLARE_HALO);
     for (const id of ENGINES) {
-      for (const mark of flare(id, air(id, answer(id, 0.05)))) {
+      const lit = flare(id, air(id, answer(id, 0.05))).filter(({ colour }) => colour !== SEAT);
+      for (const mark of lit) {
         for (const point of mark.points) {
           expect(outOf(point, FEET), id).toBeLessThanOrEqual(R + 1e-6);
         }
@@ -566,10 +575,36 @@ describe("the engines and the payoffs (E2) (#6020)", () => {
     }
   });
 
-  it("lay every halo under every piece, so Meditation's bead never veils its hollow", () => {
+  it("lay every seat, then every halo, under every piece, so Meditation's bead never veils its hollow", () => {
     for (const id of ENGINES) {
-      const colours = flare(id, air(id, answer(id, 0.05))).map(({ colour }) => colour);
-      expect(colours.lastIndexOf(HOLY_LIGHT), id).toBe(TELLS[id].pieces.length - 1);
+      const painted = flare(id, air(id, answer(id, 0.05)));
+      const under = seats(painted);
+      const swollen = halos(id, painted);
+      const over = painted.length - under.length - swollen.length;
+      expect(over, id).toBe(2 * TELLS[id].pieces.length);
+      expect(painted.slice(0, under.length), id).toEqual(under);
+      expect(painted.slice(under.length, -over), id).toEqual(swollen);
+    }
+  });
+
+  it("seat the flare in the dark out to its halo, feathered no further than a worn seat", () => {
+    for (const id of ENGINES) {
+      const painted = flare(id, air(id, answer(id, 0.05)));
+      const under = seats(painted);
+      for (const halo of halos(id, painted)) {
+        const at = middleOf(halo);
+        const own = under.filter((mark) => outOf(middleOf(mark), at) < 0.001);
+        const full = Math.min(...own.map(({ width }) => width));
+        const reach = Math.max(...inkOf(halo).map((p) => outOf(p, at)));
+        expect(full, id).toBeGreaterThanOrEqual(reach - 1e-6);
+        expect(1 - own.reduce((left, { alpha }) => left * (1 - alpha), 1), id).toBeCloseTo(
+          SEAT_ALPHA,
+        );
+      }
+      for (const mark of under) {
+        const out = Math.max(...inkOf(mark).map((p) => outOf(p, FEET)));
+        expect(out, id).toBeLessThanOrEqual(R + SEAT_FEATHER + 1e-6);
+      }
     }
   });
 
