@@ -9,8 +9,11 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
+import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
 import {
+  FLARE_HALO,
+  FLARE_MOST,
+  FLARE_SECONDS,
   GROW_SECONDS,
   OUT_RISE,
   OUT_SECONDS,
@@ -49,6 +52,10 @@ const RAGE = "balthazars-rage";
 const ZEALOUS = "zealous-renewal";
 const CORRUPTION = "mystic-corruption";
 const PIOUS = "pious-renewal";
+const EREMITE = "eremites-zeal";
+const MEDITATION = "meditation";
+const ARCANE = "arcane-zeal";
+const VIGOR = "mystic-vigor";
 /** The four that burst as they are cast, and how far. */
 const FLASHES = [
   [HEART, AREA_NEARBY],
@@ -391,11 +398,10 @@ describe("the zeals' burst (E1) (#6019)", () => {
     }
   });
 
-  it("is Pious Renewal's never, and the four without a payoff here have no strike", () => {
-    expect(ground(PIOUS, cast(PIOUS, 0.1))).toEqual([]);
-    expect(air(PIOUS, cast(PIOUS, 0.1))).toEqual([]);
-    for (const id of ["eremites-zeal", "meditation", "arcane-zeal", "mystic-vigor"]) {
-      expect(signatureOf(`dervish.${id}`)?.impact, id).toBeUndefined();
+  it("is never the other five's", () => {
+    for (const id of [PIOUS, EREMITE, MEDITATION, ARCANE, VIGOR] as const) {
+      expect(ground(id, cast(id, 0.1)), id).toEqual([]);
+      expect(air(id, cast(id, 0.1)), id).toEqual([]);
     }
   });
 });
@@ -472,5 +478,153 @@ describe("what the zeals give (E1) (#6019)", () => {
     expect(motes(PIOUS, frame)).toEqual([]);
     const still = air(PIOUS, { ...frame, age: 0.05, reducedMotion: true });
     expect(still.map(({ width }) => Number(width.toFixed(1)))).toContain(5.3);
+  });
+});
+
+describe("the engines and the payoffs (E2) (#6020)", () => {
+  type Event = CombatMessage["events"][number];
+  const energy: Event = { kind: "energy-gain", targetId: "me", amount: 3 };
+  const heal: Event = { kind: "heal", targetId: "me", amount: 13 };
+  const set = (statusId: string): Event =>
+    ({ kind: "status-applied", targetId: "me", statusId }) as Event;
+  const takes = (id: ZealId, ...events: Event[]): boolean =>
+    strikeSent(`dervish.${id}`, events) !== undefined;
+  const paid = (age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, { at: FEET, energy: true, hits: [], ...at });
+  const healed = (age: number, healedFor: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, { hits: [hit({ at: FEET, damage: 0, healed: 1, healedFor })], ...at });
+  /** What each engine answers with. */
+  const answer = (id: ZealId, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    id === VIGOR ? healed(age, 13, at) : paid(age, at);
+  const ENGINES = [MEDITATION, ARCANE, VIGOR] as const;
+  const motes = (painted: readonly Mark[]): Mark[] =>
+    painted.filter(({ colour }) => colour === HOLY_MOTE);
+  const slotOf = (id: ZealId): Point => slotAt({ at: FEET, radius: R }, id);
+  /** The marks of `painted` round `id`'s slot, its motes aside: the flare. */
+  const flare = (id: ZealId, painted: readonly Mark[]): Mark[] =>
+    painted.filter(
+      (mark) => mark.colour !== HOLY_MOTE && outOf(middleOf(mark), slotOf(id)) < PIECE_APART,
+    );
+
+  it("take what they paid, and not their plain cast", () => {
+    for (const id of [EREMITE, MEDITATION, ARCANE] as const) {
+      expect(takes(id, energy), id).toBe(true);
+      expect(takes(id, set(id)), id).toBe(false);
+      expect(takes(id, set("dust-cloak")), id).toBe(false);
+      expect(impactOf(id).energyOnly, id).toBe(true);
+    }
+    expect(takes(EREMITE, set(EREMITE), energy)).toBe(true);
+    expect(takes(VIGOR, heal)).toBe(true);
+    expect(takes(VIGOR, set(VIGOR))).toBe(false);
+    expect(takes(VIGOR, energy)).toBe(false);
+    expect(impactOf(VIGOR).energyOnly).toBeUndefined();
+  });
+
+  it("flare the tell in its own slot, white at the core, its own gold round it", () => {
+    for (const id of ENGINES) {
+      const lit = flare(id, air(id, answer(id, 0.05)));
+      const { pieces, tone } = TELLS[id];
+      expect(
+        lit.filter(({ colour }) => colour === HOLY_CORE),
+        id,
+      ).toHaveLength(pieces.length);
+      expect(
+        lit.filter(({ colour }) => colour === tone),
+        id,
+      ).toHaveLength(pieces.length);
+      expect(
+        lit.filter(({ colour }) => colour === HOLY_LIGHT),
+        id,
+      ).toHaveLength(pieces.length);
+    }
+    expect(gold(air(ARCANE, paid(0.05))).map(({ colour }) => colour)).toEqual([ELITE_GOLD]);
+  });
+
+  it("swell the halo to 2.5 pieces, held inside the rim", () => {
+    const [halo] = flare(ARCANE, air(ARCANE, paid(0.05)));
+    expect(halo?.width).toBeCloseTo(Math.min(FLARE_MOST, 0.9 * FLARE_HALO));
+    const bar = nth(flare(VIGOR, air(VIGOR, healed(0.05, 13))), 0);
+    expect(bar.colour).toBe(HOLY_LIGHT);
+    // Out from her feet across the bar, and along the rim beside it: a bar still, no cross.
+    const slot = slotOf(VIGOR);
+    const out = {
+      x: (slot.x - FEET.x) / outOf(slot, FEET),
+      y: (slot.y - FEET.y) / outOf(slot, FEET),
+    };
+    const span = (axis: Point): number => {
+      const along = bar.points.map((p) => p.x * axis.x + p.y * axis.y);
+      return Math.max(...along) - Math.min(...along);
+    };
+    expect(span(out)).toBeCloseTo(FLARE_HALO);
+    expect(span({ x: -out.y, y: out.x })).toBeCloseTo(1.6 + FLARE_HALO);
+    for (const id of ENGINES) {
+      for (const mark of flare(id, air(id, answer(id, 0.05)))) {
+        for (const point of mark.points) {
+          expect(outOf(point, FEET), id).toBeLessThanOrEqual(R + 1e-6);
+        }
+      }
+    }
+  });
+
+  it("lay every halo under every piece, so Meditation's bead never veils its hollow", () => {
+    for (const id of ENGINES) {
+      const colours = flare(id, air(id, answer(id, 0.05))).map(({ colour }) => colour);
+      expect(colours.lastIndexOf(HOLY_LIGHT), id).toBe(TELLS[id].pieces.length - 1);
+    }
+  });
+
+  it("flare for 0.4 s", () => {
+    for (const id of ENGINES) {
+      expect(flare(id, air(id, answer(id, FLARE_SECONDS - 0.01))), id).not.toEqual([]);
+      expect(flare(id, air(id, answer(id, FLARE_SECONDS))), id).toEqual([]);
+    }
+  });
+
+  it("pay energy in three motes off their own slot, Eremite's at its cast too, with no flare", () => {
+    for (const id of [EREMITE, MEDITATION, ARCANE, ZEALOUS] as const) {
+      const risen = motes(air(id, paid(0.05)));
+      expect(risen, id).toHaveLength(PAY_MOTES);
+      for (const mote of risen) {
+        expect(outOf(middleOf(mote), slotOf(id)), id).toBeLessThan(8);
+      }
+      expect(air(id, paid(OUT_SECONDS)), id).toEqual([]);
+    }
+    for (const id of [EREMITE, ZEALOUS] as const) {
+      expect(flare(id, air(id, paid(0.05))), id).toEqual([]);
+    }
+    expect(motes(air(EREMITE, cast(EREMITE, 0.05, { energy: true })))).toHaveLength(PAY_MOTES);
+  });
+
+  it("pay Zealous Renewal's +1 with nobody in its message", () => {
+    expect(takes(ZEALOUS, energy)).toBe(true);
+    expect(impactOf(ZEALOUS).energyOnly).toBe(true);
+    expect(ground(ZEALOUS, paid(0.05))).toEqual([]);
+  });
+
+  it("bloom on her chest by the Health Mystic Vigor gave, 4.7 u for 13 and 5.4 u for 25", () => {
+    const chest = (healedFor: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+      air(VIGOR, healed(0.3, healedFor, at)).filter((mark) => middleOf(mark).y < FEET.y);
+    const widths = (painted: readonly Mark[]): number[] =>
+      painted.map(({ width }) => Number(width.toFixed(1)));
+    expect(widths(chest(13))).toContain(4.7);
+    expect(widths(chest(25))).toContain(5.4);
+    expect(motes(air(VIGOR, healed(0.3, 25)))).toEqual([]);
+    // A cleave's second message blooms in the same place, as one.
+    const spots = [...chest(13), ...chest(13, { seed: 9 })].map((mark) => middleOf(mark).y);
+    expect(Math.max(...spots) - Math.min(...spots)).toBeCloseTo(0);
+  });
+
+  it("hold still under reduced motion: the core white, the motes at the tell, the bloom whole", () => {
+    const still = { reducedMotion: true };
+    for (const id of ENGINES) {
+      const early = air(id, answer(id, 0.01, still));
+      expect(early, id).toEqual(air(id, answer(id, STILL_FLASH - 0.01, still)));
+      expect(
+        flare(id, early).some(({ colour }) => colour === HOLY_CORE),
+        id,
+      ).toBe(true);
+    }
+    const bloomed = air(VIGOR, healed(0.01, 25, still));
+    expect(bloomed.map(({ width }) => Number(width.toFixed(1)))).toContain(5.4);
   });
 });
