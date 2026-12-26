@@ -11,15 +11,36 @@
  * back and under her while she moves. At the end the collar unwinds and blows
  * off; under a release she spent it, and only the release's own ring shows.
  *
+ * What a prayer does to a foe lies on that foe, over the scythe's own bite, and
+ * the conditions it takes off her go as dark motes. What it does for her lights
+ * its sign: the drop fills, the lens shines, a light runs round the fold.
+ *
  * The collar, feathers, fold, drop and coin are the screen's and never turn;
  * the talons, fingers, gusts, lens and tail turn with her. Under reduced motion
  * the tail is short and still, the dashes stand, and the end is one held frame.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import type { SignatureStrike } from "./combat-feedback.js";
+import type { Box } from "./graphics-cull.js";
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { noise } from "./meteor-shower.js";
-import { bodyBounds, clamp01, elapsed, holds, TURN } from "./signature-kit.js";
+import {
+  bodyBounds,
+  capped,
+  CASTER_HAND,
+  clamp01,
+  easeOut,
+  elapsed,
+  holds,
+  none,
+  STILL_FLASH,
+  TURN,
+} from "./signature-kit.js";
 import type {
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   OnBodyFrame,
   Point,
@@ -28,8 +49,8 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { spentByAttack } from "./steel-commands.js";
-import { headAt, lerpPoint, step, stroke, turn } from "./steel-vocab.js";
-import { CYAN, DEEP_TEAL, ICE, MIST, TEAL } from "./water-strikes.js";
+import { along, headAt, lerpPoint, star, step, stroke, turn } from "./steel-vocab.js";
+import { CYAN, DEEP_TEAL, ICE, MIST, paintMist, TEAL } from "./water-strikes.js";
 
 // Wind Prayers, the wind worn (H1, #6004).
 
@@ -247,29 +268,45 @@ const TAIL_SHARDS = [
 const SHARD_LONG = 8;
 const SHARD_HALF = 2;
 
+/** One shard of ice, from `back` along `way`, `long` px and `half` px to each side. */
+interface Shard {
+  readonly back: Point;
+  readonly way: Point;
+  readonly long: number;
+  readonly half: number;
+}
+
+/** A shard: a lit facet and a shaded one, both with a deep edge. */
+function paintShard(painter: SignaturePainter, shard: Shard, scale: number, alpha: number): void {
+  const { back, way } = shard;
+  const side = turn(way, Math.PI / 2);
+  // Light comes from the north-west: the facet away from it is the shaded one.
+  const lit = side.x + side.y > 0 ? -1 : 1;
+  const tip = step(back, way, shard.long * scale);
+  const waist = step(back, way, 0.38 * shard.long * scale);
+  for (const [facet, colour] of [
+    [-lit, TEAL],
+    [lit, ICE],
+  ] as const) {
+    const out = step(waist, side, facet * shard.half * scale);
+    painter.fillStyle(colour, alpha);
+    painter.fillTriangle(back.x, back.y, out.x, out.y, tip.x, tip.y);
+    stroke(painter, [back, out, tip], 0.5 * scale, DEEP_TEAL, alpha);
+  }
+}
+
 /** Whirling Charge's three shards, riding in the tail point first. */
 function paintTailShards(painter: SignaturePainter, frame: OnBodyFrame, moving: Point): void {
   const scale = scaleOf(frame);
   const at = tailOf(frame, moving);
   const way = turn(moving, 0.2);
-  const side = turn(way, Math.PI / 2);
-  // Light comes from the north-west: the facet away from it is the shaded one.
-  const lit = side.x + side.y > 0 ? -1 : 1;
   for (const [share, aside] of TAIL_SHARDS) {
     const back = step(at(share, aside), way, -0.5 * SHARD_LONG * scale);
-    const tip = step(back, way, SHARD_LONG * scale);
-    const waist = step(back, way, 0.38 * SHARD_LONG * scale);
-    for (const [facet, colour] of [
-      [-lit, TEAL],
-      [lit, ICE],
-    ] as const) {
-      const out = step(waist, side, facet * SHARD_HALF * scale);
-      painter.fillStyle(colour, 1);
-      painter.fillTriangle(back.x, back.y, out.x, out.y, tip.x, tip.y);
-      stroke(painter, [back, out, tip], 0.5 * scale, DEEP_TEAL, 1);
-    }
+    paintShard(painter, { back, way, long: SHARD_LONG, half: SHARD_HALF }, scale, 1);
   }
 }
+
+const WHIRLING = "whirling-charge";
 
 // --- The signs --------------------------------------------------------------------------
 
@@ -429,7 +466,22 @@ const paintRime: SignPaint = (painter, frame, alpha) => {
   painter.lineBetween(glint.x, glint.y - arm, glint.x, glint.y + arm);
 };
 
-/** Zealous Vow: a drop on the chest, hollow. H2 fills it. */
+/** How long a paid hit takes to fill Zealous Vow's drop, and the drop to drain, s. */
+export const FILL_SECONDS = 0.08;
+export const DRAIN_SECONDS = 0.3;
+
+/** How full the drop is, 0..1: held full for its time under reduced motion. */
+function fullOf({ firedAt, clock, reducedMotion }: OnBodyFrame): number {
+  const since = firedAt === null ? -1 : clock - firedAt;
+  if (since < 0 || since >= FILL_SECONDS + DRAIN_SECONDS) {
+    return 0;
+  }
+  return reducedMotion
+    ? 1
+    : Math.min(since / FILL_SECONDS, 1 - (since - FILL_SECONDS) / DRAIN_SECONDS);
+}
+
+/** Zealous Vow: a drop on the chest, hollow; each hit it pays for fills it. */
 const paintDrop: SignPaint = (painter, frame, alpha) => {
   const scale = scaleOf(frame);
   const at = mantleAt(frame);
@@ -443,6 +495,13 @@ const paintDrop: SignPaint = (painter, frame, alpha) => {
   });
   painter.fillStyle(DEEP_TEAL, 0.75 * alpha);
   painter.fillPoints(outline, true);
+  const full = fullOf(frame);
+  if (full > 0) {
+    const level = at.y + scale + tall * (1 - 2 * full);
+    const filled = outline.map(({ x, y }) => ({ x, y: Math.max(y, level) }));
+    painter.fillStyle(RIME_WHITE, alpha);
+    painter.fillPoints(filled, true);
+  }
   painter.lineStyle(1.1 * scale, CYAN, alpha);
   painter.strokePoints(outline, true);
 };
@@ -468,7 +527,19 @@ const BROW_DOWN = 4;
 const LENS_OFF = 0.2;
 const LENS_HALF = 6.5;
 
-/** Attacker's Insight: a thin lens across the brow. H2 lights it. */
+/** How brightly a block lights the lens, 0..1: whole for its time under reduced motion. */
+function litOf({ guardBeat, clock, reducedMotion }: OnBodyFrame): number {
+  if (guardBeat?.kind !== "blocked") {
+    return 0;
+  }
+  const t = (clock - guardBeat.at) / GUARD_BEAT_SECONDS;
+  if (t < 0 || t >= 1) {
+    return 0;
+  }
+  return reducedMotion ? 1 : 1 - t * t;
+}
+
+/** Attacker's Insight: a thin lens across the brow; a block lights it. */
 const paintLens: SignPaint = (painter, frame, alpha) => {
   const { facing, radius } = frame;
   const scale = scaleOf(frame);
@@ -482,20 +553,57 @@ const paintLens: SignPaint = (painter, frame, alpha) => {
       return step(along, facing, deep * scale * Math.sin(Math.PI * share));
     });
   const outline = [...edge(2.6), ...edge(-1.6).slice(1, -1).reverse()];
+  const lit = litOf(frame) * alpha;
+  if (lit > 0) {
+    painter.fillStyle(RIME_WHITE, 0.35 * lit);
+    painter.fillCircle(brow.x, brow.y, 8 * scale);
+  }
   painter.fillStyle(PALE_EDGE, 0.85 * alpha);
   painter.fillPoints(outline, true);
+  if (lit > 0) {
+    painter.fillStyle(RIME_WHITE, lit);
+    painter.fillPoints(outline, true);
+  }
   painter.lineStyle(0.7 * scale, DEEP_TEAL, alpha);
   painter.strokePoints(outline, true);
   stroke(painter, edge(1), 0.8 * scale, RIME_WHITE, alpha);
+  if (lit > 0) {
+    star(painter, brow, 6 * scale, RIME_WHITE, lit);
+  }
 };
 
-/** Vow of Piety: a second fold of mist under the collar. H2 runs its light round it. */
+/** Vow of Piety's fold round the chest, rad, and the light of its renewal: how long it runs, s, and how long it is, rad. */
+const FOLD_FROM = 0.52 * TURN;
+const FOLD_TO = 0.98 * TURN;
+export const LIGHT_SECONDS = 0.4;
+const LIGHT_LONG = 0.8;
+
+/** The light of a renewal: round the fold from west to east and off its end; still on its middle under reduced motion. */
+const paintFoldLight: SignPaint = (painter, frame, alpha) => {
+  const { clock, radius, reducedMotion, renewedAt } = frame;
+  const t = renewedAt === null ? -1 : (clock - renewedAt) / LIGHT_SECONDS;
+  if (t < 0 || t >= 1) {
+    return;
+  }
+  const scale = scaleOf(frame);
+  const at = mantleAt(frame);
+  const run = reducedMotion ? 0.5 : t;
+  const head = FOLD_FROM + (FOLD_TO + LIGHT_LONG - FOLD_FROM) * run;
+  const from = Math.max(FOLD_FROM, head - LIGHT_LONG);
+  const path = arc(at, () => 0.59 * radius, from, Math.min(FOLD_TO, head), 9);
+  stroke(painter, path, 3 * scale, RIME_WHITE, alpha);
+  if (head < FOLD_TO) {
+    star(painter, polar(at, 0.59 * radius, head), 4 * scale, RIME_WHITE, alpha);
+  }
+};
+
+/** Vow of Piety: a second fold of mist under the collar, and the light round it as it renews. */
 const paintFold: SignPaint = (painter, frame, alpha) => {
   const { radius } = frame;
   const scale = scaleOf(frame);
   const at = mantleAt(frame);
-  const from = 0.52 * TURN;
-  const to = 0.98 * TURN;
+  const from = FOLD_FROM;
+  const to = FOLD_TO;
   paintLick(
     painter,
     arc(at, () => 0.58 * radius, from, to, 17),
@@ -510,6 +618,7 @@ const paintFold: SignPaint = (painter, frame, alpha) => {
     TEAL,
     alpha,
   );
+  paintFoldLight(painter, frame, alpha);
 };
 
 /** How long Lyssa's Haste's dashes take to turn once, s, and how long each is, rad. */
@@ -527,6 +636,264 @@ const paintDashes: SignPaint = (painter, frame, alpha) => {
   }
 };
 
+// --- What they do (H2, #6005) ------------------------------------------------------------
+
+/** How long an answer stands on a foe, s, and the rake, which is one quick pull; the share of it that fades. */
+export const ANSWER_SECONDS = 0.3;
+export const RAKE_SECONDS = 0.2;
+const ANSWER_FADE = 0.35;
+/** How long the talons, the fingers and the shards take to close, rise and strike, s. */
+const ANSWER_IN = 0.07;
+/** How long a mote flies, s, and how long after the one before it leaves. */
+export const MOTE_SECONDS = 0.4;
+export const MOTE_GAP = 0.06;
+/** How far past a body an answer or a mote is drawn, px. */
+const DEED_REACH = 4 * ACTOR_RADIUS;
+
+/** An answer as it stands: how far it has come, 0..1, and its alpha. */
+interface Answer {
+  readonly come: number;
+  readonly alpha: number;
+  readonly seed: number;
+}
+/** Paints one answer on `hit`; `near` is the angle toward her, its near side. */
+type AnswerPaint = (
+  painter: SignaturePainter,
+  hit: ImpactHit,
+  near: number,
+  answer: Answer,
+) => void;
+
+/** Harrier's Haste: one talon's rake down the near side, and mist torn off past it. */
+const paintRake: AnswerPaint = (painter, hit, near, { come, alpha, seed }) => {
+  const at = mantleAt(hit);
+  const path = Array.from({ length: 13 }, (_, k) => {
+    const share = (k / 12) * come;
+    const out = ACTOR_RADIUS * (0.9 - 0.45 * Math.sin(Math.PI * share));
+    return polar(at, out, near + 2 * (share - 0.5));
+  });
+  stroke(painter, path, 4.6, DEEP_TEAL, alpha);
+  paintLick(painter, path, 4.2, 1, alpha);
+  stroke(painter, path, 1.4, RIME_WHITE, alpha);
+  const end = path[12] ?? at;
+  painter.fillStyle(RIME_WHITE, alpha);
+  for (let fleck = 0; fleck < 6; fleck += 1) {
+    const way = near + 1 + 1.4 * (noise(seed, fleck) - 0.5);
+    const place = polar(end, come * (2 + 6 * noise(seed, 10 + fleck)), way);
+    painter.fillCircle(place.x, place.y, 0.9);
+  }
+};
+
+/** Harrier's Grasp: two talons closing on the heels, one from each side. */
+const paintHeels: AnswerPaint = (painter, hit, _near, { come, alpha }) => {
+  for (const side of [-1, 1]) {
+    const from = {
+      x: hit.at.x + side * ACTOR_RADIUS * (1.5 - 0.4 * come),
+      y: hit.at.y - 0.6 * ACTOR_RADIUS,
+    };
+    const claw = { from, angle: Math.PI / 2 - side * 0.1, long: 18, hook: side, half: 2.3 };
+    paintClaw(painter, claw, 1, alpha);
+  }
+};
+
+/** Where Grenth's three fingers stand round the feet, turns, and how flat a ring on the ground lies. */
+const GRAVE = [0.12, 0.25, 0.38] as const;
+const GROUND_FLAT = 0.5;
+
+/** The point `out` px round `feet` at `angle`, on the ground. */
+const roundFeet = (feet: Point, out: number, angle: number): Point => ({
+  x: feet.x + Math.cos(angle) * out,
+  y: feet.y + GROUND_FLAT * Math.sin(angle) * out,
+});
+
+/** Grenth's Grasp: three dark fingers up out of the ground at the feet. */
+const paintGrave: AnswerPaint = (painter, hit, _near, { come, alpha }) => {
+  for (const [index, turns] of GRAVE.entries()) {
+    const from = roundFeet(hit.at, 1.18 * ACTOR_RADIUS, turns * TURN);
+    painter.fillStyle(DEEP_TEAL, 0.6 * alpha);
+    painter.fillCircle(from.x, from.y, 3);
+    const lean = index - 1;
+    const hook = lean === 0 ? 0.3 : -0.7 * lean;
+    const claw = { from, angle: -Math.PI / 2 + 0.15 * lean, long: 11 * come, hook, half: 2 };
+    paintClaw(painter, claw, 1, alpha, true);
+  }
+};
+
+/** Whirling Charge: three shards into the near side, over a puff of mist. */
+const paintSplashed: AnswerPaint = (painter, hit, near, { come, alpha, seed }) => {
+  const at = mantleAt(hit);
+  paintMist(painter, polar(at, 0.85 * ACTOR_RADIUS, near), 7, 0.8 * alpha, seed);
+  for (const off of [-0.5, 0, 0.5]) {
+    const from = near + off;
+    const back = polar(at, ACTOR_RADIUS * (2.1 - 0.75 * come), from);
+    const inward = { x: -Math.cos(from), y: -Math.sin(from) };
+    paintShard(painter, { back, way: inward, long: off === 0 ? 11 : 9, half: 2.5 }, 1, alpha);
+  }
+};
+
+/** A condition gone off her: a dark mote in a pale rim. */
+function paintMote(painter: SignaturePainter, at: Point, alpha: number): void {
+  painter.fillStyle(CYAN, alpha);
+  painter.fillCircle(at.x, at.y, 2.6);
+  painter.fillStyle(DEEP_TEAL, alpha);
+  painter.fillCircle(at.x, at.y, 1.8);
+}
+
+/** A mote `t` of its way off the shoulder of a body with its chest at `chest`, blown east on a lick of mist, `lane` px down. */
+function paintBlown(painter: SignaturePainter, chest: Point, t: number, lane: number): void {
+  const at = {
+    x: chest.x + ACTOR_RADIUS * (0.7 + 1.1 * t),
+    y: chest.y - ACTOR_RADIUS * (0.55 + 0.45 * t) + lane,
+  };
+  const root = { x: at.x - 9, y: at.y + 3 };
+  const fade = 1 - 0.6 * t;
+  const path = [0, 0.35, 0.7, 1].map((share) => lerpPoint(root, at, share));
+  paintLick(painter, path, 3.4, 1, fade);
+  paintMote(painter, at, fade);
+}
+
+/** A mote `t` of its way from her chest over to the foe's, bowed `lane` px aside, on a thread of mist. */
+function paintCrossing(
+  painter: SignaturePainter,
+  chest: Point,
+  foe: Point,
+  t: number,
+  lane: number,
+): void {
+  const way = along(chest, foe);
+  const from = step(chest, way, ACTOR_RADIUS);
+  const to = step(foe, way, -ACTOR_RADIUS);
+  const at = (share: number): Point =>
+    step(lerpPoint(from, to, share), turn(way, Math.PI / 2), lane * Math.sin(Math.PI * share));
+  const thread = [0.3, 0.15, 0].map((behind) => at(Math.max(0, t - behind)));
+  stroke(painter, thread, 1.2, CYAN, 0.8);
+  paintMote(painter, at(t), 1);
+}
+
+/** How far apart two motes fly, px, and how far off the feet they rest under reduced motion, radii. */
+const LANE = 8;
+const REST_OUT = 1.3;
+
+/** `count` motes off her: over to `foe`, or blown away with none; at rest round her feet under reduced motion. */
+function paintMotes(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  count: number,
+  foe: ImpactHit | undefined,
+): void {
+  const { age, caster, casterFeet: feet, reducedMotion } = frame;
+  if (caster === undefined || feet === undefined) {
+    return;
+  }
+  const chest = mantleAt({ at: feet, tall: (feet.y - caster.y) / CASTER_HAND });
+  for (let mote = 0; mote < count; mote += 1) {
+    if (reducedMotion) {
+      const angle = (mote / count + 0.25) * TURN;
+      paintMote(painter, roundFeet(feet, REST_OUT * ACTOR_RADIUS, angle), 1);
+      continue;
+    }
+    const t = (age - mote * MOTE_GAP) / MOTE_SECONDS;
+    if (t < 0 || t >= 1) {
+      continue;
+    }
+    const lane = LANE * (mote - (count - 1) / 2);
+    if (foe === undefined) {
+      paintBlown(painter, chest, easeOut(t), lane);
+    } else {
+      paintCrossing(painter, chest, mantleAt(foe), t, lane);
+    }
+  }
+}
+
+/** What one prayer's messages draw: its answer on each foe that `lands` holds for, and the motes off her. */
+interface Deed {
+  readonly answer?: {
+    readonly paint: AnswerPaint;
+    readonly seconds: number;
+    readonly lands: (hit: ImpactHit) => boolean;
+  };
+  /** How many motes go off her for the statuses she lost. */
+  readonly motes?: (removed: readonly string[]) => number;
+  /** Whether the motes go over to the foe. */
+  readonly crossing?: true;
+  /** Whether its own cast draws nothing here, and is left to the generic marks. */
+  readonly plainCast?: true;
+}
+
+/** A foe the message hurt, never her: her own cast marks her. */
+const hurt = (hit: ImpactHit): boolean => hit.damage > 0 && !hit.marked;
+const crippled = (hit: ImpactHit): boolean => hit.applied.includes("crippled");
+const each = (removed: readonly string[]): number => removed.length;
+
+const DEEDS: Readonly<Record<string, Deed>> = {
+  "grenths-grasp": {
+    answer: { paint: paintGrave, seconds: ANSWER_SECONDS, lands: crippled },
+    motes: each,
+    crossing: true,
+    plainCast: true,
+  },
+  "guiding-hands": { motes: (removed) => (removed.includes("blind") ? 1 : 0) },
+  "harriers-grasp": {
+    answer: { paint: paintHeels, seconds: ANSWER_SECONDS, lands: crippled },
+    motes: each,
+  },
+  "harriers-haste": {
+    answer: { paint: paintRake, seconds: RAKE_SECONDS, lands: hurt },
+    plainCast: true,
+  },
+  [WHIRLING]: {
+    answer: { paint: paintSplashed, seconds: ANSWER_SECONDS, lands: hurt },
+    plainCast: true,
+  },
+};
+
+/** The box round a body with its feet at `at`: an answer's, or a mote's. */
+const deedBox = (at: Point): Box => ({
+  left: at.x - DEED_REACH,
+  top: at.y - DEED_REACH,
+  right: at.x + DEED_REACH,
+  bottom: at.y + DEED_REACH,
+});
+
+/** `id`'s messages: the answer on each foe, and the motes off her. */
+function deedArt(id: string, deed: Deed): ImpactArt {
+  const { answer, motes } = deed;
+  const motesOf = (frame: ImpactFrame): number => motes?.(frame.casterRemoved) ?? 0;
+  const life = (frame: ImpactFrame): number => {
+    const count = motesOf(frame);
+    const flown = count === 0 ? 0 : MOTE_SECONDS + (count - 1) * MOTE_GAP;
+    return frame.reducedMotion ? STILL_FLASH : Math.max(answer?.seconds ?? 0, flown);
+  };
+  return {
+    ...(deed.plainCast === true
+      ? { takes: (strike: SignatureStrike) => !strike.casterApplied.includes(id) }
+      : {}),
+    life,
+    paintGround: none,
+    paintAir(painter, frame) {
+      const { age, casterFeet, hits, reducedMotion, seed } = frame;
+      if (age >= life(frame)) {
+        return;
+      }
+      const struck = answer === undefined ? [] : hits.filter(answer.lands);
+      if (answer !== undefined && (reducedMotion || age < answer.seconds)) {
+        const come = reducedMotion ? 1 : easeOut(clamp01(age / ANSWER_IN));
+        const alpha = reducedMotion ? 1 : clamp01((1 - age / answer.seconds) / ANSWER_FADE);
+        for (const [index, hit] of struck.entries()) {
+          const near = casterFeet === undefined ? hit.facing : along(hit.at, casterFeet);
+          answer.paint(painter, hit, angleOf(near), { come, alpha, seed: seed + index });
+        }
+      }
+      paintMotes(painter, frame, motesOf(frame), deed.crossing === true ? struck[0] : undefined);
+    },
+    bounds: (x, y) => deedBox({ x, y }),
+    // Whirling Charge's foes stand anywhere near the one she struck.
+    hitBounds: deedBox,
+    ...(motes === undefined ? {} : { casterBounds: deedBox }),
+    ...(answer === undefined ? { casterRemovedOnly: true } : {}),
+  };
+}
+
 // --- The thirteen -----------------------------------------------------------------------
 
 /** One prayer's own part: its sign, and whether it is thrown by her attack, so gone at once with it. */
@@ -536,7 +903,6 @@ interface Wind {
   readonly wantsTip?: true;
 }
 
-const WHIRLING = "whirling-charge";
 /** The twelve enchantments: each wears the collar. */
 const COLLARED = {
   "attackers-insight": { sign: paintLens },
@@ -662,7 +1028,11 @@ const COIN_WORN: OnBodyArt = {
   },
 };
 
-const windOf = (id: keyof typeof COLLARED): SkillSignature => ({ onBody: wornArt(COLLARED[id]) });
+function windOf(id: keyof typeof COLLARED): SkillSignature {
+  const deed = DEEDS[id];
+  const onBody = wornArt(COLLARED[id]);
+  return deed === undefined ? { onBody } : capped({ impact: deedArt(id, deed), onBody });
+}
 
 export const WIND_PRAYERS_SIGNATURES: SignatureTable = {
   "dervish.harriers-haste": windOf("harriers-haste"),
