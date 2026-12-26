@@ -14,8 +14,13 @@
  * An end that strikes has no ring: a straight ribbon to each foe, with a mote
  * for each condition it hands over, or a split in the rim it cracks.
  *
+ * The cold melts to mend: a heal is meltwater, a body filled from the feet to
+ * one line a skill with a white wave on top, and drained. The line never tells
+ * how much was healed. What a prayer spent is Scythe Mastery's ring of grains.
+ *
  * Under reduced motion the ring and the Twister stand whole at their reach for
- * a still flash, every landing lies in place as long, and no ribbon flies.
+ * a still flash, every landing lies in place as long, and no ribbon flies. The
+ * water stands full as long, over ripples that keep their time.
  */
 
 import { AREA_ADJACENT, AREA_NEARBY } from "@vibewars/game-core";
@@ -51,7 +56,7 @@ import {
   stripOf,
 } from "./steel-scythes.js";
 import { along, lerpPoint, step, stroke, turn } from "./steel-vocab.js";
-import { DEEP_TEAL, ICE, MIST, paintMist, TEAL } from "./water-strikes.js";
+import { CYAN, DEEP_TEAL, ellipse, ICE, MIST, paintMist, TEAL } from "./water-strikes.js";
 import {
   angleOf,
   ANSWER_FADE,
@@ -497,6 +502,15 @@ function paintRibbons(
   }
 }
 
+/** Scythe Mastery's ring of grains off her feet, for the enchantment she spent; none with nothing spent. */
+function paintSpend(painter: SignaturePainter, frame: ImpactFrame): void {
+  const { age, casterFeet, casterRemoved, reducedMotion } = frame;
+  const alpha = reapAlpha(age, reducedMotion);
+  if (casterFeet !== undefined && casterRemoved.length > 0 && alpha > 0) {
+    paintRelease(painter, casterFeet, bodiesOf(frame), releaseTravel(age, reducedMotion), alpha);
+  }
+}
+
 /** The ring's shards, landing as it arrives. */
 const ARRIVING = { from: COLD_OUT } as const;
 
@@ -632,15 +646,11 @@ const WINDS_OF_DISENCHANTMENT: ImpactArt = {
     paintColdRing(painter, frame, AREA_NEARBY);
   },
   paintAir(painter, frame) {
-    const { age, casterFeet, casterRemoved, hits, reducedMotion } = frame;
-    if (casterRemoved.length === 0) {
+    if (frame.casterRemoved.length === 0) {
       return;
     }
-    const alpha = reapAlpha(age, reducedMotion);
-    if (casterFeet !== undefined && alpha > 0) {
-      paintRelease(painter, casterFeet, bodiesOf(frame), releaseTravel(age, reducedMotion), alpha);
-    }
-    paintLanded(painter, frame, hits.filter(isStolen), paintSplashed, ARRIVING);
+    paintSpend(painter, frame);
+    paintLanded(painter, frame, frame.hits.filter(isStolen), paintSplashed, ARRIVING);
     paintLanded(
       painter,
       frame,
@@ -677,6 +687,289 @@ const TEST_OF_FAITH: ImpactArt = {
   removalHits: true,
 };
 
+// Wind Prayers, the mending (I2).
+
+/** How long the water takes up, and down again, s; and when it is gone. */
+const RISE_SECONDS = 0.2;
+export const MEND_SECONDS = 0.6;
+/** How long the rime at the feet lasts, melting into the water, s. */
+export const CRUST_SECONDS = 0.1;
+/** How long Dwayna's water runs from her hand, s. */
+export const POUR_SECONDS = 0.15;
+
+/** The water's lowest and its half width, shares of r about the chest. */
+const WATER_LOW = 0.95;
+const WATER_WIDE = 0.93;
+
+/** Where a skill's water stands at its full, shares of r above the chest, and the drops ahead of it. */
+interface Line {
+  readonly top: number;
+  readonly drops: number;
+}
+const OVER_CHEST: Line = { top: 0.35, drops: 7 };
+const TO_WAIST: Line = { top: 0, drops: 4 };
+
+/** The crust's icicles, turns, and Mystic Healing's two ripples: how wide, shares of r, and how strong. */
+const CRUST_ICE = [0.08, 0.17, 0.25, 0.33, 0.42] as const;
+const RIPPLES = [
+  [1.7, 1],
+  [1.3, 0.8],
+] as const;
+const RIPPLE_FLAT = 0.45;
+
+/** How far the water stands up its line at `age`, 0..1: up, held, down; full under reduced motion. */
+const fillOf = ({ age, reducedMotion }: ImpactFrame): number =>
+  reducedMotion ? 1 : clamp01(Math.min(age, MEND_SECONDS - age) / RISE_SECONDS);
+
+/** The water in one body at `fill` of `line`: teal under its pale, a deep line round it and under its white wave. */
+function paintWater(
+  painter: SignaturePainter,
+  hit: ImpactHit,
+  { top, drops }: Line,
+  fill: number,
+  alpha: number,
+  seed: number,
+): void {
+  const at = mantleAt(hit);
+  const wide = WATER_WIDE * ACTOR_RADIUS;
+  const y = ACTOR_RADIUS * (WATER_LOW - (WATER_LOW + top) * fill);
+  const down = Math.min(wide, y);
+  const half = Math.sqrt(wide * wide - down * down);
+  const wave = Array.from({ length: 17 }, (_, k) => {
+    const share = k / 16;
+    const swell = 1.3 * Math.sin(1.5 * TURN * share) * Math.sin(Math.PI * share);
+    return { x: at.x + half * (2 * share - 1), y: at.y + y + swell };
+  });
+  const from = Math.asin(down / wide);
+  const bowl = arc(at, () => wide, from, Math.PI - from, 25);
+  painter.fillStyle(TEAL, 0.7 * alpha);
+  painter.fillPoints([...wave, ...bowl], true);
+  painter.fillStyle(CYAN, 0.3 * alpha);
+  painter.fillPoints([...wave, ...bowl], true);
+  stroke(painter, bowl, 1.4, DEEP_TEAL, 0.9 * alpha);
+  const under = wave.map((point) => ({ x: point.x, y: point.y + 1 }));
+  stroke(painter, under, 3, DEEP_TEAL, alpha);
+  stroke(painter, wave, 1.9, RIME_WHITE, alpha);
+  for (let drop = 0; drop < drops; drop += 1) {
+    const x = at.x + 1.5 * half * (noise(seed, drop) - 0.5);
+    const above = at.y + y - 3 - 7 * noise(seed, 20 + drop);
+    paintDrop(painter, { x, y: above }, 1.2 + 0.8 * noise(seed, 40 + drop), alpha);
+  }
+}
+
+/** A drop of clear water, `radius` px: pale in a deep rim, a white glint on it. */
+function paintDrop(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+  painter.fillStyle(DEEP_TEAL, 0.9 * alpha);
+  painter.fillCircle(at.x, at.y, radius + 0.6);
+  painter.fillStyle(CYAN, alpha);
+  painter.fillCircle(at.x, at.y, radius);
+  painter.fillStyle(RIME_WHITE, alpha);
+  painter.fillCircle(at.x - 0.3 * radius, at.y - 0.3 * radius, 0.4 * radius);
+}
+
+/** The rime the water thaws from: a white crust round the feet, five small icicles on it. */
+function paintCrust(painter: SignaturePainter, hit: ImpactHit, alpha: number): void {
+  const at = mantleAt(hit);
+  const rim = arc(at, () => 0.88 * ACTOR_RADIUS, 0.03 * TURN, 0.47 * TURN, 21);
+  paintBand(painter, rim, [TEAL, 5.4], [ICE, 4], alpha);
+  for (const turns of CRUST_ICE) {
+    const angle = turns * TURN;
+    const root = polar(at, 0.8 * ACTOR_RADIUS, angle);
+    paintSpike(painter, { root, angle: angle + Math.PI, long: 4, wide: 3 }, 1, alpha);
+  }
+}
+
+/** The water in every body the strike healed: the crust, melting, and the fill to `line`. */
+function paintMeltwater(painter: SignaturePainter, frame: ImpactFrame, line: Line): void {
+  const { age, reducedMotion, seed } = frame;
+  const fill = fillOf(frame);
+  for (const [index, hit] of frame.hits.filter(isMended).entries()) {
+    if (!reducedMotion && age < CRUST_SECONDS) {
+      paintCrust(painter, hit, 1 - age / CRUST_SECONDS);
+    }
+    if (fill > 0) {
+      // It drains fainter than it rose.
+      const alpha = age > MEND_SECONDS / 2 ? (1 + 2 * fill) / 3 : 1;
+      paintWater(painter, hit, line, fill, alpha, seed + index);
+    }
+  }
+}
+
+/** Mystic Healing's two ripples round the feet of every body it healed: out with the rise, gone with the water. */
+function paintRipples(painter: SignaturePainter, frame: ImpactFrame): void {
+  const { age, hits, reducedMotion } = frame;
+  if (age >= MEND_SECONDS) {
+    return;
+  }
+  const out = reducedMotion ? 1 : 0.6 + 0.4 * easeOut(clamp01(age / RISE_SECONDS));
+  const fade = reducedMotion ? 1 : clamp01((MEND_SECONDS - age) / RISE_SECONDS);
+  for (const { at } of hits.filter(isMended)) {
+    for (const [wide, strength] of RIPPLES) {
+      const radius = wide * ACTOR_RADIUS * out;
+      painter.lineStyle(1.4, TEAL, 0.8 * strength * fade);
+      painter.strokePoints(ellipse(at, radius, RIPPLE_FLAT), true);
+      const lit = ellipse({ x: at.x, y: at.y - 0.5 }, 0.98 * radius, RIPPLE_FLAT);
+      for (let dash = 0; dash < lit.length; dash += 5) {
+        stroke(painter, lit.slice(dash, dash + 4), 0.7, ICE, 0.9 * strength * fade);
+      }
+    }
+  }
+}
+
+/** Pious Restoration's hex, washed off: a dark drop in a pale rim run down off the hip, a smear of water behind it. */
+const paintWashed: LandingPaint = (painter, hit, _near, { come, alpha }) => {
+  const at = mantleAt(hit);
+  const hip = { x: at.x + 0.4 * ACTOR_RADIUS, y: at.y + 0.1 * ACTOR_RADIUS };
+  const drop = { x: at.x + 0.55 * ACTOR_RADIUS, y: at.y + (0.5 + 1.15 * come) * ACTOR_RADIUS };
+  stroke(painter, [hip, drop], 2.4, CYAN, 0.8 * alpha);
+  painter.fillStyle(CYAN, alpha);
+  painter.fillCircle(drop.x, drop.y, 3.6);
+  painter.fillStyle(DEEP_TEAL, alpha);
+  painter.fillCircle(drop.x, drop.y, 2.6);
+};
+
+/** Dwayna's Touch: clear water run from her hand onto the ally's near shoulder, splashing there. */
+const paintPour: LandingPaint = (painter, hit, near, { come, alpha, seed }, { caster: hand }) => {
+  if (hand === undefined) {
+    return;
+  }
+  const shoulder = polar(mantleAt(hit), 0.8 * ACTOR_RADIUS, near);
+  const path = Array.from({ length: 11 }, (_, k) => {
+    const share = (k / 10) * come;
+    const point = lerpPoint(hand, shoulder, share);
+    return { x: point.x, y: point.y - 3 * Math.sin(Math.PI * share) };
+  });
+  stroke(painter, path, 5.4, TEAL, 0.9 * alpha);
+  stroke(painter, path, 4, CYAN, alpha);
+  stroke(painter, path, 1.3, RIME_WHITE, alpha);
+  for (const [radius, colour] of [
+    [4.2, TEAL],
+    [3.3, CYAN],
+    [1.5, RIME_WHITE],
+  ] as const) {
+    painter.fillStyle(colour, alpha);
+    painter.fillCircle(hand.x, hand.y, radius);
+  }
+  if (come === 1) {
+    painter.fillStyle(RIME_WHITE, alpha);
+    for (let fleck = 0; fleck < 4; fleck += 1) {
+      const x = shoulder.x + 9 * (noise(seed, fleck) - 0.5);
+      painter.fillCircle(x, shoulder.y - 7 * noise(seed, 10 + fleck), 1.1);
+    }
+  }
+};
+
+/** The signet's cuff: how far each ankle stands from the middle, and its ring's half-axes, px. */
+const ANKLE = 7;
+const CUFF = { across: 4.6, deep: 3 } as const;
+
+/** Signet of Pious Restraint: rime shut round both ankles from the front, a bar between them. */
+const paintCuff: LandingPaint = (painter, { at }, _near, { come, alpha }) => {
+  const shut = Math.PI * come;
+  const rings = [-ANKLE, ANKLE].map((side) =>
+    Array.from({ length: 17 }, (_, k) => {
+      const angle = Math.PI / 2 + shut * (k / 8 - 1);
+      return {
+        x: at.x + side + CUFF.across * Math.cos(angle),
+        y: at.y + CUFF.deep * Math.sin(angle),
+      };
+    }),
+  );
+  const inner = ANKLE - CUFF.across;
+  const bar = [
+    { x: at.x - inner, y: at.y },
+    { x: at.x + inner, y: at.y },
+  ];
+  for (const [wide, colour] of [
+    [3.4, DEEP_TEAL],
+    [1.9, ICE],
+  ] as const) {
+    for (const path of [...rings, bar]) {
+      stroke(painter, path, wide, colour, alpha);
+    }
+  }
+};
+
+const isMended = (hit: Told): boolean => hit.healed > 0;
+const isWashed = (hit: Pick<ImpactHit, "removedHexes">): boolean => hit.removedHexes > 0;
+const isCuffed = (hit: Told): boolean => hit.applied.includes("crippled");
+const bodyBounds = (x: number, y: number): Box => deedBox({ x, y });
+
+const NATURAL_HEALING: ImpactArt = {
+  takes: ({ hits }) => hits.some(isMended),
+  life: (frame) => lifeOf(frame, [true, MEND_SECONDS]),
+  paintGround: none,
+  paintAir(painter, frame) {
+    paintMeltwater(painter, frame, OVER_CHEST);
+  },
+  bounds: bodyBounds,
+  hitBounds: deedBox,
+};
+
+const PIOUS_RESTORATION: ImpactArt = {
+  takes: ({ casterRemoved, hits }) =>
+    casterRemoved.length > 0 || hits.some((hit) => isMended(hit) || isWashed(hit)),
+  life: (frame) =>
+    lifeOf(
+      frame,
+      [frame.hits.some(isMended), MEND_SECONDS],
+      [frame.casterRemoved.length > 0, SLIVER_SECONDS],
+      [frame.hits.some(isWashed), ANSWER_SECONDS],
+    ),
+  paintGround: none,
+  paintAir(painter, frame) {
+    paintSpend(painter, frame);
+    paintMeltwater(painter, frame, OVER_CHEST);
+    paintLanded(painter, frame, frame.hits.filter(isWashed), paintWashed, {
+      come: ANSWER_SECONDS,
+    });
+  },
+  bounds: bodyBounds,
+  hitBounds: deedBox,
+  removalHits: true,
+};
+
+const MYSTIC_HEALING: ImpactArt = {
+  ...NATURAL_HEALING,
+  // Its ripples keep their time under reduced motion.
+  life: () => MEND_SECONDS,
+  paintGround: paintRipples,
+  paintAir(painter, frame) {
+    paintMeltwater(painter, frame, TO_WAIST);
+  },
+};
+
+const DWAYNAS_TOUCH: ImpactArt = {
+  ...NATURAL_HEALING,
+  paintAir(painter, frame) {
+    paintMeltwater(painter, frame, OVER_CHEST);
+    // On herself the hand is already there: the water rises alone.
+    const others = frame.hits.filter((hit) => isMended(hit) && !ownHit(frame, hit));
+    paintLanded(painter, frame, others, paintPour, { seconds: POUR_SECONDS });
+  },
+  casterBounds: deedBox,
+};
+
+const SIGNET_OF_PIOUS_RESTRAINT: ImpactArt = {
+  takes: ({ casterRemoved, hits }) => casterRemoved.length > 0 || hits.some(isCuffed),
+  life: (frame) =>
+    lifeOf(
+      frame,
+      [frame.hits.some(isCuffed), ANSWER_SECONDS],
+      [frame.casterRemoved.length > 0, SLIVER_SECONDS],
+    ),
+  paintGround: none,
+  paintAir(painter, frame) {
+    paintSpend(painter, frame);
+    paintLanded(painter, frame, frame.hits.filter(isCuffed), paintCuff);
+  },
+  bounds: bodyBounds,
+  hitBounds: deedBox,
+  // The grains are at her feet, the foe a spell's reach away.
+  casterBounds: deedBox,
+  casterRemovedOnly: true,
+};
+
 export const WIND_COLD_SIGNATURES: SignatureTable = {
   "dervish.grenths-aura": capped({ impact: GRENTHS_AURA, onBody: wornArt({ sign: paintFangs }) }),
   "dervish.grenths-fingers": capped({
@@ -687,4 +980,10 @@ export const WIND_COLD_SIGNATURES: SignatureTable = {
   "dervish.mystic-twister": capped({ impact: MYSTIC_TWISTER }),
   "dervish.winds-of-disenchantment": capped({ impact: WINDS_OF_DISENCHANTMENT }),
   "dervish.test-of-faith": capped({ impact: TEST_OF_FAITH }),
+  // The mending (I2).
+  "dervish.natural-healing": capped({ impact: NATURAL_HEALING }),
+  "dervish.pious-restoration": capped({ impact: PIOUS_RESTORATION }),
+  "dervish.mystic-healing": capped({ impact: MYSTIC_HEALING }),
+  "dervish.dwaynas-touch": capped({ impact: DWAYNAS_TOUCH }),
+  "dervish.signet-of-pious-restraint": capped({ impact: SIGNET_OF_PIOUS_RESTRAINT }),
 };
