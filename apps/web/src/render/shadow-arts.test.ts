@@ -1,21 +1,41 @@
 import { AREA_ADJACENT } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ACTOR_RADIUS, TARGET_RING_OFFSET, TARGET_RING_WIDTH } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
+import { ENCHANTMENT_COLOUR } from "./body-rings.js";
 import { playsAtCaster } from "./combat-feedback.js";
 import {
   BURST_SECONDS,
   CALTROPS_SECONDS,
   HAZE_SECONDS,
+  mirrorCut,
   PARTING_SECONDS,
   SMEAR_SECONDS,
   STITCH_SECONDS,
 } from "./shadow-arts.js";
 import { AIR_CAP, CASTER_HAND, STILL_FLASH } from "./signature-kit.js";
-import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
-import { hit, inkOf, marks, strike, strikeSent, type Mark } from "./signatures/test-support.js";
+import {
+  onBodyOf,
+  signatureOf,
+  type ImpactArt,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
+import {
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import { SHADOW } from "./steel-daggers.js";
+import { SCAR, SCAR_RIM, scarPlace, SHADOW_HEXES } from "./steel-hexes.js";
+import { FADE_SECONDS } from "./steel-stances.js";
 import { paintStepLanded, paintStepLeft, STEP_STILL } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
 import { CASTER_TALL, ELITE_GOLD, headAt, STEEL_EDGE } from "./steel-vocab.js";
@@ -282,6 +302,148 @@ describe("the haze (I1)", () => {
 
   it("stays on the foe though she did not move", () => {
     expect(golds({ step: undefined })).toEqual(golds());
+  });
+});
+
+const MIRROR = "mirrored-stance";
+const CALTROPS = "hidden-caltrops";
+const SHROUD = "shadow-shroud";
+const BURDEN = "shadowy-burden";
+/** A stance, an enchantment and a hex of others'. */
+const SPRINT = "sprint";
+const MENDING = "mending";
+const PARASITE = "parasitic-bond";
+
+/** The hex `id` on test-support's body, whole, worn alone unless `at` says what else is. */
+const wearing = (id: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+  onBody(12, { statusId: id, worn: [id], hexed: true, ...at });
+const worn = (id: string, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    SCAR.paintOver(painter, wearing(id, at));
+  });
+const ended = (id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => SCAR.end?.paint(painter, wearing(id, at), t));
+const steelOf = (painted: readonly Mark[]): Mark[] => coloured(painted, STEEL_EDGE);
+
+describe("Shadow Arts' four hexes (I2)", () => {
+  it.each(SHADOW_HEXES)("%s: wears the scar and has no impact", (id) => {
+    expect(signatureOf(`assassin.${id}`)).toEqual({ onBody: SCAR });
+    expect(statusOf(`assassin.${id}`)).toBe(id);
+    expect(onBodyOf(id)?.art).toBe(SCAR);
+  });
+
+  it("lights Mirrored Stance's second cut while the foe holds a stance, and for nothing else", () => {
+    expect(steelOf(worn(MIRROR))).toEqual([]);
+    expect(steelOf(worn(MIRROR, { worn: [MIRROR, MENDING, PARASITE, BURDEN] }))).toEqual([]);
+    const lit = steelOf(worn(MIRROR, { worn: [MIRROR, SPRINT] }));
+    expect(lit).toHaveLength(1);
+  });
+
+  it("lays Mirrored Stance's second cut wholly past the target ring, dark and lit, in every slot", () => {
+    const ringEdge = ACTOR_RADIUS + TARGET_RING_OFFSET + TARGET_RING_WIDTH / 2;
+    const feet = { x: 200, y: 300 };
+    for (const slot of [1, 2, 3, 4]) {
+      const { middle, way, out } = scarPlace(feet, ACTOR_RADIUS, slot);
+      const scar = { middle, way, out, lead: middle, tail: middle, half: 3, moving: false };
+      const { charcoal, lit } = mirrorCut({ ...scar, worn: [MIRROR, SPRINT] });
+      expect([charcoal.length, lit.length]).toEqual([1, 1]);
+      for (const piece of [...charcoal, ...lit]) {
+        const { from, to, wide } = piece as { from: Point; to: Point; wide: number };
+        // The chord is nearest the body at its middle.
+        const nearest = Math.hypot((from.x + to.x) / 2 - feet.x, (from.y + to.y) / 2 - feet.y);
+        expect(nearest - wide / 2 - SCAR_RIM, String(slot)).toBeGreaterThan(ringEdge);
+      }
+    }
+  });
+
+  it("lights Shadowy Burden's foot while it is the only hex, drawn or not", () => {
+    expect(steelOf(worn(BURDEN))).toHaveLength(1);
+    expect(steelOf(worn(BURDEN, { worn: [BURDEN, SPRINT, MENDING] }))).toHaveLength(1);
+    for (const other of [MIRROR, PARASITE]) {
+      expect(steelOf(worn(BURDEN, { worn: [BURDEN, other] })), other).toEqual([]);
+    }
+  });
+
+  it("hangs Hidden Caltrops' caltrop dark, whatever else is worn", () => {
+    for (const others of [[], [SPRINT], [PARASITE]]) {
+      const painted = worn(CALTROPS, { worn: [CALTROPS, ...others] });
+      expect(steelOf(painted)).toEqual([]);
+      expect(coloured(painted, SHADOW).length).toBeGreaterThan(1);
+    }
+  });
+
+  it("bars Shadow Shroud's ring in the enchantment brass, which never flares", () => {
+    const painted = worn(SHROUD);
+    expect(coloured(painted, ENCHANTMENT_COLOUR)).toHaveLength(1);
+    const colours = painted.map(({ colour }) => colour);
+    // The bar crosses over the brass, and the hairline is drawn last.
+    expect(colours.lastIndexOf(SHADOW)).toBeGreaterThan(colours.indexOf(ENCHANTMENT_COLOUR));
+    expect(colours.at(-1)).toBe(ELITE_GOLD);
+    for (const others of [[SPRINT], [MENDING], [PARASITE]]) {
+      expect(worn(SHROUD, { worn: [SHROUD, ...others] })).toEqual(painted);
+    }
+    for (const id of [MIRROR, CALTROPS, BURDEN]) {
+      expect(coloured(worn(id), ENCHANTMENT_COLOUR), id).toEqual([]);
+    }
+  });
+
+  it("is whole at once under reduced motion, its states changing at once too", () => {
+    const still = { ...STILL, clock: 10 };
+    for (const id of SHADOW_HEXES) {
+      expect(worn(id, still), id).toEqual(worn(id));
+    }
+    expect(steelOf(worn(MIRROR, { ...still, worn: [MIRROR, SPRINT] }))).toHaveLength(1);
+    expect(steelOf(worn(BURDEN, { ...still, worn: [BURDEN, MIRROR] }))).toEqual([]);
+  });
+});
+
+describe("Hidden Caltrops' drop (I2)", () => {
+  /** How far each steel spike's middle lies below the foe's rim, u. */
+  const below = (painted: readonly Mark[]): number[] =>
+    steelOf(painted).map(({ points }) => middleOf(points).y - 300 - ACTOR_RADIUS);
+
+  it("drops three with steel spikes at any end, over 300 ms", () => {
+    expect(FADE_SECONDS).toBe(0.3);
+    const drop = ended(CALTROPS, 0.5);
+    expect(steelOf(drop)).toHaveLength(3 * 4);
+    for (const spentBy of ["assassin.hidden-caltrops", "monk.smite-hex"]) {
+      expect(ended(CALTROPS, 0.5, { spentBy })).toEqual(drop);
+    }
+    expect(ended(CALTROPS, 1).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
+  it("lands them in a row at the foe's feet, wide apart, and holds them there", () => {
+    const xs = steelOf(ended(CALTROPS, 0.4)).map(({ points }) => middleOf(points).x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(18);
+    for (const y of below(ended(CALTROPS, 0.4))) {
+      expect(y).toBeGreaterThan(-5);
+      expect(y).toBeLessThan(7);
+    }
+    expect(below(ended(CALTROPS, 0.6))).toEqual(below(ended(CALTROPS, 0.4)));
+  });
+
+  it("drops none for the other three: they fade in their place", () => {
+    for (const id of [MIRROR, SHROUD, BURDEN]) {
+      const shapes = (painted: readonly Mark[]): unknown => painted.map(({ points }) => points);
+      expect(shapes(ended(id, 0.5)), id).toEqual(shapes(worn(id)));
+    }
+  });
+
+  it("has the three on the ground from the first frame under reduced motion, unfaded", () => {
+    const still = ended(CALTROPS, 0, STILL);
+    expect(below(still)).toEqual(below(ended(CALTROPS, 0.4)));
+    expect(ended(CALTROPS, 0.9, STILL)).toEqual(still);
+  });
+
+  it("stays inside the scar's bounds, but for a fall", () => {
+    const box = SCAR.bounds(200, 300, 40, ACTOR_RADIUS);
+    for (const t of [0, 0.2, 0.4]) {
+      for (const p of ended(CALTROPS, t).flatMap(inkOf)) {
+        expect(p.x).toBeGreaterThan(box.left);
+        expect(p.x).toBeLessThan(box.right);
+        expect(p.y).toBeLessThan(box.bottom);
+      }
+    }
   });
 });
 

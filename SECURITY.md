@@ -852,10 +852,17 @@ the whole game: online play is peer to peer from the page itself.
 
 `osv-scanner` and `trivy` run over `pnpm-lock.yaml` on review, and
 `semgrep` (`p/javascript`, `p/typescript`, `p/nodejsscan`, `p/secrets`)
-runs over the source. The last full run was at `d91a2b371` (2026-12-20). `pnpm audit`,
-`osv-scanner` and `trivy` report only the css-what moderates below,
-`gitleaks` is clean, and the open CodeQL alerts are all triaged below.
-semgrep found nothing real there.
+runs over the source. The last full run was at `c199159c2` (2026-12-26). `pnpm audit`,
+`osv-scanner` and `trivy` report nothing, `gitleaks` is clean, and the
+open CodeQL alerts are all triaged below. semgrep found nothing real there.
+Its default 5 s rule limit skips rules on the largest files without failing,
+`match-host.ts` and `lobby-host.ts` among them. Its report lists them under
+`errors`: rescan the runtime files outside `render/` and the locales, and the
+scripts outside `scripts/assets/`, with `--timeout 90 --timeout-threshold 0`.
+Of the 43 rescanned this time only `game-maps/src/schema.ts`, which reads our
+own maps, still timed out. The timed-out files in `render/`, the locales,
+`scripts/assets/` and the tests were not rescanned, so some rules never ran on
+them.
 What it reports, and why each is not a finding:
 
 - `wildcard-postmessage-configuration` in `music/host/engine.ts` and
@@ -868,6 +875,18 @@ What it reports, and why each is not a finding:
   `echo-strip.ts` and `skill-slot-state.ts`, built from catalog ids and
   numbers only. An id the client does not know maps to the `unknown` icon,
   and the badge name is passed through `escapeAttribute`.
+- `generic_error_disclosure` in `scripts/bots/`: the messages stay on the
+  company's own host.
+- `regex_dos` in `scripts/bots/` (`creds`, `hub-board`, `hub-filter`, `kpi`,
+  `protocol`, `runner-logs`, `runner-supervisor`, `runner-tail` and
+  `support-proxy`): some read outside text, such as a CI job's log, a run's
+  title or a jail's request line, but every flagged pattern is linear. Each
+  is anchored, tests one character, or repeats a class that cannot hold the
+  `-----` that starts it.
+- `regex_dos` in `scripts/pvx/import-dump.mjs`: an offline importer run by
+  hand over the PvX dump, which is untrusted text. A slow match only stalls
+  that run. In `scripts/ci/print-failures.mjs` and `scripts/readme-shots.mjs`:
+  linear patterns over a trace's entry names and our own page.
 - `regex_dos` in `net/transport/` (`player-key.ts`, `relay-offer.ts`,
   `ticket-key.ts`): anchored single-character-class patterns, linear in
   their input. `relay-offer.ts` also caps the content length before
@@ -877,9 +896,14 @@ What it reports, and why each is not a finding:
   test fixtures, and the TURN long-term credential MD5 that RFC 5389
   mandates (CodeQL #6, #7 and #13 below). `raw-html-format` in the
   `scripts/assets/` studies builds SVG from constants.
-- `regex_dos` and `node_timing_attack` in `ui/player-docs.ts`: it parses
-  our own bundled `docs/player/` pages, never a peer's text.
-  `node_insecure_random_generator` in `ui/splash-fight.ts` is cosmetic.
+- `regex_dos` and `node_timing_attack` in `ui/player-docs-source.ts`: it
+  parses our own bundled `docs/player/` pages, never a peer's text.
+  `regex_dos` in `skills/describe.ts`: it reads our own catalog.
+  `node_timing_attack` in `render/steel-wild.ts` compares paint token names.
+  `node_insecure_random_generator` in `ui/splash-fight.ts` and
+  `tutorial/tutorial-session.ts` is cosmetic or seeds a solo lesson.
+- `node_secret`, `node_password`, `regex_dos` and `regex_injection_dos` in
+  `*.test.ts` and `*.test.mjs` files: fixtures.
 
 Currently reported as real: none.
 
