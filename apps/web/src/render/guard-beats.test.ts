@@ -1,4 +1,10 @@
-import type { StatusId } from "@vibewars/game-core";
+import {
+  MINIMAL_GW_INSPIRED_PVP_V1,
+  MatchSimulation,
+  NO_RANKS,
+  type StatusId,
+  unarmedResolvedEquipment,
+} from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import {
@@ -266,14 +272,49 @@ describe("SpentEnds (#5476)", () => {
     const ends = new SpentEnds();
     const expired = (statusId: StatusId, targetId = "foe") =>
       ({ kind: "status-expired", targetId, statusId }) as const;
-    ends.add(used("paragon.signet-of-aggression", [expired("lyric-of-zeal")]), 10);
+    ends.add(used("paragon.signet-of-aggression", [expired("song-of-restoration")]), 10);
     ends.add(used("paragon.signet-of-aggression", [expired("song-of-power", "ally")]), 10);
     ends.add(used("mesmer.empathy", [expired("echo")]), 10);
     ends.add(message([expired("enraging-charge")]), 10);
     const at = (clock: number) => ends.endedBy("foe", "paragon.signet-of-aggression", clock);
-    expect(at(10)).toEqual(["lyric-of-zeal"]);
-    expect(at(10 + SPENT_END_SECONDS - 0.01)).toEqual(["lyric-of-zeal"]);
+    expect(at(10)).toEqual(["song-of-restoration"]);
+    expect(at(10 + SPENT_END_SECONDS - 0.01)).toEqual(["song-of-restoration"]);
     expect(at(10 + SPENT_END_SECONDS)).toEqual([]);
+  });
+
+  /** The words Signet of Aggression ended on its user, who wore `worn`: a real use, as it lands. */
+  function endedByUse(worn: StatusId): readonly string[] {
+    const signet = "paragon.signet-of-aggression";
+    const sim = new MatchSimulation({ seed: "spent-ends" });
+    const user = sim.add({
+      id: "me",
+      team: 0,
+      skillBar: [signet],
+      attributeRanks: new Map(),
+      equipment: unarmedResolvedEquipment(MINIMAL_GW_INSPIRED_PVP_V1.combat.armorReferenceLevel),
+      spawn: { x: 100, y: 100 },
+      facing: 0,
+    });
+    user.combatant.statuses.apply(worn, 10, "me", NO_RANKS);
+    expect(sim.requestSkill("me", 0)?.check).toEqual({ ok: true });
+    const ends = new SpentEnds();
+    let landed: number | undefined;
+    for (let tick = 0; tick < 60 && landed === undefined; tick += 1) {
+      for (const { cause, skillId = "", events, atSeconds } of sim.step(1 / 30).log) {
+        ends.add({ ...used(skillId, events), cause }, atSeconds);
+        if (skillId === signet) {
+          landed = atSeconds;
+        }
+      }
+    }
+    return ends.endedBy("me", signet, landed ?? Number.NaN);
+  }
+
+  it("lists a word the use ended, whichever skill the simulation logs the end under (#5990)", () => {
+    expect(endedByUse("lyric-of-zeal")).toEqual(["lyric-of-zeal"]);
+    expect(endedByUse("lyric-of-purification")).toEqual(["lyric-of-purification"]);
+    expect(endedByUse("song-of-power")).toEqual(["song-of-power"]);
+    expect(endedByUse("song-of-concentration")).toEqual([]);
   });
 
   it("takes no strip, and empties when cleared", () => {

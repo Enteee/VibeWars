@@ -1363,8 +1363,10 @@ describe("whether a signet's caster had a word for it (#5990)", () => {
   });
 
   it("is so when its own use just ended the word, not another's, nor one spent as the cast began", () => {
-    expect(hadWord([], "lyric-of-zeal")).toBe(true);
-    expect(hadWord([], "lyric-of-zeal", 10, "paragon.remedy-signet")).toBe(false);
+    expect(hadWord([], "song-of-power")).toBe(true);
+    // A word for the next skill: its end is logged under its own.
+    expect(hadWord([], "lyric-of-zeal", 10, "paragon.lyric-of-zeal")).toBe(true);
+    expect(hadWord([], "song-of-power", 10, "paragon.remedy-signet")).toBe(false);
     expect(hadWord([], "mending-refrain")).toBe(false);
     expect(hadWord([], "song-of-concentration", 9)).toBe(false);
   });
