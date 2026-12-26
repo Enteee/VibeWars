@@ -90,6 +90,8 @@ export interface FloatingTextSink {
   addGuardBeats(message: CombatMessage): void;
   /** A message ended statuses by a skill use (#5476): a charm spent by it lights. */
   addSpentEnds(message: CombatMessage): void;
+  /** A message whose damage a swing may have done (#6018). */
+  addSwingHits(message: CombatMessage): void;
   /** A message turned blows into health on these bodies (#5394): a reversal's hook opens. */
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
@@ -210,6 +212,12 @@ export interface SignatureStrike {
    * caster, which is a hit only when the caster is one for another reason.
    */
   readonly casterRemoved: readonly string[];
+  /**
+   * The status ids of its own caster that ended by use in it (#6018), in event
+   * order, as a block ends Shield of Force: a `status-expired` on the caster,
+   * which is never a hit.
+   */
+  readonly casterExpired: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /**
@@ -247,7 +255,8 @@ export interface SignatureStrike {
  * Wager lost, or only took a status off it, for an art that draws that
  * (#5757): a Dervish attack that missed but spent its enchantment, or Ebon
  * Dust Aura's cure (#5995), Guiding Hands' (#6005) or Enchanted Haste's
- * (#6006), or only stepped it (#6008): Shadow Fang's return.
+ * (#6006), or only ended a status of it by use (#6018): Shield of Force
+ * catching a shot, or only stepped it (#6008): Shadow Fang's return.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
@@ -257,6 +266,7 @@ export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean 
       (strike.lengthened && art.lengthenOnly === true) ||
       (strike.casterLost && art.casterLostOnly === true) ||
       (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true) ||
+      (strike.casterExpired.length > 0 && art.casterExpiredOnly === true) ||
       (strike.stepped && art.steppedOnly === true))
   );
 }
@@ -389,6 +399,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     { all: number; hexes: number; enchantments: number; ids: string[] }
   >();
   const applied = new Map<string, string[]>();
+  const casterExpired: string[] = [];
   const drained = new Map<string, number>();
   const gained = new Set<string>();
   const blocked = new Set<string>();
@@ -436,6 +447,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       lost.enchantments += category === "enchantment" ? 1 : 0;
       lost.ids.push(event.statusId);
       removed.set(event.targetId, lost);
+    } else if (event.kind === "status-expired" && event.targetId === message.casterSessionId) {
+      casterExpired.push(event.statusId);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
@@ -558,6 +571,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     casterLost,
     casterApplied: applied.get(message.casterSessionId) ?? [],
     casterRemoved: removed.get(message.casterSessionId)?.ids ?? [],
+    casterExpired,
     spentId,
     stepped,
     casterDown: false,
@@ -808,6 +822,9 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "status-expired")) {
     scene.addSpentEnds(message);
+  }
+  if (message.events.some((event) => event.kind === "damage")) {
+    scene.addSwingHits(message);
   }
   const turned = turnBeatsOf(
     message,

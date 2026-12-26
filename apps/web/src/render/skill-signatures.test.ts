@@ -1033,7 +1033,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * draws only the condition it cured (#6006); steel's strips and Signet of Malice
  * cut only what was lost (#6044); Vital Boon's lip sinks only under its heal,
  * and Conviction's brow drops only on a cure (#6017); Mark of Instability's fault
- * opens only under a foe knocked down (#6045).
+ * opens only under a foe knocked down (#6045); Signet of Pious Light gives only
+ * what it spent (#6018).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1072,6 +1073,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "dervish.guiding-hands": { casterRemoved: ["blind"] },
   "dervish.harriers-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.lyssas-haste": { hits: [hit({ interrupted: true })] },
+  "dervish.signet-of-pious-light": { casterRemoved: ["dust-cloak"] },
   "dervish.vital-boon": { hits: [hit({ healed: 1 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },

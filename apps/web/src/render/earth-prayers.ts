@@ -469,7 +469,7 @@ export function hemOwner(worn: readonly string[]): string | undefined {
 const coatOf = (worn: readonly string[]): Coat => (worn.includes(EBON) ? BLACK : SAND);
 
 /** A look's size scale: 1 on a body of radius 14, the study's. */
-export function scaleOf(frame: OnBodyFrame): number {
+export function scaleOf(frame: Pick<OnBodyFrame, "radius">): number {
   return frame.radius / ACTOR_RADIUS;
 }
 
@@ -617,16 +617,15 @@ export const PIECE_SECONDS = 0.3;
 const TRAIL = 0.45;
 const SHED = 4;
 
-/** One piece of the hem on its straight way from her rim to `to`, `t` 0..1, over a shaded tail. */
-function paintPiece(
+/** One piece of sand on its straight way from `from` to `to`, `t` 0..1, over a shaded tail. */
+export function paintPiece(
   painter: SignaturePainter,
-  feet: Point,
+  from: Point,
   to: Point,
   t: number,
   seed: number,
 ): void {
-  const angle = Math.atan2(to.y - feet.y, to.x - feet.x);
-  const from = polar(feet, ACTOR_RADIUS, angle);
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
   const at = lerpPoint(from, to, t);
   const back = lerpPoint(from, to, Math.max(0, t - TRAIL));
   stroke(painter, [back, at], 2.4, SAND.dark, 0.6);
@@ -708,8 +707,8 @@ const paintSnare: Landing = (painter, hit, _from, _seed, alpha) => {
   }
 };
 
-/** Where a piece comes down for the barbs: the foe's near rim. */
-const nearRim = ({ at }: ImpactHit, from: Point): Point =>
+/** The near rim of a body from `from`: where a piece comes down for the barbs, or comes off her. */
+export const nearRim = ({ at }: Pick<ImpactHit, "at">, from: Point): Point =>
   polar(at, ACTOR_RADIUS, Math.atan2(from.y - at.y, from.x - at.x));
 
 /** One end: the condition it lays on each foe, where on the foe the piece flies, and what it does there. */
@@ -745,7 +744,8 @@ function endArt(id: keyof typeof ENDS): ImpactArt {
           lands(painter, hit, feet ?? hit.at, frame.seed + index, alpha);
         } else if (feet !== undefined) {
           const t = frame.age / FLIGHT_SECONDS;
-          paintPiece(painter, feet, to(hit, feet), t, frame.seed + index);
+          const there = to(hit, feet);
+          paintPiece(painter, nearRim({ at: feet }, there), there, t, frame.seed + index);
         }
       }
     },

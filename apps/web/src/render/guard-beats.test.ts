@@ -14,8 +14,10 @@ import {
   GuardBeats,
   SPENT_END_SECONDS,
   ReleasedEnds,
+  SAME_TICK_SECONDS,
   SpentEnds,
   StoppedKnockdowns,
+  SwingHits,
   TURN_BEAT_SECONDS,
   TurnBeats,
 } from "./guard-beats.js";
@@ -226,6 +228,46 @@ describe("FiredBeats (E2)", () => {
     beats.add(fired(BLEED, [bleeding]), 10);
     beats.clear();
     expect(beats.firedAt("foe", BLEED)).toBeNull();
+  });
+});
+
+describe("SwingHits (#6018)", () => {
+  const blow = (targetId: string) =>
+    ({ kind: "damage", targetId, amount: 20, unreduced: 20, critical: false }) as const;
+  const used = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    ...message(events),
+    cause: "skill",
+    skillId,
+    weaponId: "",
+  });
+
+  it("tells the one body a swing struck beside the others, and none when it is not one", () => {
+    const swings = new SwingHits();
+    swings.add(message([blow("a"), blow("b"), blow("c"), blow("foe")]), 10);
+    expect(swings.struckBeside("foe", ["b", "c"], 10)).toBe("a");
+    expect(swings.struckBeside("foe", ["a", "c"], 10)).toBe("b");
+    expect(swings.struckBeside("foe", ["c"], 10)).toBeUndefined();
+    expect(swings.struckBeside("foe", ["a", "b", "c"], 10)).toBeUndefined();
+    expect(swings.struckBeside("ally", ["b", "c"], 10)).toBeUndefined();
+  });
+
+  it("keeps a swing for its own tick alone, and joins two messages of it", () => {
+    const swings = new SwingHits();
+    swings.add(message([blow("a")]), 10);
+    expect(swings.struckBeside("foe", ["b"], 10 + SAME_TICK_SECONDS)).toBeUndefined();
+    swings.add(message([blow("b")]), 10);
+    expect(swings.struckBeside("foe", ["b"], 10)).toBe("a");
+    swings.add(message([blow("b")]), 11);
+    expect(swings.struckBeside("foe", ["a"], 11)).toBe("b");
+    swings.clear();
+    expect(swings.struckBeside("foe", ["a"], 11)).toBeUndefined();
+  });
+
+  it("takes an attack skill's blow as a swing's, and no other skill's", () => {
+    const swings = new SwingHits();
+    swings.add(used("dervish.wearying-strike", [blow("a")]), 10);
+    swings.add(used("dervish.sand-shards", [blow("b")]), 10);
+    expect(swings.struckBeside("foe", ["b"], 10)).toBe("a");
   });
 });
 
