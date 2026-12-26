@@ -390,20 +390,31 @@ const paintGusts: SignPaint = (painter, frame, alpha) => {
   }
 };
 
-/** Guiding Hands: rime along the scythe's blade, back from its point, three icicles and a glint. */
+/** Past this much of her facing across the screen the figure is drawn from the side (`headingBucket`). */
+const SIDE_VIEW = Math.cos(1.5 * (TURN / 16));
+
+/**
+ * Guiding Hands: rime along the scythe's blade, three icicles and a glint.
+ * The blade leaves the top of the shaft, `tip`: forward of her from the
+ * side, over the hood otherwise, where the rime stops short of her badge.
+ */
 const paintRime: SignPaint = (painter, frame, alpha) => {
-  const { tip } = frame;
+  const { tip, radius, facing } = frame;
   if (tip === undefined) {
     return;
   }
   const scale = scaleOf(frame);
-  // The blade runs back from its point to the shaft, over the hand that holds it.
-  const inward = tip.x >= frame.at.x ? -1 : 1;
-  const heel = { x: tip.x + inward * 9 * scale, y: tip.y - 2 * scale };
+  const side = Math.abs(facing.x) > SIDE_VIEW;
+  const way = side ? Math.sign(facing.x) : Math.sign(frame.at.x - tip.x);
+  const off = (across: number, down: number): Point => ({
+    x: tip.x + way * across * radius,
+    y: tip.y + down * radius,
+  });
+  const bend = side ? off(0.6, -0.1) : off(0.35, -0.08);
+  const end = side ? off(0.69, 0.34) : off(0.64, 0.02);
   const path = Array.from({ length: 7 }, (_, k) => {
     const share = k / 6;
-    const at = lerpPoint(heel, tip, share);
-    return { x: at.x, y: at.y - 1.5 * scale * Math.sin(Math.PI * share) };
+    return lerpPoint(lerpPoint(tip, bend, share), lerpPoint(bend, end, share), share);
   });
   stroke(painter, path, 3 * scale, TEAL, alpha);
   stroke(painter, path, 1.7 * scale, RIME_WHITE, alpha);
@@ -412,9 +423,10 @@ const paintRime: SignPaint = (painter, frame, alpha) => {
     stroke(painter, [root, { x: root.x, y: root.y + 2.6 * scale }], 0.9 * scale, RIME_WHITE, alpha);
   }
   const arm = 3 * scale;
+  const glint = side ? end : tip;
   painter.lineStyle(0.8 * scale, RIME_WHITE, alpha);
-  painter.lineBetween(tip.x - arm, tip.y, tip.x + arm, tip.y);
-  painter.lineBetween(tip.x, tip.y - arm, tip.x, tip.y + arm);
+  painter.lineBetween(glint.x - arm, glint.y, glint.x + arm, glint.y);
+  painter.lineBetween(glint.x, glint.y - arm, glint.x, glint.y + arm);
 };
 
 /** Zealous Vow: a drop on the chest, hollow. H2 fills it. */

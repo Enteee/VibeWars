@@ -238,8 +238,18 @@ describe("the wind worn (H1) (#6004)", () => {
     const ink = inkPoints(sign("guiding-hands", { tip }));
     expect(ink.length).toBeGreaterThan(0);
     for (const p of ink) {
-      expect(outOf(tip, p)).toBeLessThan(13);
+      expect(outOf(tip, p)).toBeLessThan(R + 1);
     }
+    // From the side the blade leaves the shaft forward of her, else over her hood.
+    const way = (facing: Point, dx: number): number => {
+      const at = { x: FEET.x + dx, y: 260 };
+      const xs = inkPoints(sign("guiding-hands", { tip: at, facing })).map((p) => p.x - at.x);
+      return Math.sign(Math.max(...xs) + Math.min(...xs));
+    };
+    expect(way(EAST, 6)).toBe(1);
+    expect(way({ x: -1, y: 0 }, -6)).toBe(-1);
+    expect(way({ x: 0, y: 1 }, -8)).toBe(1);
+    expect(way({ x: 0, y: -1 }, 8)).toBe(-1);
     expect(sign("guiding-hands", { tip: undefined })).toEqual([]);
   });
 
