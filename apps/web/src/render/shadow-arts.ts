@@ -1,8 +1,8 @@
 /**
  * The Assassin's Shadow Arts board I (epic #5273), as the asset-designer's
  * study draws it (docs/art/5273-steel-shadows-study.md, #5978): the six spells
- * that shadow step (I1, #6023), and the tips of its four hexes (I2, #6024),
- * worn on board G's scar (steel-hexes.ts).
+ * that shadow step (I1, #6023), the tips of its four hexes (I2, #6024), worn on
+ * board G's scar (steel-hexes.ts), and the two powders (I3, #6025).
  *
  * The step is board H's, line for line, for all six: her shadow cut where she
  * leaves, two shells shut on her where she lands. Who stands at the landing
@@ -16,6 +16,10 @@
  *
  * The four hexes are told apart by outline: the cut doubled, a caltrop, a
  * barred brass ring, a weight. Steel shows on them only while they harm.
+ *
+ * The powders land, they are not thrown: nothing flies that a foe would try to
+ * dodge. Caltrops lie held with no pulse and are off within the second, for
+ * they harm nobody who walks in later and must not look like a trap.
  */
 import { AREA_ADJACENT, findStatusDefinition, type StatusCategory } from "@vibewars/game-core";
 
@@ -23,10 +27,12 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
 import { ENCHANTMENT_COLOUR } from "./body-rings.js";
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, CASTER_HAND, clamp01, STILL_FLASH, TURN } from "./signature-kit.js";
+import { noise } from "./meteor-shower.js";
+import { boundsAround, CASTER_HAND, clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
+  ImpactHit,
   Point,
   SignaturePainter,
   SignatureTable,
@@ -37,7 +43,17 @@ import { SHADOW } from "./steel-daggers.js";
 import type { Ink, Scar, ScarPlace } from "./steel-hexes.js";
 import { paintStepLanded, paintStepLeft, STEP_STILL, stepBox } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { along, CASTER_TALL, ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import {
+  along,
+  CASTER_TALL,
+  chestAt,
+  ELITE_GOLD,
+  headAt,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+} from "./steel-vocab.js";
 
 /** The motion grey round a charcoal line: how far past it on each side, u, and its alpha. */
 const RIM = 0.5;
@@ -433,6 +449,200 @@ export function paintCaltropsDrop(
   });
 }
 
+// --- The powders (I3, #6025) ------------------------------------------------------------
+
+/** How long each plays, s. */
+export const CALTROPS_SECONDS = 0.9;
+export const BURST_SECONDS = 0.3;
+export const SMEAR_SECONDS = 0.5;
+
+/** Where the nine caltrops lie, a share of the radius and an angle: three near the middle, six out. */
+const SCATTER = [
+  [0.42, 0.5],
+  [0.5, 2.7],
+  [0.46, 4.5],
+  [0.84, 0.1],
+  [0.88, 1.25],
+  [0.82, 2.2],
+  [0.9, 3.35],
+  [0.84, 4.15],
+  [0.88, 5.4],
+] as const;
+/** A lying caltrop's size, u, and how much further round each of the nine is turned than the last, rad. */
+const LYING = 4.2;
+const LYING_TURN = 1.3;
+/** The shares of their life by which the caltrops are down, and from which they go. */
+const DOWN_BY = 0.15;
+const GO_FROM = 0.8;
+/** The floor under them: its charcoal, and its thin grey edge. */
+const FLOOR_ALPHA = 0.22;
+const FLOOR_EDGE = 0.7;
+const FLOOR_EDGE_ALPHA = 0.55;
+const FLOOR_POINTS = 40;
+/** The caltrop at a struck heel, off the body's feet: the near lower side, 3 u below the rim. */
+const HEEL: Point = { x: 7, y: ACTOR_RADIUS + 3 };
+const HEEL_TURN = 0.4;
+
+/** Caltrops on the ground of the area, under every body, and one at each struck heel. */
+function paintCaltrops(painter: SignaturePainter, frame: ImpactFrame): void {
+  if (frame.age >= CALTROPS_SECONDS) {
+    return;
+  }
+  const { at, radius, reducedMotion } = frame;
+  const k = frame.age / CALTROPS_SECONDS;
+  const alpha = reducedMotion ? 1 : clamp01((1 - k) / (1 - GO_FROM));
+  const out = reducedMotion ? 1 : clamp01(k / DOWN_BY);
+  const around = (angle: number, far: number): Point =>
+    step(at, { x: Math.cos(angle), y: Math.sin(angle) }, far);
+
+  const floor = Array.from({ length: FLOOR_POINTS }, (_, index) =>
+    around((index / FLOOR_POINTS) * TURN, radius),
+  );
+  painter.fillStyle(SHADOW, FLOOR_ALPHA * alpha);
+  painter.fillPoints(floor, true);
+  painter.lineStyle(FLOOR_EDGE, MOTION, FLOOR_EDGE_ALPHA * alpha);
+  painter.strokePoints(floor, true);
+
+  const turned = noise(frame.seed, 0) * TURN;
+  for (const [index, [share, angle]] of SCATTER.entries()) {
+    const lies = around(angle + turned, radius * share * out);
+    paintCaltrop(painter, lies, LYING, { turn: index * LYING_TURN, lit: true, alpha });
+  }
+  for (const hit of frame.hits) {
+    paintCaltrop(painter, step(hit.at, HEEL, 1), LYING, { turn: HEEL_TURN, lit: true, alpha });
+  }
+}
+
+/** The burst: how many grains, every third one grey, and how far off its even place each may sit, rad. */
+const GRAINS = 30;
+const GRAIN_GREY = 3;
+const GRAIN_ASTRAY = 0.2;
+/** Where the grains start, u off the middle; the least of the way out one goes; how far out they already are at first. */
+const GRAINS_IN = 0.6 * ACTOR_RADIUS;
+const GRAIN_LEAST = 0.35;
+const GRAINS_OUT_AT_ONCE = 0.45;
+/** A grain's size at the middle, u, and what it loses by the edge; its half width and its tail, shares of that. */
+const GRAIN = 2.3;
+const GRAIN_THINS = 1.1;
+const GRAIN_WIDE = 0.7;
+const GRAIN_TAIL = 1.7;
+const GRAIN_RIM = 0.35;
+/** The share of its life the burst holds. */
+const BURST_HOLD = 0.5;
+
+/** Blinding Powder's burst out of the body it was used on: hard grains to the adjacent radius, thinning. */
+function paintBurst(painter: SignaturePainter, frame: ImpactFrame, foe: ImpactHit): void {
+  if (frame.age >= (frame.reducedMotion ? STILL_FLASH : BURST_SECONDS)) {
+    return;
+  }
+  const k = frame.reducedMotion ? BURST_HOLD : frame.age / BURST_SECONDS;
+  const alpha = clamp01((1 - k) / (1 - BURST_HOLD));
+  const out = Math.min(1, GRAINS_OUT_AT_ONCE + k) * (AREA_ADJACENT - GRAINS_IN);
+  const middle = chestAt(foe.at, foe.tall);
+  for (let index = 0; index < GRAINS; index += 1) {
+    const angle = (index / GRAINS) * TURN + GRAIN_ASTRAY * noise(frame.seed, 2 * index);
+    const far = GRAIN_LEAST + (1 - GRAIN_LEAST) * noise(frame.seed, 2 * index + 1);
+    const way = { x: Math.cos(angle), y: Math.sin(angle) };
+    const across = turn(way, TURN / 4);
+    const at = step(middle, way, GRAINS_IN + out * far);
+    const size = GRAIN - GRAIN_THINS * far;
+    const grain = [
+      step(at, way, size),
+      step(at, across, size * GRAIN_WIDE),
+      step(at, way, -size * GRAIN_TAIL),
+      step(at, across, -size * GRAIN_WIDE),
+    ];
+    const grey = index % GRAIN_GREY === 0;
+    if (!grey) {
+      painter.lineStyle(2 * GRAIN_RIM, MOTION, RIM_ALPHA * alpha);
+      painter.strokePoints(grain, true);
+    }
+    painter.fillStyle(grey ? MOTION : SHADOW, alpha);
+    painter.fillPoints(grain, true);
+  }
+}
+
+/** The smear: a ragged band across the eyes and the grains round it, u off the head's middle. */
+const BAND: readonly Point[] = [
+  { x: -9.4, y: -0.6 },
+  { x: -5, y: -2.2 },
+  { x: -1.4, y: -1.5 },
+  { x: 2.9, y: -2.5 },
+  { x: 6.5, y: -1.5 },
+  { x: 9.6, y: 0.2 },
+  { x: 7.2, y: 2 },
+  { x: 3.6, y: 1.4 },
+  { x: 0, y: 2.5 },
+  { x: -4.3, y: 1.7 },
+  { x: -7.9, y: 2.4 },
+];
+const LOOSE: readonly Point[] = [
+  { x: -6.5, y: -4 },
+  { x: 4.7, y: -4.4 },
+  { x: 8.4, y: 4.1 },
+  { x: -2.2, y: 4.4 },
+];
+const LOOSE_GRAIN = 0.7;
+/** The band's grey, and its charcoal edge's width, u. */
+const BAND_ALPHA = 0.85;
+const BAND_EDGE = 1.2;
+/** The eyes under the head's top, u. */
+const EYES_DOWN = 2;
+/** The share of its life the smear holds. */
+const SMEAR_HOLD = 0.7;
+
+/** The powder across a blinded body's eyes. */
+function paintSmear(painter: SignaturePainter, frame: ImpactFrame, { at, tall }: ImpactHit): void {
+  if (frame.age >= (frame.reducedMotion ? STILL_FLASH : SMEAR_SECONDS)) {
+    return;
+  }
+  const k = frame.reducedMotion ? 0 : frame.age / SMEAR_SECONDS;
+  const alpha = clamp01((1 - k) / (1 - SMEAR_HOLD));
+  const head = headAt(at, tall);
+  const eyes = { x: head.x, y: head.y + EYES_DOWN };
+  const band = BAND.map((point) => step(eyes, point, 1));
+  painter.lineStyle(BAND_EDGE, SHADOW, alpha);
+  painter.strokePoints(band, true);
+  painter.fillStyle(MOTION, BAND_ALPHA * alpha);
+  painter.fillPoints(band, true);
+  painter.fillStyle(MOTION, alpha);
+  for (const point of LOOSE) {
+    const loose = step(eyes, point, 1);
+    painter.fillCircle(loose.x, loose.y, LOOSE_GRAIN);
+  }
+}
+
+/** Caltrops: nine on the ground of the area, one at each struck heel. */
+export const CALTROPS: SkillSignature = {
+  impact: {
+    life: () => CALTROPS_SECONDS,
+    paintGround: paintCaltrops,
+    paintAir: none,
+    bounds: boundsAround,
+  },
+};
+
+/**
+ * Blinding Powder: the burst off the foe it was used on, the smear on each
+ * body it blinded. Without the off-hand's mark nothing is hit, and nothing drawn.
+ */
+export const BLINDING_POWDER: SkillSignature = {
+  impact: {
+    life: () => SMEAR_SECONDS,
+    paintGround: none,
+    paintAir(painter, frame) {
+      for (const hit of frame.hits) {
+        paintSmear(painter, frame, hit);
+      }
+      const foe = frame.hits.find(({ targeted }) => targeted);
+      if (foe !== undefined) {
+        paintBurst(painter, frame, foe);
+      }
+    },
+    bounds: boundsAround,
+  },
+};
+
 export const SHADOW_ARTS_SIGNATURES: SignatureTable = {
   // Shadow Arts, the steps (I1, #6023).
   "assassin.deaths-charge": DEATHS_CHARGE,
@@ -441,4 +651,7 @@ export const SHADOW_ARTS_SIGNATURES: SignatureTable = {
   "assassin.deaths-retreat": DEATHS_RETREAT,
   "assassin.beguiling-haze": BEGUILING_HAZE,
   "assassin.return": RETURN,
+  // Shadow Arts, the powders (I3, #6025).
+  "assassin.caltrops": CALTROPS,
+  "assassin.blinding-powder": BLINDING_POWDER,
 };
