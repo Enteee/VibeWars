@@ -165,12 +165,22 @@ const sidesOf = (points: readonly Point[], closed: boolean): (readonly [Point, P
 /** A painter that puts only what is inside `half` onto `painter`, moved by `slip`. */
 function halved(painter: SignaturePainter, half: Half, slip: Point): SignaturePainter {
   const moved = (points: readonly Point[]): Point[] => points.map((point) => step(point, slip, 1));
+  /** `points` whole when all are inside, none when none is; undefined when the cut runs through. */
+  const uncut = (points: readonly Point[]): readonly Point[] | undefined => {
+    const kept = points.filter((point) => inside(point, half) >= 0).length;
+    if (kept === points.length) {
+      return moved(points);
+    }
+    return kept === 0 ? [] : undefined;
+  };
   return redrawn(painter, {
     fill: (points) =>
+      uncut(points) ??
       moved(sidesOf(points, true).flatMap(([from, to]) => keptOf(from, to, half) ?? [])),
     lines: ({ points, closed }) => {
-      if (points.every((point) => inside(point, half) >= 0)) {
-        return [{ points: moved(points), closed }];
+      const whole = uncut(points);
+      if (whole !== undefined) {
+        return whole.length === 0 ? [] : [{ points: whole, closed }];
       }
       return sidesOf(points, closed).flatMap(([from, to]) => {
         const kept = keptOf(from, to, half);
