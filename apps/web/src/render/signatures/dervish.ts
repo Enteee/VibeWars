@@ -3,8 +3,10 @@
 import { EARTH_PRAYERS_SIGNATURES } from "../earth-prayers.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import { STEEL_SCYTHES_SIGNATURES } from "../steel-scythes.js";
+import { WIND_PRAYERS_SIGNATURES } from "../wind-prayers.js";
 
 export const DERVISH_SIGNATURES: SignatureTable = {
   ...STEEL_SCYTHES_SIGNATURES,
   ...EARTH_PRAYERS_SIGNATURES,
+  ...WIND_PRAYERS_SIGNATURES,
 };
