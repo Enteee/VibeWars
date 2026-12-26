@@ -145,7 +145,7 @@ const STITCH_EVERY = 0.12;
 const UPRIGHT: Point = { x: 0, y: -1 };
 
 /** She was healed: her shadow sewn at its two seams, along the way she came, for as long as the heal is told. */
-function paintStitches(painter: SignaturePainter, frame: ImpactFrame): void {
+export function paintStitches(painter: SignaturePainter, frame: ImpactFrame): void {
   const her = frame.hits.find(({ targeted, healedFor }) => !targeted && healedFor > 0);
   if (her === undefined || frame.age >= STITCH_SECONDS) {
     return;

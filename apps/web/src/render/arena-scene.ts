@@ -6573,6 +6573,7 @@ export class ArenaScene extends Phaser.Scene {
     const turnBeat = this.turnBeats.beatOf(actor.id, clock);
     const wornIds = actor.statuses.map((status) => status.id).sort();
     const facing = facingOf(actor);
+    const health = healthFraction(actor);
     const castProgress = actor.castProgress ?? null;
     const castType = actor.castType ?? null;
     const castSkillId = actor.castSkillId ?? null;
@@ -6606,6 +6607,7 @@ export class ArenaScene extends Phaser.Scene {
         renewedAt: renewed.get(status.id) ?? null,
         spentBy: this.spentEnds.of(actor.id, status.id, clock),
         endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),
+        health,
         releasedBy: this.releasedEnds.of(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:

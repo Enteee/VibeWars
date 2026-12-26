@@ -1,22 +1,32 @@
 /**
  * The Assassin's Shadow Arts board J (epic #5273), after the asset-designer's
  * study (docs/art/5273-steel-ways-study.md, #6011): the five stances (J1,
- * #6038).
+ * #6038) and the six shades (J2, #6039).
  *
- * They are the Warrior's marks in the renderer's band (steel-stances.ts) with
+ * The stances are the Warrior's marks in the renderer's band (steel-stances.ts) with
  * the same mark in charcoal behind them. A stride trails lines of her shadow,
  * more the faster it is. Two charcoal plates at the flanks are half damage;
  * grains on them are powder that waits. The tie, her cut shadow in small, is a
  * place she goes back to. The grey smear under the teeth is eyes that cannot
  * see them.
  *
+ * A shade is a plain enchantment: a charcoal lens up her left side, where the
+ * hones go up her right (steel-wards.ts), its steel sign what it does.
+ *
  * A mark her own act spends is cut in two, and its halves slip apart with
  * steel on the cut. Every other end is the plain fade.
  */
-import { AREA_ADJACENT } from "@vibewars/game-core";
+import { AREA_ADJACENT, findStatusDefinition } from "@vibewars/game-core";
 
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { boundsAround, clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
-import { paintBurst, paintSmear, SMEAR_SECONDS } from "./shadow-arts.js";
+import {
+  paintBurst,
+  paintSmear,
+  paintStitches,
+  SMEAR_SECONDS,
+  STITCH_SECONDS,
+} from "./shadow-arts.js";
 import type {
   ImpactArt,
   OnBodyArt,
@@ -26,6 +36,7 @@ import type {
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
+import { TRIGGER_GLINT } from "./steel-blows.js";
 import { SHADOW } from "./steel-daggers.js";
 import {
   FADE_SECONDS,
@@ -41,7 +52,7 @@ import {
 } from "./steel-stances.js";
 import { STEEL_STEP } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { STEEL, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import { ENERGY, IRON, SPARK, star, STEEL, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
 
 // --- A mark drawn again -----------------------------------------------------------------
 
@@ -580,6 +591,270 @@ export const SMOKE_BLINDS: ImpactArt = {
   bounds: boundsAround,
 };
 
+// --- Shadow Arts, the shades (J2, #6039) ------------------------------------------------
+
+/** The six in place order: those with a beat to show, then the silent ones. */
+export const SHADOW_WAYS = [
+  "shadow-refuge",
+  "shroud-of-distress",
+  "way-of-the-lotus",
+  "feigned-neutrality",
+  "way-of-the-fox",
+  "way-of-perfection",
+] as const;
+
+/** How many shades one body shows, and the haste that takes the last one's place. */
+export const SHADES_MOST = 3;
+const PLACE_TAKER = "siphon-speed-haste";
+
+/** The place of `statusId`'s shade among those `worn`; -1 when it is none of them, or past the last place. */
+export function shadeIndex(worn: readonly string[], statusId: string): number {
+  const most = SHADES_MOST - (worn.includes(PLACE_TAKER) ? 1 : 0);
+  return SHADOW_WAYS.filter((id) => worn.includes(id))
+    .slice(0, most)
+    .findIndex((id) => id === statusId);
+}
+
+/** The first shade's way, rad: this far left of the bottom; each next that much further up. */
+const SHADE_AT = TURN / 4 + 1.15;
+const SHADE_STEP = 0.5;
+/** How far off the rim a shade's middle sits, its half length and half width, and its grey rim, u. */
+const SHADE_OUT = 4.6;
+const SHADE_HALF = 4.4;
+const SHADE_WIDE = 2.5;
+const SHADE_RIM = 0.6;
+/** The lens' corners, and how sharp its two ends are. */
+const LENS_POINTS = 20;
+const LENS_SHARP = 1.3;
+/** How long a shade takes to draw out, s. */
+export const SHADE_SECONDS = 0.15;
+
+/** Where a shade lies: its middle, the way along it, up her side, and the way out from the body. */
+interface ShadePlace {
+  readonly middle: Point;
+  readonly way: Point;
+  readonly out: Point;
+}
+
+/** The place `index` steps up the left side of a body `radius` round, its feet at `at`. */
+export function shadePlace(at: Point, radius: number, index: number): ShadePlace {
+  const out = turn({ x: 1, y: 0 }, SHADE_AT + index * SHADE_STEP);
+  return { middle: step(at, out, radius + SHADE_OUT), way: turn(out, TURN / 4), out };
+}
+
+/** The place of `frame`'s own shade on feet at `at`; `undefined` when it is not shown. */
+function shadeOf(frame: OnBodyFrame, at: Point): ShadePlace | undefined {
+  const index = shadeIndex(frame.worn, frame.statusId);
+  return index < 0 ? undefined : shadePlace(at, frame.radius, index);
+}
+
+/** The point `x` u along a shade and `y` u out from its middle. */
+type OnShade = (x: number, y: number) => Point;
+
+/** The lens' outline, `half` its length and `wide` half its width, u. */
+function lensOn(on: OnShade, half: number, wide: number): Point[] {
+  return Array.from({ length: LENS_POINTS }, (_, index) => {
+    const angle = (index / LENS_POINTS) * TURN;
+    const aside = Math.sin(angle);
+    return on(Math.cos(angle) * half, Math.sign(aside) * Math.abs(aside) ** LENS_SHARP * wide);
+  });
+}
+
+/** What a shade's sign says: its steel over the lens, and its light under it. */
+interface Sign {
+  readonly paint: (
+    painter: SignaturePainter,
+    on: OnShade,
+    frame: OnBodyFrame,
+    alpha: number,
+  ) => void;
+  readonly under?: Sign["paint"];
+}
+
+/** Two lines across the lens, a stitch each: `from` and `to` for either side. */
+function paintPair(
+  painter: SignaturePainter,
+  wide: number,
+  alpha: number,
+  line: (side: number) => readonly Point[],
+): void {
+  for (const side of [-1, 1]) {
+    stroke(painter, line(side), wide, STEEL_EDGE, alpha);
+  }
+}
+
+/** How far aside each stitch lies, and its width, u. */
+const STITCH_ASIDE = 1.7;
+const STITCH_WIDE = 1.1;
+
+/** Shadow Refuge: two stitches, a heal. */
+const STITCHED: Sign = {
+  paint(painter, on, _frame, alpha) {
+    paintPair(painter, STITCH_WIDE, alpha, (side) => [
+      on(side * STITCH_ASIDE - 0.5, -2.7),
+      on(side * STITCH_ASIDE + 0.5, 2.7),
+    ]);
+  },
+};
+
+/** The lid's iron and the steel on it, u wide. */
+const LID_IRON = 2.8;
+const LID_STEEL = 1.3;
+
+/** Feigned Neutrality: the stitches under an iron lid, a heal and armour. */
+const LIDDED: Sign = {
+  paint(painter, on, _frame, alpha) {
+    paintPair(painter, STITCH_WIDE, alpha, (side) => [
+      on(side * STITCH_ASIDE - 0.4, -2.9),
+      on(side * STITCH_ASIDE + 0.2, 1),
+    ]);
+    const lid = [on(-4.6, 1.6), on(-2, 3.6), on(2, 3.6), on(4.6, 1.6)];
+    stroke(painter, lid, LID_IRON, IRON, alpha);
+    stroke(painter, lid, LID_STEEL, STEEL, alpha);
+  },
+};
+
+/** The share of a body's Health Shroud of Distress blocks under. */
+const SHROUD_UNDER = findStatusDefinition("shroud-of-distress")?.blockBelowHealth ?? 0;
+const EDGE_WIDE = 1.6;
+/** The flare's glow, the lens grown: how far past it each layer lies, u, a layer's alpha, and how much of that it loses. */
+const SHROUD_GLOWS = [3, 1.6];
+const SHROUD_GLOW_ALPHA = 0.35;
+const SHROUD_GLOW_FADE = 0.6;
+
+/** How far through a block's flare `frame` is, 0..1; `undefined` with none. */
+function blockedK({ guardBeat, clock }: OnBodyFrame): number | undefined {
+  const k = guardBeat?.kind === "blocked" ? (clock - guardBeat.at) / GUARD_BEAT_SECONDS : undefined;
+  return k !== undefined && k < 1 ? clamp01(k) : undefined;
+}
+
+/** Shroud of Distress: bare while it waits, its outer edge lit while it can block, flaring on a block. */
+const SHROUDED: Sign = {
+  under(painter, on, frame, alpha) {
+    const k = blockedK(frame);
+    if (k !== undefined) {
+      const glow = SHROUD_GLOW_ALPHA * (1 - SHROUD_GLOW_FADE * k) * alpha;
+      painter.fillStyle(STEEL_EDGE, glow);
+      for (const past of SHROUD_GLOWS) {
+        painter.fillPoints(lensOn(on, SHADE_HALF + past, SHADE_WIDE + past), true);
+      }
+    }
+  },
+  paint(painter, on, frame, alpha) {
+    const flares = blockedK(frame) !== undefined;
+    if (flares || frame.health < SHROUD_UNDER) {
+      const edge = [on(-3.9, 1.2), on(-2, 2.6), on(2, 2.6), on(3.9, 1.2)];
+      stroke(painter, edge, EDGE_WIDE, flares ? SPARK : STEEL_EDGE, alpha);
+    }
+  },
+};
+
+const STAR = 4;
+
+/** Way of Perfection: a four-point star, a critical. */
+const STARRED: Sign = {
+  paint(painter, on, _frame, alpha) {
+    star(painter, on(0, 0), STAR, STEEL_EDGE, alpha);
+  },
+};
+
+/** How far off the lens' middle the driven point reaches, and its charcoal bed past it, u. */
+const POINT_OUT = 6.4;
+const POINT_BED = 0.7;
+
+/** Way of the Fox: a point driven out through the lens, an attack no block stops. */
+const DRIVEN: Sign = {
+  paint(painter, on, _frame, alpha) {
+    const point = [on(-1.7, -2.4), on(0, POINT_OUT), on(1.7, -2.4)];
+    painter.lineStyle(2 * POINT_BED, SHADOW, alpha);
+    painter.strokePoints(point, true);
+    painter.fillStyle(STEEL_EDGE, alpha);
+    painter.fillPoints(point, true);
+  },
+};
+
+const LOTUS_EDGE = 1.2;
+const LOTUS_BEAD = 1.5;
+
+/** Way of the Lotus: two edges, a dual, and a bead of Energy between them. */
+const BEADED: Sign = {
+  paint(painter, on, _frame, alpha) {
+    paintPair(painter, LOTUS_EDGE, alpha, (side) => [on(side * 2.4, -1.9), on(side * 3.6, 2.4)]);
+    const bead = on(0, 0.3);
+    painter.fillStyle(ENERGY, alpha);
+    painter.fillCircle(bead.x, bead.y, LOTUS_BEAD);
+  },
+};
+
+/** How much of its length a shade has drawn out, 0..1. */
+const drawnOut = ({ startedAt, clock, reducedMotion }: OnBodyFrame): number =>
+  reducedMotion || startedAt === null ? 1 : clamp01((clock - startedAt) / SHADE_SECONDS);
+
+/** The shade in its place, drawn out to `k`, its sign on it once whole. */
+function paintShade(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  { paint, under }: Sign,
+  at: Point,
+  k: number,
+  alpha: number,
+): void {
+  const place = shadeOf(frame, at);
+  if (place === undefined || k <= 0) {
+    return;
+  }
+  const on: OnShade = (x, y) => step(step(place.middle, place.way, x), place.out, y);
+  const lens = lensOn(on, SHADE_HALF * k, SHADE_WIDE);
+  under?.(painter, on, frame, alpha);
+  paintCharcoal(painter, lens, SHADE_RIM, alpha);
+  if (k >= 1) {
+    paint(painter, on, frame, alpha);
+  }
+}
+
+/** How far past the rim a shade paints, its driven point and its parting too, u. */
+const SHADE_REACH = SHADE_OUT + POINT_OUT + POINT_BED + GAP + SLIP_OFF + SLIP_ALONG;
+
+/** The cut across a shade, along the way out. */
+const SHADE_CUT: Parting = {
+  cuts(frame) {
+    const place = shadeOf(frame, frame.at);
+    return place === undefined ? [] : [{ at: place.middle, way: place.out, reach: SHADE_HALF }];
+  },
+};
+
+function shade(sign: Sign, parting?: Parting): OnBodyArt {
+  return {
+    paintUnder: none,
+    paintOver(painter, frame) {
+      paintShade(painter, frame, sign, frame.at, drawnOut(frame), 1);
+    },
+    bounds(x, y, _tall, radius) {
+      const out = radius + SHADE_REACH;
+      return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+    },
+    end: shadowEnd((painter, frame, at, alpha) => {
+      paintShade(painter, frame, sign, at, 1, alpha);
+    }, parting),
+  };
+}
+
+/** Its end's own message sets `spentBy`, and it fades all the same: only an act of hers parts a shade. */
+export const SHADOW_REFUGE: OnBodyArt = shade(STITCHED);
+export const SHROUD_OF_DISTRESS: OnBodyArt = shade(SHROUDED);
+export const WAY_OF_THE_LOTUS: OnBodyArt = shade(BEADED, SHADE_CUT);
+export const FEIGNED_NEUTRALITY: OnBodyArt = shade(LIDDED, SHADE_CUT);
+export const WAY_OF_THE_FOX: OnBodyArt = shade(DRIVEN, SHADE_CUT);
+export const WAY_OF_PERFECTION: OnBodyArt = shade(STARRED);
+
+/** Shadow Refuge's heal as it ends: her shadow sewn, upright; its cast heals nothing and draws nothing. */
+export const REFUGE_SEWN: ImpactArt = {
+  life: () => STITCH_SECONDS,
+  paintGround: none,
+  paintAir: paintStitches,
+  bounds: boundsAround,
+};
+
 export const STEEL_WAYS_SIGNATURES: SignatureTable = {
   // Shadow Arts, the stances (J1, #6038).
   "assassin.dash": { onBody: DASH },
@@ -587,4 +862,11 @@ export const STEEL_WAYS_SIGNATURES: SignatureTable = {
   "assassin.shadow-of-haste": { onBody: SHADOW_OF_HASTE, impact: STEEL_STEP },
   "assassin.unseen-fury": { onBody: UNSEEN_FURY },
   "assassin.smoke-powder-defense": { onBody: SMOKE_POWDER_DEFENSE, impact: SMOKE_BLINDS },
+  // Shadow Arts, the shades (J2, #6039).
+  "assassin.shadow-refuge": { onBody: SHADOW_REFUGE, impact: REFUGE_SEWN },
+  "assassin.shroud-of-distress": { onBody: SHROUD_OF_DISTRESS },
+  "assassin.way-of-the-lotus": { onBody: WAY_OF_THE_LOTUS, impact: TRIGGER_GLINT },
+  "assassin.feigned-neutrality": { onBody: FEIGNED_NEUTRALITY },
+  "assassin.way-of-the-fox": { onBody: WAY_OF_THE_FOX },
+  "assassin.way-of-perfection": { onBody: WAY_OF_PERFECTION },
 };

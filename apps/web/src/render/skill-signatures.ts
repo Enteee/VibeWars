@@ -638,6 +638,11 @@ export interface OnBodyFrame {
    */
   readonly endedBySwing: boolean;
   /**
+   * The body's Health, 0..1, as its bar draws it (#6039): Shroud of Distress
+   * lights its edge while its block stands.
+   */
+  readonly health: number;
+  /**
    * The skill of its body's own that took this status off, from the
    * `status-removed` in that skill's message; `null` while worn, run out,
    * spent by a use or stripped by another (#5994): a Dervish's enchantment

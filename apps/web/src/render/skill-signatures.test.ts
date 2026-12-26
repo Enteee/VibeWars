@@ -602,8 +602,11 @@ describe("the signature registry (#5272)", () => {
  * spirit-channel.test.ts and spirit-strikes.test.ts test them.
  * So are the last ashes (#5679): 7D1's urn pays only at a body its drop hit, and Lee
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
+ * So is Way of the Lotus (#6039): the glint only on its trigger's own Energy:
+ * steel-ways.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "assassin.way-of-the-lotus",
   "warrior.shield-bash",
   "warrior.bulls-charge",
   "warrior.dwarven-battle-stance",
@@ -862,7 +865,8 @@ const FLOURISHES: readonly string[] = [
  * The Ranger's heals and raises (#5682) tend only a body a heal reached and
  * rouse only one raised; steel-companions.test.ts tests them.
  * The Assassin's healing steps (#6023) sew only a caster a heal reached, and the
- * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them.
+ * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them, and
+ * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -961,6 +965,7 @@ const HEALS: readonly string[] = [
   "ranger.heal-as-one",
   "assassin.deaths-charge",
   "assassin.heart-of-shadow",
+  "assassin.shadow-refuge",
   "assassin.deaths-retreat",
 ];
 
