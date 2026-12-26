@@ -515,7 +515,8 @@ export interface ImpactArt {
   readonly casterLostOnly?: true;
   /**
    * Whether it plays at its caster for a strike that only removed a status
-   * from its caster and hit nobody (#5757): a Dervish's release on a whiff, Ebon Dust Aura's cure (#5995).
+   * from its caster and hit nobody (#5757): a Dervish's release on a whiff, Ebon Dust Aura's
+   * cure (#5995), Signet of Malice's (#6044).
    * Only for an art that draws that case.
    */
   readonly casterRemovedOnly?: true;
