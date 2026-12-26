@@ -316,13 +316,13 @@ const wornOf = (worn: readonly string[], category: StatusCategory): number =>
 const tipAt = ({ middle, way, out }: ScarPlace, on: number, off: number): Point =>
   step(step(middle, way, on), out, off);
 
-/** Mirrored Stance's second cut, u: how far out it lies, half its length, and its width and its steel's. */
-const MIRROR_OUT = 4.9;
-const MIRROR_HALF = 2.4;
-const MIRROR_WIDE = 1.6;
-const MIRROR_STEEL = 1;
+/** Mirrored Stance's second cut, u: how far out it lies, past the target ring; half its length, the cut's own; and its width and its steel's. */
+const MIRROR_OUT = 7.7;
+const MIRROR_HALF = 3;
+const MIRROR_WIDE = 1.8;
+const MIRROR_STEEL = 1.2;
 
-/** Mirrored Stance: the cut again, thinner, a gap out; steel while the foe holds a stance. */
+/** Mirrored Stance: the cut again, thinner, across the target ring from it; steel while the foe holds a stance. */
 export function mirrorCut(scar: Scar): Ink {
   const from = tipAt(scar, -MIRROR_HALF, MIRROR_OUT);
   const to = tipAt(scar, MIRROR_HALF, MIRROR_OUT);

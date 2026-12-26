@@ -1,11 +1,11 @@
 import { AREA_ADJACENT } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ACTOR_RADIUS, TARGET_RING_OFFSET, TARGET_RING_WIDTH } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
 import { ENCHANTMENT_COLOUR } from "./body-rings.js";
 import { playsAtCaster } from "./combat-feedback.js";
-import { HAZE_SECONDS, PARTING_SECONDS, STITCH_SECONDS } from "./shadow-arts.js";
+import { HAZE_SECONDS, mirrorCut, PARTING_SECONDS, STITCH_SECONDS } from "./shadow-arts.js";
 import { AIR_CAP, CASTER_HAND, STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
@@ -26,7 +26,7 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { SHADOW } from "./steel-daggers.js";
-import { SCAR, scarPlace, SHADOW_HEXES } from "./steel-hexes.js";
+import { SCAR, SCAR_RIM, scarPlace, SHADOW_HEXES } from "./steel-hexes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { paintStepLanded, paintStepLeft, STEP_STILL } from "./steel-steps.js";
 import { CASTER_TALL, ELITE_GOLD, STEEL_EDGE } from "./steel-vocab.js";
@@ -328,10 +328,22 @@ describe("Shadow Arts' four hexes (I2)", () => {
     expect(steelOf(worn(MIRROR, { worn: [MIRROR, MENDING, PARASITE, BURDEN] }))).toEqual([]);
     const lit = steelOf(worn(MIRROR, { worn: [MIRROR, SPRINT] }));
     expect(lit).toHaveLength(1);
-    // Along the cut, a clear gap out from it.
-    const { middle, out } = scarPlace({ x: 200, y: 300 }, ACTOR_RADIUS, 1);
-    for (const p of lit[0]?.points ?? []) {
-      expect((p.x - middle.x) * out.x + (p.y - middle.y) * out.y).toBeCloseTo(4.9);
+  });
+
+  it("lays Mirrored Stance's second cut wholly past the target ring, dark and lit, in every slot", () => {
+    const ringEdge = ACTOR_RADIUS + TARGET_RING_OFFSET + TARGET_RING_WIDTH / 2;
+    const feet = { x: 200, y: 300 };
+    for (const slot of [1, 2, 3, 4]) {
+      const { middle, way, out } = scarPlace(feet, ACTOR_RADIUS, slot);
+      const scar = { middle, way, out, lead: middle, tail: middle, half: 3, moving: false };
+      const { charcoal, lit } = mirrorCut({ ...scar, worn: [MIRROR, SPRINT] });
+      expect([charcoal.length, lit.length]).toEqual([1, 1]);
+      for (const piece of [...charcoal, ...lit]) {
+        const { from, to, wide } = piece as { from: Point; to: Point; wide: number };
+        // The chord is nearest the body at its middle.
+        const nearest = Math.hypot((from.x + to.x) / 2 - feet.x, (from.y + to.y) / 2 - feet.y);
+        expect(nearest - wide / 2 - SCAR_RIM, String(slot)).toBeGreaterThan(ringEdge);
+      }
     }
   });
 

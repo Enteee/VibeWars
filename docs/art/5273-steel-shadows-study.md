@@ -38,7 +38,9 @@ Row 0.
   inside, the elite hairline outside, 300 ms.
 - **Four tips on G's scar.** The cut doubled (Mirrored Stance), a caltrop
   (Hidden Caltrops), a barred brass ring (Shadow Shroud), a weight (Shadowy
-  Burden). Dark while it waits, steel when it harms.
+  Burden). Dark while it waits, steel when it harms. The second cut lies past
+  the target ring (r + 8 to r + 10), which is drawn over the scar and would hide
+  it; the png still shows it nearer.
 - **The powders.** Nine caltrops on the ground of the area for 0.9 s; a burst
   of hard grains for 300 ms and a grey smear over each blinded
   body's eyes for 500. The caltrops lie under the bodies, the one at each struck
