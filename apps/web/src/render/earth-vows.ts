@@ -14,9 +14,15 @@
  * were spent by a hit, a lip sinking healed and a brow dropping cured. Nothing
  * leaves her in a straight line: that is the dust's strike. Under reduced
  * motion the marks are whole at once and each end is one still.
+ *
+ * Four answer: Vow of Strength throws an open arc of sand along every swing,
+ * Sand Shards a shard from the struck foe to each beside it, Shield of Force a
+ * piece of the buckler to each attacker it blocked, and Signet of Pious Light
+ * a piece of what it spent to its ally. The one line that leaves her for a
+ * friend sinks in; the shield's lands on a crack.
  */
 
-import { findStatusDefinition } from "@vibewars/game-core";
+import { AREA_ADJACENT, findStatusDefinition } from "@vibewars/game-core";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
@@ -24,23 +30,28 @@ import {
   CRUMBLE_SECONDS,
   CRUMBLE_STILL,
   eyesAt,
+  FLIGHT_SECONDS,
   formedOf,
   HEM_FROM,
   HEM_LONG,
   LOBES,
   lobeAngle,
+  nearRim,
   paintLump,
+  paintPiece,
   paintThorn,
   polar,
   SAND,
   scaleOf,
 } from "./earth-prayers.js";
+import { dustPuff, paintCrack, paintDustRing } from "./earth-strikes.js";
 import { noise } from "./meteor-shower.js";
 import {
   bodyBounds,
   boundsAround,
   capped,
   clamp01,
+  easeOut,
   holds,
   none,
   STILL_FLASH,
@@ -56,6 +67,7 @@ import type {
   SignatureTable,
 } from "./skill-signatures.js";
 import { spentByAttack } from "./steel-commands.js";
+import { bodiesOf, paintRelease, reapAlpha, reapPath, releaseTravel } from "./steel-scythes.js";
 import {
   around,
   clearOf,
@@ -65,7 +77,7 @@ import {
   TEETH_TURN,
   teethPlace,
 } from "./steel-stances.js";
-import { step, stroke, turn } from "./steel-vocab.js";
+import { lerpPoint, step, stroke, turn } from "./steel-vocab.js";
 
 // Earth Prayers, the vows (D1).
 
@@ -118,7 +130,7 @@ const DROP_TURN = 1.2;
 /** `pieces` coming off, `t` of the way: each drops a little, turns, shrinks and sheds grains. */
 function paintDrops(
   painter: SignaturePainter,
-  frame: OnBodyFrame,
+  frame: Body,
   pieces: readonly Lump[],
   t: number,
   fall = DROP_FALL,
@@ -307,6 +319,8 @@ const BUCKLER_FROM = 0.42 * TURN;
 const BUCKLER_TO = 0.58 * TURN;
 export const BUCKLER_IN = 1.5;
 export const BUCKLER_OUT = 5;
+/** Where its pieces' middles sit past the rim, px. */
+const BUCKLER_MIDDLE = 3.2;
 const BUCKLER_POINTS = 9;
 /** Where its three studs sit, and its three pieces come off. */
 const STUDS = [0.46 * TURN, 0.5 * TURN, 0.54 * TURN] as const;
@@ -340,9 +354,9 @@ const paintBuckler: MarkPaint = (painter, frame, formed) => {
   }
 };
 
-const bucklerPieces = (frame: OnBodyFrame): Lump[] =>
+const bucklerPieces = (frame: Body): Lump[] =>
   STUDS.map((angle) => ({
-    at: polar(frame.at, frame.radius + 3.2 * scaleOf(frame), angle),
+    at: polar(frame.at, frame.radius + BUCKLER_MIDDLE * scaleOf(frame), angle),
     angle: angle + Math.PI / 2,
     long: 2.8,
     deep: 1.7,
@@ -515,6 +529,9 @@ const nothing: EndPaint = none;
  */
 const TOPPED = 480 / 568;
 
+/** The skill whose own message ends the buckler at a block. */
+const SHIELD_OF_FORCE = "dervish.shield-of-force";
+
 const isCondition = (id: string): boolean => findStatusDefinition(id)?.category === "condition";
 
 /** The seven worn, by status. */
@@ -547,8 +564,12 @@ const MARKS = {
     pieces: sliverPieces,
     ends: (frame) => (spentByAttack(frame) ? paintLoose : undefined),
   },
-  // Its catch crumbles too until the pieces fly to the attackers (D2, #6018).
-  "shield-of-force": { under: paintBuckler, pieces: bucklerPieces },
+  "shield-of-force": {
+    under: paintBuckler,
+    pieces: bucklerPieces,
+    // Its catch throws them (`CATCH`).
+    ends: (frame) => (frame.spentBy === SHIELD_OF_FORCE ? nothing : undefined),
+  },
 } as const satisfies Record<string, Mark>;
 
 // --- The ends that give --------------------------------------------------------------------
@@ -661,13 +682,247 @@ const PIOUS_CONCENTRATION: OnBodyArt = {
   },
 };
 
+// Earth Prayers, the vows that answer (D2).
+
+/** Her own body, as a mark lies on it, where a strike's caster stands. */
+const herBody = (at: Point): Body => ({ at, tall: 2 * ACTOR_RADIUS, radius: ACTOR_RADIUS });
+
+/** The angle at `at` toward `to`. */
+const toward = (at: Point, to: Point): number => Math.atan2(to.y - at.y, to.x - at.x);
+
+/** Round the caster's hand, for an art drawn at her feet. */
+const casterBounds = (hand: Point) => boundsAround(hand.x, hand.y, ACTOR_RADIUS);
+/** Round a hit, for an art that flies farther than `bounds` holds. */
+const hitBounds = (at: Point) => boundsAround(at.x, at.y, ACTOR_RADIUS);
+
+// --- The arc: Vow of Strength --------------------------------------------------------------
+
+/** How long the arc runs, s, the share of it before it fades, and its reach, u: the splash's. */
+export const ARC_SECONDS = 0.3;
+const ARC_WHOLE = 0.7;
+export const ARC_REACH = AREA_ADJACENT;
+/** Its grains, how far off the line they lie, and how long the tails behind them are, px. */
+const ARC_GRAINS = 34;
+const ARC_OFF = 1.7;
+const ARC_TAIL = 5;
+
+/** The arc `out` px from `feet`: the reap's own path, had it struck one body there on her facing. */
+const arcAt = (feet: Point, facing: Point, out: number): readonly Point[] =>
+  reapPath(feet, [step(feet, facing, out)], 1).points;
+
+/** Every swing's: an open arc of sand along the reap, out to all it splashes, struck or missed. */
+const ARC: ImpactArt = {
+  takes: ({ casterApplied }) => !casterApplied.includes("vow-of-strength"),
+  life: (frame) => (frame.reducedMotion ? STILL_FLASH : ARC_SECONDS),
+  paintGround(painter, frame) {
+    const { casterFeet: feet, shoutedFrom, reducedMotion: still, seed } = frame;
+    if (feet === undefined || shoutedFrom === undefined || frame.age >= ARC.life(frame)) {
+      return;
+    }
+    const t = still ? 1 : frame.age / ARC_SECONDS;
+    const alpha = still ? 1 : clamp01((1 - t) / (1 - ARC_WHOLE));
+    const line = arcAt(feet, shoutedFrom.facing, ACTOR_RADIUS + (ARC_REACH - ACTOR_RADIUS) * t);
+    // The line under the grains carries the arc on pale floors, as the cast ring's does.
+    stroke(painter, line, 2.6, SAND.edge, 0.35 * alpha);
+    stroke(painter, line, 1.5, SAND.dark, 0.8 * alpha);
+    for (let grain = 0; grain < ARC_GRAINS; grain += 1) {
+      const along = ((grain + noise(seed, 3 * grain)) / ARC_GRAINS) * (line.length - 1);
+      const from = line[Math.floor(along)] ?? feet;
+      const on = lerpPoint(from, line[Math.ceil(along)] ?? from, along % 1);
+      const angle = toward(feet, on);
+      const at = polar(on, (2 * noise(seed, 3 * grain + 1) - 1) * ARC_OFF, angle);
+      if (!still && grain % 2 === 0) {
+        stroke(painter, [polar(at, -ARC_TAIL, angle), at], 0.7, SAND.dark, 0.7 * alpha);
+      }
+      painter.fillStyle(SAND.face, alpha);
+      painter.fillCircle(at.x, at.y, 0.75 + 0.45 * noise(seed, 3 * grain + 2));
+    }
+  },
+  paintAir: none,
+  bounds: boundsAround,
+  casterBounds,
+};
+
+// --- The shards: Sand Shards ---------------------------------------------------------------
+
+/** How long a shard flies, s, how long it lies where it landed, and the share of that over which it goes. */
+export const SHARD_FLIGHT = 0.15;
+export const SHARD_SECONDS = 0.3;
+const SHARD_FADE = 0.3;
+/** How much of its way its tail is, and the grains shed along it. */
+const SHARD_TRAIL = 0.35;
+const SHARD_SHED = 2;
+
+/** A shard `t` of its way from `from` to `to`, point first. */
+function paintShard(
+  painter: SignaturePainter,
+  from: Point,
+  to: Point,
+  t: number,
+  seed: number,
+): void {
+  const angle = toward(from, to);
+  const at = lerpPoint(from, to, t);
+  const back = lerpPoint(from, to, Math.max(0, t - SHARD_TRAIL));
+  stroke(painter, [back, at], 1.6, SAND.dark, 0.5);
+  stroke(painter, [back, at], 0.7, SAND.face, 0.8);
+  painter.fillStyle(SAND.face, 0.9);
+  for (let grain = 0; grain < SHARD_SHED; grain += 1) {
+    const on = lerpPoint(back, at, noise(seed, 3 * grain));
+    const off = polar(on, 1.6 * noise(seed, 3 * grain + 1), TURN * noise(seed, 3 * grain + 2));
+    painter.fillCircle(off.x, off.y, 0.6);
+  }
+  paintThorn(painter, polar(at, -2.2, angle), angle, 5.6, 1.3, 1, 1);
+}
+
+/** A hit's: a shard straight from the struck foe to each one beside it, stuck across its near rim. */
+const SHARDS: ImpactArt = {
+  fromSwing: true,
+  takes: ({ casterApplied, hits }) => !casterApplied.includes("sand-shards") && hits.length > 0,
+  life: (frame) => (frame.reducedMotion ? STILL_FLASH : SHARD_FLIGHT + SHARD_SECONDS),
+  paintGround: none,
+  paintAir(painter, frame) {
+    const from = frame.source ?? frame.casterFeet;
+    if (from === undefined) {
+      return;
+    }
+    const since = frame.reducedMotion ? 0 : frame.age - SHARD_FLIGHT;
+    for (const [index, hit] of frame.hits.entries()) {
+      if (since < 0) {
+        const to = nearRim(hit, from);
+        const t = frame.age / SHARD_FLIGHT;
+        paintShard(painter, nearRim({ at: from }, to), to, t, frame.seed + index);
+      } else {
+        const angle = toward(hit.at, from);
+        const butt = polar(hit.at, 0.9 * ACTOR_RADIUS + 2.2, angle);
+        const alpha = clamp01((1 - since / SHARD_SECONDS) / SHARD_FADE);
+        paintThorn(painter, butt, angle + Math.PI, 6.8, 1.5, 1, alpha);
+      }
+    }
+  },
+  bounds: boundsAround,
+  hitBounds,
+  casterBounds,
+  sourceBounds: hitBounds,
+};
+
+// --- The catch: Shield of Force ------------------------------------------------------------
+
+/** How long a piece of the buckler flies, s, and how long the crack and the dust under it take to go. */
+export const CATCH_FLIGHT = 0.15;
+export const CATCH_SECONDS = 0.6;
+/** The crack's reach, px, and its rays: a knockdown's. */
+const CATCH_CRACK = 26;
+const CATCH_RAYS = 7;
+
+/** The block's: a piece of the buckler to each attacker, Earth's knockdown under it; with none near, its three pieces at her side. */
+const CATCH: ImpactArt = {
+  takes: ({ casterExpired }) => casterExpired.includes("shield-of-force"),
+  life(frame) {
+    if (frame.reducedMotion || frame.hits.length === 0) {
+      return CRUMBLE_SECONDS;
+    }
+    return CATCH_FLIGHT + CATCH_SECONDS;
+  },
+  paintGround(painter, frame) {
+    const { casterFeet: feet, reducedMotion: still } = frame;
+    if (frame.age >= CATCH.life(frame)) {
+      return;
+    }
+    if (frame.hits.length === 0 && feet !== undefined) {
+      const her = herBody(feet);
+      const t = still ? CRUMBLE_STILL : frame.age / CRUMBLE_SECONDS;
+      paintDrops(painter, her, bucklerPieces(her), t);
+    }
+    const t = still ? 0 : (frame.age - CATCH_FLIGHT) / CATCH_SECONDS;
+    if (t < 0) {
+      return;
+    }
+    for (const [index, { at, knocked }] of frame.hits.entries()) {
+      if (knocked) {
+        const seed = 23 * frame.seed + index;
+        paintCrack(painter, at, CATCH_CRACK, CATCH_RAYS, 1 - clamp01(2 * t - 1), seed);
+        paintDustRing(painter, at, still ? 1 : easeOut(clamp01(t / 0.6)), 1 - t);
+        if (!still) {
+          dustPuff(painter, at, 18, t, seed);
+        }
+      }
+    }
+  },
+  paintAir(painter, frame) {
+    const feet = frame.casterFeet;
+    if (feet === undefined || (!frame.reducedMotion && frame.age >= CATCH_FLIGHT)) {
+      return;
+    }
+    const from = polar(feet, ACTOR_RADIUS + BUCKLER_MIDDLE, Math.PI);
+    for (const [index, hit] of frame.hits.entries()) {
+      const to = nearRim(hit, from);
+      if (frame.reducedMotion) {
+        paintLump(painter, to, toward(from, to), 3.6, 2.6, 1, SAND, 0);
+      } else {
+        paintPiece(painter, from, to, frame.age / CATCH_FLIGHT, frame.seed + index);
+      }
+    }
+  },
+  bounds: boundsAround,
+  hitBounds,
+  casterBounds,
+  casterExpiredOnly: true,
+};
+
+// --- The gift: Signet of Pious Light -------------------------------------------------------
+
+/** How long the piece takes to sink into the ally, s, after its flight. */
+export const GIFT_SECONDS = 0.4;
+
+/** The spend's: the release's ring at her feet, and one piece to the ally it healed, which takes it in. */
+const GIFT: ImpactArt = {
+  takes: ({ casterRemoved }) => casterRemoved.length > 0,
+  life: (frame) => (frame.reducedMotion ? STILL_FLASH : FLIGHT_SECONDS + GIFT_SECONDS),
+  paintGround: none,
+  paintAir(painter, frame) {
+    const { age, casterFeet: feet, reducedMotion: still } = frame;
+    if (feet === undefined || frame.casterRemoved.length === 0 || age >= GIFT.life(frame)) {
+      return;
+    }
+    const strength = reapAlpha(age, still);
+    if (strength > 0) {
+      paintRelease(painter, feet, bodiesOf(frame), releaseTravel(age, still), strength);
+    }
+    for (const hit of frame.hits.filter(({ healed, targeted }) => healed > 0 || targeted)) {
+      // Her own piece has nowhere to fly: it lies on the front of her hem and sinks.
+      const own = hit.at.x === feet.x && hit.at.y === feet.y;
+      const t = still ? 0 : (age - FLIGHT_SECONDS) / GIFT_SECONDS;
+      if (t < 0 && !own) {
+        const to = nearRim(hit, feet);
+        paintPiece(painter, nearRim({ at: feet }, to), to, age / FLIGHT_SECONDS, frame.seed);
+      } else {
+        const angle = own ? Math.PI / 2 : toward(hit.at, feet);
+        const sunk = clamp01(t);
+        const at = polar(hit.at, (0.95 - 0.25 * sunk) * ACTOR_RADIUS, angle);
+        const piece = { at, angle: angle + Math.PI / 2, long: 3.2, deep: 2.3 };
+        layLump(painter, piece, 1 - 0.4 * sunk, 1, 0, 1 - 0.7 * sunk);
+      }
+    }
+  },
+  bounds: boundsAround,
+  hitBounds,
+  casterBounds,
+  // An ally at full health gets no heal: what she spent goes all the same.
+  emptyTarget: true,
+};
+
 export const EARTH_VOWS_SIGNATURES: SignatureTable = {
   "dervish.mystic-regeneration": { onBody: wornMark(MARKS["mystic-regeneration"]) },
   "dervish.fleeting-stability": { onBody: wornMark(MARKS["fleeting-stability"]) },
   "dervish.vital-boon": capped({ onBody: wornMark(MARKS["vital-boon"]), impact: SINK }),
   "dervish.conviction": capped({ onBody: wornMark(MARKS.conviction), impact: DROP }),
-  "dervish.vow-of-strength": { onBody: wornMark(MARKS["vow-of-strength"]) },
-  "dervish.sand-shards": { onBody: wornMark(MARKS["sand-shards"]) },
-  "dervish.shield-of-force": { onBody: wornMark(MARKS["shield-of-force"]) },
+  "dervish.vow-of-strength": capped({
+    onBody: wornMark(MARKS["vow-of-strength"]),
+    impact: ARC,
+  }),
+  "dervish.sand-shards": capped({ onBody: wornMark(MARKS["sand-shards"]), impact: SHARDS }),
+  [SHIELD_OF_FORCE]: capped({ onBody: wornMark(MARKS["shield-of-force"]), impact: CATCH }),
   "dervish.pious-concentration": { onBody: PIOUS_CONCENTRATION },
+  "dervish.signet-of-pious-light": capped({ impact: GIFT }),
 };

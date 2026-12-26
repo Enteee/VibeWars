@@ -248,6 +248,59 @@ export class SpentEnds {
   }
 }
 
+/** How far apart one tick's messages may arrive, s: well under the quickest swing. */
+export const SAME_TICK_SECONDS = 0.05;
+
+/**
+ * The swing map (#6018): the bodies each body's last swing or attack skill
+ * struck, read from the `damage` events of its messages, so what that swing
+ * set off (Sand Shards) can fly from the foe it struck. The simulation logs a
+ * swing before what it fires, in the same tick.
+ */
+export class SwingHits {
+  readonly #byActor = new Map<string, { readonly struck: Set<string>; readonly at: number }>();
+
+  /** Forget every swing: a new arena. */
+  public clear(): void {
+    this.#byActor.clear();
+  }
+
+  /** Take the bodies `message` struck, if a swing's or an attack skill's, at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "weapon" && !(cause === "skill" && getSkill(skillId)?.type === "attack")) {
+      return;
+    }
+    const last = this.#inTick(casterSessionId, clock);
+    const struck = last?.struck ?? new Set<string>();
+    for (const event of events) {
+      if (event.kind === "damage" && event.targetId !== casterSessionId) {
+        struck.add(event.targetId);
+      }
+    }
+    this.#byActor.set(casterSessionId, { struck, at: last?.at ?? clock });
+  }
+
+  /**
+   * The one body `actorId`'s swing of the tick at `clock` struck that is not
+   * among `others`; `undefined` for no such swing, for none and for several.
+   */
+  public struckBeside(
+    actorId: string,
+    others: readonly string[],
+    clock: number,
+  ): string | undefined {
+    const struck = this.#inTick(actorId, clock)?.struck ?? [];
+    const left = [...struck].filter((id) => !others.includes(id));
+    return left.length === 1 ? left[0] : undefined;
+  }
+
+  #inTick(actorId: string, clock: number) {
+    const last = this.#byActor.get(actorId);
+    return last !== undefined && Math.abs(clock - last.at) < SAME_TICK_SECONDS ? last : undefined;
+  }
+}
+
 /**
  * The released map (#5994): which of a body's own skills took each status
  * off it, read from the `status-removed` events a skill's message carries on

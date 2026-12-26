@@ -410,7 +410,8 @@ export interface ImpactFrame {
   readonly step: { readonly from: Point; readonly to: Point } | undefined;
   /**
    * The feet of the body it came from (#5414), where the scene can tell: the
-   * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
+   * Tainted Flesh bearer a melee attacker struck, or the foe a Sand Shards
+   * swing did (#6018); `undefined` for none seen.
    */
   readonly source: Point | undefined;
   /**
@@ -520,6 +521,18 @@ export interface ImpactArt {
    * Only for an art that draws that case.
    */
   readonly casterRemovedOnly?: true;
+  /**
+   * Whether it plays at its caster for a strike in which only a status of its
+   * caster expired and which hit nobody (#6018): Shield of Force catching a
+   * shot. Only for an art that draws that case, as `casterRemovedOnly`.
+   */
+  readonly casterExpiredOnly?: true;
+  /**
+   * Whether it comes from the body its caster's swing of the same tick struck
+   * (#6018), fed as `source`: Sand Shards' shards. `undefined` there when
+   * that swing did not strike exactly one body this strike leaves out.
+   */
+  readonly fromSwing?: true;
   /**
    * Whether it plays at its caster for a strike that only shadow stepped its
    * caster and hit nobody (#6008): Shadow Fang's return. Only for an art that
