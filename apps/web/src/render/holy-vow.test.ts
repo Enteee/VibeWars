@@ -18,7 +18,9 @@ import {
   VEIL_ALPHA,
   filletPoints,
   handOn,
+  veil,
 } from "./holy-vow.js";
+import { ELITE_GOLD } from "./steel-vocab.js";
 import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
@@ -306,6 +308,13 @@ describe("Divine Favor: the vows and the strips (#5436)", () => {
     }
     const [hem] = shortLight(breaker);
     expect(hem?.points[0]?.y).toBeCloseTo(CENTRE.y - R * HEM);
+    // In Holy's light and nothing else: Vow of Silence's gold is asked for (#6034).
+    const asked = (...tone: number[]): Mark[] =>
+      marks((painter) => {
+        veil(painter, CENTRE, R, 1, ...tone);
+      });
+    expect(asked()).toEqual(asked(HOLY_LIGHT));
+    expect(asked().every(({ colour }) => colour !== ELITE_GOLD)).toBe(true);
     // The cap covers the seal: it is painted after it.
     const order =
       breaker.findIndex((shape) => shape === veiled) -
