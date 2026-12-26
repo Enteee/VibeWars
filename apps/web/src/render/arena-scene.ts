@@ -560,7 +560,14 @@ import {
 } from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { BackfireBeats, FiredBeats, GuardBeats, SpentEnds, TurnBeats } from "./guard-beats.js";
+import {
+  BackfireBeats,
+  FiredBeats,
+  GuardBeats,
+  ReleasedEnds,
+  SpentEnds,
+  TurnBeats,
+} from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1885,6 +1892,7 @@ export class ArenaScene extends Phaser.Scene {
   private readonly fired = new FiredBeats();
   /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
   private readonly spentEnds = new SpentEnds();
+  private readonly releasedEnds = new ReleasedEnds();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1985,6 +1993,7 @@ export class ArenaScene extends Phaser.Scene {
     this.backfires.clear();
     this.fired.clear();
     this.spentEnds.clear();
+    this.releasedEnds.clear();
     this.favorDrops = [];
     this.minionBlows = [];
     this.diseaseWalks = [];
@@ -2701,8 +2710,11 @@ export class ArenaScene extends Phaser.Scene {
     this.backfires.add(message, this.clock.read(this.now));
   }
 
+  /** A skill's message: its firing (#5951), and what it took off its own caster (#5994), stand now on the match clock. */
   public addFired(message: CombatMessage): void {
-    this.fired.add(message, this.clock.read(this.now));
+    const clock = this.clock.read(this.now);
+    this.fired.add(message, clock);
+    this.releasedEnds.add(message, clock);
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -6594,6 +6606,7 @@ export class ArenaScene extends Phaser.Scene {
         renewedAt: renewed.get(status.id) ?? null,
         spentBy: this.spentEnds.of(actor.id, status.id, clock),
         endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),
+        releasedBy: this.releasedEnds.of(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:
           art.wantsMinion === true
@@ -6617,8 +6630,8 @@ export class ArenaScene extends Phaser.Scene {
     // Looks that just left it play their end beat where the body is now. Its beat is read
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
     // and a reversal's turn before or after its hook did (#5394), so it is the current one; a
-    // use that spent a charm likewise (#5476), and a swing
-    // that spent a stance (#5485).
+    // use that spent a charm likewise (#5476), a swing
+    // that spent a stance (#5485), and a release (#5994).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       // The blade where it is now (#5502): a signet's break leaves from it.
       const last = {
@@ -6636,6 +6649,7 @@ export class ArenaScene extends Phaser.Scene {
           turnBeat,
           spentBy: this.spentEnds.of(actor.id, frame.statusId, frame.clock),
           endedBySwing: this.spentEnds.bySwing(actor.id, frame.statusId, frame.clock),
+          releasedBy: this.releasedEnds.of(actor.id, frame.statusId, frame.clock),
         },
         t,
       );

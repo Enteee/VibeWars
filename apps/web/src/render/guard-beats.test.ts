@@ -13,6 +13,7 @@ import {
   GUARD_BEAT_SECONDS,
   GuardBeats,
   SPENT_END_SECONDS,
+  ReleasedEnds,
   SpentEnds,
   TURN_BEAT_SECONDS,
   TurnBeats,
@@ -334,5 +335,47 @@ describe("SpentEnds (#5476)", () => {
     ends.clear();
     expect(ends.of("foe", "echo", 10)).toBeNull();
     expect(ends.bySwing("foe", "echo", 10)).toBe(false);
+  });
+});
+
+describe("ReleasedEnds (#5994)", () => {
+  const SCYTHE = "dervish.wounding-strike";
+  /** `her` using `SCYTHE`, which took `dust-cloak` off `targetId`. */
+  function took(targetId: string, at: Partial<CombatMessage> = {}): CombatMessage {
+    return {
+      ...message([{ kind: "status-removed", targetId, statusId: "dust-cloak" }]),
+      casterSessionId: "her",
+      cause: "skill",
+      skillId: SCYTHE,
+      weaponId: "",
+      ...at,
+    };
+  }
+
+  it("keeps the skill by which a body took its own status off, for 500 ms", () => {
+    const ends = new ReleasedEnds();
+    ends.add(took("her"), 10);
+    expect(ends.of("her", "dust-cloak", 9.9)).toBe(SCYTHE);
+    expect(ends.of("her", "dust-cloak", 10 + SPENT_END_SECONDS - 0.01)).toBe(SCYTHE);
+    expect(ends.of("her", "dust-cloak", 10 + SPENT_END_SECONDS)).toBeNull();
+    expect(ends.of("her", "mirage-cloak", 10)).toBeNull();
+    expect(ends.of("foe", "dust-cloak", 10)).toBeNull();
+    ends.clear();
+    expect(ends.of("her", "dust-cloak", 10)).toBeNull();
+  });
+
+  it("takes no strip by another, no run-out, no use and no swing", () => {
+    const ends = new ReleasedEnds();
+    ends.add(took("her", { casterSessionId: "foe" }), 10);
+    ends.add(took("foe"), 10);
+    ends.add(took("her", { cause: "weapon" }), 10);
+    ends.add(
+      took("her", {
+        events: [{ kind: "status-expired", targetId: "her", statusId: "dust-cloak" }],
+      }),
+      10,
+    );
+    expect(ends.of("her", "dust-cloak", 10)).toBeNull();
+    expect(ends.of("foe", "dust-cloak", 10)).toBeNull();
   });
 });
