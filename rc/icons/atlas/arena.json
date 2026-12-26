@@ -558,104 +558,92 @@
       "w": 32,
       "h": 12
     },
-    "projectile/thrown-dagger": {
-      "x": 297,
-      "y": 376,
-      "w": 32,
-      "h": 12
-    },
     "projectile/bone-dart": {
-      "x": 330,
+      "x": 231,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/arrow": {
-      "x": 363,
+      "x": 264,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/spear": {
-      "x": 396,
+      "x": 297,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/bolt": {
-      "x": 429,
+      "x": 330,
       "y": 376,
       "w": 32,
       "h": 12
     },
-    "projectile-team/thrown-dagger": {
-      "x": 33,
-      "y": 409,
-      "w": 32,
-      "h": 12
-    },
     "projectile-team/bone-dart": {
-      "x": 66,
-      "y": 409,
+      "x": 363,
+      "y": 376,
       "w": 32,
       "h": 12
     },
     "profession/warrior": {
-      "x": 99,
-      "y": 409,
+      "x": 396,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/ranger": {
-      "x": 111,
-      "y": 409,
+      "x": 408,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/monk": {
-      "x": 123,
-      "y": 409,
+      "x": 420,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/necromancer": {
-      "x": 135,
-      "y": 409,
+      "x": 432,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/mesmer": {
-      "x": 147,
-      "y": 409,
+      "x": 444,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/elementalist": {
-      "x": 159,
-      "y": 409,
+      "x": 456,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/assassin": {
-      "x": 171,
-      "y": 409,
+      "x": 468,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/ritualist": {
-      "x": 183,
-      "y": 409,
+      "x": 480,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/paragon": {
-      "x": 195,
-      "y": 409,
+      "x": 492,
+      "y": 376,
       "w": 11,
       "h": 11
     },
     "profession/dervish": {
-      "x": 207,
+      "x": 0,
       "y": 409,
       "w": 11,
       "h": 11

@@ -1,0 +1,2 @@
+(function(){let e=performance.now();function t(n){let r=performance.now();postMessage({elapsed:(r-e)/1e3}),e=r,setTimeout(t,n*1e3,n)}onmessage=n=>{onmessage=null;let{tickSeconds:r}=n.data;e=performance.now(),setTimeout(t,r*1e3,r)}})();
+//# sourceMappingURL=host-clock.worker-a2Mg7xpj.js.map
