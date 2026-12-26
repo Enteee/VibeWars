@@ -319,13 +319,20 @@ function knocksIn(node: unknown, seen: Set<string>): Knocks {
   };
 }
 
-/** Whom `skillId` knocks down: walked once a skill, for the catalogue never changes. */
+/**
+ * Whom `skillId` knocks down: walked once a skill, for the catalogue never
+ * changes. An id outside it is not kept: the host sends any string it likes.
+ */
 function knocksOf(skillId: string): Knocks {
   const known = knocksBySkill.get(skillId);
   if (known !== undefined) {
     return known;
   }
-  const knocks = knocksIn(getSkill(skillId), new Set());
+  const skill = getSkill(skillId);
+  if (skill === undefined) {
+    return NO_KNOCKDOWN;
+  }
+  const knocks = knocksIn(skill, new Set());
   knocksBySkill.set(skillId, knocks);
   return knocks;
 }
