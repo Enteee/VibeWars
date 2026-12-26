@@ -78,7 +78,7 @@ export const STANCE_REACH = 12;
 /** The drag's reach on the move, u: on the floor, the bars paint over it. */
 export const DRAG_REACH = 13;
 /** The teeth: round from `facing` away from the charge, rad; apart; their base past the body's edge, u. */
-const TEETH_TURN = -0.3;
+export const TEETH_TURN = -0.3;
 const TEETH_APART = 0.45;
 const TOOTH_BASE = 0.6;
 /** The plates: their half-span round the band, rad; inner and outer edges past the body's, u. */
