@@ -566,6 +566,7 @@ import {
   GuardBeats,
   ReleasedEnds,
   SpentEnds,
+  StoppedKnockdowns,
   TurnBeats,
 } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
@@ -1893,6 +1894,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
   private readonly spentEnds = new SpentEnds();
   private readonly releasedEnds = new ReleasedEnds();
+  /** Which statuses went stopping a knockdown (#6017): Fleeting Stability's sole breaks in two. */
+  private readonly stoppedKnockdowns = new StoppedKnockdowns();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1994,6 +1997,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fired.clear();
     this.spentEnds.clear();
     this.releasedEnds.clear();
+    this.stoppedKnockdowns.clear();
     this.favorDrops = [];
     this.minionBlows = [];
     this.diseaseWalks = [];
@@ -2468,9 +2472,11 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.add(message, this.clock.read(this.now));
   }
 
-  /** A message ended statuses by a skill use (#5476): each end stands now on the match clock. */
+  /** A message ended statuses by a skill use (#5476), or by the knockdown they stopped (#6017): each end stands now on the match clock. */
   public addSpentEnds(message: CombatMessage): void {
-    this.spentEnds.add(message, this.clock.read(this.now));
+    const clock = this.clock.read(this.now);
+    this.spentEnds.add(message, clock);
+    this.stoppedKnockdowns.add(message, clock);
   }
 
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
@@ -6609,6 +6615,7 @@ export class ArenaScene extends Phaser.Scene {
         endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),
         health,
         releasedBy: this.releasedEnds.of(actor.id, status.id, clock),
+        stoppedKnockdown: this.stoppedKnockdowns.of(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:
           art.wantsMinion === true
@@ -6633,7 +6640,7 @@ export class ArenaScene extends Phaser.Scene {
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
     // and a reversal's turn before or after its hook did (#5394), so it is the current one; a
     // use that spent a charm likewise (#5476), a swing
-    // that spent a stance (#5485), and a release (#5994).
+    // that spent a stance (#5485), a release (#5994) and a stopped knockdown (#6017).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       // The blade where it is now (#5502): a signet's break leaves from it.
       const last = {
@@ -6652,6 +6659,7 @@ export class ArenaScene extends Phaser.Scene {
           spentBy: this.spentEnds.of(actor.id, frame.statusId, frame.clock),
           endedBySwing: this.spentEnds.bySwing(actor.id, frame.statusId, frame.clock),
           releasedBy: this.releasedEnds.of(actor.id, frame.statusId, frame.clock),
+          stoppedKnockdown: this.stoppedKnockdowns.of(actor.id, frame.statusId, frame.clock),
         },
         t,
       );

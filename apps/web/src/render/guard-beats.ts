@@ -10,7 +10,7 @@
  * map keeps one per body and the scene clears it on a new arena.
  */
 
-import { findStatusDefinition } from "@vibewars/game-core";
+import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
 /** A body's latest block, miss or held interrupt: which, and when on the match clock, s. */
@@ -280,6 +280,92 @@ export class ReleasedEnds {
   public of(actorId: string, statusId: string, clock: number): string | null {
     const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
     return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end.skillId : null;
+  }
+}
+
+/** Whether a skill knocks a body down, and whether its own caster. */
+interface Knocks {
+  readonly caster: boolean;
+  readonly others: boolean;
+}
+const NO_KNOCKDOWN: Knocks = { caster: false, others: false };
+const knocksBySkill = new Map<string, Knocks>();
+
+/**
+ * Whether anything in `node`, a skill or a status of the catalogue, knocks
+ * down, however deep: under a condition, a splash, an attack's hit, or a
+ * status it puts on. `seen` holds the statuses walked already.
+ */
+function knocksIn(node: unknown, seen: Set<string>): Knocks {
+  if (typeof node !== "object" || node === null) {
+    return NO_KNOCKDOWN;
+  }
+  const found: Knocks[] = [];
+  if ("kind" in node && node.kind === "knockdown") {
+    const caster = "on" in node && node.on === "caster";
+    found.push({ caster, others: !caster });
+  }
+  if ("kind" in node && node.kind === "apply-status" && "statusId" in node) {
+    const { statusId } = node;
+    if (typeof statusId === "string" && !seen.has(statusId)) {
+      seen.add(statusId);
+      found.push(knocksIn(findStatusDefinition(statusId), seen));
+    }
+  }
+  found.push(...Object.values(node).map((value) => knocksIn(value, seen)));
+  return {
+    caster: found.some(({ caster }) => caster),
+    others: found.some(({ others }) => others),
+  };
+}
+
+/** Whom `skillId` knocks down: walked once a skill, for the catalogue never changes. */
+function knocksOf(skillId: string): Knocks {
+  const known = knocksBySkill.get(skillId);
+  if (known !== undefined) {
+    return known;
+  }
+  const knocks = knocksIn(getSkill(skillId), new Set());
+  knocksBySkill.set(skillId, knocks);
+  return knocks;
+}
+
+/**
+ * The stopped-knockdown map (#6017): which statuses a skill's message took
+ * off a body that the same skill would have knocked down. No event says a
+ * knockdown was stopped: Fleeting Stability's own removal, in the message of
+ * the skill that tried it, is all there is. A strip by any other skill is not one.
+ */
+export class StoppedKnockdowns {
+  /** When each went, match clock s, by body and status. */
+  readonly #byKey = new Map<string, number>();
+
+  /** Forget every one: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take what `message`, if of a skill that knocks down, took off those it knocks down, at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "skill") {
+      return;
+    }
+    for (const event of events) {
+      if (event.kind !== "status-removed") {
+        continue;
+      }
+      const knocks = knocksOf(skillId);
+      if (event.targetId === casterSessionId ? knocks.caster : knocks.others) {
+        this.#byKey.set(`${event.targetId}\u0000${event.statusId}`, clock);
+      }
+    }
+  }
+
+  /** Whether `actorId`'s `statusId` went stopping a knockdown, as it stands at `clock`, read as `SpentEnds.of` is. */
+  public of(actorId: string, statusId: string, clock: number): boolean {
+    const at = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return at !== undefined && clock - at < SPENT_END_SECONDS;
   }
 }
 
