@@ -10,7 +10,8 @@
  * in a place of its own and inside r + 6. The cast is one closed ring of grains
  * out to the reach, foe or no foe, and what it carries stays on each body it
  * passes. The hem crumbles at the end; under a release she spent it, and only
- * the release's own ring shows.
+ * the release's own ring shows. An end that strikes has no ring: one piece of
+ * the hem flies straight to each foe it struck, spent or not.
  *
  * The hem and its signs are the screen's and never turn. Their lumps are the
  * same on every body, so a hem that changes hands does not change shape. Under
@@ -20,10 +21,22 @@
 import { AREA_ADJACENT, AREA_NEARBY } from "@vibewars/game-core";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { SANDSTORM } from "./earth-areas.js";
 import { CRACK, DUST_LIT, OBSIDIAN, OBSIDIAN_GLINT, OBSIDIAN_MID } from "./earth-strikes.js";
 import { EDGE } from "./earth-wards.js";
+import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
-import { bodyBounds, capped, clamp01, elapsed, holds, STILL_FLASH, TURN } from "./signature-kit.js";
+import {
+  bodyBounds,
+  capped,
+  CASTER_HAND,
+  clamp01,
+  elapsed,
+  holds,
+  none,
+  STILL_FLASH,
+  TURN,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -36,7 +49,7 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { SAND_GRAIN, SAND_SHADE } from "./steel-scythes.js";
-import { headAt, lerpPoint, stroke } from "./steel-vocab.js";
+import { chestAt, headAt, lerpPoint, step, stroke } from "./steel-vocab.js";
 
 // Earth Prayers, the dust (C1, #5994).
 
@@ -394,19 +407,39 @@ const paintStuck: Landing = (painter, hit, from, _seed, alpha) => {
 /** Half the width of the two rows of grains across the eyes, and how far under the head's top they lie, u. */
 const EYES_HALF = 4.2;
 const EYES_DOWN = 3.5;
+/** The black grains at a face, and how many lie side by side. */
+const EYE_GRAINS = 12;
+const EYE_ROW = 6;
 
-/** Black grains across the eyes, each in the glint's rim: on the head, inside the wisp the Blind cue sends round it. */
+/** The middle of the eyes of a body at `feet`, `tall` high. */
+function eyesAt(feet: Point, tall: number): Point {
+  const head = headAt(feet, tall);
+  return { x: head.x, y: head.y + EYES_DOWN };
+}
+
+/** Black grain `grain` across `eyes`: on the head, inside the wisp the Blind cue sends round it. */
+function eyeGrain(eyes: Point, seed: number, grain: number): Point {
+  const row = grain < EYE_ROW ? -1 : 1;
+  const along = (grain % EYE_ROW) + 0.25 * row + 0.7 * (noise(seed, 2 * grain) - 0.5);
+  return {
+    x: eyes.x + (along / 2.5 - 1) * EYES_HALF,
+    y: eyes.y + row * (0.3 + 2.6 * noise(seed, 2 * grain + 1)),
+  };
+}
+
+/** One black grain in the glint's rim. */
+function paintBlackGrain(painter: SignaturePainter, at: Point, alpha: number): void {
+  painter.fillStyle(BLACK.lit, 0.55 * alpha);
+  painter.fillCircle(at.x, at.y, 1.15);
+  painter.fillStyle(BLACK.dark, alpha);
+  painter.fillCircle(at.x, at.y, 0.85);
+}
+
+/** Black grains across the eyes. */
 const paintEyes: Landing = (painter, hit, _from, seed, alpha) => {
-  const head = headAt(hit.at, hit.tall);
-  for (let grain = 0; grain < 12; grain += 1) {
-    const row = grain < 6 ? -1 : 1;
-    const along = (grain % 6) + 0.25 * row + 0.7 * (noise(seed, 2 * grain) - 0.5);
-    const x = head.x + (along / 2.5 - 1) * EYES_HALF;
-    const y = head.y + EYES_DOWN + row * (0.3 + 2.6 * noise(seed, 2 * grain + 1));
-    painter.fillStyle(BLACK.lit, 0.55 * alpha);
-    painter.fillCircle(x, y, 1.15);
-    painter.fillStyle(BLACK.dark, alpha);
-    painter.fillCircle(x, y, 0.85);
+  const eyes = eyesAt(hit.at, hit.tall);
+  for (let grain = 0; grain < EYE_GRAINS; grain += 1) {
+    paintBlackGrain(painter, eyeGrain(eyes, seed, grain), alpha);
   }
 };
 
@@ -468,8 +501,7 @@ function wornArt(prayer: Prayer): OnBodyArt {
       prayer.over?.(painter, frame, formed);
     },
     bounds: bodyBounds(1, 12),
-    // C2 (#5995) flies the pieces of Staggering Force, Dust Cloak and Aura of
-    // Thorns to the foes their ends strike; here all seven only crumble.
+    // The pieces that fly to the foes an end strikes are its impact's (`endArt`).
     end: {
       seconds: CRUMBLE_SECONDS,
       paint(painter, frame, t) {
@@ -531,14 +563,20 @@ function passedAt(feet: Point, at: Point, reach: number): number {
   return RING_SECONDS * clamp01(far / (reach - ACTOR_RADIUS));
 }
 
-/** `id`'s cast: the ring, and what it leaves on each foe it passes. Its later messages are not this one's. */
+/** Struck foes are anywhere in `reach`, and the strike may be placed at any of them or at her. */
+function reachBounds(reach: number, x: number, y: number): Box {
+  const out = 2 * reach + 2 * ACTOR_RADIUS;
+  return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+}
+
+/** `id`'s cast: the ring, and what it leaves on each foe it passes. */
 function castArt(id: PrayerId): ImpactArt {
   const { reach, lands }: Prayer = PRAYERS[id];
   const coat = id === EBON ? BLACK : SAND;
   const life = (frame: ImpactFrame): number =>
     frame.reducedMotion ? STILL_FLASH : RING_SECONDS + LANDING_SECONDS;
   return {
-    // The end, Ebon Dust Aura's extra damage and its cure come under the same id (C2, #5995).
+    // The end, Ebon Dust Aura's extra damage and its cure come under the same id.
     takes: (strike) => strike.casterApplied.includes(id),
     life,
     paintGround(painter, frame) {
@@ -566,23 +604,217 @@ function castArt(id: PrayerId): ImpactArt {
         }
       }
     },
-    // Struck foes are anywhere in the reach, and the strike may be placed at any of them or at her.
-    bounds(x, y) {
-      const out = 2 * reach + 2 * ACTOR_RADIUS;
-      return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+    bounds: (x, y) => reachBounds(reach, x, y),
+  };
+}
+
+// Earth Prayers, the dust that flies (C2, #5995).
+
+/** How long a piece of the hem flies, s, and how long its landing stands. */
+export const FLIGHT_SECONDS = 0.2;
+export const PIECE_SECONDS = 0.3;
+/** How much of its way a piece's tail is, and the grains shed along it. */
+const TRAIL = 0.45;
+const SHED = 4;
+
+/** One piece of the hem on its straight way from her rim to `to`, `t` 0..1, over a shaded tail. */
+function paintPiece(
+  painter: SignaturePainter,
+  feet: Point,
+  to: Point,
+  t: number,
+  seed: number,
+): void {
+  const angle = Math.atan2(to.y - feet.y, to.x - feet.x);
+  const from = polar(feet, ACTOR_RADIUS, angle);
+  const at = lerpPoint(from, to, t);
+  const back = lerpPoint(from, to, Math.max(0, t - TRAIL));
+  stroke(painter, [back, at], 2.4, SAND.dark, 0.6);
+  stroke(painter, [back, at], 0.9, SAND.face, 0.8);
+  painter.fillStyle(SAND.face, 0.9);
+  for (let grain = 0; grain < SHED; grain += 1) {
+    const on = lerpPoint(back, at, noise(seed, 3 * grain));
+    const off = polar(on, 2.4 * noise(seed, 3 * grain + 1), TURN * noise(seed, 3 * grain + 2));
+    painter.fillCircle(off.x, off.y, 0.7);
+  }
+  paintLump(painter, at, angle, 3.6, 2.6, 1, SAND, 0);
+}
+
+/** How far a mark on the figure goes to the side its body faces, u: it turns with the foe. */
+const TURNED = 1.6;
+
+/** The split's bends down the chest: u aside and u down. */
+const SPLIT_BENDS = [
+  { x: 0.8, y: -5 },
+  { x: -0.9, y: -1.7 },
+  { x: 0.9, y: 1.3 },
+  { x: -0.6, y: 5 },
+] as const;
+
+const chestOf = ({ at, tall, facing }: ImpactHit): Point =>
+  step(chestAt(at, tall), { x: facing.x, y: 0 }, TURNED);
+
+/** Cracked Armor: the piece split in two on the chest, a crack between its halves. */
+const paintSplit: Landing = (painter, hit, _from, _seed, alpha) => {
+  const chest = chestOf(hit);
+  for (const half of [-1, 1]) {
+    const at = { x: chest.x + 3.1 * half, y: chest.y };
+    paintLump(painter, at, 0.5 * half, 2.6, 3.4, 1, SAND, 1 + half, alpha);
+  }
+  const crack = SPLIT_BENDS.map((bend) => step(chest, bend, 1));
+  stroke(painter, crack, 1.5, CRACK, alpha);
+};
+
+/** The band across the eyes, u off their middle: ragged, its ends low. */
+const BAND: readonly Point[] = [
+  { x: -6.2, y: 0.4 },
+  { x: -3.6, y: -1.8 },
+  { x: -0.8, y: -1.3 },
+  { x: 2.2, y: -2.1 },
+  { x: 5, y: -1.2 },
+  { x: 6.4, y: 0.7 },
+  { x: 4.4, y: 1.9 },
+  { x: 1.6, y: 1.4 },
+  { x: -1.4, y: 2.3 },
+  { x: -4.6, y: 1.8 },
+];
+
+const faceOf = ({ at, tall, facing }: ImpactHit): Point =>
+  step(eyesAt(at, tall), { x: facing.x, y: 0 }, TURNED);
+
+/** Blind: a band of sand across the face. */
+const paintBand: Landing = (painter, hit, _from, seed, alpha) => {
+  const face = faceOf(hit);
+  const band = BAND.map((point) => step(face, point, 1));
+  painter.lineStyle(1.2, SAND.edge, alpha);
+  painter.strokePoints(band, true);
+  painter.fillStyle(SAND.face, alpha);
+  painter.fillPoints(band, true);
+  painter.fillStyle(SAND.dark, alpha);
+  for (let fleck = 0; fleck < 7; fleck += 1) {
+    const x = face.x + (noise(seed, 2 * fleck) - 0.5) * 9;
+    painter.fillCircle(x, face.y + (noise(seed, 2 * fleck + 1) - 0.5) * 2, 0.5);
+  }
+};
+
+/** Crippled: three barbs standing in the ground at the feet, the screen's south, however the foe faces. */
+const paintSnare: Landing = (painter, hit, _from, _seed, alpha) => {
+  for (const [index, turn] of [0.13, 0.25, 0.37].entries()) {
+    const rim = polar(hit.at, ACTOR_RADIUS + 2.5, turn * TURN);
+    const foot = { x: rim.x, y: rim.y + 2 };
+    painter.fillStyle(SAND.edge, 0.45 * alpha);
+    painter.fillCircle(foot.x, foot.y, 2.2);
+    paintThorn(painter, foot, -Math.PI / 2 - 0.35 * (index - 1), 8.5, 1.6, 1, alpha);
+  }
+};
+
+/** Where a piece comes down for the barbs: the foe's near rim. */
+const nearRim = ({ at }: ImpactHit, from: Point): Point =>
+  polar(at, ACTOR_RADIUS, Math.atan2(from.y - at.y, from.x - at.x));
+
+/** One end: the condition it lays on each foe, where on the foe the piece flies, and what it does there. */
+interface End {
+  readonly lays: string;
+  readonly to: (hit: ImpactHit, from: Point) => Point;
+  readonly lands: Landing;
+}
+
+/** The three whose end strikes. */
+const ENDS = {
+  "staggering-force": { lays: "cracked-armor", to: chestOf, lands: paintSplit },
+  "dust-cloak": { lays: "blind", to: faceOf, lands: paintBand },
+  "aura-of-thorns": { lays: "crippled", to: nearRim, lands: paintSnare },
+} as const satisfies Partial<Record<PrayerId, End>>;
+
+/** `id`'s end: one piece of her hem straight to each foe it struck, and what it does there. */
+function endArt(id: keyof typeof ENDS): ImpactArt {
+  const { lays, to, lands }: End = ENDS[id];
+  return {
+    takes: ({ hits }) => hits.some(({ applied }) => applied.includes(lays)),
+    life: (frame) => (frame.reducedMotion ? STILL_FLASH : FLIGHT_SECONDS + PIECE_SECONDS),
+    paintGround: none,
+    paintAir(painter, frame) {
+      const feet = frame.casterFeet;
+      const since = frame.reducedMotion ? 0 : frame.age - FLIGHT_SECONDS;
+      for (const [index, hit] of frame.hits.entries()) {
+        if (!hit.applied.includes(lays)) {
+          continue;
+        }
+        if (since >= 0) {
+          const alpha = clamp01((1 - since / PIECE_SECONDS) / LANDING_FADE);
+          lands(painter, hit, feet ?? hit.at, frame.seed + index, alpha);
+        } else if (feet !== undefined) {
+          const t = frame.age / FLIGHT_SECONDS;
+          paintPiece(painter, feet, to(hit, feet), t, frame.seed + index);
+        }
+      }
+    },
+    bounds: (x, y) => reachBounds(PRAYERS[id].reach, x, y),
+  };
+}
+
+/** How long Ebon Dust Aura's grains take off her eyes to the ground, s. */
+export const CURE_SECONDS = 0.6;
+
+/** Ebon Dust Aura's end where it cured her Blind: the black grains lift off her eyes and fall. */
+const CURE: ImpactArt = {
+  takes: (strike) => strike.casterRemoved.includes("blind"),
+  life: (frame) => (frame.reducedMotion ? STILL_FLASH : CURE_SECONDS),
+  paintGround: none,
+  paintAir(painter, frame) {
+    const { caster, casterFeet: feet } = frame;
+    if (caster === undefined || feet === undefined) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / CURE_SECONDS);
+    const eyes = eyesAt(feet, (feet.y - caster.y) / CASTER_HAND);
+    for (let grain = 0; grain < EYE_GRAINS; grain += 1) {
+      const from = eyeGrain(eyes, frame.seed, grain);
+      // Off to the side it lies on, up, then down to the ground round her feet.
+      const out = (from.x < eyes.x ? -1 : 1) * 9 * t * (0.5 + noise(frame.seed, 40 + grain));
+      const down = feet.y + 5 * noise(frame.seed, 60 + grain) - from.y;
+      const at = { x: from.x + out, y: from.y - 40 * t * (1 - t) + down * t * t };
+      paintBlackGrain(painter, at, 1 - 0.4 * t);
+    }
+  },
+  bounds: (x, y) => reachBounds(PRAYERS[EBON].reach, x, y),
+  casterRemovedOnly: true,
+};
+
+/** `cast` for its own message, `later` for the one after it under the same id, told by what it did. */
+function either(id: PrayerId, cast: ImpactArt, later: ImpactArt): ImpactArt {
+  const of = (frame: ImpactFrame): ImpactArt =>
+    !frame.casterApplied.includes(id) &&
+    (frame.casterRemoved.length > 0 || frame.hits.some(({ applied }) => applied.length > 0))
+      ? later
+      : cast;
+  return {
+    ...later,
+    takes: (strike) => cast.takes?.(strike) === true || later.takes?.(strike) === true,
+    life: (frame) => of(frame).life(frame),
+    paintGround(painter, frame) {
+      of(frame).paintGround(painter, frame);
+    },
+    paintAir(painter, frame) {
+      of(frame).paintAir(painter, frame);
     },
   };
 }
 
-const prayerOf = (id: PrayerId): SkillSignature =>
-  capped({ impact: castArt(id), onBody: wornArt(PRAYERS[id]) });
+const prayerOf = (id: PrayerId, later?: ImpactArt): SkillSignature =>
+  capped({
+    impact: later === undefined ? castArt(id) : either(id, castArt(id), later),
+    onBody: wornArt(PRAYERS[id]),
+  });
 
 export const EARTH_PRAYERS_SIGNATURES: SignatureTable = {
-  "dervish.staggering-force": prayerOf("staggering-force"),
-  "dervish.dust-cloak": prayerOf("dust-cloak"),
-  "dervish.aura-of-thorns": prayerOf("aura-of-thorns"),
+  "dervish.staggering-force": prayerOf("staggering-force", endArt("staggering-force")),
+  "dervish.dust-cloak": prayerOf("dust-cloak", endArt("dust-cloak")),
+  "dervish.aura-of-thorns": prayerOf("aura-of-thorns", endArt("aura-of-thorns")),
   "dervish.mirage-cloak": prayerOf("mirage-cloak"),
   "dervish.veil-of-thorns": prayerOf("veil-of-thorns"),
-  "dervish.ebon-dust-aura": prayerOf(EBON),
+  "dervish.ebon-dust-aura": prayerOf(EBON, CURE),
   "dervish.armor-of-sanctity": prayerOf("armor-of-sanctity"),
+  // The Elementalist's storm, where she stood at the cast; twice as long is its only tell.
+  "dervish.mystic-sandstorm": { groundPulse: SANDSTORM },
 };

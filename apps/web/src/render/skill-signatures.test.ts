@@ -455,6 +455,24 @@ describe("the signature registry (#5272)", () => {
     expect(skill === undefined ? [] : pulseTimes(skill, 10)).toEqual([10, 13, 16]);
   });
 
+  it("finds pulses inside an `if` for Mystic Sandstorm alone (#5995)", () => {
+    const changed = [...SKILLS_BY_ID.values()].filter((skill) => {
+      const top = skill.effects.find(
+        (effect) => effect.kind === "create-ground-effect" && effect.act.kind === "pulse",
+      );
+      const pulse =
+        top?.kind === "create-ground-effect" && top.act.kind === "pulse"
+          ? top.act.pulse
+          : undefined;
+      const times = Array.from(
+        { length: pulse?.count ?? 0 },
+        (_, k) => 10 + (pulse?.delaySeconds ?? 0) + k * (pulse?.everySeconds ?? 0),
+      );
+      return JSON.stringify(pulseTimes(skill, 10)) !== JSON.stringify(times);
+    });
+    expect(changed.map(({ id }) => id)).toEqual(["dervish.mystic-sandstorm"]);
+  });
+
   it("names the strikes since the last frame, once each", () => {
     expect(pulsesBetween([10, 13, 16], 12.9, 13)).toEqual([13]);
     expect(pulsesBetween([10, 13, 16], 13, 13.1)).toEqual([]);
