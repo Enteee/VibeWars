@@ -41,6 +41,7 @@ import type {
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
+import { ownHit } from "./steel-footing.js";
 import {
   bodiesOf,
   paintRelease,
@@ -611,12 +612,16 @@ const MYSTIC_TWISTER: ImpactArt = {
   hitBounds: deedBox,
 };
 
+/** The foes Winds took an enchantment off: never her, whose own spend `removalHits` makes a hit of. */
+const strippedFoes = (frame: ImpactFrame): ImpactHit[] =>
+  frame.hits.filter((hit) => isStripped(hit) && !ownHit(frame, hit));
+
 const WINDS_OF_DISENCHANTMENT: ImpactArt = {
   life: (frame) =>
     lifeOf(
       frame,
       [true, COLD_SECONDS],
-      [frame.hits.some((hit) => isStolen(hit) || isStripped(hit)), LANDED],
+      [frame.hits.some(isStolen) || strippedFoes(frame).length > 0, LANDED],
       [frame.casterRemoved.length > 0, SLIVER_SECONDS],
     ),
   paintGround(painter, frame) {
@@ -639,7 +644,7 @@ const WINDS_OF_DISENCHANTMENT: ImpactArt = {
     paintLanded(
       painter,
       frame,
-      hits.filter(isStripped),
+      strippedFoes(frame),
       (_painter, hit, _near, answer) => {
         paintSliver(painter, frame, hit, answer.alpha);
       },

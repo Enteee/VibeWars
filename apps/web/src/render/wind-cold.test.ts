@@ -398,4 +398,31 @@ describe("what the cold takes (I1) (#6021)", () => {
     const strip = strikeSent(skillOf("rending-aura"), [lost("foe", "protective-spirit")]);
     expect(strip?.hits.map(({ removedEnchantments }) => removedEnchantments)).toEqual([1]);
   });
+
+  it("lifts Winds' sliver off the stripped foe, never off her own spent enchantment", () => {
+    const winds = (events: Events): ImpactFrame => {
+      const strikeOf = strikeSent(skillOf(WINDS), [
+        { kind: "skill-used", casterId: "me", skillId: skillOf(WINDS), targetId: "me" },
+        lost("me", "onslaught"),
+        ...events,
+      ]);
+      const hits = (strikeOf?.hits ?? []).map(({ id, ...told }) =>
+        hit({ ...told, at: id === "me" ? HER : FOE.at, tall: TALL }),
+      );
+      return cast(WINDS, COLD_OUT + 0.1, { at: HER, hits });
+    };
+    const slivers = (frame: ImpactFrame): Mark[] =>
+      air(WINDS, frame).filter(({ colour }) => colour === STEEL_SLIVER);
+    const alone = winds([]);
+    expect(alone.hits).toHaveLength(1);
+    expect(slivers(alone)).toEqual([]);
+    expect(air(WINDS, alone).length).toBeGreaterThan(0);
+    expect(hoopOf(ground(WINDS, alone))).toBeDefined();
+    expect(slivers(winds([blowOn("foe")]))).toEqual([]);
+    const both = winds([lost("foe", "protective-spirit"), blowOn("foe")]);
+    expect(both.hits).toHaveLength(2);
+    const drawn = slivers(both);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn).toEqual(slivers({ ...both, hits: both.hits.filter(({ at }) => at !== HER) }));
+  });
 });
