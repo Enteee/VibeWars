@@ -1,7 +1,7 @@
 /**
  * The Assassin's no-attribute board K (epic #5273), after the asset-designer's
  * study (docs/art/5273-steel-tethers-study.md, #6013): the steps and the
- * tethers (K1, #6043).
+ * tethers (K1, #6043), the strips and the signets (K2, #6044).
  *
  * A tether is a shade (steel-ways.ts) cut in two along its length, steel on
  * both seams: she will go back. Recall's far half is only an outline, for it is
@@ -13,20 +13,38 @@
  *
  * The fault is steel's knockdown: the foe's shadow broken across on the ground,
  * the halves shoved past each other along the seam.
+ *
+ * Steel's strip is the brass ring cut out: square pieces, steel on both ends,
+ * flung off it. Assault cuts the whole ring in four. Signet of Malice turns the
+ * knife on her: charcoal parings off her own rim. Where there was no payoff,
+ * nothing lands.
  */
-import { clamp01, none, TURN } from "./signature-kit.js";
+import { ENCHANT_RING_OFFSET, ENCHANTMENT_COLOUR } from "./body-rings.js";
+import { clamp01, none, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   Point,
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
-import { paintStepLanded, paintStepLeft, STEEL_STEP, stepLife } from "./steel-steps.js";
-import { ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import { strikeBounds, swingOf } from "./steel-blows.js";
+import {
+  BAND_CAST,
+  brandOf,
+  paintBrand,
+  paintStepLanded,
+  paintStepLeft,
+  STEEL_STEP,
+  stepLife,
+} from "./steel-steps.js";
+import { along, ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
 import { SHADOW } from "./steel-daggers.js";
+import { bandsOf } from "./steel-hammers.js";
 import { MOTION } from "./steel-swords.js";
+import { aimedAt, paintDualGhost } from "./steel-thrown.js";
 import {
   paintCharcoal,
   paintTie,
@@ -237,6 +255,233 @@ export const WASTRELS_FAULT: ImpactArt = {
   },
 };
 
+// --- The slice --------------------------------------------------------------------------
+
+/** How long the strips and the parings play, s; how far into that they are flung out, and hold whole, as shares of it. */
+export const SLICE_SECONDS = 0.3;
+const SLICE_FLUNG = 0.5;
+const SLICE_HOLD = 0.6;
+/** The share of its life a still shows under reduced motion: the pieces a little off the ring. */
+const SLICE_STILL = 0.35;
+/** The most pieces one strip shows. */
+export const PIECES_MOST = 4;
+/** Where they are cut, rad off the line from her to the foe: two on its far side, then two on hers. */
+export const CUTS = [0.95, -0.95, 2.2, -2.2] as const;
+/** Half a piece and half a quarter of the ring, rad; how far each flies, u; the points along one. */
+const PIECE = 0.4;
+const QUARTER = 0.6;
+export const PIECE_FLIES = 3;
+const PIECE_POINTS = 10;
+/** The notch it leaves, the charcoal behind it and how far past its ends that goes, rad, and its brass, u. */
+const NOTCH_WIDE = 2.6;
+const PIECE_BED = 3.8;
+const PIECE_BED_PAST = 0.03;
+const PIECE_BRASS = 2.2;
+/** Its cut ends, across the ring: half their length, their charcoal and their steel, u. */
+const END_HALF = 2;
+const END_BED = 2;
+const END_STEEL = 1.1;
+
+/** Assault's two cuts: how far past the rim they reach, their half width, rim and steel line, u. */
+const CROSS_OUT = 6;
+const CROSS_HALF = 1.5;
+const CROSS_RIM = 0.5;
+const CROSS_LINE_IN = 2;
+const CROSS_LINE = 1;
+/** The elite's hairline along the first: how far off it, its half length and width, u. */
+const CROSS_GOLD_OFF = 2.7;
+const CROSS_GOLD_HALF = 8;
+const CROSS_GOLD_WIDE = 0.6;
+
+/** Malice's parings: where on her rim, rad on the screen, half of one, its thickness, and how far off it starts and flies, u. */
+export const PARINGS = [-0.75, -2.4, 0.75, 2.4] as const;
+const PARING = 0.42;
+const PARING_THICK = 3.4;
+const PARING_FROM = 1;
+const PARING_FLIES = 4;
+const PARING_RIM = 0.6;
+const PARING_EDGE = 1;
+
+/** How far into its life a strip is at the frame's age, 0..1; one still under reduced motion, `undefined` once gone. */
+function sliceAt({ age, reducedMotion }: ImpactFrame): number | undefined {
+  if (age >= (reducedMotion ? STILL_FLASH : SLICE_SECONDS)) {
+    return undefined;
+  }
+  return reducedMotion ? SLICE_STILL : clamp01(age / SLICE_SECONDS);
+}
+
+const flungAt = (k: number): number => clamp01(k / SLICE_FLUNG);
+const sliceAlpha = (k: number): number => clamp01((1 - k) / (1 - SLICE_HOLD));
+
+const onRound = (centre: Point, radius: number, angle: number): Point => ({
+  x: centre.x + Math.cos(angle) * radius,
+  y: centre.y + Math.sin(angle) * radius,
+});
+
+/** The arc `radius` round `centre`, `half` rad each way of `angle`. */
+const arcOn = (centre: Point, radius: number, angle: number, half: number): Point[] =>
+  Array.from({ length: PIECE_POINTS + 1 }, (_, index) =>
+    onRound(centre, radius, angle + half * ((2 * index) / PIECE_POINTS - 1)),
+  );
+
+/** One piece of the brass ring round `centre`, cut square at `angle` and flung out, `k` 0..1 of its life. */
+function paintPiece(
+  painter: SignaturePainter,
+  centre: Point,
+  ring: number,
+  angle: number,
+  half: number,
+  k: number,
+): void {
+  const alpha = sliceAlpha(k);
+  const flung = onRound(centre, PIECE_FLIES * flungAt(k), angle);
+  stroke(painter, arcOn(flung, ring, angle, half + PIECE_BED_PAST), PIECE_BED, SHADOW, alpha);
+  stroke(painter, arcOn(flung, ring, angle, half), PIECE_BRASS, ENCHANTMENT_COLOUR, alpha);
+  for (const end of [angle - half, angle + half]) {
+    const cut = [onRound(flung, ring - END_HALF, end), onRound(flung, ring + END_HALF, end)];
+    stroke(painter, cut, END_BED, SHADOW, alpha);
+    stroke(painter, cut, END_STEEL, STEEL_EDGE, alpha);
+  }
+}
+
+/** The way from her to `hit`, rad. */
+function lineTo(frame: ImpactFrame, hit: ImpactHit): number {
+  const way = along(swingOf(frame, hit).from, hit.at);
+  return Math.atan2(way.y, way.x);
+}
+
+/** A piece for each enchantment `hit` lost, four at most, and the notch each leaves in its ring. */
+function paintSlice(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  k: number,
+): void {
+  const ring = frame.radius + ENCHANT_RING_OFFSET;
+  const line = lineTo(frame, hit);
+  for (const cut of CUTS.slice(0, Math.min(hit.removedEnchantments, PIECES_MOST))) {
+    stroke(painter, arcOn(hit.at, ring, line + cut, PIECE), NOTCH_WIDE, SHADOW, sliceAlpha(k));
+    paintPiece(painter, hit.at, ring, line + cut, PIECE, k);
+  }
+}
+
+/** The whole ring in four quarters under two crossed cuts, the elite's hairline along the first; the same however many went. */
+function paintSliceAll(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  k: number,
+): void {
+  const ring = frame.radius + ENCHANT_RING_OFFSET;
+  const line = lineTo(frame, hit);
+  const alpha = sliceAlpha(k);
+  for (let quarter = 0; quarter < 4; quarter += 1) {
+    paintPiece(painter, hit.at, ring, line + (quarter * TURN) / 4, QUARTER, k);
+  }
+  const long = frame.radius + CROSS_OUT;
+  for (const side of [1, -1]) {
+    const way = turn({ x: 1, y: 0 }, line + (side * TURN) / 8);
+    const across = turn(way, TURN / 4);
+    const through = (centre: Point, half: number): Point[] => [
+      step(centre, way, -half),
+      step(centre, way, half),
+    ];
+    const [from, to] = [step(hit.at, way, -long), step(hit.at, way, long)];
+    const [left, right] = [step(hit.at, across, CROSS_HALF), step(hit.at, across, -CROSS_HALF)];
+    paintCharcoal(painter, [from, left, to, right], CROSS_RIM, alpha);
+    stroke(painter, through(hit.at, long - CROSS_LINE_IN), CROSS_LINE, STEEL_EDGE, alpha);
+    if (side === 1) {
+      const gold = through(step(hit.at, across, CROSS_GOLD_OFF), CROSS_GOLD_HALF);
+      stroke(painter, gold, CROSS_GOLD_WIDE, ELITE_GOLD, alpha);
+    }
+  }
+}
+
+/** A charcoal paring off her own rim for each condition she lost, four at most. */
+function paintParings(painter: SignaturePainter, frame: ImpactFrame, k: number): void {
+  const alpha = sliceAlpha(k);
+  const rim = frame.radius - 1;
+  const out = PARING_FROM + PARING_FLIES * flungAt(k);
+  for (const angle of PARINGS.slice(0, Math.min(frame.casterRemoved.length, PIECES_MOST))) {
+    const centre = onRound(frame.at, out, angle);
+    const inner = arcOn(centre, rim, angle, PARING);
+    const outer = inner.map((_, index) => {
+      const share = index / PIECE_POINTS;
+      const thick = PARING_THICK * Math.sin((share * TURN) / 2);
+      return onRound(centre, rim + thick, angle + PARING * (1 - 2 * share));
+    });
+    paintCharcoal(painter, [...inner, ...outer], PARING_RIM, alpha);
+    stroke(painter, inner, PARING_EDGE, STEEL_EDGE, alpha);
+  }
+}
+
+/**
+ * The frame with only the hits an enchantment was cut off, each the body the
+ * skill was used on: all of a strip's are, and a hit made by `removalHits`
+ * alone does not say so.
+ */
+function strippedIn(frame: ImpactFrame): ImpactFrame {
+  const hits = frame.hits.filter(({ removedEnchantments }) => removedEnchantments > 0);
+  return { ...frame, hits: hits.map((hit) => ({ ...hit, targeted: true })) };
+}
+
+/** A strip: only for a hit it took an enchantment off. */
+function strip(
+  paint: (painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit, k: number) => void,
+  paintGround: ImpactArt["paintGround"] = none,
+): ImpactArt {
+  return {
+    removalHits: true,
+    takes: ({ hits }) => hits.some(({ removedEnchantments }) => removedEnchantments > 0),
+    life: () => SLICE_SECONDS,
+    paintGround(painter, frame) {
+      paintGround(painter, strippedIn(frame));
+    },
+    paintAir(painter, frame) {
+      const k = sliceAt(frame);
+      if (k === undefined) {
+        return;
+      }
+      const stripped = strippedIn(frame);
+      for (const hit of stripped.hits) {
+        paint(painter, stripped, hit, k);
+      }
+    },
+    bounds: strikeBounds,
+  };
+}
+
+/** Lift Enchantment: one piece of the ring, off a foe that was down. */
+export const LIFTED: ImpactArt = strip(paintSlice);
+
+/** Assault Enchantments: the whole ring, over the dual's ghost. */
+export const ASSAULTED: ImpactArt = strip(paintSliceAll, paintDualGhost);
+
+/** Signet of Twilight: a piece for each, and the band's brand over them. */
+export const TWILIT: ImpactArt = strip((painter, frame, hit, k) => {
+  paintSlice(painter, frame, hit, k);
+  const aimed = aimedAt(frame);
+  const land = aimed && brandOf(aimed, bandsOf(frame));
+  if (land !== undefined) {
+    paintBrand(painter, land, sliceAlpha(k));
+  }
+});
+
+/** Signet of Malice: the parings, on her; the foe keeps its conditions, and shows nothing. */
+export const PARED: ImpactArt = {
+  casterRemovedOnly: true,
+  takes: ({ casterRemoved }) => casterRemoved.length > 0,
+  life: () => SLICE_SECONDS,
+  paintGround: none,
+  paintAir(painter, frame) {
+    const k = sliceAt(frame);
+    if (k !== undefined) {
+      paintParings(painter, frame, k);
+    }
+  },
+  bounds: strikeBounds,
+};
+
 export const STEEL_TETHERS_SIGNATURES: SignatureTable = {
   // No attribute, the steps and the tethers (K1, #6043).
   "assassin.aura-of-displacement": { onBody: AURA_OF_DISPLACEMENT, impact: STEEL_STEP },
@@ -246,4 +491,9 @@ export const STEEL_TETHERS_SIGNATURES: SignatureTable = {
   "assassin.swap": { impact: SWAP_STEPS },
   "assassin.shadow-walk": { onBody: SHADOW_WALK, impact: STEEL_STEP },
   "assassin.wastrels-collapse": { impact: WASTRELS_FAULT },
+  // No attribute, the strips and the signets (K2, #6044).
+  "assassin.lift-enchantment": { impact: LIFTED },
+  "assassin.assault-enchantments": { impact: ASSAULTED },
+  "assassin.signet-of-twilight": { cast: BAND_CAST, impact: TWILIT },
+  "assassin.signet-of-malice": { cast: BAND_CAST, impact: PARED },
 };

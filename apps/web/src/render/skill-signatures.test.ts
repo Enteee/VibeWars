@@ -1030,10 +1030,12 @@ const STEPPED: Partial<ImpactFrame> = {
  * (#6040); Harrier's and Grenth's Grasp close only on a foe left Crippled, and
  * Guiding Hands draws only the Blind it cured (#6005); Attacker's Insight and
  * Lyssa's Haste end only on a foe left Weak or interrupted, and Enchanted Haste
- * draws only the condition it cured (#6006).
+ * draws only the condition it cured (#6006); steel's strips and Signet of Malice
+ * cut only what was lost (#6044).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.assault-enchantments": { hits: [hit({ removedEnchantments: 1 })] },
   "assassin.augury-of-death": STEPPED,
   "assassin.aura-of-displacement": STEPPED,
   "assassin.dark-prison": STEPPED,
@@ -1041,6 +1043,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.expunge-enchantments": { hits: [hit({ targeted: true })] },
   "assassin.impale": { hits: [hit({ targeted: true })] },
   "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
+  "assassin.lift-enchantment": { hits: [hit({ removedEnchantments: 1 })] },
   "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
   "assassin.recall": STEPPED,
   "assassin.sadists-signet": { hits: [hit({ damage: 0, healedFor: 68 })] },
@@ -1052,6 +1055,8 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.shadow-of-haste": STEPPED,
   "assassin.shadow-prison": STEPPED,
   "assassin.shadow-walk": STEPPED,
+  "assassin.signet-of-malice": { hits: [], casterRemoved: ["bleeding"] },
+  "assassin.signet-of-twilight": { hits: [hit({ removedEnchantments: 1 })] },
   "assassin.smoke-powder-defense": { hits: [hit({ applied: ["blind"] })] },
   "assassin.spirit-walk": STEPPED,
   "assassin.swap": STEPPED,
