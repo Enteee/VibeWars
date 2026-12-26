@@ -15,6 +15,7 @@ import {
   SPENT_END_SECONDS,
   ReleasedEnds,
   SpentEnds,
+  StoppedKnockdowns,
   TURN_BEAT_SECONDS,
   TurnBeats,
 } from "./guard-beats.js";
@@ -377,5 +378,68 @@ describe("ReleasedEnds (#5994)", () => {
     );
     expect(ends.of("her", "dust-cloak", 10)).toBeNull();
     expect(ends.of("foe", "dust-cloak", 10)).toBeNull();
+  });
+});
+
+describe("StoppedKnockdowns (#6017)", () => {
+  const STABILITY = "fleeting-stability";
+  /** `skillId` of `by` taking `STABILITY` off `targetId`. */
+  function tried(
+    skillId: string,
+    {
+      by = "foe",
+      targetId = "her",
+      ...at
+    }: Partial<CombatMessage> & {
+      readonly by?: string;
+      readonly targetId?: string;
+    } = {},
+  ): CombatMessage {
+    return {
+      ...message([{ kind: "status-removed", targetId, statusId: STABILITY }]),
+      casterSessionId: by,
+      cause: "skill",
+      skillId,
+      weaponId: "",
+      ...at,
+    };
+  }
+  function stops(sent: CombatMessage, who = "her"): boolean {
+    const stopped = new StoppedKnockdowns();
+    stopped.add(sent, 10);
+    return stopped.of(who, STABILITY, 10);
+  }
+
+  it("keeps what went in the message of a skill that knocks down, for 500 ms", () => {
+    const stopped = new StoppedKnockdowns();
+    stopped.add(tried("warrior.hammer-bash"), 10);
+    expect(stopped.of("her", STABILITY, 9.9)).toBe(true);
+    expect(stopped.of("her", STABILITY, 10 + SPENT_END_SECONDS - 0.01)).toBe(true);
+    expect(stopped.of("her", STABILITY, 10 + SPENT_END_SECONDS)).toBe(false);
+    expect(stopped.of("her", "dust-cloak", 10)).toBe(false);
+    expect(stopped.of("foe", STABILITY, 10)).toBe(false);
+    stopped.clear();
+    expect(stopped.of("her", STABILITY, 10)).toBe(false);
+  });
+
+  it("finds the knockdown however deep the skill holds it", () => {
+    // On a block, under a condition, and through the status the skill puts on.
+    for (const skillId of [
+      "warrior.irresistible-blow",
+      "warrior.heavy-blow",
+      "warrior.shield-bash",
+    ]) {
+      expect(stops(tried(skillId)), skillId).toBe(true);
+    }
+  });
+
+  it("takes no strip, no run-out, no swing, and no loss to a skill of her own", () => {
+    expect(stops(tried("dervish.wearying-strike"))).toBe(false);
+    expect(stops(tried("dervish.pious-concentration", { by: "her" }))).toBe(false);
+    // Her own knockdown is thrown at others.
+    expect(stops(tried("warrior.hammer-bash", { by: "her" }))).toBe(false);
+    expect(stops(tried("warrior.hammer-bash", { cause: "weapon" }))).toBe(false);
+    const ranOut = { kind: "status-expired", targetId: "her", statusId: STABILITY } as const;
+    expect(stops(tried("warrior.hammer-bash", { events: [ranOut] }))).toBe(false);
   });
 });
