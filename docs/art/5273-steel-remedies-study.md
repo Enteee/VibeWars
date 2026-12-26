@@ -211,15 +211,15 @@ will leave them. Paths are under `apps/web/src/render` and
   so a client gets `skill-used` alone whether the signet paid or not. An
   `adrenalineGained` on `ImpactHit` would therefore stay empty online. The
   slice reads the caster's worn statuses instead, any whose
-  `findStatusDefinition(id)?.category` is `shout` or `chant`, in
-  `strikeInSnapshot` (`combat-feedback.ts:573`) beside `casterDown`. An echo
+  `findStatusDefinition(id)?.category` is `shout` or `chant`, where
+  `arena-scene.ts` builds the impact's frame (`casterWordSpent`). An echo
   is neither. **The words the signet's own use ends count too**: it pays, then they go in
   the same tick, before the snapshot. They are Lyric of Zeal, Lyric of
   Purification and Song of Purification's fifth (`#useNextSkill`,
   `simulation.ts:6409`), and Song of Restoration and Song of Power
-  (`#endOnUseSkill`, `:6410`). The test is a `status-expired` of a shout
-  or chant on her, in that tick, in a message that names a skill: a run-out
-  names none (`wire.ts:504`). Do not read the snapshot before instead: a word
+  (`#endOnUseSkill`, `:6410`). Each such end is its own message after the
+  signet's, under the signet's id, and `SpentEnds.endedBy` lists it; a run-out
+  names no skill (`wire.ts:504`) and is never in it. Do not read the snapshot before instead: a word
   that ran out between the two would draw notches for a signet that paid
   nothing. **Song of Concentration alone pays nothing**: it is a
   `nextSkillRule`, spent as the signet's cast starts, and the signet looks
@@ -278,13 +278,16 @@ None is filled here.
 
 ## Open points
 
-1. **The notches at game zoom** are two flecks a pixel or two thick. If they
-   are lost in the browser, widen them to 11 u before adding a third.
+1. **The notches at game zoom** are two flecks a pixel or two thick. Settled in
+   the browser (#5990): they read at 8.8 u on the dark hall and on wet sand,
+   and are not widened. They lie on the line from the clasp to the hand that
+   grips the spear.
 2. **The cut link and the bead** play together. Settled in the browser
    (#5989): they start at once, with no delay. The bead runs in over the
    ground at the feet and the cut is up at the chest, so they share no place.
-3. **The hot clasp on wet sand** is the nearest to its floor. If it is lost,
-   hold it 450 ms before making it bigger.
+3. **The hot clasp on wet sand** is the nearest to its floor. Settled in the
+   browser (#5990): the orange reads there at game zoom, and it keeps its
+   300 ms.
 
 ## Out of scope
 
