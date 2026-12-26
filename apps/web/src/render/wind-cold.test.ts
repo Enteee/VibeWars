@@ -1,4 +1,4 @@
-import { AREA_ADJACENT, AREA_NEARBY, getSkill } from "@vibewars/game-core";
+import { AREA_ADJACENT, AREA_NEARBY, getSkill, type StatusId } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -122,7 +122,7 @@ const given = (applied: readonly string[]) => hit({ ...FOE, damage: 0, applied }
 describe("the cold worn (I1) (#6021)", () => {
   it("covers its six skills, the three enchantments with an onBody", () => {
     for (const name of [...COLDS, ...SPELLS]) {
-      expect(getSkill(skillOf(name)).profession).toBe("dervish");
+      expect(getSkill(skillOf(name))?.profession).toBe("dervish");
       expect(signatureOf(skillOf(name))?.impact, name).toBeDefined();
       expect(signatureOf(skillOf(name))?.onBody !== undefined, name).toBe(
         (COLDS as readonly string[]).includes(name),
@@ -356,13 +356,13 @@ describe("the cold thrown (I1) (#6021)", () => {
 
 describe("what the cold takes (I1) (#6021)", () => {
   type Events = CombatMessage["events"];
-  const put = (targetId: string, statusId: string): Events[number] => ({
+  const put = (targetId: string, statusId: StatusId): Events[number] => ({
     kind: "status-applied",
     targetId,
     statusId,
     durationSeconds: 8,
   });
-  const lost = (targetId: string, statusId: string): Events[number] => ({
+  const lost = (targetId: string, statusId: StatusId): Events[number] => ({
     kind: "status-removed",
     targetId,
     statusId,
@@ -389,7 +389,7 @@ describe("what the cold takes (I1) (#6021)", () => {
   it("plays Winds at her with nothing to spend, and makes a hit of a strip alone", () => {
     const used: Events[number] = {
       kind: "skill-used",
-      sessionId: "me",
+      casterId: "me",
       skillId: skillOf(WINDS),
       targetId: "me",
     };
