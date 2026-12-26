@@ -24,6 +24,7 @@ import { bandsOf } from "./steel-hammers.js";
 import {
   DEADLY_HEXES,
   ELITE_HEXES,
+  FAULT_HEX,
   HASTE,
   HASTE_LONG,
   hastePlace,
@@ -96,7 +97,7 @@ function cutLong(painted: readonly Mark[]): number {
   return to - from;
 }
 
-/** What a hex has besides its worn look: the Promise's pay (G2), the Shroud's hand and her haste (G3), the five that step (H1). */
+/** What a hex has besides its worn look: the Promise's pay (G2), the Shroud's hand and her haste (G3), the five that step (H1), and the Mark's fault (K3). */
 const HOOKS: Readonly<Record<string, readonly string[]>> = {
   [PROMISE]: ["impact", "onBody"],
   [SHROUD]: ["cast", "impact", "onBody"],
@@ -106,11 +107,14 @@ const HOOKS: Readonly<Record<string, readonly string[]>> = {
   [PRISON]: ["impact", "onBody"],
   [FANG]: ["impact", "onBody"],
   [DARK]: ["impact", "onBody"],
+  [FAULT_HEX]: ["impact", "onBody"],
 };
 
 describe("the scar's hooks (G1)", () => {
-  it("registers the eighteen, each a worn look alone on the status its skill puts on the foe", () => {
-    expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(SCAR_ORDER.map(skillOf));
+  it("registers the nineteen, each a worn look alone on the status its skill puts on the foe", () => {
+    // Mark of Instability's entry is with its fault, in steel-tethers.ts (K3).
+    const here = SCAR_ORDER.filter((id) => id !== FAULT_HEX);
+    expect(Object.keys(STEEL_HEXES_SIGNATURES)).toEqual(here.map(skillOf));
     for (const id of SCAR_ORDER) {
       expect(Object.keys(signatureOf(skillOf(id)) ?? {}).sort()).toEqual(HOOKS[id] ?? ["onBody"]);
       expect(statusOf(skillOf(id))).toBe(id);
@@ -220,7 +224,7 @@ describe("the scar and its tips (G1)", () => {
     });
   });
 
-  it("tells the eighteen apart by shape alone", () => {
+  it("tells the nineteen apart by shape alone", () => {
     const shapes = SCAR_ORDER.map((id) =>
       JSON.stringify(over(id).map(({ name, points }) => [name, points])),
     );
@@ -296,9 +300,81 @@ describe("Shadow Arts' four in the row (I2)", () => {
       "shadow-shroud",
       "shadowy-burden",
     ]);
-    expect(SCAR_ORDER).toEqual([...DEADLY_HEXES, ...STEP_HEXES, ...SHADOW_HEXES]);
+    expect(SCAR_ORDER.slice(0, 18)).toEqual([...DEADLY_HEXES, ...STEP_HEXES, ...SHADOW_HEXES]);
     expect(scarsOf([...SHADOW_HEXES, "seeping-wound"].reverse())).toEqual(SHADOW_HEXES);
     expect(scarsOf([...SHADOW_HEXES, DARK])).toEqual([DARK, ...SHADOW_HEXES.slice(0, 3)]);
+  });
+});
+
+describe("Mark of Instability's scar (K3)", () => {
+  /** The tip's two halves: painted before the cut. */
+  const halves = (painted: readonly Mark[]): Mark[] => coloured(painted, SHADOW).slice(0, -1);
+  /** Where `mark`'s ink is centred from the scar's middle at `slot`, u: along the cut and out. */
+  const centre = (mark: Mark | undefined, slot = 1): [number, number] => {
+    const { middle, way, out } = scarPlace(FEET, R, slot);
+    const mean = (toward: Point): number => {
+      const far = (mark === undefined ? [] : inkOf(mark)).map(
+        (p) => (p.x - middle.x) * toward.x + (p.y - middle.y) * toward.y,
+      );
+      return (Math.min(...far) + Math.max(...far)) / 2;
+    };
+    return [mean(way), mean(out)];
+  };
+
+  it("takes the nineteenth and last slot, so none of the others moves", () => {
+    expect(SCAR_ORDER).toHaveLength(19);
+    expect(SCAR_ORDER.at(-1)).toBe(FAULT_HEX);
+    expect(scarsOf([FAULT_HEX, "shadowy-burden", TOXIN])).toEqual([
+      TOXIN,
+      "shadowy-burden",
+      FAULT_HEX,
+    ]);
+    const four = DEADLY_HEXES.slice(0, 4);
+    expect(scarsOf([FAULT_HEX, ...four])).toEqual(four);
+    expect(over(FAULT_HEX, { worn: [FAULT_HEX, ...four] })).toEqual([]);
+  });
+
+  it("hangs the fault in small 5 u out, its halves slipped past each other along the cut", () => {
+    for (const slot of [1, 2, 3, 4]) {
+      const worn = [...DEADLY_HEXES.slice(0, slot - 1), FAULT_HEX];
+      const tip = halves(over(FAULT_HEX, { worn }));
+      expect(tip).toHaveLength(2);
+      const [a, b] = [centre(tip[0], slot), centre(tip[1], slot)];
+      expect(a[0] - b[0]).toBeCloseTo(2 * 1.1);
+      expect((a[1] + b[1]) / 2).toBeCloseTo(5, 0);
+      expect(a[1]).toBeGreaterThan(b[1]);
+    }
+    expect(coloured(over(FAULT_HEX), STEEL_EDGE)).toHaveLength(2);
+    expect(coloured(over(FAULT_HEX), ELITE_GOLD)).toEqual([]);
+  });
+
+  it("draws the tip in the last fifth, and whole at once on a renewal and under reduced motion", () => {
+    const at = (age: number, more: Partial<OnBodyFrame> = {}): Mark[] =>
+      over(FAULT_HEX, { clock: LANDED + age, ...more });
+    expect(halves(at(0.23))).toEqual([]);
+    for (const { alpha } of halves(at(0.27))) {
+      expect(alpha).toBeCloseTo(0.5);
+    }
+    expect(at(0.3)).toEqual(over(FAULT_HEX));
+    expect(at(0, { renewedAt: LANDED })).toEqual(over(FAULT_HEX));
+    expect(at(0, { reducedMotion: true })).toEqual(over(FAULT_HEX));
+  });
+
+  it("is gone at once when its own knockdown spent it, and fades plain otherwise", () => {
+    for (const reducedMotion of [false, true]) {
+      for (const t of [0, 0.5, 1]) {
+        expect(ended(FAULT_HEX, t, { spentBy: skillOf(FAULT_HEX), reducedMotion })).toEqual([]);
+      }
+    }
+    const worn = over(FAULT_HEX);
+    for (const spentBy of [null, "monk.smite-hex"]) {
+      const fading = ended(FAULT_HEX, 0.5, { spentBy });
+      expect(fading.map(({ points }) => points)).toEqual(worn.map(({ points }) => points));
+      fading.forEach(({ alpha }, index) => {
+        expect(alpha).toBeCloseTo((worn[index]?.alpha ?? 0) / 2);
+      });
+      expect(ended(FAULT_HEX, 1, { spentBy }).every(({ alpha }) => alpha === 0)).toBe(true);
+    }
   });
 });
 

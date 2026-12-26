@@ -4,6 +4,7 @@ import { playsAtCaster } from "./combat-feedback.js";
 import { ENCHANT_RING_OFFSET, ENCHANTMENT_COLOUR } from "./body-rings.js";
 import { GOLD } from "./fire-signatures.js";
 import {
+  onBodyOf,
   signatureOf,
   type CastFrame,
   type ImpactFrame,
@@ -22,6 +23,7 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { SHADOW } from "./steel-daggers.js";
+import { SCAR } from "./steel-hexes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { STEP_SECONDS, STEP_STILL } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
@@ -482,5 +484,54 @@ describe("the strips and the signets (K2)", () => {
       });
     expect(casting(0.4)).not.toEqual(casting(0.8));
     expect(casting(0, { reducedMotion: true })).toEqual(casting(1));
+  });
+});
+
+describe("Mark of Instability's fault (K3)", () => {
+  const MARK = "assassin.mark-of-instability";
+  const knocked = { step: undefined, radius: R, hits: [hit({ at: FOE, knocked: true })] };
+  const art = signatureOf(MARK)?.impact;
+
+  it("wears board G's scar on the foe, and only the fault for an impact", () => {
+    expect(Object.keys(signatureOf(MARK) ?? {}).sort()).toEqual(["impact", "onBody"]);
+    expect(onBodyOf("mark-of-instability")).toEqual({ skillId: MARK, art: SCAR });
+    expect(art?.emptyTarget).toBeUndefined();
+  });
+
+  it("takes the dual's knockdown that spent it, and declines the cast that marked the foe", () => {
+    const spent = strikeSent(MARK, [
+      { kind: "knocked-down", targetId: "them", durationSeconds: 2 },
+      { kind: "status-expired", targetId: "them", statusId: "mark-of-instability" },
+    ]);
+    expect(spent?.hits.map((one) => one.knocked)).toEqual([true]);
+    expect(spent !== undefined && art?.takes?.(spent)).toBe(true);
+    const cast = strikeSent(MARK, [
+      { kind: "skill-used", casterId: "me", skillId: MARK, targetId: "them" },
+      {
+        kind: "status-applied",
+        targetId: "them",
+        statusId: "mark-of-instability",
+        durationSeconds: 20,
+      },
+    ]);
+    expect(cast).toBeUndefined();
+  });
+
+  it("opens Wastrel's fault under the foe by 150 ms, gone by 800, with nothing in the air", () => {
+    expect(art?.life(strike(0, knocked))).toBe(FAULT_SECONDS);
+    for (const age of [0, FAULT_OPENS, 0.7]) {
+      expect(ground(MARK, age, knocked)).not.toEqual([]);
+      expect(ground(MARK, age, knocked)).toEqual(ground(WASTRELS, age, knocked));
+      expect(air(MARK, age, knocked)).toEqual([]);
+    }
+    expect(ground(MARK, FAULT_SECONDS, knocked)).toEqual([]);
+  });
+
+  it("is one still for 500 ms under reduced motion", () => {
+    const still = { ...knocked, reducedMotion: true };
+    expect(art?.life(strike(0, still))).toBe(FAULT_STILL);
+    expect(ground(MARK, 0, still)).toEqual(ground(MARK, FAULT_OPENS, knocked));
+    expect(ground(MARK, FAULT_STILL - 0.01, still)).toEqual(ground(MARK, 0, still));
+    expect(ground(MARK, FAULT_STILL, still)).toEqual([]);
   });
 });

@@ -1029,7 +1029,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * it blinded (#6038); Shadow Form's cut is red only for the Health its end took
  * (#6040); Harrier's and Grenth's Grasp close only on a foe left Crippled, and
  * Guiding Hands draws only the Blind it cured (#6005); steel's strips and
- * Signet of Malice cut only what was lost (#6044).
+ * Signet of Malice cut only what was lost (#6044);
+ * Mark of Instability's fault opens only under a foe knocked down (#6045).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1043,6 +1044,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
   "assassin.lift-enchantment": { hits: [hit({ removedEnchantments: 1 })] },
   "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
+  "assassin.mark-of-instability": { hits: [hit({ knocked: true })] },
   "assassin.recall": STEPPED,
   "assassin.sadists-signet": { hits: [hit({ damage: 0, healedFor: 68 })] },
   "assassin.scorpion-wire": STEPPED,
