@@ -380,6 +380,14 @@ describe("Shroud of Distress's edge (J2)", () => {
     expect(edge({ ...low, ...beat("missed", 11.95) })).toEqual(edge(low));
     expect(edge({ ...low, ...beat("blocked", 12 - GUARD_BEAT_SECONDS) })).toEqual(edge(low));
   });
+
+  it("glows in the lens' own shape as it flares, not as a flat box", () => {
+    const glow = edge({ health: 0.4, ...beat("blocked", 11.95) }).filter(({ alpha }) => alpha < 1);
+    expect(glow).not.toEqual([]);
+    for (const { points } of glow) {
+      expect(points.length).toBeGreaterThan(8);
+    }
+  });
 });
 
 describe("the end of a shade (J2)", () => {

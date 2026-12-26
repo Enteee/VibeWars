@@ -651,6 +651,15 @@ function shadeOf(frame: OnBodyFrame, at: Point): ShadePlace | undefined {
 /** The point `x` u along a shade and `y` u out from its middle. */
 type OnShade = (x: number, y: number) => Point;
 
+/** The lens' outline, `half` its length and `wide` half its width, u. */
+function lensOn(on: OnShade, half: number, wide: number): Point[] {
+  return Array.from({ length: LENS_POINTS }, (_, index) => {
+    const angle = (index / LENS_POINTS) * TURN;
+    const aside = Math.sin(angle);
+    return on(Math.cos(angle) * half, Math.sign(aside) * Math.abs(aside) ** LENS_SHARP * wide);
+  });
+}
+
 /** What a shade's sign says: its steel over the lens, and its light under it. */
 interface Sign {
   readonly paint: (
@@ -708,9 +717,9 @@ const LIDDED: Sign = {
 /** The share of a body's Health Shroud of Distress blocks under. */
 const SHROUD_UNDER = findStatusDefinition("shroud-of-distress")?.blockBelowHealth ?? 0;
 const EDGE_WIDE = 1.6;
-/** The flare's glow: its width, u, its alpha, and how much of that it loses. */
-const SHROUD_GLOW = 8;
-const SHROUD_GLOW_ALPHA = 0.5;
+/** The flare's glow, the lens grown: how far past it each layer lies, u, a layer's alpha, and how much of that it loses. */
+const SHROUD_GLOWS = [3, 1.6];
+const SHROUD_GLOW_ALPHA = 0.35;
 const SHROUD_GLOW_FADE = 0.6;
 
 /** How far through a block's flare `frame` is, 0..1; `undefined` with none. */
@@ -725,7 +734,10 @@ const SHROUDED: Sign = {
     const k = blockedK(frame);
     if (k !== undefined) {
       const glow = SHROUD_GLOW_ALPHA * (1 - SHROUD_GLOW_FADE * k) * alpha;
-      stroke(painter, [on(-SHADE_HALF, 1), on(SHADE_HALF, 1)], SHROUD_GLOW, STEEL_EDGE, glow);
+      painter.fillStyle(STEEL_EDGE, glow);
+      for (const past of SHROUD_GLOWS) {
+        painter.fillPoints(lensOn(on, SHADE_HALF + past, SHADE_WIDE + past), true);
+      }
     }
   },
   paint(painter, on, frame, alpha) {
@@ -792,14 +804,7 @@ function paintShade(
     return;
   }
   const on: OnShade = (x, y) => step(step(place.middle, place.way, x), place.out, y);
-  const lens = Array.from({ length: LENS_POINTS }, (_, index) => {
-    const angle = (index / LENS_POINTS) * TURN;
-    const aside = Math.sin(angle);
-    return on(
-      Math.cos(angle) * SHADE_HALF * k,
-      Math.sign(aside) * Math.abs(aside) ** LENS_SHARP * SHADE_WIDE,
-    );
-  });
+  const lens = lensOn(on, SHADE_HALF * k, SHADE_WIDE);
   under?.(painter, on, frame, alpha);
   paintCharcoal(painter, lens, SHADE_RIM, alpha);
   if (k >= 1) {
