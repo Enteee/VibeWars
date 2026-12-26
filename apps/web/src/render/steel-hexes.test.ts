@@ -360,14 +360,9 @@ describe("Mark of Instability's scar (K3)", () => {
     expect(at(0, { reducedMotion: true })).toEqual(over(FAULT_HEX));
   });
 
-  it("is gone at once when its own knockdown spent it, and fades plain otherwise", () => {
-    for (const reducedMotion of [false, true]) {
-      for (const t of [0, 0.5, 1]) {
-        expect(ended(FAULT_HEX, t, { spentBy: skillOf(FAULT_HEX), reducedMotion })).toEqual([]);
-      }
-    }
+  it("fades plain whatever spent it, its own dual too: a foe already down opens no fault", () => {
     const worn = over(FAULT_HEX);
-    for (const spentBy of [null, "monk.smite-hex"]) {
+    for (const spentBy of [null, skillOf(FAULT_HEX), "monk.smite-hex"]) {
       const fading = ended(FAULT_HEX, 0.5, { spentBy });
       expect(fading.map(({ points }) => points)).toEqual(worn.map(({ points }) => points));
       fading.forEach(({ alpha }, index) => {

@@ -666,8 +666,6 @@ const caltropsDrop: FiredBeat = (painter, frame, place, t) => {
 const FIRED: Readonly<Record<string, FiredBeat>> = {
   "assassin.augury-of-death": auguryStrike,
   "assassin.scorpion-wire": wireSnap,
-  // The fault opening under the foe is the beat (K3, #6045): the scar is gone at once.
-  "assassin.mark-of-instability": none,
 };
 
 /**

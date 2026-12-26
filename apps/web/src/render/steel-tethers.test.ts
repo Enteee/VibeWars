@@ -505,6 +505,11 @@ describe("Mark of Instability's fault (K3)", () => {
     ]);
     expect(spent?.hits.map((one) => one.knocked)).toEqual([true]);
     expect(spent !== undefined && art?.takes?.(spent)).toBe(true);
+    // A foe already down is not knocked down again: the scar fades alone.
+    const down = strikeSent(MARK, [
+      { kind: "status-expired", targetId: "them", statusId: "mark-of-instability" },
+    ]);
+    expect(down !== undefined && art?.takes?.(down)).toBe(false);
     const cast = strikeSent(MARK, [
       { kind: "skill-used", casterId: "me", skillId: MARK, targetId: "them" },
       {
