@@ -1,7 +1,7 @@
 /**
  * The Assassin's Shadow Arts board J (epic #5273), after the asset-designer's
  * study (docs/art/5273-steel-ways-study.md, #6011): the five stances (J1,
- * #6038) and the six shades (J2, #6039).
+ * #6038), the six shades (J2, #6039) and Shadow Form (J3, #6040).
  *
  * The stances are the Warrior's marks in the renderer's band (steel-stances.ts) with
  * the same mark in charcoal behind them. A stride trails lines of her shadow,
@@ -12,6 +12,9 @@
  *
  * A shade is a plain enchantment: a charcoal lens up her left side, where the
  * hones go up her right (steel-wards.ts), its steel sign what it does.
+ *
+ * Shadow Form is a star of her shadow on the ground, so the rim stays free: its
+ * edges light as it turns a spell or a swing away.
  *
  * A mark her own act spends is cut in two, and its halves slip apart with
  * steel on the cut. Every other end is the plain fade.
@@ -50,9 +53,21 @@ import {
   TEETH_TURN,
   teethPlace,
 } from "./steel-stances.js";
-import { STEEL_STEP } from "./steel-steps.js";
+import { paintShells, SHUT_BY, STEEL_STEP } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { ENERGY, IRON, SPARK, star, STEEL, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
+import {
+  ELITE_GOLD,
+  ENERGY,
+  IRON,
+  SPARK,
+  star,
+  STEEL,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+  WOUND,
+} from "./steel-vocab.js";
 
 // --- A mark drawn again -----------------------------------------------------------------
 
@@ -855,6 +870,185 @@ export const REFUGE_SEWN: ImpactArt = {
   bounds: boundsAround,
 };
 
+// --- Shadow Arts, Shadow Form (J3, #6040) -----------------------------------------------
+
+const BLADES = 8;
+/** The star's tips and valleys off the rim, its grey rim, and the elite hairline: how far inside each, and its width, u. */
+const FORM_TIP = 12;
+const FORM_VALLEY = 4.5;
+const FORM_RIM = 0.8;
+const GOLD_TIP = FORM_TIP - 3;
+const GOLD_VALLEY = FORM_VALLEY - 1.4;
+const GOLD_WIDE = 0.6;
+/** A lit edge: its glow's width, u, and alpha, and its spark's width. */
+const LIT_GLOW = 3.4;
+const LIT_GLOW_ALPHA = 0.35;
+const LIT_WIDE = 1.5;
+/** How long the star takes to draw out, how long a refused spell lights it, and its end, s. */
+export const FORM_SECONDS = 0.2;
+export const REFUSAL_SECONDS = 0.3;
+export const FORM_END_SECONDS = 0.4;
+/** The share of the end the star takes to draw in, and the share the cut holds before it fades. */
+const DRAWN_IN_BY = 0.5;
+const SEAM_HOLD = 0.6;
+/** The cut across her: its way, rad, and how far past the rim it reaches, u. */
+const SEAM_AT = -0.7;
+const SEAM_PAST = 3;
+
+/** The star's corner `index`, `out` u off the rim of a body `radius` round at `at`: a tip when even, else a valley. */
+const starCorner = (at: Point, radius: number, index: number, out: number): Point =>
+  step(at, turn({ x: 1, y: 0 }, ((index + 1) * TURN) / (2 * BLADES)), radius + out);
+
+/** The star's outline, its tips `tip` and its valleys `valley` u off the rim. */
+const starOf = (at: Point, radius: number, tip: number, valley: number): Point[] =>
+  Array.from({ length: 2 * BLADES }, (_, index) =>
+    starCorner(at, radius, index, index % 2 === 0 ? tip : valley),
+  );
+
+/** The star drawn out to `k`, 0..1; `hollow` leaves her own disc clear, for the end paints over her. */
+function paintForm(
+  painter: SignaturePainter,
+  { at, radius }: Pick<OnBodyFrame, "at" | "radius">,
+  k: number,
+  hollow: boolean,
+): void {
+  const outline = starOf(at, radius, FORM_TIP * k, FORM_VALLEY * k);
+  if (hollow) {
+    // Out along the star and back round her rim: one outline, its two ends on one line.
+    const hole = starOf(at, radius, 0, 0);
+    painter.lineStyle(2 * FORM_RIM, MOTION, 0.9);
+    painter.strokePoints(outline, true);
+    painter.fillStyle(SHADOW, 1);
+    painter.fillPoints(
+      [...outline, ...outline.slice(0, 1), ...hole.slice(0, 1), ...hole.reverse()],
+      true,
+    );
+  } else {
+    paintCharcoal(painter, outline, FORM_RIM, 1);
+  }
+  painter.lineStyle(GOLD_WIDE, ELITE_GOLD, 1);
+  painter.strokePoints(starOf(at, radius, GOLD_TIP * k, GOLD_VALLEY * k), true);
+}
+
+/** The edges of every `every`th blade lit. */
+function paintLit(
+  painter: SignaturePainter,
+  { at, radius }: OnBodyFrame,
+  every: number,
+  alpha: number,
+): void {
+  for (let blade = 0; blade < BLADES; blade += every) {
+    const tip = 2 * blade;
+    const edge = [
+      starCorner(at, radius, tip - 1, FORM_VALLEY),
+      starCorner(at, radius, tip, FORM_TIP),
+      starCorner(at, radius, tip + 1, FORM_VALLEY),
+    ];
+    stroke(painter, edge, LIT_GLOW, STEEL_EDGE, LIT_GLOW_ALPHA * alpha);
+    stroke(painter, edge, LIT_WIDE, SPARK, alpha);
+  }
+}
+
+/** How far through a beat from `from` on, `seconds` long, `frame` is, 0..1: a short still, shut, under reduced motion; `undefined` outside it. */
+function beatK(
+  { clock, reducedMotion }: OnBodyFrame,
+  from: number | null | undefined,
+  seconds: number,
+): number | undefined {
+  const age = clock - (from ?? Infinity);
+  if (age < 0 || age >= (reducedMotion ? STILL_FLASH : seconds)) {
+    return undefined;
+  }
+  return reducedMotion ? SHUT_BY : age / seconds;
+}
+
+/** What the star turned away: a spell lights every edge and shuts her shells on her, a swing every other edge. */
+function paintTurned(painter: SignaturePainter, frame: OnBodyFrame): void {
+  const { at, facing, firedAt, guardBeat } = frame;
+  const fading = (k: number): number => clamp01((1 - k) / (1 - SHUT_BY));
+  const refused = beatK(frame, firedAt, REFUSAL_SECONDS);
+  if (refused !== undefined) {
+    paintLit(painter, frame, 1, fading(refused));
+    paintShells(painter, { from: step(at, facing, -1), to: at }, refused);
+    return;
+  }
+  const missed = beatK(
+    frame,
+    guardBeat?.kind === "missed" ? guardBeat.at : undefined,
+    GUARD_BEAT_SECONDS,
+  );
+  if (missed !== undefined) {
+    paintLit(painter, frame, 2, fading(missed));
+  }
+}
+
+/** The cut across her as the form ends, `k` of the way through, 0..1: red and wider where it `cost` her Health. */
+function paintSeam(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  k: number,
+  cost: boolean,
+): void {
+  const alpha = clamp01((1 - k) / (1 - SEAM_HOLD));
+  const way = turn({ x: 1, y: 0 }, SEAM_AT);
+  const seam = [step(at, way, radius + SEAM_PAST), step(at, way, -radius - SEAM_PAST)];
+  stroke(painter, seam, cost ? 5 : 4, MOTION, 0.9 * alpha);
+  stroke(painter, seam, cost ? 4 : 3, SHADOW, alpha);
+  stroke(painter, seam, cost ? 2.2 : 1, cost ? WOUND : STEEL_EDGE, alpha);
+}
+
+/** Its end is the same however it came: its own message names itself in `spentBy`, so that is not read. */
+export const SHADOW_FORM: OnBodyArt = {
+  paintUnder(painter, frame) {
+    const { clock, reducedMotion, startedAt } = frame;
+    const k = reducedMotion || startedAt === null ? 1 : clamp01((clock - startedAt) / FORM_SECONDS);
+    if (k > 0) {
+      paintForm(painter, frame, k, false);
+      paintTurned(painter, frame);
+    }
+  },
+  paintOver: none,
+  bounds(x, y, _tall, radius) {
+    const out = radius + FORM_TIP + LIT_GLOW;
+    return { left: x - out, top: y - out, right: x + out, bottom: y + out };
+  },
+  end: {
+    seconds: FORM_END_SECONDS,
+    paint(painter, frame, t) {
+      const { at, radius, reducedMotion } = frame;
+      if (reducedMotion) {
+        if (t * FORM_END_SECONDS < STILL_FLASH) {
+          paintSeam(painter, at, radius, 0, false);
+        }
+        return;
+      }
+      if (t < DRAWN_IN_BY) {
+        paintForm(painter, frame, 1 - t / DRAWN_IN_BY, true);
+      }
+      paintSeam(painter, at, radius, t, false);
+    },
+  },
+};
+
+/** What Shadow Form's end cost her: the cut in red, over the end's own steel one. Its cast and a refused spell are the generic marks'. */
+export const FORM_COST: ImpactArt = {
+  takes: ({ hits }) => hits.some(({ healthLost }) => healthLost > 0),
+  life: ({ reducedMotion }) => (reducedMotion ? STILL_FLASH : FORM_END_SECONDS),
+  paintGround: none,
+  paintAir(painter, { age, hits, radius, reducedMotion }) {
+    if (age >= (reducedMotion ? STILL_FLASH : FORM_END_SECONDS)) {
+      return;
+    }
+    for (const { at, healthLost } of hits) {
+      if (healthLost > 0) {
+        paintSeam(painter, at, radius, reducedMotion ? 0 : age / FORM_END_SECONDS, true);
+      }
+    }
+  },
+  bounds: boundsAround,
+};
+
 export const STEEL_WAYS_SIGNATURES: SignatureTable = {
   // Shadow Arts, the stances (J1, #6038).
   "assassin.dash": { onBody: DASH },
@@ -869,4 +1063,6 @@ export const STEEL_WAYS_SIGNATURES: SignatureTable = {
   "assassin.feigned-neutrality": { onBody: FEIGNED_NEUTRALITY },
   "assassin.way-of-the-fox": { onBody: WAY_OF_THE_FOX },
   "assassin.way-of-perfection": { onBody: WAY_OF_PERFECTION },
+  // Shadow Arts, Shadow Form (J3, #6040).
+  "assassin.shadow-form": { onBody: SHADOW_FORM, impact: FORM_COST },
 };
