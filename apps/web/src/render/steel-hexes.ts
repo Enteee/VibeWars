@@ -5,7 +5,8 @@
  * (G2, #5992), and the touch and her own (G3, #5993). Board H's three
  * stepping hexes wear the scar too (H1, #6008), with tips of their own from
  * docs/art/5273-steel-steps-study.md; their step is steel-steps.ts. So do
- * Shadow Arts' four (I2, #6024), whose tips are shadow-arts.ts.
+ * Shadow Arts' four (I2, #6024), whose tips are shadow-arts.ts, and Mark of
+ * Instability (K3, #6045), whose entry is steel-tethers.ts, with its fault.
  *
  * One shape across the board, the scar: Seeping Wound's charcoal cut along
  * the foe's rim, a thin iron line on it and a rim of the motion grey round
@@ -66,6 +67,7 @@ import {
   turn,
 } from "./steel-vocab.js";
 import { HONE_OUT } from "./steel-wards.js";
+import { paintBroken } from "./steel-ways.js";
 
 // --- The scar's place -------------------------------------------------------------------
 
@@ -92,8 +94,15 @@ export const SHADOW_HEXES: readonly string[] = [
   "shadow-shroud",
   "shadowy-burden",
 ];
-/** All eighteen: a body's scars sit in this order. */
-export const SCAR_ORDER: readonly string[] = [...DEADLY_HEXES, ...STEP_HEXES, ...SHADOW_HEXES];
+/** No attribute's one (K3, #6045). */
+export const FAULT_HEX = "mark-of-instability";
+/** All nineteen: a body's scars sit in this order. */
+export const SCAR_ORDER: readonly string[] = [
+  ...DEADLY_HEXES,
+  ...STEP_HEXES,
+  ...SHADOW_HEXES,
+  FAULT_HEX,
+];
 /** The elites among them. */
 export const ELITE_HEXES: ReadonlySet<string> = new Set([
   "shroud-of-silence",
@@ -194,7 +203,7 @@ type Lit = Shape & {
 export interface Ink {
   readonly charcoal: readonly Shape[];
   readonly lit: readonly Lit[];
-  /** Painted at `alpha` before the cut, for a tip that is no `Shape`: a caltrop. */
+  /** Painted at `alpha` before the cut, for a tip that is no `Shape`: a caltrop, the fault. */
   readonly under?: (painter: SignaturePainter, alpha: number) => void;
 }
 
@@ -347,6 +356,18 @@ function tooth(root: Point, way: Point, long: number): Ink {
   };
 }
 
+/** Mark of Instability's tip, u: how far out it hangs, its radius, how far its halves have slipped, and the steel on its seam. */
+const TIP_FAULT_OUT = 5;
+const TIP_FAULT = { radius: 3, shove: 1.1, edge: 0.9 } as const;
+
+/** Mark of Instability: the fault in small under the cut, broken along it. */
+const hungFault = ({ middle, way, out }: Scar): Ink => ({
+  ...NO_INK,
+  under(painter, alpha) {
+    paintBroken(painter, step(middle, out, TIP_FAULT_OUT), { ...TIP_FAULT, way }, alpha);
+  },
+});
+
 /** What each hex's scar carries; Expose Defenses and Mark of Insecurity tell themselves by their cut alone. */
 const TIPS: Readonly<Record<string, (scar: Scar) => Ink>> = {
   // The seal: a bar across the leading end.
@@ -404,6 +425,8 @@ const TIPS: Readonly<Record<string, (scar: Scar) => Ink>> = {
   "hidden-caltrops": hungCaltrop,
   "shadow-shroud": shroudRing,
   "shadowy-burden": burdenWeight,
+  // No attribute, Mark of Instability (K3, #6045).
+  [FAULT_HEX]: hungFault,
 };
 
 // --- The cut ----------------------------------------------------------------------------

@@ -1032,7 +1032,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * Lyssa's Haste end only on a foe left Weak or interrupted, and Enchanted Haste
  * draws only the condition it cured (#6006); steel's strips and Signet of Malice
  * cut only what was lost (#6044); Vital Boon's lip sinks only under its heal,
- * and Conviction's brow drops only on a cure (#6017).
+ * and Conviction's brow drops only on a cure (#6017); Mark of Instability's fault
+ * opens only under a foe knocked down (#6045).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1046,6 +1047,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
   "assassin.lift-enchantment": { hits: [hit({ removedEnchantments: 1 })] },
   "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
+  "assassin.mark-of-instability": { hits: [hit({ knocked: true })] },
   "assassin.recall": STEPPED,
   "assassin.sadists-signet": { hits: [hit({ damage: 0, healedFor: 68 })] },
   "assassin.scorpion-wire": STEPPED,

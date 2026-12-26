@@ -332,6 +332,51 @@ export function paintCharcoal(
   painter.fillPoints(points, true);
 }
 
+/** A broken shadow: the grey rim round each half, its points, and the share of its shove that it is off the seam, u. */
+const BROKEN_RIM = 0.5;
+const BROKEN_CURVE = 14;
+const BROKEN_OFF = 0.4;
+/** The seam's bends, as shares of the radius along and across it: one broken edge, on both halves. */
+const JAG = [
+  [-1, 0],
+  [-0.62, 0.13],
+  [-0.4, -0.12],
+  [0.02, 0.1],
+  [0.3, -0.13],
+  [0.66, 0.08],
+  [1, 0],
+] as const;
+
+/** A shadow's break: how far round it is, how far each half is shoved along the seam, and the steel on it, u; and the seam's way. */
+export interface Broken {
+  readonly radius: number;
+  readonly shove: number;
+  readonly edge: number;
+  readonly way: Point;
+}
+
+/** A shadow at `centre` broken across, its halves shoved past each other: the fault under a foe, and Mark of Instability's tip. */
+export function paintBroken(
+  painter: SignaturePainter,
+  centre: Point,
+  { radius, shove, edge, way }: Broken,
+  alpha: number,
+): void {
+  const across = turn(way, TURN / 4);
+  for (const side of [1, -1]) {
+    const middle = step(step(centre, way, side * shove), across, side * shove * BROKEN_OFF);
+    const on = (x: number, y: number): Point =>
+      step(step(middle, way, x * radius), across, y * radius);
+    const seam = JAG.map(([x, y]) => on(x, y));
+    const rim = Array.from({ length: BROKEN_CURVE - 1 }, (_, index) => {
+      const angle = ((index + 1) * TURN) / (2 * BROKEN_CURVE);
+      return on(Math.cos(angle), side * Math.sin(angle));
+    });
+    paintCharcoal(painter, [...seam, ...rim], BROKEN_RIM, alpha);
+    stroke(painter, seam, edge, STEEL_EDGE, alpha);
+  }
+}
+
 /** The lines of her shadow behind a stride: how many, and how long, u. */
 export interface Lines {
   readonly count: number;
