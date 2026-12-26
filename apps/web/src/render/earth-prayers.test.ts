@@ -32,6 +32,7 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { SAND_GRAIN, SAND_SHADE } from "./steel-scythes.js";
+import { headAt } from "./steel-vocab.js";
 
 const EBON = "ebon-dust-aura";
 const SANCTITY = "armor-of-sanctity";
@@ -277,15 +278,17 @@ describe("the dust cast (C1) (#5994)", () => {
       expect(air(status, casting(status, passes - 0.01)), status).toEqual([]);
       const landed = air(status, casting(status, passes + 0.05));
       expect(landed.length, status).toBeGreaterThan(0);
+      const { at, tall } = hit({ at: FOE });
+      const middle = status === EBON ? headAt(at, tall) : at;
       for (const point of landed.flatMap(inkOf)) {
-        expect(outOf(FOE, point), status).toBeLessThan(R + 9);
+        expect(outOf(middle, point), status).toBeLessThan(R + 9);
       }
       expect(air(status, casting(status, passes + LANDING_SECONDS + 0.01)), status).toEqual([]);
     }
     expect(air(SANCTITY, casting(SANCTITY, 0.2))).toEqual([]);
   });
 
-  it("slaps with sand, sticks thorns, or blinds with black grains", () => {
+  it("slaps with sand, or sticks thorns", () => {
     const landed = (status: string): Mark[] => air(status, casting(status, 0.2));
     for (const status of ["staggering-force", "dust-cloak", "mirage-cloak"]) {
       expect(facesOf(landed(status), SAND_GRAIN), status).toHaveLength(3);
@@ -299,10 +302,17 @@ describe("the dust cast (C1) (#5994)", () => {
         expect(outOf(FOE, thorn.points[1] ?? FEET), status).toBeLessThan(R);
       }
     }
-    const eyes = landed(EBON).filter((mark) => mark.colour === OBSIDIAN);
-    expect(eyes).toHaveLength(12);
-    // test-support's foe faces east.
-    expect(eyes.every((mark) => (mark.points[1]?.x ?? 0) > FOE.x)).toBe(true);
+  });
+
+  it("blinds at the head, however tall the body stands", () => {
+    for (const tall of [20, 60]) {
+      const frame = casting(EBON, 0.2, { hits: [hit({ at: FOE, tall })] });
+      const eyes = air(EBON, frame).filter((mark) => mark.colour === OBSIDIAN);
+      expect(eyes).toHaveLength(12);
+      for (const { points } of eyes) {
+        expect(outOf(headAt(FOE, tall), points[0] ?? FEET), String(tall)).toBeLessThan(8);
+      }
+    }
   });
 
   it("stands at its reach with its landings for 150 ms under reduced motion", () => {

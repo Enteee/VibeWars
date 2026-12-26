@@ -36,7 +36,7 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { SAND_GRAIN, SAND_SHADE } from "./steel-scythes.js";
-import { lerpPoint, stroke } from "./steel-vocab.js";
+import { headAt, lerpPoint, stroke } from "./steel-vocab.js";
 
 // Earth Prayers, the dust (C1, #5994).
 
@@ -391,16 +391,22 @@ const paintStuck: Landing = (painter, hit, from, _seed, alpha) => {
   }
 };
 
-/** Black grains at the eyes, each in the glint's rim. */
+/** Half the width of the two rows of grains across the eyes, and how far under the head's top they lie, u. */
+const EYES_HALF = 4.2;
+const EYES_DOWN = 3.5;
+
+/** Black grains across the eyes, each in the glint's rim: on the head, inside the wisp the Blind cue sends round it. */
 const paintEyes: Landing = (painter, hit, _from, seed, alpha) => {
-  const angle = Math.atan2(hit.facing.y, hit.facing.x);
+  const head = headAt(hit.at, hit.tall);
   for (let grain = 0; grain < 12; grain += 1) {
-    const out = 0.5 + 0.3 * noise(seed, grain);
-    const at = polar(hit.at, ACTOR_RADIUS * out, angle + ((grain % 6) / 5 - 0.5) * 1.5);
+    const row = grain < 6 ? -1 : 1;
+    const along = (grain % 6) + 0.25 * row + 0.7 * (noise(seed, 2 * grain) - 0.5);
+    const x = head.x + (along / 2.5 - 1) * EYES_HALF;
+    const y = head.y + EYES_DOWN + row * (0.3 + 2.6 * noise(seed, 2 * grain + 1));
     painter.fillStyle(BLACK.lit, 0.55 * alpha);
-    painter.fillCircle(at.x, at.y, 1.35);
+    painter.fillCircle(x, y, 1.15);
     painter.fillStyle(BLACK.dark, alpha);
-    painter.fillCircle(at.x, at.y, 1.05);
+    painter.fillCircle(x, y, 0.85);
   }
 };
 
