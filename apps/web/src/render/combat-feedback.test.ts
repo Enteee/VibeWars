@@ -147,6 +147,7 @@ function shown(
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -279,6 +280,7 @@ describe("showCombatFeedback", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFired: () => undefined,
@@ -344,6 +346,7 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -443,6 +446,7 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -552,6 +556,7 @@ describe("a number over a raised body", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -614,6 +619,7 @@ describe("showCombatFeedback and areas", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -750,6 +756,7 @@ describe("swingFlashFor (#161)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFired: () => undefined,
@@ -831,6 +838,7 @@ describe("swingFlashFor (#161)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -872,6 +880,7 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -917,6 +926,7 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -968,6 +978,7 @@ describe("hit flash (#3365)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -1087,6 +1098,7 @@ describe("signature strikes (#5279)", () => {
       casterLost: false,
       casterApplied: [],
       casterRemoved: [],
+      casterExpired: [],
       stepped: false,
       casterDown: false,
       fallen: [],
@@ -2028,6 +2040,7 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: (locked) => fed.push(locked),
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFired: () => undefined,
@@ -2080,6 +2093,7 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: (beaten) => fed.push(beaten),
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFired: () => undefined,
@@ -2142,6 +2156,7 @@ describe("signature strikes (#5279)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -2368,6 +2383,30 @@ describe("the rider preparations' messages (#5517)", () => {
     });
     expect(struck?.casterRemoved).toEqual(["vow-of-strength"]);
     expect(struck !== undefined && playsAtCaster(struck, opted)).toBe(false);
+  });
+
+  it("plays a hitless use of the caster's status at the caster only for an art that opts in: Shield of Force (#6018)", () => {
+    const caught = signatureStrikeOf({
+      ...lost,
+      events: [
+        { kind: "status-expired", targetId: "me", statusId: "shield-of-force" },
+        { kind: "status-expired", targetId: "them", statusId: "echo" },
+      ],
+    });
+    const art = signatureOf("ranger.marksmans-wager")?.impact;
+    if (caught === undefined || art === undefined) {
+      throw new Error("Marksman's Wager has an impact");
+    }
+    const opted = { ...art, casterExpiredOnly: true } as const;
+    expect(caught).toMatchObject({ casterExpired: ["shield-of-force"], casterRemoved: [] });
+    expect(playsAtCaster({ ...caught, hits: [] }, opted)).toBe(true);
+    expect(playsAtCaster({ ...caught, hits: [] }, art)).toBe(false);
+    expect(playsAtCaster({ ...caught, hits: [], casterExpired: [] }, opted)).toBe(false);
+    expect(
+      Object.entries(SKILL_SIGNATURES)
+        .filter(([, signature]) => signature?.impact?.casterExpiredOnly === true)
+        .map(([id]) => id),
+    ).toEqual(["dervish.shield-of-force"]);
   });
 
   it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995), Guiding Hands' (#6005), Enchanted Haste's (#6006) and Signet of Malice's (#6044)", () => {
@@ -2817,6 +2856,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -2869,6 +2909,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -2954,6 +2995,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -3022,6 +3064,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: (message: CombatMessage) => fed.push(message),
       addFired: () => undefined,
@@ -3058,8 +3101,9 @@ describe("turnBeatsOf (#5394)", () => {
     expect(fed).toEqual([backfired]);
   });
 
-  it("hands a skill's own message to the scene as fired, and no swing (E2)", () => {
+  it("hands a skill's own message to the scene as fired, and no swing (E2); every message that did damage as a swing's hits (#6018)", () => {
     const fed: CombatMessage[] = [];
+    const struck: CombatMessage[] = [];
     const sink = {
       addFloatingText: () => undefined,
       addAreaFlash: () => undefined,
@@ -3074,6 +3118,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: (message: CombatMessage) => struck.push(message),
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: (message: CombatMessage) => fed.push(message),
@@ -3104,6 +3149,13 @@ describe("turnBeatsOf (#5394)", () => {
     };
     showCombatFeedback(sink, hit, snapshot, 0, { floatingText: true });
     showCombatFeedback(sink, bleed, snapshot, 0, { floatingText: true });
+    expect(fed).toEqual([bleed]);
+    expect(struck).toEqual([]);
+    const blow = swing("me", [
+      { kind: "damage", targetId: "them", amount: 40, unreduced: 40, critical: false },
+    ]);
+    showCombatFeedback(sink, blow, snapshot, 0, { floatingText: true });
+    expect(struck).toEqual([blow]);
     expect(fed).toEqual([bleed]);
   });
 });
@@ -3205,6 +3257,7 @@ describe("diseaseRunsOf (#5414)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -3257,6 +3310,7 @@ describe("guard beats (#5392, #5461)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: (each) => guarded.push(each),
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -3310,6 +3364,7 @@ function marksShown(
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,
@@ -3481,6 +3536,7 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -3666,6 +3722,7 @@ describe("the ground rituals' messages (#5607)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -3733,6 +3790,7 @@ describe("the shooters' shots and Restoration's burst (#5512)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -3909,6 +3967,7 @@ describe("Communing's hexes and the Signet (#5556)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -3986,6 +4045,7 @@ describe("Restoration's paying ashes (#5603)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4093,6 +4153,7 @@ describe("Restoration's spirits: Life's rain and the menders' pulse (#5570)", ()
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4187,6 +4248,7 @@ describe("Channeling's spirits: Destruction's burst, Gaze of Fury's turn and Ago
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4269,6 +4331,7 @@ describe("Channeling's weapon spell riders (#5636)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4376,6 +4439,7 @@ describe("Channeling's hand strikes: Gaze from Beyond's blind and Essence Strike
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4464,6 +4528,7 @@ describe("Channeling past the foe: the rage's bearer, the siphon's spirit, the r
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFired: () => undefined,
@@ -4777,6 +4842,7 @@ describe("Channeling's ashes and the offering: the fields each look keys on (#56
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFired: () => undefined,

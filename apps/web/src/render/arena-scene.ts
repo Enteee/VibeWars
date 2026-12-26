@@ -566,6 +566,7 @@ import {
   GuardBeats,
   ReleasedEnds,
   SpentEnds,
+  SwingHits,
   StoppedKnockdowns,
   TurnBeats,
 } from "./guard-beats.js";
@@ -1893,6 +1894,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly fired = new FiredBeats();
   /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
   private readonly spentEnds = new SpentEnds();
+  /** The bodies each body's last swing struck (#6018). */
+  private readonly swingHits = new SwingHits();
   private readonly releasedEnds = new ReleasedEnds();
   /** Which statuses went stopping a knockdown (#6017): Fleeting Stability's sole breaks in two. */
   private readonly stoppedKnockdowns = new StoppedKnockdowns();
@@ -1996,6 +1999,7 @@ export class ArenaScene extends Phaser.Scene {
     this.backfires.clear();
     this.fired.clear();
     this.spentEnds.clear();
+    this.swingHits.clear();
     this.releasedEnds.clear();
     this.stoppedKnockdowns.clear();
     this.favorDrops = [];
@@ -2441,7 +2445,7 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
         }),
       ),
-      sourceId: this.sourceOf(strike),
+      sourceId: this.sourceOf(strike, art),
       seen: new Map(),
       spent: undefined,
       before: this.previousBodies,
@@ -2456,9 +2460,14 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The body a strike came from (#5414), where its art draws from there:
    * its bearer when the strike names one (#5647), Ancestors' Rage's; for
-   * Tainted Flesh, the bearer its first hit, the attacker, struck.
+   * Tainted Flesh, the bearer its first hit, the attacker, struck; for an
+   * art `fromSwing`, the foe its caster's swing did (#6018).
    */
-  private sourceOf(strike: SignatureStrike): string | undefined {
+  private sourceOf(strike: SignatureStrike, art: ImpactArt): string | undefined {
+    if (art.fromSwing === true) {
+      const others = strike.hits.map(({ id }) => id);
+      return this.swingHits.struckBeside(strike.casterId, others, this.clock.read(this.now));
+    }
     return strikeSourceId(strike, this.snapshot.actors);
   }
 
@@ -2475,6 +2484,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A message ended statuses by a skill use (#5476): each end stands now on the match clock. */
   public addSpentEnds(message: CombatMessage): void {
     this.spentEnds.add(message, this.clock.read(this.now));
+  }
+
+  /** A message did damage (#6018): the bodies it struck, if a swing's, stand now on the match clock. */
+  public addSwingHits(message: CombatMessage): void {
+    this.swingHits.add(message, this.clock.read(this.now));
   }
 
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */

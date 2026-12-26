@@ -659,7 +659,7 @@ export function releaseGrains(feet: Point, bodies: readonly BarBody[], k: number
 }
 
 /** The release: each grain over its shade dot, a shade tail back toward the body. Matte: no glow, no wash. */
-function paintRelease(
+export function paintRelease(
   painter: SignaturePainter,
   feet: Point,
   bodies: readonly BarBody[],
