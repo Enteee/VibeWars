@@ -1034,7 +1034,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * cut only what was lost (#6044); Vital Boon's lip sinks only under its heal,
  * and Conviction's brow drops only on a cure (#6017); Mark of Instability's fault
  * opens only under a foe knocked down (#6045); Signet of Pious Light gives only
- * what it spent (#6018).
+ * what it spent (#6018); the zeals burst only on their own cast, and Pious
+ * Renewal gives only Energy or Health (#6019).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1067,14 +1068,19 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "assassin.wastrels-collapse": STEPPED,
   "dervish.attackers-insight": { hits: [hit({ applied: ["weakness"] })] },
+  "dervish.balthazars-rage": { casterApplied: ["balthazars-rage"] },
   "dervish.conviction": { hits: [hit({ removedIds: ["blind"] })] },
   "dervish.enchanted-haste": { casterRemoved: ["poison"] },
   "dervish.grenths-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.guiding-hands": { casterRemoved: ["blind"] },
   "dervish.harriers-grasp": { hits: [hit({ applied: ["crippled"] })] },
+  "dervish.heart-of-holy-flame": { casterApplied: ["heart-of-holy-flame"] },
   "dervish.lyssas-haste": { hits: [hit({ interrupted: true })] },
+  "dervish.mystic-corruption": { casterApplied: ["mystic-corruption"] },
+  "dervish.pious-renewal": { energy: true },
   "dervish.signet-of-pious-light": { casterRemoved: ["dust-cloak"] },
   "dervish.vital-boon": { hits: [hit({ healed: 1 })] },
+  "dervish.zealous-renewal": { casterApplied: ["zealous-renewal"] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },

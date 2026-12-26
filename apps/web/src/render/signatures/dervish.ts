@@ -2,6 +2,7 @@
 
 import { EARTH_PRAYERS_SIGNATURES } from "../earth-prayers.js";
 import { EARTH_VOWS_SIGNATURES } from "../earth-vows.js";
+import { HOLY_ZEALS_SIGNATURES } from "../holy-zeals.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import { STEEL_SCYTHES_SIGNATURES } from "../steel-scythes.js";
 import { WIND_PRAYERS_SIGNATURES } from "../wind-prayers.js";
@@ -11,4 +12,5 @@ export const DERVISH_SIGNATURES: SignatureTable = {
   ...EARTH_PRAYERS_SIGNATURES,
   ...EARTH_VOWS_SIGNATURES,
   ...WIND_PRAYERS_SIGNATURES,
+  ...HOLY_ZEALS_SIGNATURES,
 };
