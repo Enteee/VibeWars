@@ -1,7 +1,8 @@
 /**
  * The Assassin's Shadow Arts board I (epic #5273), as the asset-designer's
  * study draws it (docs/art/5273-steel-shadows-study.md, #5978): the six spells
- * that shadow step (I1, #6023).
+ * that shadow step (I1, #6023), and the tips of its four hexes (I2, #6024),
+ * worn on board G's scar (steel-hexes.ts).
  *
  * The step is board H's, line for line, for all six: her shadow cut where she
  * leaves, two shells shut on her where she lands. Who stands at the landing
@@ -12,11 +13,15 @@
  * green beads in its gaps to poison or caltrops to cripple. The haze: the foe's
  * outline seen double. Without a step the cut and the shells are not drawn, and
  * the rest still is.
+ *
+ * The four hexes are told apart by outline: the cut doubled, a caltrop, a
+ * barred brass ring, a weight. Steel shows on them only while they harm.
  */
-import { AREA_ADJACENT } from "@vibewars/game-core";
+import { AREA_ADJACENT, findStatusDefinition, type StatusCategory } from "@vibewars/game-core";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { BUBBLE_COLOUR } from "./body-conditions.js";
+import { ENCHANTMENT_COLOUR } from "./body-rings.js";
 import type { Box } from "./graphics-cull.js";
 import { boundsAround, CASTER_HAND, clamp01, STILL_FLASH, TURN } from "./signature-kit.js";
 import type {
@@ -25,9 +30,11 @@ import type {
   Point,
   SignaturePainter,
   SignatureTable,
+  OnBodyFrame,
   SkillSignature,
 } from "./skill-signatures.js";
 import { SHADOW } from "./steel-daggers.js";
+import type { Ink, Scar, ScarPlace } from "./steel-hexes.js";
 import { paintStepLanded, paintStepLeft, STEP_STILL, stepBox } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
 import { along, CASTER_TALL, ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
@@ -298,6 +305,133 @@ export const BEGUILING_HAZE: SkillSignature = {
 export const RETURN: SkillSignature = {
   impact: aimed(stepping({ seconds: PARTING_SECONDS, gap: "caltrops" })),
 };
+
+// --- Shadow Arts, the hexes (I2, #6024) -------------------------------------------------
+
+/** How many of `worn` are of `category`. */
+const wornOf = (worn: readonly string[], category: StatusCategory): number =>
+  worn.filter((id) => findStatusDefinition(id)?.category === category).length;
+
+/** The point `on` u along a scar's cut and `off` u out from its middle. */
+const tipAt = ({ middle, way, out }: ScarPlace, on: number, off: number): Point =>
+  step(step(middle, way, on), out, off);
+
+/** Mirrored Stance's second cut, u: how far out it lies, past the target ring; half its length, the cut's own; and its width and its steel's. */
+const MIRROR_OUT = 7.7;
+const MIRROR_HALF = 3;
+const MIRROR_WIDE = 1.8;
+const MIRROR_STEEL = 1.2;
+
+/** Mirrored Stance: the cut again, thinner, across the target ring from it; steel while the foe holds a stance. */
+export function mirrorCut(scar: Scar): Ink {
+  const from = tipAt(scar, -MIRROR_HALF, MIRROR_OUT);
+  const to = tipAt(scar, MIRROR_HALF, MIRROR_OUT);
+  return {
+    charcoal: [{ from, to, wide: MIRROR_WIDE, flat: true }],
+    lit:
+      wornOf(scar.worn, "stance") > 0
+        ? [{ from, to, wide: MIRROR_STEEL, flat: true, colour: STEEL_EDGE, alpha: 1 }]
+        : [],
+  };
+}
+
+/** Hidden Caltrops' caltrop, u: how far out it hangs, and its size. */
+const HUNG_OUT = 5.4;
+const HUNG_SIZE = 3.1;
+
+/** Hidden Caltrops: a dark caltrop hung off the cut. */
+export function hungCaltrop(scar: Scar): Ink {
+  const at = tipAt(scar, 0, HUNG_OUT);
+  const lie = Math.atan2(scar.out.y, scar.out.x) - Math.PI / 2;
+  return {
+    charcoal: [],
+    lit: [],
+    under(painter, alpha) {
+      paintCaltrop(painter, at, HUNG_SIZE, { turn: lie, lit: false, alpha });
+    },
+  };
+}
+
+/** Shadow Shroud's ring, u: how far out its middle hangs, its radius, its width and its bed's; and its points. */
+const SHROUD_OUT = 5.1;
+const SHROUD_RADIUS = 2.7;
+const SHROUD_WIDE = 1.1;
+const SHROUD_BED = 1.2;
+const SHROUD_POINTS = 16;
+/** The bar across it: its tilt off the cut, rad, how far past the ring it runs, and its width, u. */
+const BAR_TILT = -0.8;
+const BAR_PAST = 1.3;
+const BAR_WIDE = 1.3;
+
+/** Shadow Shroud: the enchantments' own brass ring, barred. It never flares: what it refuses is never cast. */
+export function shroudRing(scar: Scar): Ink {
+  const middle = tipAt(scar, 0, SHROUD_OUT);
+  const ring = (radius: number): Point[] =>
+    Array.from({ length: SHROUD_POINTS }, (_, index) =>
+      step(middle, turn({ x: 1, y: 0 }, (TURN * index) / SHROUD_POINTS), radius),
+    );
+  const bar = turn(scar.way, BAR_TILT);
+  const [from, to] = [1, -1].map((end) => step(middle, bar, end * (SHROUD_RADIUS + BAR_PAST)));
+  const across = { from: from ?? middle, to: to ?? middle, flat: true } as const;
+  return {
+    charcoal: [{ points: ring(SHROUD_RADIUS + SHROUD_BED), wide: 0, filled: true }],
+    lit: [
+      { points: ring(SHROUD_RADIUS), wide: SHROUD_WIDE, colour: ENCHANTMENT_COLOUR, alpha: 1 },
+      { ...across, wide: BAR_WIDE + 2 * RIM, colour: MOTION, alpha: RIM_ALPHA },
+      { ...across, wide: BAR_WIDE, colour: SHADOW, alpha: 1 },
+    ],
+  };
+}
+
+/** Shadowy Burden's weight, u: how far out its top and foot lie, half their widths; and its foot's steel. */
+const WEIGHT_TOP = { out: 1.4, half: 1.1 } as const;
+const WEIGHT_FOOT = { out: 7, half: 3.5 } as const;
+const FOOT_STEEL = { out: 6.7, half: 3.1, wide: 1.3 } as const;
+
+/** Shadowy Burden: a weight, narrow where it hangs; its foot steel while it is the only hex. */
+export function burdenWeight(scar: Scar): Ink {
+  const ends = ({ out, half }: { out: number; half: number }): [Point, Point] => [
+    tipAt(scar, -half, out),
+    tipAt(scar, half, out),
+  ];
+  const [left, right] = ends(WEIGHT_FOOT);
+  const [from, to] = ends(FOOT_STEEL);
+  return {
+    charcoal: [{ points: [...ends(WEIGHT_TOP), right, left], wide: 0, filled: true }],
+    lit:
+      wornOf(scar.worn, "hex") === 1
+        ? [{ from, to, wide: FOOT_STEEL.wide, flat: true, colour: STEEL_EDGE, alpha: 1 }]
+        : [],
+  };
+}
+
+/** The three dropped: where they lie from her feet, u across, past the rim, and up the outer two; their size, how each is turned, rad; and the end's share they fall for. */
+const DROP_ACROSS = [-9, 0, 9] as const;
+const DROP_PAST = 3;
+const DROP_UP = 0.3;
+const DROP_SIZE = 4;
+const DROP_TURN = 0.9;
+const DROP_BY = 0.4;
+
+/** Hidden Caltrops' end, `t` of the way through: three caltrops from `place`'s cut to the foe's feet, their spikes steel. */
+export function paintCaltropsDrop(
+  painter: SignaturePainter,
+  { at, radius, reducedMotion }: Pick<OnBodyFrame, "at" | "radius" | "reducedMotion">,
+  place: ScarPlace,
+  t: number,
+): void {
+  const from = tipAt(place, 0, HUNG_OUT);
+  const fallen = reducedMotion ? 1 : clamp01(t / DROP_BY);
+  const alpha = reducedMotion ? 1 : fade(t);
+  DROP_ACROSS.forEach((across, index) => {
+    const lies = { x: at.x + across, y: at.y + radius + DROP_PAST - DROP_UP * Math.abs(across) };
+    const now = {
+      x: from.x + (lies.x - from.x) * fallen,
+      y: from.y + (lies.y - from.y) * fallen,
+    };
+    paintCaltrop(painter, now, DROP_SIZE, { turn: DROP_TURN * index, lit: true, alpha });
+  });
+}
 
 export const SHADOW_ARTS_SIGNATURES: SignatureTable = {
   // Shadow Arts, the steps (I1, #6023).

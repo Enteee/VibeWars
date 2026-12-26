@@ -65,6 +65,8 @@ import {
   lyingMiddle,
   recordBody,
   selfLayer,
+  TARGET_RING_OFFSET,
+  TARGET_RING_WIDTH,
 } from "./arena-snapshot.js";
 import {
   CHARACTER_BANDS,
@@ -934,12 +936,6 @@ const TARGET_RING = 0xffd866;
 const NATURE_LOOK: CreatureLook = "nature-spirit";
 /** The `condition` orange: your team's called foe wears its chevron (#443). */
 const CALL_CHEVRON = 0xffa657;
-/**
- * The target ring's radius past the body's edge (operator Q26): its 2 px
- * stroke spans r + 8 … r + 10, clear of the weapon mark (r + 7.5) and the
- * off-hand mark (inside r + 7).
- */
-const TARGET_RING_OFFSET = 9;
 /** A body that moved this recently still streaks in its stance (#3226): snapshots do not move it every frame. */
 const MOVING_SECONDS = 0.15;
 
@@ -6505,7 +6501,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawTargetRing(marks: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     if (actor.id === this.snapshot.targetId) {
       const { x, y } = actor.position;
-      marks.lineStyle(2, TARGET_RING, 1);
+      marks.lineStyle(TARGET_RING_WIDTH, TARGET_RING, 1);
       marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
     }
   }
