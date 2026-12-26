@@ -1028,8 +1028,10 @@ const STEPPED: Partial<ImpactFrame> = {
  * what was gained or lost (#5990); Smoke Powder Defense smears only the bodies
  * it blinded (#6038); Shadow Form's cut is red only for the Health its end took
  * (#6040); Harrier's and Grenth's Grasp close only on a foe left Crippled, and
- * Guiding Hands draws only the Blind it cured (#6005); steel's strips and
- * Signet of Malice cut only what was lost (#6044).
+ * Guiding Hands draws only the Blind it cured (#6005); Attacker's Insight and
+ * Lyssa's Haste end only on a foe left Weak or interrupted, and Enchanted Haste
+ * draws only the condition it cured (#6006); steel's strips and Signet of Malice
+ * cut only what was lost (#6044).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1060,9 +1062,12 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.swap": STEPPED,
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "assassin.wastrels-collapse": STEPPED,
+  "dervish.attackers-insight": { hits: [hit({ applied: ["weakness"] })] },
+  "dervish.enchanted-haste": { casterRemoved: ["poison"] },
   "dervish.grenths-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.guiding-hands": { casterRemoved: ["blind"] },
   "dervish.harriers-grasp": { hits: [hit({ applied: ["crippled"] })] },
+  "dervish.lyssas-haste": { hits: [hit({ interrupted: true })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },
