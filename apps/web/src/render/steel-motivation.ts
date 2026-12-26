@@ -134,7 +134,7 @@ function paintWipe(painter: SignaturePainter, c: Point, k: number): void {
 }
 
 /** What the wipe paints round a body with its feet at `x`, `y`, whatever its height: the stroke at its chest, and the chip under it. */
-function wipeBounds({ x, y }: Point): Box {
+export function wipeBounds({ x, y }: Point): Box {
   const wide = WIPE_LEFT + 3;
   return {
     left: x - wide,

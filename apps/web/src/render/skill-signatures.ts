@@ -421,6 +421,18 @@ export interface ImpactFrame {
    */
   readonly shoutedFrom:
     { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+  /**
+   * Whether its caster wore a shout or a chant on the strike's first frame, or
+   * its skill's use had just ended one (#5990): Signet of Aggression's
+   * condition, as no event says it paid.
+   */
+  readonly casterWordSpent: boolean;
+  /**
+   * Its caster's weapon: its tip, world px, lifted, as a cast's `hand` is, and
+   * the hand that grips it, for a mark that stays on the weapon after the cast
+   * (#5990); `undefined` once it has gone, knocked down, or holding nothing.
+   */
+  readonly casterWeapon: { readonly tip: Point; readonly grip: Point } | undefined;
   /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
   readonly casterDown: boolean;
   /**

@@ -10,6 +10,7 @@
  * map keeps one per body and the scene clears it on a new arena.
  */
 
+import { findStatusDefinition } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
 /** A body's latest block, miss or held interrupt: which, and when on the match clock, s. */
@@ -219,6 +220,26 @@ export class SpentEnds {
   public bySwing(actorId: string, statusId: string, clock: number): boolean {
     const end = this.#standing(actorId, statusId, clock);
     return end?.skillId === null;
+  }
+
+  /**
+   * The statuses of `actorId` that `skillId`'s use ended (#5990), as they
+   * stand at `clock`, read as `of` is. One that waited for the next skill
+   * (Lyric of Zeal) counts after any use: the simulation logs its end under
+   * its own skill, not under the one used.
+   */
+  public endedBy(actorId: string, skillId: string, clock: number): readonly string[] {
+    const body = `${actorId}\u0000`;
+    return [...this.#byKey.keys()]
+      .filter((key) => key.startsWith(body))
+      .map((key) => key.slice(body.length))
+      .filter((statusId) => {
+        const ender = this.of(actorId, statusId, clock);
+        return (
+          ender !== null &&
+          (ender === skillId || ender === findStatusDefinition(statusId)?.nextSkill?.skillId)
+        );
+      });
   }
 
   #standing(actorId: string, statusId: string, clock: number): SpentEnd | undefined {
