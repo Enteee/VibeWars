@@ -9,6 +9,7 @@ import { type CreatureLook, findStatusDefinition, getSkill } from "@vibewars/gam
 import type {
   ApplyStatusEffect,
   MaintainStatusEffect,
+  PulseRule,
   Skill,
   SkillProfession,
   SkillType,
@@ -514,7 +515,7 @@ export interface ImpactArt {
   readonly casterLostOnly?: true;
   /**
    * Whether it plays at its caster for a strike that only removed a status
-   * from its caster and hit nobody (#5757): a Dervish's release on a whiff.
+   * from its caster and hit nobody (#5757): a Dervish's release on a whiff, Ebon Dust Aura's cure (#5995).
    * Only for an art that draws that case.
    */
   readonly casterRemovedOnly?: true;
@@ -820,16 +821,28 @@ export function areaArtOf(
 /**
  * When each pulse of `skill`'s ground effect lands, match clock s, for an
  * area that began at `startedAt` (its `endsAt - durationSeconds`): none
- * for a skill whose ground effect does not pulse.
+ * for a skill whose ground effect does not pulse. Where the areas sit in
+ * `if`s (#5995), as Mystic Sandstorm's 3 s and 6 s ones, the longest's: the
+ * others keep its beat, and draw nothing past their own end.
  */
 export function pulseTimes(skill: Skill, startedAt: number): number[] {
-  for (const effect of skill.effects) {
-    if (effect.kind === "create-ground-effect" && effect.act.kind === "pulse") {
-      const { count, everySeconds, delaySeconds } = effect.act.pulse;
-      return Array.from({ length: count }, (_, k) => startedAt + delaySeconds + k * everySeconds);
-    }
+  const inIfs = skill.effects.flatMap((effect) => (effect.kind === "if" ? effect.effects : []));
+  const [pulse] = [
+    ...pulsesOf(skill.effects),
+    ...pulsesOf(inIfs).sort((a, b) => b.count - a.count),
+  ];
+  if (pulse === undefined) {
+    return [];
   }
-  return [];
+  const { count, everySeconds, delaySeconds } = pulse;
+  return Array.from({ length: count }, (_, k) => startedAt + delaySeconds + k * everySeconds);
+}
+
+/** The pulses of the ground effects among `effects`, in order. */
+function pulsesOf(effects: Skill["effects"]): PulseRule[] {
+  return effects.flatMap((effect) =>
+    effect.kind === "create-ground-effect" && effect.act.kind === "pulse" ? [effect.act.pulse] : [],
+  );
 }
 
 /**
