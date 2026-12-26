@@ -46,6 +46,7 @@ import {
   isStackedFigure,
   wearsFigureBadge,
   ACTOR_RADIUS,
+  type ActorStatus,
   bodyTall,
   figureTall,
   overheadRise,
@@ -6602,8 +6603,14 @@ export class ArenaScene extends Phaser.Scene {
       worn.map(({ status }) => status),
       clock,
     );
+    const wornStartedAt = new Map(
+      actor.statuses.map((status) => [
+        status.id,
+        (renewed.get(status.id) ?? null) === null ? startOf(status) : null,
+      ]),
+    );
     const looks = worn.map(({ status, art, skillId }) => {
-      const { endsAt, durationSeconds } = status;
+      const { endsAt } = status;
       const frame: OnBodyFrame = {
         statusId: status.id,
         at: actor.position,
@@ -6612,12 +6619,13 @@ export class ArenaScene extends Phaser.Scene {
         moving,
         facing,
         clock,
-        startedAt: endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds,
+        startedAt: startOf(status),
         endsAt,
         reducedMotion: this.reducedMotion,
         guardBeat,
         turnBeat,
         worn: wornIds,
+        wornStartedAt,
         castProgress,
         castType,
         castSkillId,
@@ -10031,6 +10039,14 @@ function strikeAnchor(strike: SignatureStrike): string {
 /** The way `actor` faces, a unit vector (#5374): kept while it stands, as `facing` is. */
 function facingOf(actor: RenderableActor): Point {
   return { x: Math.cos(actor.facing), y: Math.sin(actor.facing) };
+}
+
+/** When `status` was applied, match clock s; `null` for one with no end. */
+function startOf({
+  endsAt,
+  durationSeconds,
+}: Pick<ActorStatus, "endsAt" | "durationSeconds">): number | null {
+  return endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds;
 }
 
 /** What of `box` is in `within`, or `undefined` when none of it is. */

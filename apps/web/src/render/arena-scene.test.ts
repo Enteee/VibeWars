@@ -94,6 +94,7 @@ const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 const { splitZones } = await import("./cover-pieces.js");
+const { signatureOf } = await import("./skill-signatures.js");
 const { StructurePainter } = await import("./structure-painter.js");
 
 /** A scene with `fields` put on it, and `painted` on its structure painter. */
@@ -1602,6 +1603,53 @@ describe("a worn ward's own message (E2)", () => {
     expect(lit("assassin.sharpen-daggers")).toBe(1);
     expect(lit("assassin.dark-apostasy")).toBe(0);
     expect(lit("assassin.sharpen-daggers", "foe")).toBe(0);
+  });
+});
+
+describe("when each status on a body was applied (#6091)", () => {
+  it("fills every status worn, and none for one with no end or renewed while on", () => {
+    const frames: SkillSignatures.OnBodyFrame[] = [];
+    const art = signatureOf("dervish.arcane-zeal")?.onBody;
+    if (art === undefined) {
+      throw new Error("arcane-zeal has no worn look");
+    }
+    vi.spyOn(art, "paintUnder").mockImplementation((_painter, frame) => {
+      frames.push(frame);
+    });
+    vi.spyOn(art, "paintOver").mockImplementation(() => undefined);
+    const scene = Object.assign(new ArenaScene(), {
+      now: 10,
+      reducedMotion: false,
+      drawnActors: [],
+      cameraView: () => EVERYWHERE,
+    }) as unknown as { drawOnBody(bands: unknown, actor: unknown, tip: undefined): void };
+    const draw = (endsAt: number): void => {
+      const statuses = [
+        { id: "arcane-zeal", endsAt, durationSeconds: 25 },
+        { id: "bleeding", endsAt: 20, durationSeconds: 15 },
+        { id: "endless", endsAt: null, durationSeconds: null },
+      ];
+      const actor = {
+        id: "her",
+        position: { x: 40, y: 60 },
+        radius: 14,
+        facing: 0,
+        layer: 0,
+        dead: false,
+        knockedDown: false,
+        hexed: false,
+        statuses,
+      };
+      scene.drawOnBody({ body: {}, marks: {} }, actor, undefined);
+    };
+    draw(30);
+    draw(40);
+    vi.restoreAllMocks();
+    const starts = frames.map(({ wornStartedAt }) => Object.fromEntries(wornStartedAt));
+    expect(starts).toEqual([
+      { "arcane-zeal": 5, bleeding: 5, endless: null },
+      { "arcane-zeal": null, bleeding: 5, endless: null },
+    ]);
   });
 });
 

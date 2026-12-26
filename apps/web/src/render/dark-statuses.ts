@@ -319,6 +319,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    wornStartedAt: new Map(),
     castProgress: null,
     castType: null,
     castSkillId: null,

@@ -277,6 +277,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    wornStartedAt: new Map(),
     castProgress: null,
     castType: null,
     castSkillId: null,

@@ -86,10 +86,36 @@ const middleOf = ({ points }: Mark): Point => ({
 
 const worn = (id: ZealId, clock = 12, at: Partial<OnBodyFrame> = {}): Mark[] =>
   marks((painter) => {
-    const frame = onBody(clock, { statusId: id, worn: [id], ...at });
+    const frame = onBody(clock, {
+      statusId: id,
+      worn: [id],
+      wornStartedAt: new Map([[id, 10]]),
+      ...at,
+    });
     bodyArt(`dervish.${id}`).paintUnder(painter, frame);
     bodyArt(`dervish.${id}`).paintOver(painter, frame);
   });
+/** One body wearing each of `starts`, applied then, painted as the scene does: in id order. */
+const wornAll = (
+  starts: Partial<Record<ZealId, number | null>>,
+  clock = 12,
+  at: Partial<OnBodyFrame> = {},
+): Mark[] => {
+  const wornStartedAt = new Map(Object.entries(starts));
+  const ids = [...wornStartedAt.keys()].sort() as ZealId[];
+  return ids.flatMap((id) => worn(id, clock, { worn: ids, wornStartedAt, ...at }));
+};
+/** The strength of `painted`'s wash at the rim, every wash in it laid over the last. */
+const rimOf = (painted: readonly Mark[]): number => {
+  const rings = wash(painted);
+  const reach = Math.max(...rings.map((ring) => outOf(nth([ring], 0).points[0] ?? BODY)));
+  return (
+    1 -
+    rings
+      .filter((ring) => Math.abs(outOf(ring.points[0] ?? BODY) - reach) < 1e-6)
+      .reduce((clear, { alpha }) => clear * (1 - alpha), 1)
+  );
+};
 const ended = (id: ZealId, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
   marks((painter) =>
     bodyArt(`dervish.${id}`).end?.paint(painter, onBody(12, { statusId: id, ...at }), t),
@@ -254,7 +280,7 @@ describe("the zeals worn (E1) (#6019)", () => {
       wash(painted).reduce((sum, { width }) => sum + width, 0);
     const half = worn(HEART, 10 + GROW_SECONDS / 2);
     expect(depth(half)).toBeCloseTo(WASH_IN / 2);
-    expect(wash(half)[0]?.alpha).toBeCloseTo(WASH_ALPHA / 2);
+    expect(wash(half)[0]?.alpha).toBeCloseTo(1 - (1 - WASH_ALPHA) ** 0.5);
     expect(gold(half)).toEqual([]);
     const lit = gold(worn(HEART, 10 + GROW_SECONDS * (TELL_FROM + 0.2)));
     expect(lit[0]?.alpha).toBeLessThan(gold(worn(HEART))[0]?.alpha ?? 0);
@@ -268,12 +294,67 @@ describe("the zeals worn (E1) (#6019)", () => {
   });
 });
 
+describe("the zeals' one wash (#6091)", () => {
+  // In paint order: Arcane Zeal's is first and lays the wash for all.
+  const THREE = { "arcane-zeal": 5, [HEART]: 5, "mystic-vigor": 5 } as const;
+
+  it("is laid once, by the first zeal painted, under every tell", () => {
+    const painted = wornAll(THREE);
+    expect(wash(painted)).toHaveLength(wash(worn(HEART)).length);
+    const last = painted.lastIndexOf(nth(wash(painted), -1));
+    expect(last).toBeLessThan(painted.findIndex(({ colour }) => colour === SEAT));
+    expect(wash(worn(HEART, 12, { worn: ["arcane-zeal", HEART] }))).toEqual([]);
+    expect(wash(worn(HEART, 12, { worn: ["dust-cloak", HEART, "mystic-vigor"] }))).not.toEqual([]);
+  });
+
+  it("is as bright as the washes laid over each other: 0.36, 0.59, 0.74", () => {
+    expect(rimOf(wornAll({ [HEART]: 5 }))).toBeCloseTo(0.36, 2);
+    expect(rimOf(wornAll({ "arcane-zeal": 5, [HEART]: 5 }))).toBeCloseTo(0.59, 2);
+    expect(rimOf(wornAll(THREE))).toBeCloseTo(0.74, 2);
+    const one = wash(wornAll({ [HEART]: 5 }));
+    wash(wornAll(THREE)).forEach(({ alpha }, index) => {
+      expect(alpha).toBeCloseTo(1 - (1 - nth(one, index).alpha) ** 3);
+    });
+  });
+
+  it("grows with a second zeal's share, whichever of the two paints it", () => {
+    const half = 12 - GROW_SECONDS / 2;
+    const expected = 1 - (1 - WASH_ALPHA) ** 1.5;
+    expect(rimOf(wornAll({ "arcane-zeal": 5, [HEART]: half }))).toBeCloseTo(expected);
+    expect(rimOf(wornAll({ "arcane-zeal": half, [HEART]: 5 }))).toBeCloseTo(expected);
+    expect(
+      rimOf(wornAll({ "arcane-zeal": 5, [HEART]: 12 }, 12, { reducedMotion: true })),
+    ).toBeCloseTo(1 - (1 - WASH_ALPHA) ** 2);
+  });
+
+  it("counts one with no start, or renewed while on, as whole", () => {
+    expect(rimOf(wornAll({ "arcane-zeal": null, [HEART]: 5 }))).toBeCloseTo(0.59, 2);
+    expect(gold(wornAll({ [HEART]: null }))).toEqual(gold(wornAll({ [HEART]: 5 })));
+  });
+
+  it("does not step when the one that paints it ends", () => {
+    const before = rimOf(wornAll({ "arcane-zeal": 5, [HEART]: 5 }));
+    const after = rimOf(wornAll({ [HEART]: 5 }));
+    const during = (t: number): number =>
+      rimOf([...wornAll({ [HEART]: 5 }), ...ended("arcane-zeal", t)]);
+    expect(during(0)).toBeCloseTo(before);
+    expect(during(0.5)).toBeCloseTo(1 - (1 - WASH_ALPHA) ** 1.5);
+    expect(during(1)).toBeCloseTo(after);
+  });
+
+  it("stays for the others while the one that paints it is past its end", () => {
+    const left = wornAll({ "arcane-zeal": 5, [HEART]: 5 }, 12, { endsAt: 11 });
+    expect(rimOf(left)).toBeCloseTo(WASH_ALPHA);
+  });
+});
+
 describe("the zeals' light going out (E1) (#6019)", () => {
   it("fades the wash as the tell rises a quarter radius and fades", () => {
     for (const id of NINE) {
       expect(bodyArt(`dervish.${id}`).end?.seconds, id).toBe(OUT_SECONDS);
       const [first, half] = [ended(id, 0), ended(id, 0.5)];
-      expect(wash(half)[0]?.alpha, id).toBeCloseTo(WASH_ALPHA / 2);
+      expect(wash(first)[0]?.alpha, id).toBeCloseTo(WASH_ALPHA);
+      expect(wash(half)[0]?.alpha, id).toBeCloseTo(1 - (1 - WASH_ALPHA) ** 0.5);
       expect(gold(half)[0]?.alpha, id).toBeCloseTo((gold(first)[0]?.alpha ?? 0) / 2);
       const rise = middleOf(nth(gold(first), 0)).y - middleOf(nth(gold(half), 0)).y;
       expect(rise, id).toBeCloseTo((OUT_RISE * R) / 2);
