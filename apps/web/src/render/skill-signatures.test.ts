@@ -602,8 +602,11 @@ describe("the signature registry (#5272)", () => {
  * spirit-channel.test.ts and spirit-strikes.test.ts test them.
  * So are the last ashes (#5679): 7D1's urn pays only at a body its drop hit, and Lee
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
+ * So is Way of the Lotus (#6039): the glint only on its trigger's own Energy:
+ * steel-ways.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "assassin.way-of-the-lotus",
   "warrior.shield-bash",
   "warrior.bulls-charge",
   "warrior.dwarven-battle-stance",

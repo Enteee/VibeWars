@@ -11,13 +11,21 @@ import {
   strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { BURST_SECONDS, SMEAR_SECONDS } from "./shadow-arts.js";
 import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS, SPEND_SECONDS } from "./steel-stances.js";
 import { STEP_SECONDS } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { STEEL_EDGE } from "./steel-vocab.js";
-import { SMOKE_BLINDS } from "./steel-ways.js";
+import { SPARK, STEEL_EDGE } from "./steel-vocab.js";
+import {
+  REFUGE_SEWN,
+  SHADE_SECONDS,
+  SHADOW_WAYS,
+  shadeIndex,
+  shadePlace,
+  SMOKE_BLINDS,
+} from "./steel-ways.js";
 
 const HASTE = "assassin.shadow-of-haste";
 const SMOKE = "assassin.smoke-powder-defense";
@@ -262,5 +270,167 @@ describe("Smoke Powder Defense's strike (J1)", () => {
 
   it("draws nothing on her own hit as she takes it", () => {
     expect(thrown(0.1, { hits: [HERS] })).toEqual([]);
+  });
+});
+
+const REFUGE = "assassin.shadow-refuge";
+const SHROUD = "assassin.shroud-of-distress";
+const LOTUS = "assassin.way-of-the-lotus";
+const PERFECTION = "assassin.way-of-perfection";
+const SIX = SHADOW_WAYS.map((status) => `assassin.${status}`);
+/** The three an act of hers spends; the other three only fade. */
+const PARTED = ["assassin.feigned-neutrality", "assassin.way-of-the-fox", LOTUS];
+/** `id` worn alone, its own act having spent it if `spent`. */
+const worn = (id: string, spent = false): Partial<OnBodyFrame> => ({
+  statusId: statusOf(id),
+  worn: [statusOf(id)],
+  ...(spent ? { spentBy: id } : {}),
+});
+/** The steel of a sign: everything but the lens' charcoal and its rim. */
+const steelOf = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ colour }) => colour === STEEL_EDGE || colour === SPARK);
+
+describe("the six shades (J2)", () => {
+  it("are each onBody for their own status with an end, two with an impact", () => {
+    for (const id of SIX) {
+      const signature = signatureOf(id);
+      expect(signature?.onBody?.end, id).toBeDefined();
+      expect(signature?.impact !== undefined, id).toBe(id === REFUGE || id === LOTUS);
+      expect(over(id, 12, worn(id)), id).not.toEqual([]);
+    }
+    expect(signatureOf(REFUGE)?.impact).toBe(REFUGE_SEWN);
+    expect(signatureOf(LOTUS)?.impact?.energyOnly).toBe(true);
+  });
+
+  it("keep their order whatever the order worn, three at most", () => {
+    const all = [...SHADOW_WAYS].reverse();
+    expect(SHADOW_WAYS.map((id) => shadeIndex(all, id))).toEqual([0, 1, 2, -1, -1, -1]);
+    const two = ["way-of-perfection", "dash", "way-of-the-lotus"];
+    expect(shadeIndex(two, "way-of-the-lotus")).toBe(0);
+    expect(shadeIndex(two, "way-of-perfection")).toBe(1);
+    expect(shadeIndex(two, "dash")).toBe(-1);
+    expect(shadeIndex(two, "way-of-the-fox")).toBe(-1);
+  });
+
+  it("give their last place to the siphoned haste", () => {
+    const all = [...SHADOW_WAYS, "siphon-speed-haste"];
+    expect(SHADOW_WAYS.map((id) => shadeIndex(all, id))).toEqual([0, 1, -1, -1, -1, -1]);
+  });
+
+  it("draw nothing past the last place", () => {
+    expect(over(PERFECTION, 12, { ...worn(PERFECTION), worn: SHADOW_WAYS })).toEqual([]);
+  });
+
+  it("lie 4.6 u off her rim, 1.15, 1.65 and 2.15 rad left of the bottom", () => {
+    [1.15, 1.65, 2.15].forEach((left, index) => {
+      const { middle } = shadePlace(FEET, R, index);
+      expect(middle.x).toBeCloseTo(FEET.x - Math.sin(left) * (R + 4.6));
+      expect(middle.y).toBeCloseTo(FEET.y + Math.cos(left) * (R + 4.6));
+    });
+  });
+
+  it("draw out along their length before the sign shows, whole at once under reduced motion", () => {
+    const at = (age: number, more: Partial<OnBodyFrame> = {}): Mark[] =>
+      over(REFUGE, 10 + age, { ...worn(REFUGE), ...more });
+    expect(at(SHADE_SECONDS / 2)).not.toEqual([]);
+    expect(steelOf(at(SHADE_SECONDS / 2))).toEqual([]);
+    expect(steelOf(at(SHADE_SECONDS + 0.01))).toHaveLength(2);
+    expect(at(0, STILL)).toEqual(at(1));
+  });
+
+  it("stay in the box they are culled by, their ends too", () => {
+    for (const id of SIX) {
+      const { left, top, right, bottom } = bodyArt(id).bounds(FEET.x, FEET.y, 14, R);
+      for (const before of [[], SHADOW_WAYS.slice(0, 1), SHADOW_WAYS.slice(0, 2)]) {
+        const at = { ...worn(id), worn: [...before, statusOf(id)] };
+        const painted = [
+          ...over(id, 12, at),
+          ...[0, 0.1, 0.2].flatMap((age) => ending(id, age, { ...at, spentBy: id })),
+        ];
+        for (const { x, y } of painted.flatMap(({ points }) => points)) {
+          expect(x, id).toBeGreaterThanOrEqual(left);
+          expect(x, id).toBeLessThanOrEqual(right);
+          expect(y, id).toBeGreaterThanOrEqual(top);
+          expect(y, id).toBeLessThanOrEqual(bottom);
+        }
+      }
+    }
+  });
+});
+
+describe("Shroud of Distress's edge (J2)", () => {
+  const edge = (at: Partial<OnBodyFrame>): Mark[] =>
+    steelOf(over(SHROUD, 12, { ...worn(SHROUD), ...at }));
+  const beat = (kind: "blocked" | "missed", at: number): Partial<OnBodyFrame> => ({
+    guardBeat: { kind, at },
+  });
+
+  it("lights under half Health, and no other shade minds her Health", () => {
+    expect(edge({ health: 0.5 })).toEqual([]);
+    expect(edge({ health: 0.49 }).map(({ colour }) => colour)).toEqual([STEEL_EDGE]);
+    for (const id of SIX.filter((other) => other !== SHROUD)) {
+      expect(over(id, 12, { ...worn(id), health: 0.1 }), id).toEqual(over(id, 12, worn(id)));
+    }
+  });
+
+  it("flares on a block, and on nothing else", () => {
+    const low = { health: 0.4 };
+    const flare = edge({ ...low, ...beat("blocked", 11.95) });
+    expect(flare.some(({ colour }) => colour === SPARK)).toBe(true);
+    expect(edge({ ...low, ...beat("missed", 11.95) })).toEqual(edge(low));
+    expect(edge({ ...low, ...beat("blocked", 12 - GUARD_BEAT_SECONDS) })).toEqual(edge(low));
+  });
+});
+
+describe("the end of a shade (J2)", () => {
+  it.each(PARTED)("%s is cut across when her own act spends it, else it fades", (id) => {
+    const spent = ending(id, 0.05, worn(id, true));
+    const faded = ending(id, 0.05, worn(id));
+    expect(faded).not.toEqual([]);
+    expect(spent.length).toBeGreaterThan(faded.length);
+    expect(ending(id, SPEND_SECONDS, worn(id, true))).toEqual([]);
+  });
+
+  it.each(SIX.filter((id) => !PARTED.includes(id)))("%s fades whatever spent it", (id) => {
+    const faded = ending(id, 0.1, worn(id));
+    expect(faded).not.toEqual([]);
+    expect(ending(id, 0.1, { ...worn(id, true), endedBySwing: true })).toEqual(faded);
+    expect(ending(id, FADE_SECONDS, worn(id))).toEqual([]);
+  });
+
+  it("is one still of 150 ms parted under reduced motion, and no fade", () => {
+    for (const id of SIX) {
+      const still = ending(id, 0.1, { ...worn(id, true), ...STILL });
+      expect(still.length > 0, id).toBe(PARTED.includes(id));
+      expect(ending(id, 0.16, { ...worn(id, true), ...STILL }), id).toEqual([]);
+      expect(ending(id, 0.1, { ...worn(id), ...STILL }), id).toEqual([]);
+    }
+  });
+});
+
+describe("what Shadow Refuge and Way of the Lotus pay (J2)", () => {
+  const paid = (id: string, age: number, at: Partial<ImpactFrame>): Mark[] =>
+    marks((painter) => {
+      signatureOf(id)?.impact?.paintAir(painter, strike(age, at));
+    });
+  const healed = { hits: [hit({ at: FEET, damage: 0, healedFor: 88 })] };
+  const cast = { hits: [hit({ at: FEET, damage: 0, applied: ["shadow-refuge"] })] };
+
+  it("sews her shadow where Refuge healed her, and not as she casts it", () => {
+    expect(paid(REFUGE, 0.2, healed)).not.toEqual([]);
+    expect(paid(REFUGE, 0.41, healed)).toEqual([]);
+    expect(paid(REFUGE, 0.2, cast)).toEqual([]);
+  });
+
+  it("holds the stitches still for 400 ms under reduced motion", () => {
+    const still = { ...healed, ...STILL };
+    expect(paid(REFUGE, 0.39, still)).toEqual(paid(REFUGE, 0, still));
+    expect(paid(REFUGE, 0.39, still)).not.toEqual([]);
+    expect(paid(REFUGE, 0.41, still)).toEqual([]);
+  });
+
+  it("glints for Lotus only when the Energy came", () => {
+    expect(paid(LOTUS, 0.15, { hits: [], energy: true })).not.toEqual([]);
+    expect(paid(LOTUS, 0.15, { hits: [] })).toEqual([]);
   });
 });
