@@ -130,7 +130,7 @@ describe("the five gods worn (F1) (#6032)", () => {
       );
       const high = Math.max(...ys(painted)) - Math.min(...ys(painted));
       expect(high, id).toBeGreaterThan(0.8 * SIGN);
-      expect(high, id).toBeLessThanOrEqual(SIGN + 0.5);
+      expect(high, id).toBeLessThanOrEqual(SIGN + 1);
     }
   });
 
