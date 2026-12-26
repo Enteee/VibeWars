@@ -15,17 +15,22 @@
  * the conditions it takes off her go as dark motes. What it does for her lights
  * its sign: the drop fills, the lens shines, a light runs round the fold.
  *
+ * An end that strikes sends a straight ribbon to each foe it struck, and leaves
+ * limp wisps or frost there. Only Lyssa's cast is a closed ring.
+ *
  * The collar, feathers, fold, drop and coin are the screen's and never turn;
  * the talons, fingers, gusts, lens and tail turn with her. Under reduced motion
  * the tail is short and still, the dashes stand, and the end is one held frame.
  */
 
+import { AREA_ADJACENT } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { SignatureStrike } from "./combat-feedback.js";
 import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
 import { noise } from "./meteor-shower.js";
 import {
+  areaBox,
   bodyBounds,
   capped,
   CASTER_HAND,
@@ -739,13 +744,21 @@ function paintMote(painter: SignaturePainter, at: Point, alpha: number): void {
   painter.fillCircle(at.x, at.y, 1.8);
 }
 
-/** A mote `t` of its way off the shoulder of a body with its chest at `chest`, blown east on a lick of mist, `lane` px down. */
-function paintBlown(painter: SignaturePainter, chest: Point, t: number, lane: number): void {
-  const at = {
-    x: chest.x + ACTOR_RADIUS * (0.7 + 1.1 * t),
-    y: chest.y - ACTOR_RADIUS * (0.55 + 0.45 * t) + lane,
-  };
-  const root = { x: at.x - 9, y: at.y + 3 };
+/** Downwind: where a mote blows with nothing else to send it. */
+const EAST: Point = { x: 1, y: 0 };
+
+/** A mote `t` of its way off the shoulder of a body with its chest at `chest`, blown `way` on a lick of mist, `lane` px down. */
+function paintBlown(
+  painter: SignaturePainter,
+  chest: Point,
+  way: Point,
+  t: number,
+  lane: number,
+): void {
+  const out = step(chest, way, ACTOR_RADIUS * (0.7 + 1.1 * t));
+  const at = { x: out.x, y: out.y - ACTOR_RADIUS * (0.55 + 0.45 * t) + lane };
+  const tail = step(at, way, -9);
+  const root = { x: tail.x, y: tail.y + 3 };
   const fade = 1 - 0.6 * t;
   const path = [0, 0.35, 0.7, 1].map((share) => lerpPoint(root, at, share));
   paintLick(painter, path, 3.4, 1, fade);
@@ -774,12 +787,13 @@ function paintCrossing(
 const LANE = 8;
 const REST_OUT = 1.3;
 
-/** `count` motes off her: over to `foe`, or blown away with none; at rest round her feet under reduced motion. */
+/** `count` motes off her: over to `foe`, or blown `way` with none; at rest round her feet under reduced motion. */
 function paintMotes(
   painter: SignaturePainter,
   frame: ImpactFrame,
   count: number,
   foe: ImpactHit | undefined,
+  way: Point,
 ): void {
   const { age, caster, casterFeet: feet, reducedMotion } = frame;
   if (caster === undefined || feet === undefined) {
@@ -798,7 +812,7 @@ function paintMotes(
     }
     const lane = LANE * (mote - (count - 1) / 2);
     if (foe === undefined) {
-      paintBlown(painter, chest, easeOut(t), lane);
+      paintBlown(painter, chest, way, easeOut(t), lane);
     } else {
       paintCrossing(painter, chest, mantleAt(foe), t, lane);
     }
@@ -816,6 +830,8 @@ interface Deed {
   readonly motes?: (removed: readonly string[]) => number;
   /** Whether the motes go over to the foe. */
   readonly crossing?: true;
+  /** Whether they blow straight back from her, along her tail, and not downwind. */
+  readonly back?: true;
   /** Whether its own cast draws nothing here, and is left to the generic marks. */
   readonly plainCast?: true;
 }
@@ -826,6 +842,12 @@ const crippled = (hit: ImpactHit): boolean => hit.applied.includes("crippled");
 const each = (removed: readonly string[]): number => removed.length;
 
 const DEEDS: Readonly<Record<string, Deed>> = {
+  // Cut short it takes one condition off her: the mote goes the way her tail does (H3).
+  "enchanted-haste": {
+    motes: (removed) => Math.min(1, removed.length),
+    back: true,
+    plainCast: true,
+  },
   "grenths-grasp": {
     answer: { paint: paintGrave, seconds: ANSWER_SECONDS, lands: crippled },
     motes: each,
@@ -884,13 +906,168 @@ function deedArt(id: string, deed: Deed): ImpactArt {
           answer.paint(painter, hit, angleOf(near), { come, alpha, seed: seed + index });
         }
       }
-      paintMotes(painter, frame, motesOf(frame), deed.crossing === true ? struck[0] : undefined);
+      const facing = deed.back === true ? frame.shoutedFrom?.facing : undefined;
+      const way = facing === undefined ? EAST : { x: -facing.x, y: -facing.y };
+      const foe = deed.crossing === true ? struck[0] : undefined;
+      paintMotes(painter, frame, motesOf(frame), foe, way);
     },
     bounds: (x, y) => deedBox({ x, y }),
     // Whirling Charge's foes stand anywhere near the one she struck.
     hitBounds: deedBox,
     ...(motes === undefined ? {} : { casterBounds: deedBox }),
     ...(answer === undefined ? { casterRemovedOnly: true } : {}),
+  };
+}
+
+// The ends that strike, and Lyssa's cast (H3, #6006).
+
+/** How long a ribbon takes to its foe, s, how wide it is, px, and the share of its way it spans. */
+export const RIBBON_SECONDS = 0.15;
+const RIBBON_WIDE = 5;
+const RIBBON_LONG = 0.75;
+/** Where it leaves her and where it lands, radii off each chest: inside the bodies, as foes in reach all but touch. */
+const RIBBON_FROM = 0.4;
+const RIBBON_TO = 0.5;
+/** How long Lyssa's ring takes out to the adjacent reach, s, and its curls: how many, their length, rad, and width, px. */
+export const RING_SECONDS = 0.15;
+const CURLS = 6;
+const CURL_LONG = 1;
+const CURL_WIDE = 3.4;
+/** How far from a struck foe's feet the ring may be drawn, px: across her and out the far side. */
+const RING_REACH = 2 * (AREA_ADJACENT + ACTOR_RADIUS);
+
+/** A straight ribbon from her chest to the foe's, its head `t` of the way. */
+function paintRibbon(painter: SignaturePainter, chest: Point, foe: Point, t: number): void {
+  const way = along(chest, foe);
+  const from = step(chest, way, RIBBON_FROM * ACTOR_RADIUS);
+  const to = step(foe, way, -RIBBON_TO * ACTOR_RADIUS);
+  const back = Math.max(0, t - RIBBON_LONG);
+  const path = Array.from({ length: 9 }, (_, k) =>
+    lerpPoint(from, to, back + (t - back) * (k / 8)),
+  );
+  paintLick(painter, path, RIBBON_WIDE, 1, 1);
+}
+
+/** What a ribbon or the ring leaves on `hit`, `come` of it there. */
+type TracePaint = (painter: SignaturePainter, hit: ImpactHit, answer: Answer) => void;
+
+/** Weakness: two limp wisps hanging off the shoulders. */
+const paintWisps: TracePaint = (painter, hit, { come, alpha }) => {
+  const at = mantleAt(hit);
+  for (const side of [-1, 1]) {
+    const path = Array.from({ length: 11 }, (_, k) => {
+      const share = (k / 10) * come;
+      return {
+        x: at.x + side * ACTOR_RADIUS * (0.35 + 0.62 * Math.sin((share * Math.PI) / 2)),
+        y: at.y + ACTOR_RADIUS * (1.35 * share * share - 0.62),
+      };
+    });
+    paintLick(painter, path, 5, 1, alpha, 0.5);
+  }
+};
+
+/** An interrupt: rime shut over both hands, the way the foe faces. */
+const paintFrost: TracePaint = (painter, hit, { come, alpha, seed }) => {
+  for (const side of [-0.75, 0.75]) {
+    const hand = polar(mantleAt(hit), 0.95 * ACTOR_RADIUS, angleOf(hit.facing) + side);
+    painter.fillStyle(TEAL, alpha);
+    painter.fillCircle(hand.x, hand.y, 4.4 * come);
+    painter.fillStyle(ICE, alpha);
+    painter.fillCircle(hand.x, hand.y, 3.7 * come);
+    for (let spine = 0; spine < 6; spine += 1) {
+      const angle = (spine / 6) * TURN;
+      const long = 5.2 + noise(seed + side, spine);
+      const ends = [polar(hand, 2.5 * come, angle), polar(hand, long * come, angle)];
+      stroke(painter, ends, 1, RIME_WHITE, alpha);
+    }
+  }
+};
+
+/** Lyssa's ring round `at`, `t` of its way out to the adjacent reach: teal under mist, six curls running round it. */
+function paintGale(painter: SignaturePainter, at: Point, t: number, seed: number): void {
+  const out = ACTOR_RADIUS + (AREA_ADJACENT - ACTOR_RADIUS) * t;
+  painter.lineStyle(2.2, TEAL, 0.8);
+  painter.strokeCircle(at.x, at.y, out);
+  painter.lineStyle(1.3, MIST, 1);
+  painter.strokeCircle(at.x, at.y, out);
+  for (let curl = 0; curl < CURLS; curl += 1) {
+    const from = (curl / CURLS) * TURN + 0.1 * noise(seed, curl) + 0.5 * t;
+    paintLick(
+      painter,
+      arc(at, () => out, from, from + CURL_LONG, 17),
+      CURL_WIDE,
+      1,
+      1,
+    );
+  }
+}
+
+/** One end that strikes: the trace it leaves, and on whom; `ringed` is whether its own cast is the ring. */
+interface StrikingEnd {
+  readonly trace: TracePaint;
+  readonly lands: (hit: Pick<ImpactHit, "applied" | "interrupted" | "marked">) => boolean;
+  readonly ringed?: true;
+}
+
+const STRIKING_ENDS: Readonly<Record<string, StrikingEnd>> = {
+  "attackers-insight": {
+    trace: paintWisps,
+    lands: (hit) => hit.applied.includes("weakness") && !hit.marked,
+  },
+  "lyssas-haste": {
+    trace: paintFrost,
+    lands: (hit) => hit.interrupted && !hit.marked,
+    ringed: true,
+  },
+};
+
+/** `id`'s end: a ribbon to each foe struck and its trace there; for the `ringed`, its cast's ring too. */
+function strikingArt(id: string, { trace, lands, ringed }: StrikingEnd): ImpactArt {
+  const isCast = ({ casterApplied }: Pick<ImpactFrame, "casterApplied">): boolean =>
+    ringed === true && casterApplied.includes(id);
+  /** When `hit` is reached, s: as the ring passes it, or as the ribbon lands. */
+  const reachedAt = (frame: ImpactFrame, hit: ImpactHit): number => {
+    const { casterFeet: feet, reducedMotion } = frame;
+    if (reducedMotion) {
+      return 0;
+    }
+    if (!isCast(frame) || feet === undefined) {
+      return RIBBON_SECONDS;
+    }
+    const off = Math.hypot(hit.at.x - feet.x, hit.at.y - feet.y);
+    return RING_SECONDS * clamp01((off - ACTOR_RADIUS) / (AREA_ADJACENT - ACTOR_RADIUS));
+  };
+  return {
+    takes: (strike) => isCast(strike) || strike.hits.some(lands),
+    life: ({ reducedMotion }) => (reducedMotion ? STILL_FLASH : RIBBON_SECONDS + ANSWER_SECONDS),
+    paintGround(painter, frame) {
+      const { age, casterFeet, reducedMotion, seed } = frame;
+      if (casterFeet !== undefined && isCast(frame) && age < RING_SECONDS) {
+        paintGale(painter, casterFeet, reducedMotion ? 1 : age / RING_SECONDS, seed);
+      }
+    },
+    paintAir(painter, frame) {
+      const { age, caster, casterFeet: feet, hits, reducedMotion, seed } = frame;
+      const struck = hits.filter(lands);
+      const flies = !reducedMotion && !isCast(frame) && age < RIBBON_SECONDS;
+      if (flies && caster !== undefined && feet !== undefined) {
+        const chest = mantleAt({ at: feet, tall: (feet.y - caster.y) / CASTER_HAND });
+        for (const hit of struck) {
+          paintRibbon(painter, chest, mantleAt(hit), age / RIBBON_SECONDS);
+        }
+      }
+      for (const [index, hit] of struck.entries()) {
+        const since = age - reachedAt(frame, hit);
+        if (since < 0 || since >= (reducedMotion ? STILL_FLASH : ANSWER_SECONDS)) {
+          continue;
+        }
+        const come = reducedMotion ? 1 : easeOut(clamp01(since / ANSWER_IN));
+        const alpha = reducedMotion ? 1 : clamp01((1 - since / ANSWER_SECONDS) / ANSWER_FADE);
+        trace(painter, hit, { come, alpha, seed: seed + index });
+      }
+    },
+    bounds: (x, y) => areaBox(x, y, RING_REACH, 0),
+    hitBounds: deedBox,
   };
 }
 
@@ -1030,7 +1207,11 @@ const COIN_WORN: OnBodyArt = {
 
 function windOf(id: keyof typeof COLLARED): SkillSignature {
   const deed = DEEDS[id];
+  const end = STRIKING_ENDS[id];
   const onBody = wornArt(COLLARED[id]);
+  if (end !== undefined) {
+    return capped({ impact: strikingArt(id, end), onBody });
+  }
   return deed === undefined ? { onBody } : capped({ impact: deedArt(id, deed), onBody });
 }
 
