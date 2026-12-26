@@ -246,7 +246,8 @@ export interface SignatureStrike {
  * Rage of the Ntouka's flick, or only took Energy from it (#5517), Marksman's
  * Wager lost, or only took a status off it, for an art that draws that
  * (#5757): a Dervish attack that missed but spent its enchantment, or Ebon
- * Dust Aura's cure (#5995), or only stepped it (#6008): Shadow Fang's return.
+ * Dust Aura's cure (#5995) or Guiding Hands' (#6005), or only stepped it
+ * (#6008): Shadow Fang's return.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
