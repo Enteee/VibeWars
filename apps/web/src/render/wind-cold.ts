@@ -191,7 +191,7 @@ const ARM_WIDE = 11;
 const ARM_SHARDS = [0.45, 0.66, 0.86] as const;
 /** The puff's tufts: how far to the side of her feet each one is, and how far below them, radii. */
 const TUFTS = [-0.7, 0, 0.7] as const;
-const TUFT_DOWN = 0.55;
+const TUFT_DOWN = 0.75;
 
 /** How far a ring has come at `frame`'s age, 0..1, and how strong it stands. */
 function travelOf({ age, reducedMotion }: ImpactFrame): { out: number; alpha: number } {
