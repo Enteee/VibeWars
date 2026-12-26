@@ -8,6 +8,7 @@ import { STEEL_HEXES_SIGNATURES } from "../steel-hexes.js";
 import { STEEL_STEPS_SIGNATURES } from "../steel-steps.js";
 import { STEEL_THROWN_SIGNATURES } from "../steel-thrown.js";
 import { STEEL_WARDS_SIGNATURES } from "../steel-wards.js";
+import { STEEL_WAYS_SIGNATURES } from "../steel-ways.js";
 
 export const ASSASSIN_SIGNATURES: SignatureTable = {
   ...STEEL_DAGGERS_SIGNATURES,
@@ -17,4 +18,5 @@ export const ASSASSIN_SIGNATURES: SignatureTable = {
   ...STEEL_HEXES_SIGNATURES,
   ...STEEL_STEPS_SIGNATURES,
   ...SHADOW_ARTS_SIGNATURES,
+  ...STEEL_WAYS_SIGNATURES,
 };
