@@ -1,4 +1,4 @@
-import { getSkill } from "@vibewars/game-core";
+import { AREA_ADJACENT, getSkill } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -8,6 +8,7 @@ import {
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
+  type ImpactHit,
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
@@ -42,6 +43,8 @@ import {
   mantleAt,
   MOTE_SECONDS,
   RAKE_SECONDS,
+  RIBBON_SECONDS,
+  RING_SECONDS,
   tailOwner,
   TAIL_LONG,
   TAIL_STILL,
@@ -80,12 +83,15 @@ const TURNING = [
   "attackers-insight",
 ] as const;
 const FIXED = ["featherfoot-grace", "vow-of-piety", "zealous-vow", "lyssas-haste", COIN] as const;
-/** The five whose messages draw too (H2). */
+/** The eight whose messages draw too (H2, H3). */
 const DOING: readonly string[] = [
+  "attackers-insight",
+  "enchanted-haste",
   "grenths-grasp",
   "guiding-hands",
   "harriers-grasp",
   "harriers-haste",
+  "lyssas-haste",
   WHIRLING,
 ];
 const ELITES: readonly string[] = ["grenths-grasp", "onslaught", "zealous-vow"];
@@ -592,5 +598,138 @@ describe("the hunt and the engines (H2) (#6005)", () => {
     expect(light(0.41)).toEqual([]);
     expect(lit(0.05, true)).toEqual(lit(0.35, true));
     expect(lit(0.05, true).length).toBeGreaterThan(fold.length);
+  });
+});
+
+describe("the ends that strike and Lyssa's cast (H3) (#6006)", () => {
+  const HER: Point = { x: 200, y: 281 };
+  const INSIGHT = "attackers-insight";
+  const LYSSA = "lyssas-haste";
+  /** Two foes adjacent to her, east and south, each struck as `end` strikes, and she, marked. */
+  const EAST_FOE: Point = { x: HER.x + 36, y: HER.y };
+  const SOUTH_FOE: Point = { x: HER.x, y: HER.y + 36 };
+  const struckBy = (end: string): Partial<ImpactHit> =>
+    end === INSIGHT
+      ? { damage: 0, applied: ["weakness"] }
+      : { damage: 0, applied: [], interrupted: true };
+  const her = (end: string): ImpactHit => hit({ ...struckBy(end), at: HER, marked: true });
+  const foes = (end: string): ImpactHit[] =>
+    [EAST_FOE, SOUTH_FOE].map((at) => hit({ ...struckBy(end), at }));
+  const ground = (status: string, frame: ImpactFrame): Mark[] =>
+    marks((painter) => {
+      impactOf(status).paintGround(painter, frame);
+    });
+  const cast = (age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, { hits: [her(LYSSA)], casterApplied: [LYSSA], ...at });
+  const rings = (painted: readonly Mark[]): Mark[] =>
+    painted.filter(({ name }) => name === "strokeCircle");
+  /** How far out a ring lies: its first point is its west edge. */
+  const acrossOf = (ring: Mark | undefined): number => HER.x - (ring?.points[0]?.x ?? NaN);
+  const cutShort = (targetId: string): CombatMessage["events"][number] =>
+    ({ kind: "interrupted", targetId }) as CombatMessage["events"][number];
+
+  it("takes the ends that struck and Lyssa's cast, and leaves the rest to the generic marks", () => {
+    expect(sent(INSIGHT, [given("foe", "weakness")])).toBe(true);
+    expect(sent(INSIGHT, [given("me", INSIGHT)])).toBe(false);
+    expect(sent(INSIGHT, [given("foe", "bleeding")])).toBe(false);
+    expect(sent(LYSSA, [given("me", LYSSA)])).toBe(true);
+    expect(sent(LYSSA, [cutShort("foe")])).toBe(true);
+    expect(sent(LYSSA, [blowOn("foe")])).toBe(false);
+    expect(sent("enchanted-haste", [given("me", "enchanted-haste")])).toBe(false);
+  });
+
+  it("rings Lyssa's cast out to 40 u round her, foe or none, and gone when there", () => {
+    const outAt = (age: number): number => acrossOf(rings(ground(LYSSA, cast(age)))[0]);
+    for (const mark of rings(ground(LYSSA, cast(0.1)))) {
+      expect([mark.points[2]?.x, mark.points[0]?.y]).toEqual([HER.x, HER.y]);
+    }
+    expect(outAt(0)).toBeLessThan(outAt(0.1));
+    expect(outAt(RING_SECONDS - 1e-6)).toBeCloseTo(AREA_ADJACENT, 2);
+    expect(ground(LYSSA, cast(RING_SECONDS))).toEqual([]);
+    expect(air(LYSSA, cast(0.2))).toEqual([]);
+    const box = impactOf(LYSSA).bounds(EAST_FOE.x, EAST_FOE.y, R);
+    for (const { x, y } of inkPoints(ground(LYSSA, cast(RING_SECONDS - 1e-6)))) {
+      expect(x >= box.left && x <= box.right && y >= box.top && y <= box.bottom).toBe(true);
+    }
+  });
+
+  it("sends a ribbon to each foe an end struck, never to her, and no ring", () => {
+    for (const end of [INSIGHT, LYSSA]) {
+      const at = (hits: readonly ImpactHit[]): Mark[] => air(end, strike(0.1, { hits }));
+      const [east, south] = foes(end);
+      if (east === undefined || south === undefined) {
+        throw new Error("two foes");
+      }
+      const one = at([east]);
+      expect(one.length, end).toBeGreaterThan(0);
+      expect(at([her(end), east, south]), end).toHaveLength(2 * one.length);
+      expect(at([her(end)]), end).toEqual([]);
+      expect(ground(end, strike(0.1, { hits: [east] })), end).toEqual([]);
+      const mean = (ink: readonly Point[]): Point => ({
+        x: ink.reduce((sum, p) => sum + p.x, 0) / ink.length,
+        y: ink.reduce((sum, p) => sum + p.y, 0) / ink.length,
+      });
+      expect(mean(inkPoints(one)).x, end).toBeGreaterThan(HER.x);
+      expect(mean(inkPoints(at([south]))).y, end).toBeGreaterThan(mean(inkPoints(one)).y);
+    }
+  });
+
+  it("leaves its trace on each foe as the ribbon lands, and is gone after its time", () => {
+    for (const end of [INSIGHT, LYSSA]) {
+      for (const foe of foes(end)) {
+        const at = (age: number): Mark[] => air(end, strike(age, { hits: [her(end), foe] }));
+        const trace = inkPoints(at(RIBBON_SECONDS + 0.1));
+        expect(trace.length, end).toBeGreaterThan(0);
+        const chest = mantleAt(foe);
+        expect(Math.max(...trace.map((p) => outOf(chest, p))), end).toBeLessThan(2 * R);
+        expect(at(RIBBON_SECONDS + ANSWER_SECONDS), end).toEqual([]);
+      }
+    }
+  });
+
+  it("frosts only the hands Lyssa's cast cut short, as the ring passes them", () => {
+    const [foe] = foes(LYSSA);
+    if (foe === undefined) {
+      throw new Error("a foe");
+    }
+    const idle = { ...foe, interrupted: false };
+    expect(air(LYSSA, cast(0.2, { hits: [her(LYSSA), idle] }))).toEqual([]);
+    expect(air(LYSSA, cast(0.2, { hits: [her(LYSSA), foe] })).length).toBeGreaterThan(0);
+    expect(air(LYSSA, cast(0.01, { hits: [her(LYSSA), foe] }))).toEqual([]);
+  });
+
+  it("blows one mote straight back off her when Enchanted Haste's end cured her, and none else", () => {
+    const { casterRemovedOnly } = impactOf("enchanted-haste");
+    expect(casterRemovedOnly).toBe(true);
+    for (const facing of EIGHT) {
+      const shoutedFrom = { at: HER, facing, radius: R };
+      const at = (age: number, casterRemoved: readonly string[]): Mark[] =>
+        motesIn(air("enchanted-haste", strike(age, { hits: [], casterRemoved, shoutedFrom })));
+      expect(at(0.2, [])).toEqual([]);
+      const [early] = at(0.01, ["poison"]);
+      const [late] = at(MOTE_SECONDS - 0.01, ["poison"]);
+      const from = early?.points[0] ?? HER;
+      const to = late?.points[0] ?? HER;
+      // It lifts by 0.45 r on its way, whichever way it goes.
+      const lifted = { x: to.x - from.x, y: to.y - from.y + 0.45 * R };
+      expect(lifted.x * facing.x + lifted.y * facing.y).toBeLessThan(-0.8 * R);
+    }
+  });
+
+  it("stands the ring at 40 u and lays the traces still, with no ribbon, under reduced motion", () => {
+    const still = { reducedMotion: true };
+    const ring = (age: number): Mark[] => ground(LYSSA, cast(age, still));
+    expect(acrossOf(rings(ring(0))[0])).toBeCloseTo(AREA_ADJACENT, 6);
+    expect(ring(RING_SECONDS - 0.01)).toEqual(ring(0));
+    expect(ring(RING_SECONDS)).toEqual([]);
+    for (const end of [INSIGHT, LYSSA]) {
+      const hits = foes(end);
+      const at = (age: number): Mark[] => air(end, strike(age, { hits, ...still }));
+      expect(at(0).length, end).toBeGreaterThan(0);
+      expect(at(STILL_FLASH - 0.01), end).toEqual(at(0));
+      expect(at(STILL_FLASH), end).toEqual([]);
+      // The same marks as the trace alone once a ribbon has gone: no ribbon among them.
+      expect(at(0), end).toHaveLength(air(end, strike(RIBBON_SECONDS + 0.1, { hits })).length);
+    }
   });
 });
