@@ -6,8 +6,9 @@
  * Charge alone deals cold, and alone borrows the Elementalist's shard.
  *
  * One collar of mist per body, on the shoulders, however many are worn: the
- * first of the twelve enchantments draws it, and each adds only its sign, each
- * in a place of its own. The four that make her faster share one tail, off her
+ * first of the fifteen enchantments draws it, the three colds of
+ * `wind-cold.ts` among them, and each adds only its sign, each in a place of
+ * its own. The four that make her faster share one tail, off her
  * back and under her while she moves. At the end the collar unwinds and blows
  * off; under a release she spent it, and only the release's own ring shows.
  *
@@ -60,18 +61,18 @@ import { CYAN, DEEP_TEAL, ICE, MIST, paintMist, TEAL } from "./water-strikes.js"
 // Wind Prayers, the wind worn (H1, #6004).
 
 /** The lit side's white, and the pale edge that holds a dark finger on a dark robe. */
-const RIME_WHITE = 0xffffff;
-const PALE_EDGE = 0x9fd6d8;
+export const RIME_WHITE = 0xffffff;
+export const PALE_EDGE = 0x9fd6d8;
 
 /** The point `out` px from `at` at `angle`. */
-const polar = (at: Point, out: number, angle: number): Point => ({
+export const polar = (at: Point, out: number, angle: number): Point => ({
   x: at.x + Math.cos(angle) * out,
   y: at.y + Math.sin(angle) * out,
 });
-const angleOf = (v: Point): number => Math.atan2(v.y, v.x);
+export const angleOf = (v: Point): number => Math.atan2(v.y, v.x);
 
 /** A look's size scale: 1 on a body of radius 14, the study's. */
-const scaleOf = (frame: OnBodyFrame): number => frame.radius / ACTOR_RADIUS;
+export const scaleOf = (frame: OnBodyFrame): number => frame.radius / ACTOR_RADIUS;
 
 /** How far up the figure the collar's middle lies, of its height: its arch then lies on the shoulders. */
 const MANTLE = 0.4;
@@ -83,7 +84,7 @@ export const mantleAt = (frame: Pick<OnBodyFrame, "at" | "tall">): Point => ({
 });
 
 /** `count` points about `at` from angle `from` to `to`, `out` px off it by the share of the way. */
-function arc(
+export function arc(
   at: Point,
   out: (share: number) => number,
   from: number,
@@ -101,7 +102,7 @@ function arc(
  * its shaded side, a white one on the lit. `root` is how full it starts, 0 a
  * point and 1 the whole width.
  */
-function paintLick(
+export function paintLick(
   painter: SignaturePainter,
   path: readonly Point[],
   wide: number,
@@ -282,7 +283,12 @@ interface Shard {
 }
 
 /** A shard: a lit facet and a shaded one, both with a deep edge. */
-function paintShard(painter: SignaturePainter, shard: Shard, scale: number, alpha: number): void {
+export function paintShard(
+  painter: SignaturePainter,
+  shard: Shard,
+  scale: number,
+  alpha: number,
+): void {
   const { back, way } = shard;
   const side = turn(way, Math.PI / 2);
   // Light comes from the north-west: the facet away from it is the shaded one.
@@ -315,7 +321,7 @@ const WHIRLING = "whirling-charge";
 
 // --- The signs --------------------------------------------------------------------------
 
-type SignPaint = (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void;
+export type SignPaint = (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void;
 
 /** One claw: from `from` along `angle`, `long` px, hooking `hook` rad on its way to a point. */
 interface Claw {
@@ -646,9 +652,9 @@ const paintDashes: SignPaint = (painter, frame, alpha) => {
 /** How long an answer stands on a foe, s, and the rake, which is one quick pull; the share of it that fades. */
 export const ANSWER_SECONDS = 0.3;
 export const RAKE_SECONDS = 0.2;
-const ANSWER_FADE = 0.35;
+export const ANSWER_FADE = 0.35;
 /** How long the talons, the fingers and the shards take to close, rise and strike, s. */
-const ANSWER_IN = 0.07;
+export const ANSWER_IN = 0.07;
 /** How long a mote flies, s, and how long after the one before it leaves. */
 export const MOTE_SECONDS = 0.4;
 export const MOTE_GAP = 0.06;
@@ -656,7 +662,7 @@ export const MOTE_GAP = 0.06;
 const DEED_REACH = 4 * ACTOR_RADIUS;
 
 /** An answer as it stands: how far it has come, 0..1, and its alpha. */
-interface Answer {
+export interface Answer {
   readonly come: number;
   readonly alpha: number;
   readonly seed: number;
@@ -725,7 +731,7 @@ const paintGrave: AnswerPaint = (painter, hit, _near, { come, alpha }) => {
 };
 
 /** Whirling Charge: three shards into the near side, over a puff of mist. */
-const paintSplashed: AnswerPaint = (painter, hit, near, { come, alpha, seed }) => {
+export const paintSplashed: AnswerPaint = (painter, hit, near, { come, alpha, seed }) => {
   const at = mantleAt(hit);
   paintMist(painter, polar(at, 0.85 * ACTOR_RADIUS, near), 7, 0.8 * alpha, seed);
   for (const off of [-0.5, 0, 0.5]) {
@@ -737,7 +743,7 @@ const paintSplashed: AnswerPaint = (painter, hit, near, { come, alpha, seed }) =
 };
 
 /** A condition gone off her: a dark mote in a pale rim. */
-function paintMote(painter: SignaturePainter, at: Point, alpha: number): void {
+export function paintMote(painter: SignaturePainter, at: Point, alpha: number): void {
   painter.fillStyle(CYAN, alpha);
   painter.fillCircle(at.x, at.y, 2.6);
   painter.fillStyle(DEEP_TEAL, alpha);
@@ -837,7 +843,8 @@ interface Deed {
 }
 
 /** A foe the message hurt, never her: her own cast marks her. */
-const hurt = (hit: ImpactHit): boolean => hit.damage > 0 && !hit.marked;
+export const hurt = (hit: Pick<ImpactHit, "damage" | "marked">): boolean =>
+  hit.damage > 0 && !hit.marked;
 const crippled = (hit: ImpactHit): boolean => hit.applied.includes("crippled");
 const each = (removed: readonly string[]): number => removed.length;
 
@@ -870,7 +877,7 @@ const DEEDS: Readonly<Record<string, Deed>> = {
 };
 
 /** The box round a body with its feet at `at`: an answer's, or a mote's. */
-const deedBox = (at: Point): Box => ({
+export const deedBox = (at: Point): Box => ({
   left: at.x - DEED_REACH,
   top: at.y - DEED_REACH,
   right: at.x + DEED_REACH,
@@ -937,7 +944,7 @@ const CURL_WIDE = 3.4;
 const RING_REACH = 2 * (AREA_ADJACENT + ACTOR_RADIUS);
 
 /** A straight ribbon from her chest to the foe's, its head `t` of the way. */
-function paintRibbon(painter: SignaturePainter, chest: Point, foe: Point, t: number): void {
+export function paintRibbon(painter: SignaturePainter, chest: Point, foe: Point, t: number): void {
   const way = along(chest, foe);
   const from = step(chest, way, RIBBON_FROM * ACTOR_RADIUS);
   const to = step(foe, way, -RIBBON_TO * ACTOR_RADIUS);
@@ -1080,7 +1087,7 @@ interface Wind {
   readonly wantsTip?: true;
 }
 
-/** The twelve enchantments: each wears the collar. */
+/** The twelve enchantments of the wind: each wears the collar. */
 const COLLARED = {
   "attackers-insight": { sign: paintLens },
   "enchanted-haste": {},
@@ -1098,10 +1105,13 @@ const COLLARED = {
 /** The four that make her faster: each wears the tail. */
 const FAST = ["enchanted-haste", "featherfoot-grace", "harriers-haste", WHIRLING];
 
-const isCollared = (id: string): boolean => Object.hasOwn(COLLARED, id);
+/** The three colds (I1): each wears the collar too, its sign in `wind-cold.ts`. */
+const COLDS = ["grenths-aura", "grenths-fingers", "rending-aura"];
+
+const isCollared = (id: string): boolean => Object.hasOwn(COLLARED, id) || COLDS.includes(id);
 
 /**
- * Which of `worn` draws the collar: the first of the twelve in `worn`'s own
+ * Which of `worn` draws the collar: the first of the fifteen in `worn`'s own
  * order, the one its looks are painted in, so the collar lies under every sign.
  */
 export function collarOwner(worn: readonly string[]): string | undefined {
@@ -1136,7 +1146,7 @@ function paintSignGone(
 }
 
 /** The collar, the tail and `wind`'s sign on the body, and the collar unwinding as it ends. */
-function wornArt(wind: Wind): OnBodyArt {
+export function wornArt(wind: Wind): OnBodyArt {
   const { sign } = wind;
   return {
     paintUnder(painter, frame) {

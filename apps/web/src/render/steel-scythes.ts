@@ -736,7 +736,7 @@ export function stripOf(
 }
 
 /** The strip: the dark notch on the rim, the steel sliver lifted off it, iron-outlined, lit outside. */
-function paintStrip(painter: SignaturePainter, shape: StripShape, alpha: number): void {
+export function paintStrip(painter: SignaturePainter, shape: StripShape, alpha: number): void {
   stroke(painter, shape.notch, 1.4, IRON_DARK, 0.95 * alpha);
   const sliver = [...shape.outer, ...[...shape.inner].reverse()];
   painter.fillStyle(STEEL, 0.95 * alpha);
