@@ -526,6 +526,14 @@ export interface SwingFlash {
 /** A player's radius, as drawn: the ruleset's collision radius. */
 export const ACTOR_RADIUS = 14;
 
+/**
+ * The target ring's radius past the body's edge (operator Q26), and its width:
+ * it spans r + 8 … r + 10, clear of the weapon mark (r + 7.5) and the off-hand
+ * mark (inside r + 7).
+ */
+export const TARGET_RING_OFFSET = 9;
+export const TARGET_RING_WIDTH = 2;
+
 /** A creature's (#1052), as drawn: the ruleset's `creatureRadius`. */
 export const CREATURE_RADIUS = 10;
 

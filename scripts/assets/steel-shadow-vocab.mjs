@@ -106,9 +106,9 @@ export function steelShadowVocab(S) {
       ? line([at(-1.6, 2.2), at(1.6, 2.2)], STEEL.eliteGold, u(0.35), a)
       : "";
     if (id === "mirrored-stance") {
-      // the same cut again, thinner, a clear gap out: hers beside theirs
-      const pts = [at(-2.4, 4.9), at(2.4, 4.9)];
-      return char(pts, 1.6, a) + (o.lit ? line(pts, STEEL.edge, u(1), a) : "") + cut;
+      // the same cut again, thinner, out past the target ring (r + 8 to r + 10): hers beside theirs
+      const pts = [at(-3, 7.7), at(3, 7.7)];
+      return char(pts, 1.8, a) + (o.lit ? line(pts, STEEL.edge, u(1.2), a) : "") + cut;
     }
     if (id === "hidden-caltrops")
       return caltrop(at(0, 5.4), 3.1, { turn: P.a - Math.PI / 2, lit: false, a }) + cut + hairline;
