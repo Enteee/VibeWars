@@ -434,7 +434,6 @@ const COSTLY = [
   "ritualist.flesh-of-my-flesh",
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
-  "paragon.cautery-signet",
 ] as const;
 type Costly = (typeof COSTLY)[number];
 
@@ -458,15 +457,12 @@ const casterless: Partial<ImpactFrame> = { caster: undefined, casterFeet: undefi
 /** A spirit 50 px left of the ally, drained. */
 const spiritHit = (at: Partial<ImpactHit> = {}): ImpactHit =>
   hit({ at: { x: 250, y: 300 }, tall: 24, healthLost: 1, damage: 1, ...at });
-/** The sear's char: six dark points on the chest. */
-const chars = (all: Mark[]): number =>
-  all.filter((m) => m.name === "fillCircle" && m.colour === ASH_DARK).length;
 /** The gather's inward motion lines. */
 const gathered = (all: Mark[]): number =>
   all.filter((m) => m.name === "lineBetween" && m.colour === ASH_PALE && m.width === 0.6).length;
 
 describe("Restoration board E, the costly hands (#5619)", () => {
-  it("gives the four 7E1's cast and an impact with the hooks the card names", () => {
+  it("gives the three 7E1's cast and an impact with the hooks the card names", () => {
     const cast = signature("ritualist.spirit-light").cast;
     for (const id of COSTLY) {
       const { cast: own, impact } = costly(id);
@@ -474,7 +470,7 @@ describe("Restoration board E, the costly hands (#5619)", () => {
       expect(impact.emptyTarget === true).toBe(
         id === "ritualist.spirit-transfer" || id === "ritualist.draw-spirit",
       );
-      expect(impact.removalHits === true).toBe(id === "paragon.cautery-signet");
+      expect(impact.removalHits).toBeUndefined();
       expect(impact.casterBounds !== undefined).toBe(id === "ritualist.flesh-of-my-flesh");
       expect(impact.hitBounds !== undefined).toBe(true);
       expect(signatureOf(id)).toBeDefined();
@@ -554,39 +550,6 @@ describe("Restoration board E, the costly hands (#5619)", () => {
     });
   });
 
-  describe("Cautery Signet", () => {
-    const art = costly("paragon.cautery-signet").impact;
-    const caster = hit({ at: { x: 200, y: 281 }, damage: 0, burned: true });
-    const far = (at: Partial<ImpactHit> = {}) =>
-      hit({ at: { x: 900, y: 900 }, damage: 0, removed: 2, removedIds: ["a", "b", "c"], ...at });
-
-    it("cleanses every body it cleared at any range, two flakes at most", () => {
-      const clear = (removedIds: string[]) =>
-        flakes(aired(art, strike(0.5, { ...casterless, hits: [far({ removedIds })] })));
-      expect(clear(["a"])).toBeGreaterThan(0);
-      expect(clear(["a", "b", "c"])).toBe(clear(["a", "b"]));
-      expect(clear(["a", "b"])).toBeGreaterThan(clear(["a"]));
-    });
-
-    it("sears only the burning caster, the same for any burn", () => {
-      const sears = (burnSeconds: number) =>
-        aired(art, strike(0.5, { ...casterless, hits: [caster], burnSeconds }));
-      expect(chars(sears(1))).toBe(6);
-      expect(sears(1)).toEqual(sears(8));
-      const both = aired(art, strike(0.5, { ...casterless, hits: [caster, far()] }));
-      const alone = aired(art, strike(0.5, { ...casterless, hits: [far()] }));
-      expect(chars(both) - chars(alone)).toBe(6);
-    });
-
-    it("plays nothing when nothing was cleared", () => {
-      for (const hits of [[], [hit({ damage: 0 })]]) {
-        const dry = strike(0.5, { hits });
-        expect(art.life(dry)).toBe(0);
-        expect(struck(art, dry)).toEqual([]);
-      }
-    });
-  });
-
   /** Each costly hand's air marks at one body of `tall`, facing `facing`, at 300, 300. */
   const atBody = (tall: number, facing: Point): [Costly, ImpactFrame][] => {
     const at = { x: 300, y: 300 };
@@ -616,13 +579,6 @@ describe("Restoration board E, the costly hands (#5619)", () => {
       [
         "ritualist.draw-spirit",
         strike(0, { ...casterless, hits: [hit({ at, tall, facing, targeted: true })] }),
-      ],
-      [
-        "paragon.cautery-signet",
-        strike(0, {
-          ...casterless,
-          hits: [hit({ at, tall, facing, burned: true, removed: 2, removedIds: ["a", "b"] })],
-        }),
       ],
     ];
   };
@@ -681,7 +637,6 @@ describe("Restoration board E, the costly hands (#5619)", () => {
       ],
       ["ritualist.spirit-transfer", { hits: [spiritHit(), ally({ healed: 1 })] }],
       ["ritualist.draw-spirit", { hits: [hit({ targeted: true, damage: 0 })] }],
-      ["paragon.cautery-signet", { hits: [hit({ burned: true, removed: 1, removedIds: ["a"] })] }],
     ];
     for (const [id, at] of frames) {
       const art = costly(id).impact;

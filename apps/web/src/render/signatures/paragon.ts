@@ -1,7 +1,6 @@
 /** The Paragon's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import type { SignatureTable } from "../skill-signatures.js";
-import { CAUTERY_SIGNET } from "../spirit-heals.js";
 import { STEEL_CHANTS_SIGNATURES } from "../steel-chants.js";
 import { STEEL_COMMANDS_SIGNATURES } from "../steel-commands.js";
 import { STEEL_ECHOES_SIGNATURES } from "../steel-echoes.js";
@@ -25,8 +24,6 @@ export const PARAGON_SIGNATURES: SignatureTable = {
   ...STEEL_MOTIVATION_SIGNATURES,
   // Motivation, the echoes (1H1, #5983): the held arc, the call, Leadership's echo arc with the chants' bead on it, and their breath, wipe and glint as answers; the signet, the shouts and the skills (1H2, #5984): the clasp, the breath per hit, the elite order and call, the cup on one spine, the gathering with the glint.
   ...STEEL_FINALES_SIGNATURES,
-  // No attribute, the two chants (1I1, #5989): Command's held word and pair, Motivation's cup and its bead taken, the cut link.
+  // No attribute, the two chants (1I1, #5989): Command's held word and pair, Motivation's cup and its bead taken, the cut link; the three signets (1I2, #5990): the clasp, the notches, the wipe, the hot clasp.
   ...STEEL_REMEDIES_SIGNATURES,
-  // The sear, from Restoration board E, the costly hands (#5619).
-  "paragon.cautery-signet": CAUTERY_SIGNET,
 };

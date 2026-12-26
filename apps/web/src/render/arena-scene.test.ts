@@ -1338,6 +1338,40 @@ describe("where a spent body stood (#5681)", () => {
   });
 });
 
+describe("whether a signet's caster had a word for it (#5990)", () => {
+  const SIGNET = "paragon.signet-of-aggression";
+  /** A caster wearing `worn`, whose use of `skillId` ended `ended` at `at`, asked at 10 s. */
+  function hadWord(worn: readonly string[], ended?: string, at = 10, skillId = SIGNET): boolean {
+    const scene = Object.assign(new ArenaScene(), {
+      clock: { read: () => 10 },
+    }) as unknown as {
+      spentEnds: { add(message: object, clock: number): void };
+      hadWord(caster: object, skillId: string): boolean;
+    };
+    if (ended !== undefined) {
+      const events = [{ kind: "status-expired", targetId: "me", statusId: ended }];
+      scene.spentEnds.add({ cause: "skill", skillId, events }, at);
+    }
+    return scene.hadWord({ id: "me", statuses: worn.map((id) => ({ id })) }, SIGNET);
+  }
+
+  it("is so under a shout or a chant, not under an echo or nothing", () => {
+    expect(hadWord(["burning-shield", "song-of-power"])).toBe(true);
+    expect(hadWord(["the-power-is-yours"])).toBe(true);
+    expect(hadWord(["mending-refrain"])).toBe(false);
+    expect(hadWord([])).toBe(false);
+  });
+
+  it("is so when its own use just ended the word, not another's, nor one spent as the cast began", () => {
+    expect(hadWord([], "song-of-power")).toBe(true);
+    // A word for the next skill: its end is logged under its own.
+    expect(hadWord([], "lyric-of-zeal", 10, "paragon.lyric-of-zeal")).toBe(true);
+    expect(hadWord([], "song-of-power", 10, "paragon.remedy-signet")).toBe(false);
+    expect(hadWord([], "mending-refrain")).toBe(false);
+    expect(hadWord([], "song-of-concentration", 9)).toBe(false);
+  });
+});
+
 const { CANE, INK } = await import("./steel-rituals.js");
 
 describe("the ground rituals' standing and ends (#5607)", () => {
