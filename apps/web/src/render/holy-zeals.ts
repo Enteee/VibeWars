@@ -16,8 +16,9 @@
  * the ring runs to the reach, a foe there or not. An end is the light going
  * out upward. What it gives comes in a message of its own: a ring with no ray
  * strikes, motes are energy and only energy, a bloom is health, a smudge
- * lifting is a cure. Under reduced motion each stands still, and an end dims
- * in place.
+ * lifting is a cure. An engine's answer is its tell **flared**, white at its
+ * core, with what it paid. Under reduced motion each stands still, and an end
+ * dims in place.
  */
 
 import { AREA_ADJACENT, AREA_NEARBY } from "@vibewars/game-core";
@@ -29,6 +30,7 @@ import { smudgeLift } from "./holy-bond.js";
 import { bloom, HEAL_SECONDS } from "./holy-mend.js";
 import {
   flashRing,
+  HOLY_CORE,
   HOLY_GOLD,
   HOLY_LIGHT,
   holyMotes,
@@ -170,11 +172,26 @@ const BAR_HALF = 0.8;
 const HALO = 1.5;
 const HALO_ALPHA = 0.3;
 const PIECE_ALPHA = 0.95;
+/** How far a flared halo reaches, pieces, and the most it may, u: inside the rim. */
+export const FLARE_HALO = 2.5;
+export const FLARE_MOST = 2.1;
+const FLARE_ALPHA = 0.6;
+/** A flare's white core, pieces. */
+const FLARE_CORE = 0.6;
 
-/** A piece's gold and its halo in `tone`, and how far out its seat is full, u, round a point `out` u off. */
+/** A piece's gold and its halo in `tone`, its flare, and how far out its seat is full, u, round a point `out` u off. */
 interface PieceLook {
   readonly seat: { readonly reach: number; readonly out: number };
   paint(painter: SignaturePainter, place: Place, tone: number, alpha: number): void;
+  /** Flared: the swollen halo, the piece, and white at its core. None on a tongue, no engine's. */
+  flare?(painter: SignaturePainter, place: Place, tone: number, alpha: number): void;
+}
+
+/** A round piece's flared halo, `radius` u its own. */
+function flareHalo(painter: SignaturePainter, place: Place, radius: number, alpha: number): void {
+  painter.fillStyle(HOLY_LIGHT, FLARE_ALPHA * alpha);
+  const reach = Math.min(FLARE_MOST, radius * FLARE_HALO);
+  painter.fillCircle(place.at.x, place.at.y, reach * place.scale);
 }
 
 const PIECES: Readonly<Record<Piece, PieceLook>> = {
@@ -195,6 +212,14 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
       painter.fillStyle(tone, PIECE_ALPHA * alpha);
       painter.fillCircle(at.x, at.y, BEAD * scale);
     },
+    flare(painter, place, tone, alpha) {
+      const { at, scale } = place;
+      flareHalo(painter, place, BEAD, alpha);
+      painter.fillStyle(tone, PIECE_ALPHA * alpha);
+      painter.fillCircle(at.x, at.y, BEAD * scale);
+      painter.fillStyle(HOLY_CORE, alpha);
+      painter.fillCircle(at.x, at.y, BEAD * FLARE_CORE * scale);
+    },
   },
   bar: {
     seat: { reach: BAR_HALF + BAR / 2, out: 0 },
@@ -207,6 +232,12 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
         painter.fillCircle(end.x, end.y, (BAR / 2) * place.scale);
       }
     },
+    flare(painter, place, tone, alpha) {
+      const ends = [from(place, 0, -BAR_HALF), from(place, 0, BAR_HALF)];
+      stroke(painter, ends, BAR * FLARE_HALO * place.scale, HOLY_LIGHT, FLARE_ALPHA * alpha);
+      stroke(painter, ends, BAR * place.scale, tone, PIECE_ALPHA * alpha);
+      stroke(painter, ends, BAR * FLARE_CORE * place.scale, HOLY_CORE, alpha);
+    },
   },
   hollow: {
     seat: { reach: HOLLOW + HOLLOW_LINE / 2, out: 0 },
@@ -215,6 +246,15 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
       painter.fillCircle(at.x, at.y, HOLLOW * HALO * scale);
       painter.lineStyle(HOLLOW_LINE * scale, tone, PIECE_ALPHA * alpha);
       painter.strokeCircle(at.x, at.y, HOLLOW * scale);
+    },
+    // Its white fills the hole, inside the line.
+    flare(painter, place, tone, alpha) {
+      const { at, scale } = place;
+      flareHalo(painter, place, HOLLOW, alpha);
+      painter.lineStyle(HOLLOW_LINE * scale, tone, PIECE_ALPHA * alpha);
+      painter.strokeCircle(at.x, at.y, HOLLOW * scale);
+      painter.fillStyle(HOLY_CORE, alpha);
+      painter.fillCircle(at.x, at.y, (HOLLOW - HOLLOW_LINE / 2) * scale);
     },
   },
 };
@@ -244,6 +284,24 @@ function paintSeat(
   }
 }
 
+/** The pieces of `id`'s tell where they lie on `body`, risen `lift` radii. */
+function piecesOf(body: Body, id: ZealId, lift: number): { look: PieceLook; place: Place }[] {
+  const { slot, pieces }: Tell = TELLS[id];
+  const middle = slotAt(body, id);
+  const slotPlace = {
+    at: { x: middle.x, y: middle.y - lift * body.radius },
+    angle: slot * SLOT_TURN,
+    scale: scaleOf(body),
+  };
+  return pieces.map((piece, index) => ({
+    look: PIECES[piece],
+    place: {
+      ...slotPlace,
+      at: from(slotPlace, 0, (index - (pieces.length - 1) / 2) * PIECE_APART),
+    },
+  }));
+}
+
 /** `id`'s tell in its slot on `body`, risen `lift` radii, at `alpha`. */
 function paintTell(
   painter: SignaturePainter,
@@ -255,18 +313,9 @@ function paintTell(
   if (alpha <= 0) {
     return;
   }
-  const { slot, pieces, tone }: Tell = TELLS[id];
-  const middle = slotAt(body, id);
+  const { tone } = TELLS[id];
   const scale = scaleOf(body);
-  const angle = slot * SLOT_TURN;
-  const slotPlace = { at: { x: middle.x, y: middle.y - lift * body.radius }, angle, scale };
-  const placed = pieces.map((piece, index) => ({
-    look: PIECES[piece],
-    place: {
-      ...slotPlace,
-      at: from(slotPlace, 0, (index - (pieces.length - 1) / 2) * PIECE_APART),
-    },
-  }));
+  const placed = piecesOf(body, id, lift);
   // Both seats first, so neither darkens the other's gold.
   for (const { look, place } of placed) {
     const { reach, out } = look.seat;
@@ -329,6 +378,25 @@ const PAY_SPREAD = 5;
 /** How far the motes have risen while they stand under reduced motion. */
 const PAY_STILL = 0.3;
 
+/** How long an engine's tell stays flared, s: full for the first half, out by the end. */
+export const FLARE_SECONDS = 0.4;
+
+/** `id`'s tell flared on `body`, over the worn one: still and full under reduced motion. */
+function paintFlare(
+  painter: SignaturePainter,
+  body: Body,
+  id: ZealId,
+  { age, reducedMotion }: ImpactFrame,
+): void {
+  if (age >= FLARE_SECONDS) {
+    return;
+  }
+  const alpha = reducedMotion ? 1 : clamp01(2 * (1 - age / FLARE_SECONDS));
+  for (const { look, place } of piecesOf(body, id, 0)) {
+    look.flare?.(painter, place, TELLS[id].tone, alpha);
+  }
+}
+
 /** The ring from `start` px out of her feet to `reach`; at rest there under reduced motion. */
 function paintBurst(
   painter: SignaturePainter,
@@ -351,6 +419,10 @@ interface Gift {
   readonly on?: (hit: Pick<ImpactHit, "applied" | "removedIds" | "healed">) => boolean;
   /** Whether energy to her is part of it. */
   readonly energy?: true;
+  /** Whether its cast's own message gives it too. */
+  readonly atCast?: true;
+  /** Whether an engine gives it: the tell flares. */
+  readonly flares?: true;
   readonly ground?: (painter: SignaturePainter, frame: ImpactFrame) => void;
   readonly air?: (painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit) => void;
 }
@@ -364,9 +436,8 @@ const STRIKES: Gift = {
 };
 /** Mystic Corruption's end: Disease lifting off each body it left. */
 const CURES: Gift = { on: (hit) => hit.removedIds.includes("disease"), air: smudgeLift };
-/** Pious Renewal's end heals her too: the bloom on her chest. */
-const RENEWS: Gift = {
-  energy: true,
+/** Health to her: the bloom on her chest. */
+const HEALS: Gift = {
   on: (hit) => hit.healed > 0,
   air(painter, frame, hit) {
     const k = frame.reducedMotion ? 1 : (2 * frame.age) / HEAL_SECONDS;
@@ -374,6 +445,8 @@ const RENEWS: Gift = {
   },
 };
 const PAYS: Gift = { energy: true };
+/** Pious Renewal's end gives both. */
+const RENEWS: Gift = { ...HEALS, ...PAYS };
 
 /** The ring reaches this far, and the strike may be placed at any body in it or at her. */
 function burstBounds(reach: number, x: number, y: number): Box {
@@ -381,14 +454,15 @@ function burstBounds(reach: number, x: number, y: number): Box {
   return { left: x - out, top: y - out - RAY_HEIGHT, right: x + out, bottom: y + out };
 }
 
-/** `id`'s impact: the burst to `reach` px on its cast's message alone, and `gift` on any later one. */
+/** `id`'s impact: the burst to `reach` px on its cast's message alone, and `gift` on any later one, or on both. */
 function zealImpact(id: ZealId, reach: number | undefined, gift: Gift | undefined): ImpactArt {
   const gave = gift?.on ?? (() => false);
+  const gives = ({ casterApplied }: Pick<ImpactFrame, "casterApplied">): boolean =>
+    gift?.atCast === true || !casterApplied.includes(id);
   return {
     takes: (strike) =>
-      strike.casterApplied.includes(id)
-        ? reach !== undefined
-        : (gift?.energy === true && strike.energy) || strike.hits.some(gave),
+      (reach !== undefined && strike.casterApplied.includes(id)) ||
+      (gives(strike) && ((gift?.energy === true && strike.energy) || strike.hits.some(gave))),
     life: () => OUT_SECONDS,
     paintGround(painter, frame) {
       if (!frame.casterApplied.includes(id)) {
@@ -401,16 +475,20 @@ function zealImpact(id: ZealId, reach: number | undefined, gift: Gift | undefine
     },
     paintAir(painter, frame) {
       const feet = frame.casterFeet;
-      if (frame.casterApplied.includes(id)) {
-        if (feet !== undefined && reach !== undefined) {
-          holyRay(painter, feet, RAY_WIDTH, RAY_HEIGHT, rayBeat(frame));
-        }
+      if (feet !== undefined && reach !== undefined && frame.casterApplied.includes(id)) {
+        holyRay(painter, feet, RAY_WIDTH, RAY_HEIGHT, rayBeat(frame));
+      }
+      if (!gives(frame)) {
         return;
+      }
+      const paid = gift?.energy === true && frame.energy;
+      if (gift?.flares === true && feet !== undefined && (paid || frame.hits.some(gave))) {
+        paintFlare(painter, { at: feet, radius: ACTOR_RADIUS }, id, frame);
       }
       for (const hit of frame.hits.filter(gave)) {
         gift?.air?.(painter, frame, hit);
       }
-      if (gift?.energy === true && frame.energy && feet !== undefined) {
+      if (paid && feet !== undefined) {
         const slot = slotAt({ at: feet, radius: ACTOR_RADIUS }, id);
         const k = frame.reducedMotion ? PAY_STILL : clamp01(frame.age / OUT_SECONDS);
         holyMotes(painter, slot, PAY_MOTES, PAY_SPREAD, frame.seed, k);
@@ -437,6 +515,7 @@ export const HOLY_ZEALS_SIGNATURES: SignatureTable = {
     "balthazars-rage",
     zealImpact("balthazars-rage", AREA_NEARBY, undefined),
   ),
+  // Paid at its early end and, the +1, on each hit (E2): the same motes.
   "dervish.zealous-renewal": zeal("zealous-renewal", {
     ...zealImpact("zealous-renewal", AREA_NEARBY, PAYS),
     energyOnly: true,
@@ -452,8 +531,21 @@ export const HOLY_ZEALS_SIGNATURES: SignatureTable = {
     ...zealImpact("pious-renewal", undefined, RENEWS),
     energyOnly: true,
   }),
-  "dervish.eremites-zeal": zeal("eremites-zeal"),
-  "dervish.meditation": zeal("meditation"),
-  "dervish.arcane-zeal": zeal("arcane-zeal"),
-  "dervish.mystic-vigor": zeal("mystic-vigor"),
+  // The engines and the payoffs (E2).
+  "dervish.eremites-zeal": zeal("eremites-zeal", {
+    ...zealImpact("eremites-zeal", undefined, { ...PAYS, atCast: true }),
+    energyOnly: true,
+  }),
+  "dervish.meditation": zeal("meditation", {
+    ...zealImpact("meditation", undefined, { ...PAYS, flares: true }),
+    energyOnly: true,
+  }),
+  "dervish.arcane-zeal": zeal("arcane-zeal", {
+    ...zealImpact("arcane-zeal", undefined, { ...PAYS, flares: true }),
+    energyOnly: true,
+  }),
+  "dervish.mystic-vigor": zeal(
+    "mystic-vigor",
+    zealImpact("mystic-vigor", undefined, { ...HEALS, flares: true }),
+  ),
 };
