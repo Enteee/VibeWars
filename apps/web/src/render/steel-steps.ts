@@ -314,7 +314,7 @@ const BRAND_TURN = 0.2;
  * the nearest turned about the foe that does, for a missing brand would read
  * as a miss; none past the turn.
  */
-function brandOf({ hit, land }: Aimed, bodies: readonly BarBody[]): Landing | undefined {
+export function brandOf({ hit, land }: Aimed, bodies: readonly BarBody[]): Landing | undefined {
   const clears = (at: Point): boolean => !inBands(at, bodies, BRAND + BRAND_IRON);
   const slid = slidFrom(land.at, (at) => (clears(at) ? { ...land, at } : undefined));
   if (slid !== undefined) {
@@ -336,7 +336,7 @@ function brandOf({ hit, land }: Aimed, bodies: readonly BarBody[]): Landing | un
 const outAt = (angle: number): Point => ({ x: Math.cos(angle), y: Math.sin(angle) });
 
 /** The brand: the band's mark, an iron ring with the gold line across it. */
-function paintBrand(painter: SignaturePainter, { at, angle }: Landing, alpha: number): void {
+export function paintBrand(painter: SignaturePainter, { at, angle }: Landing, alpha: number): void {
   painter.fillStyle(IRON, alpha);
   painter.fillCircle(at.x, at.y, BRAND + BRAND_IRON);
   painter.fillStyle(SHADOW, alpha);
