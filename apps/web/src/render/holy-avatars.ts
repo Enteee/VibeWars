@@ -76,6 +76,8 @@ const HALO = 1.3;
 const HALO_ALPHA = 0.28;
 const FLARE_HALO = 1.8;
 const FLARE_ALPHA = 0.6;
+/** The discs a halo is laid in, widest first, so that it has no edge. */
+const HALO_DISCS = 3;
 /** Her drawn radius in a form, where no frame carries it. */
 const GROWN = ACTOR_RADIUS * FORM_SCALE;
 /** Where the aura ends, px from her centre: a god's ring starts there. */
@@ -214,8 +216,15 @@ function paintSigns(
   for (const sign of signPoints(off(at, 0, -lift), radius)) {
     paintSeat(painter, sign.at, HALF + SEAT_PAST, SEAT_FEATHER, alpha, SIGN_SEAT);
     // Gold under the white, as a zeal's flare (#6094): light on light is lost.
-    painter.fillStyle(flared ? HOLY_GOLD : HOLY_LIGHT, (flared ? FLARE_ALPHA : HALO_ALPHA) * alpha);
-    painter.fillCircle(sign.at.x, sign.at.y, HALF * (flared ? FLARE_HALO : HALO));
+    const strong = flared ? FLARE_ALPHA : HALO_ALPHA;
+    painter.fillStyle(
+      flared ? HOLY_GOLD : HOLY_LIGHT,
+      (1 - (1 - strong) ** (1 / HALO_DISCS)) * alpha,
+    );
+    for (let disc = 0; disc < HALO_DISCS; disc += 1) {
+      const size = (flared ? FLARE_HALO : HALO) * (1 - 0.2 * disc);
+      painter.fillCircle(sign.at.x, sign.at.y, HALF * size);
+    }
     SIGNS[id](painter, sign.at, sign.side, flared ? HOLY_CORE : HOLY_GOLD, alpha);
   }
 }
