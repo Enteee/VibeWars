@@ -2292,6 +2292,17 @@ describe("playsAtCaster (#5386)", () => {
     expect(away("me")).toMatchObject({ stepped: true, onCaster: true, hits: [] });
     expect(away("them")).toMatchObject({ stepped: false });
   });
+
+  it("knows its caster traded places, and not another's trade (#6043)", () => {
+    const swapped = (targetId: string) =>
+      signatureStrikeOf({
+        ...beat,
+        skillId: "assassin.swap",
+        events: [{ kind: "shadow-swapped", targetId, withId: "minion" }],
+      });
+    expect(swapped("me")).toMatchObject({ stepped: true, hits: [] });
+    expect(swapped("them")).toBeUndefined();
+  });
 });
 
 describe("the rider preparations' messages (#5517)", () => {

@@ -215,8 +215,9 @@ export interface SignatureStrike {
   /**
    * Whether it shadow stepped its caster (#5411), as Consume Corpse does: its
    * `shadow-stepped` event on the caster, `shadow-stepped-back` (#6008) as
-   * Shadow Fang returns her, or `shadow-stepped-away` (#6023) as Heart of
-   * Shadow takes her off, though she may not have moved.
+   * Shadow Fang returns her, `shadow-stepped-away` (#6023) as Heart of
+   * Shadow takes her off, or `shadow-swapped` (#6043) as Swap does, though
+   * she may not have moved.
    */
   readonly stepped: boolean;
   /**
@@ -467,7 +468,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (
       (event.kind === "shadow-stepped" ||
         event.kind === "shadow-stepped-away" ||
-        event.kind === "shadow-stepped-back") &&
+        event.kind === "shadow-stepped-back" ||
+        event.kind === "shadow-swapped") &&
       event.targetId === message.casterSessionId
     ) {
       // The step is read off the caster's feet jumping, its art from where it stood (#5411).
