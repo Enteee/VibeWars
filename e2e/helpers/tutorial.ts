@@ -871,15 +871,18 @@ export function learnTests(mapId: string): void {
     await expect(page.locator(".tutorial-frame[data-mark]")).toHaveCount(0);
     // #4580: the tutor yells and storms off toward the foes, never stuck at the spawn.
     await expect.poll(() => hasSaid("CHAAAAARGE!"), { timeout: 15_000 }).toBe(true);
-    const tutorAt = async (): Promise<number[]> =>
-      ((await frame.getAttribute("data-tutor")) ?? "").split(",").map(Number);
-    await expect.poll(async () => (await tutorAt()).length, { timeout: 15_000 }).toBe(3);
-    const [fromX = 0, fromY = 0] = await tutorAt();
+    // Measured from the idle player (#6080): a late first read may find the tutor already there.
+    const bodyAt = async (hook: "data-tutor" | "data-self"): Promise<number[]> =>
+      ((await frame.getAttribute(hook)) ?? "").split(",").map(Number);
+    for (const hook of ["data-tutor", "data-self"] as const) {
+      await expect.poll(async () => (await bodyAt(hook)).length, { timeout: 15_000 }).toBe(3);
+    }
     await expect
       .poll(
         async () => {
-          const [x = fromX, y = fromY] = await tutorAt();
-          return Math.hypot(x - fromX, y - fromY);
+          const [tutorX = NaN, tutorY = NaN] = await bodyAt("data-tutor");
+          const [selfX = NaN, selfY = NaN] = await bodyAt("data-self");
+          return Math.hypot(tutorX - selfX, tutorY - selfY);
         },
         { timeout: 20_000 },
       )
