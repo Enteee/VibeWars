@@ -530,8 +530,15 @@ const GRAIN_RIM = 0.35;
 /** The share of its life the burst holds. */
 const BURST_HOLD = 0.5;
 
+/** What a powder's burst and smear read off their frame. */
+type PowderFrame = Pick<ImpactFrame, "age" | "reducedMotion" | "seed">;
+
 /** Blinding Powder's burst out of the body it was used on: hard grains to the adjacent radius, thinning. */
-function paintBurst(painter: SignaturePainter, frame: ImpactFrame, foe: ImpactHit): void {
+export function paintBurst(
+  painter: SignaturePainter,
+  frame: PowderFrame,
+  foe: Pick<ImpactHit, "at" | "tall">,
+): void {
   if (frame.age >= (frame.reducedMotion ? STILL_FLASH : BURST_SECONDS)) {
     return;
   }
@@ -592,7 +599,11 @@ const EYES_DOWN = 2;
 const SMEAR_HOLD = 0.7;
 
 /** The powder across a blinded body's eyes. */
-function paintSmear(painter: SignaturePainter, frame: ImpactFrame, { at, tall }: ImpactHit): void {
+export function paintSmear(
+  painter: SignaturePainter,
+  frame: PowderFrame,
+  { at, tall }: ImpactHit,
+): void {
   if (frame.age >= (frame.reducedMotion ? STILL_FLASH : SMEAR_SECONDS)) {
     return;
   }

@@ -1020,7 +1020,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * skill was used on (#5933); steel's step is drawn only when its caster stepped
  * (#6008); Sadist's gain is drawn only on her own heal (#6009); Leader's Zeal
  * gathers only where Energy came (#5984); the no-attribute signets draw only
- * what was gained or lost (#5990).
+ * what was gained or lost (#5990); Smoke Powder Defense smears only the bodies
+ * it blinded (#6038).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1035,7 +1036,9 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.scorpion-wire": STEPPED,
   "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
   "assassin.shadow-fang": STEPPED,
+  "assassin.shadow-of-haste": STEPPED,
   "assassin.shadow-prison": STEPPED,
+  "assassin.smoke-powder-defense": { hits: [hit({ applied: ["blind"] })] },
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
