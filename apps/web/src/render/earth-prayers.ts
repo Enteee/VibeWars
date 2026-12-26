@@ -60,7 +60,7 @@ interface Coat {
   readonly lit: number;
   readonly edge: number;
 }
-const SAND: Coat = { face: SAND_GRAIN, dark: SAND_SHADE, lit: DUST_LIT, edge: EDGE };
+export const SAND: Coat = { face: SAND_GRAIN, dark: SAND_SHADE, lit: DUST_LIT, edge: EDGE };
 /** Ebon Dust Aura's black, edged in the glint: it lies on a dark body. */
 const BLACK: Coat = {
   face: OBSIDIAN_MID,
@@ -70,7 +70,7 @@ const BLACK: Coat = {
 };
 
 /** The point `out` px from `at` at `angle`. */
-const polar = (at: Point, out: number, angle: number): Point => ({
+export const polar = (at: Point, out: number, angle: number): Point => ({
   x: at.x + Math.cos(angle) * out,
   y: at.y + Math.sin(angle) * out,
 });
@@ -95,8 +95,8 @@ function paintGrain(
 /** The hem's arc round the body, rad, its lobes, and its inner edge, a share of the radius. */
 export const HEM_FROM = 0.06 * TURN;
 export const HEM_TO = 0.44 * TURN;
-const HEM_LONG = HEM_TO - HEM_FROM;
-const LOBES = 5;
+export const HEM_LONG = HEM_TO - HEM_FROM;
+export const LOBES = 5;
 export const HEM_IN = 0.68;
 /** Where a lobe's middle lies, a share of the radius, and its half length and half depth, px at radius 14. */
 const LOBE_AT = 0.85;
@@ -107,17 +107,17 @@ const LUMP_POINTS = 9;
 export const FORM_SECONDS = 0.4;
 const LOBE_LAG = 0.3;
 /** The end: Earth's 600 ms, and how far the lumps go out, radii, and down, px. */
-const CRUMBLE_SECONDS = 0.6;
+export const CRUMBLE_SECONDS = 0.6;
 const CRUMBLE_OUT = 0.45;
 const CRUMBLE_FALL = 3;
 /** The one moment of it held under reduced motion. */
-const CRUMBLE_STILL = 0.6;
+export const CRUMBLE_STILL = 0.6;
 
 /** Lobe `index`'s angle. */
-const lobeAngle = (index: number): number => HEM_FROM + ((index + 0.5) / LOBES) * HEM_LONG;
+export const lobeAngle = (index: number): number => HEM_FROM + ((index + 0.5) / LOBES) * HEM_LONG;
 
 /** One lump of the crust at `at`: `long` and `deep` its half axes, the long one along `angle`. */
-function paintLump(
+export function paintLump(
   painter: SignaturePainter,
   at: Point,
   angle: number,
@@ -209,7 +209,7 @@ function paintCrumble(painter: SignaturePainter, frame: OnBodyFrame, t: number, 
 // --- The signs --------------------------------------------------------------------------
 
 /** One thorn from `from` out along `angle`: dark-edged sand, one side shaded. */
-function paintThorn(
+export function paintThorn(
   painter: SignaturePainter,
   from: Point,
   angle: number,
@@ -412,7 +412,7 @@ const EYE_GRAINS = 12;
 const EYE_ROW = 6;
 
 /** The middle of the eyes of a body at `feet`, `tall` high. */
-function eyesAt(feet: Point, tall: number): Point {
+export function eyesAt(feet: Point, tall: number): Point {
   const head = headAt(feet, tall);
   return { x: head.x, y: head.y + EYES_DOWN };
 }
@@ -469,12 +469,12 @@ export function hemOwner(worn: readonly string[]): string | undefined {
 const coatOf = (worn: readonly string[]): Coat => (worn.includes(EBON) ? BLACK : SAND);
 
 /** A look's size scale: 1 on a body of radius 14, the study's. */
-function scaleOf(frame: OnBodyFrame): number {
+export function scaleOf(frame: OnBodyFrame): number {
   return frame.radius / ACTOR_RADIUS;
 }
 
 /** How far a prayer has formed, 0..1: whole once renewed, and under reduced motion. */
-function formedOf(frame: OnBodyFrame): number {
+export function formedOf(frame: OnBodyFrame): number {
   return frame.reducedMotion || frame.renewedAt !== null
     ? 1
     : clamp01(elapsed(frame) / FORM_SECONDS);

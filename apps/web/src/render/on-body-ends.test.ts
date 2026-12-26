@@ -32,6 +32,7 @@ const frame: OnBodyFrame = {
   endedBySwing: false,
   health: 1,
   releasedBy: null,
+  stoppedKnockdown: false,
   hexed: false,
   minion: undefined,
   bound: 0,

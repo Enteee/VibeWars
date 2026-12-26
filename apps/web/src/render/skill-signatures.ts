@@ -651,6 +651,12 @@ export interface OnBodyFrame {
    * under her release ends without an end beat.
    */
   readonly releasedBy: string | null;
+  /**
+   * Whether this status went stopping a knockdown, from its `status-removed`
+   * in the message of a skill that knocks down; `false` while worn, run out,
+   * spent or stripped (#6017): Fleeting Stability's sole breaks in two.
+   */
+  readonly stoppedKnockdown: boolean;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**
@@ -701,7 +707,7 @@ export interface OnBodyEnd {
   /**
    * Paints it `t` of the way through, 0..1: over the body, inside the art's
    * bounds plus a fall. `frame` tells how it ended, read afresh each frame:
-   * `spentBy`, `endedBySwing` and `releasedBy`.
+   * `spentBy`, `endedBySwing`, `releasedBy` and `stoppedKnockdown`.
    */
   paint(painter: SignaturePainter, frame: OnBodyFrame, t: number): void;
 }

@@ -937,6 +937,7 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     // Nothing a strike draws reads it.
     health: 1,
     releasedBy: null,
+    stoppedKnockdown: false,
     hexed: false,
     minion: undefined,
     bound: 0,

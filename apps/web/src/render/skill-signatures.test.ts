@@ -1031,7 +1031,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * Guiding Hands draws only the Blind it cured (#6005); Attacker's Insight and
  * Lyssa's Haste end only on a foe left Weak or interrupted, and Enchanted Haste
  * draws only the condition it cured (#6006); steel's strips and Signet of Malice
- * cut only what was lost (#6044).
+ * cut only what was lost (#6044); Vital Boon's lip sinks only under its heal,
+ * and Conviction's brow drops only on a cure (#6017).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1063,11 +1064,13 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
   "assassin.wastrels-collapse": STEPPED,
   "dervish.attackers-insight": { hits: [hit({ applied: ["weakness"] })] },
+  "dervish.conviction": { hits: [hit({ removedIds: ["blind"] })] },
   "dervish.enchanted-haste": { casterRemoved: ["poison"] },
   "dervish.grenths-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.guiding-hands": { casterRemoved: ["blind"] },
   "dervish.harriers-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.lyssas-haste": { hits: [hit({ interrupted: true })] },
+  "dervish.vital-boon": { hits: [hit({ healed: 1 })] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
   "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },
