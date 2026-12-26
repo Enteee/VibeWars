@@ -216,7 +216,8 @@ export interface SignatureStrike {
    * Whether it shadow stepped its caster (#5411), as Consume Corpse does: its
    * `shadow-stepped` event on the caster, `shadow-stepped-back` (#6008) as
    * Shadow Fang returns her, `shadow-stepped-away` (#6023) as Heart of
-   * Shadow takes her off, or `shadow-swapped` (#6043) as Swap does, though she may not have moved.
+   * Shadow takes her off, or `shadow-swapped` (#6043) as Swap does, though
+   * she may not have moved.
    */
   readonly stepped: boolean;
   /**
