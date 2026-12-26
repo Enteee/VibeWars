@@ -1,8 +1,10 @@
 /** The Dervish's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
+import { EARTH_PRAYERS_SIGNATURES } from "../earth-prayers.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import { STEEL_SCYTHES_SIGNATURES } from "../steel-scythes.js";
 
 export const DERVISH_SIGNATURES: SignatureTable = {
   ...STEEL_SCYTHES_SIGNATURES,
+  ...EARTH_PRAYERS_SIGNATURES,
 };

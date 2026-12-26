@@ -39,7 +39,7 @@ import type {
 /** The shaded right third of every upright, and the kerb's inner line. */
 const FACET = 0x4a453c;
 /** The line round every stone and outside every kerb. */
-const EDGE = 0x1f1c18;
+export const EDGE = 0x1f1c18;
 /** The lit top of every upright. */
 const OCHRE_PALE = 0xd9b27a;
 /** Ward Against Foes' damp soil, under its ripples. */
