@@ -1,5 +1,15 @@
+import type { StatusId } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { signatureOf, type ImpactFrame, type OnBodyFrame, type Point } from "./skill-signatures.js";
+import { playsAtCaster } from "./combat-feedback.js";
+import { ENCHANT_RING_OFFSET, ENCHANTMENT_COLOUR } from "./body-rings.js";
+import { GOLD } from "./fire-signatures.js";
+import {
+  signatureOf,
+  type CastFrame,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
 import {
   blowOn,
   bodyArt,
@@ -15,7 +25,16 @@ import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { STEP_SECONDS, STEP_STILL } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { FAULT_OPENS, FAULT_SECONDS, FAULT_STILL } from "./steel-tethers.js";
+import {
+  CUTS,
+  FAULT_OPENS,
+  FAULT_SECONDS,
+  FAULT_STILL,
+  PARINGS,
+  PIECE_FLIES,
+  PIECES_MOST,
+  SLICE_SECONDS,
+} from "./steel-tethers.js";
 import { ELITE_GOLD, STEEL_EDGE } from "./steel-vocab.js";
 import { SHADOW_WAYS, shadeIndex, shadePlace, TETHERS, tethersOf } from "./steel-ways.js";
 
@@ -280,5 +299,188 @@ describe("the fault under Wastrel's Collapse (K1)", () => {
     expect(shoved(fault(0, still))).toBeCloseTo(shoved(fault(FAULT_OPENS)));
     expect(fault(FAULT_STILL - 0.01, still)).toEqual(fault(0, still));
     expect(fault(FAULT_STILL, still)).toEqual([]);
+  });
+});
+
+const LIFT = "assassin.lift-enchantment";
+const ASSAULT = "assassin.assault-enchantments";
+const TWILIGHT = "assassin.signet-of-twilight";
+const MALICE = "assassin.signet-of-malice";
+const STRIPS = [LIFT, ASSAULT, TWILIGHT];
+const RING = R + ENCHANT_RING_OFFSET;
+
+/** The foe at 300, 300, her due west: the line from her to it is due east. */
+const FOE = { x: 300, y: 300 };
+let seeds = 6000;
+/** A strike on a foe that lost `count` enchantments, as `removalHits` makes its hit. */
+const stripped = (count: number, at: Partial<ImpactFrame> = {}): Partial<ImpactFrame> => ({
+  hits: [hit({ at: FOE, damage: 0, removed: count, removedEnchantments: count })],
+  casterFeet: { x: 200, y: 300 },
+  caster: { x: 200, y: 279 },
+  radius: R,
+  step: undefined,
+  seed: (seeds += 1),
+  ...at,
+});
+/** Malice's strike, playing on her at `FEET`, `count` conditions gone. */
+const pared = (count: number, at: Partial<ImpactFrame> = {}): Partial<ImpactFrame> => ({
+  at: FEET,
+  casterFeet: FEET,
+  radius: R,
+  step: undefined,
+  casterRemoved: Array.from({ length: count }, () => "bleeding"),
+  ...at,
+});
+const angleOf = (points: readonly Point[], at: Point): number => {
+  const middle = points[Math.floor(points.length / 2)] ?? at;
+  return Math.atan2(middle.y - at.y, middle.x - at.x);
+};
+/** The middles of the brass pieces, rad off due east. */
+const cuts = (painted: readonly Mark[]): number[] =>
+  inColour(painted, ENCHANTMENT_COLOUR).map(({ points }) => angleOf(points, FOE));
+/** Compares angles, rad, whichever way round each was read. */
+const expectAngles = (found: readonly number[], wanted: readonly number[]): void => {
+  expect(found).toHaveLength(wanted.length);
+  found.forEach((angle, index) => {
+    expect(Math.cos(angle - (wanted[index] ?? NaN))).toBeCloseTo(1);
+  });
+};
+
+describe("the strips and the signets (K2)", () => {
+  it("casts the two signets alone, and asks for no empty target", () => {
+    for (const id of [...STRIPS, MALICE]) {
+      const signature = signatureOf(id);
+      expect(signature?.cast !== undefined, id).toBe(id === TWILIGHT || id === MALICE);
+      expect(signature?.impact?.removalHits === true, id).toBe(id !== MALICE);
+      expect(signature?.impact?.casterRemovedOnly === true, id).toBe(id === MALICE);
+      expect(signature?.impact?.emptyTarget, id).toBeUndefined();
+    }
+  });
+
+  it.each(STRIPS)("%s takes a message that stripped an enchantment, and no other", (id) => {
+    const art = signatureOf(id)?.impact;
+    const used = { kind: "skill-used", casterId: "me", skillId: id, targetId: "them" } as const;
+    const lost = (statusId: StatusId) =>
+      strikeSent(id, [used, { kind: "status-removed", targetId: "them", statusId }]);
+    const cut = lost("aura-of-displacement");
+    expect(cut?.hits.map(({ removedEnchantments }) => removedEnchantments)).toEqual([1]);
+    expect(cut !== undefined && art?.takes?.(cut)).toBe(true);
+    const bled = lost("bleeding");
+    expect(bled !== undefined && art?.takes?.(bled)).toBe(false);
+    expect(strikeSent(id, [used])).toBeUndefined();
+  });
+
+  it("plays Malice on her for her own conditions, and on nobody else", () => {
+    const art = signatureOf(MALICE)?.impact;
+    const used = { kind: "skill-used", casterId: "me", skillId: MALICE, targetId: "them" } as const;
+    const cured = strikeSent(MALICE, [
+      used,
+      { kind: "status-removed", targetId: "me", statusId: "bleeding" },
+      { kind: "status-removed", targetId: "me", statusId: "poison" },
+    ]);
+    expect(cured?.casterRemoved).toHaveLength(2);
+    expect(cured !== undefined && art?.takes?.(cured)).toBe(true);
+    expect(cured !== undefined && art !== undefined && playsAtCaster(cured, art)).toBe(true);
+    expect(cured !== undefined && art?.takes?.({ ...cured, casterRemoved: [] })).toBe(false);
+    expect(strikeSent(MALICE, [used])).toBeUndefined();
+  });
+
+  it("cuts one piece for each enchantment off the line to the foe, four at most", () => {
+    for (const id of [LIFT, TWILIGHT]) {
+      for (const count of [1, 2, 4, 6]) {
+        const at = CUTS.slice(0, Math.min(count, PIECES_MOST));
+        expectAngles(cuts(air(id, 0.05, stripped(count))), at);
+        const north = stripped(count, { casterFeet: { x: 300, y: 400 } });
+        expectAngles(
+          cuts(air(id, 0.05, north)),
+          at.map((cut) => cut - Math.PI / 2),
+        );
+      }
+    }
+  });
+
+  it("cuts the whole ring in quarters under a cross for Assault, however many went", () => {
+    const seed = 5999;
+    const painted = air(ASSAULT, 0.05, stripped(1, { seed }));
+    expectAngles(cuts(painted), [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
+    expect(air(ASSAULT, 0.05, stripped(6, { seed }))).toEqual(painted);
+    const lean = ({ points }: Mark): number => {
+      const [from, to] = [points[0] ?? FOE, points.at(-1) ?? FOE];
+      return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+    };
+    const lines = inColour(painted, STEEL_EDGE).slice(-2);
+    expect(lines.map(lean).map(Math.round)).toEqual([45, -45]);
+    const gold = inColour(painted, ELITE_GOLD);
+    expect(gold.map(lean).map(Math.round)).toEqual([45]);
+    expect(inColour(air(LIFT, 0.05, stripped(1)), ELITE_GOLD)).toEqual([]);
+  });
+
+  it("lays the dual's ghost under Assault alone, from a hit no blow aimed", () => {
+    expect(ground(ASSAULT, 0.05, stripped(1)).length).toBeGreaterThan(0);
+    expect(ground(LIFT, 0.05, stripped(1))).toEqual([]);
+    expect(ground(TWILIGHT, 0.05, stripped(1))).toEqual([]);
+  });
+
+  it("lands the brand for Twilight alone", () => {
+    expect(inColour(air(TWILIGHT, 0.05, stripped(2)), GOLD)).toHaveLength(1);
+    expect(inColour(air(LIFT, 0.05, stripped(1)), GOLD)).toEqual([]);
+    expect(inColour(air(ASSAULT, 0.05, stripped(2)), GOLD)).toEqual([]);
+  });
+
+  it("flings a piece 3 u out by 150 ms, fades it, and is gone by 300", () => {
+    const outAt = (age: number): number => {
+      const [piece] = inColour(air(LIFT, age, stripped(1)), ENCHANTMENT_COLOUR);
+      return off(piece?.points[Math.floor(piece.points.length / 2)] ?? FOE, FOE) - RING;
+    };
+    expect(outAt(0)).toBeCloseTo(0);
+    expect(outAt(0.15)).toBeCloseTo(PIECE_FLIES);
+    expect(outAt(0.25)).toBeCloseTo(PIECE_FLIES);
+    expect(air(LIFT, 0.25, stripped(1))[0]?.alpha).toBeLessThan(0.5);
+    for (const id of STRIPS) {
+      expect(air(id, SLICE_SECONDS, stripped(4)), id).toEqual([]);
+    }
+    expect(air(MALICE, SLICE_SECONDS, pared(4))).toEqual([]);
+  });
+
+  it("takes a paring off her own rim for each condition, four at most, and none off a foe", () => {
+    for (const count of [1, 2, 4, 6]) {
+      const painted = air(MALICE, 0.05, pared(count));
+      expect(round(painted, FEET)).toBe(painted.length);
+      expectAngles(
+        inColour(painted, STEEL_EDGE).map(({ points }) => angleOf(points, FEET)),
+        PARINGS.slice(0, Math.min(count, PIECES_MOST)),
+      );
+    }
+    expect(ground(MALICE, 0.05, pared(2))).toEqual([]);
+  });
+
+  it("is one still for 150 ms under reduced motion", () => {
+    const still = { reducedMotion: true, seed: 5998 };
+    for (const id of [...STRIPS, MALICE]) {
+      const at = id === MALICE ? pared(2, still) : stripped(2, still);
+      expect(air(id, 0.1, at).length, id).toBeGreaterThan(0);
+      expect(air(id, 0.1, at), id).toEqual(air(id, 0, at));
+      expect(air(id, 0.16, at), id).toEqual([]);
+      expect(ground(id, 0.16, at), id).toEqual([]);
+    }
+  });
+
+  it.each([TWILIGHT, MALICE])("%s casts H's band, shut from the start when still", (id) => {
+    const casting = (progress: number, at: Partial<CastFrame> = {}): Mark[] =>
+      marks((painter) => {
+        signatureOf(id)?.cast?.paintAir(painter, {
+          hand: { x: 209, y: 267 },
+          feet: { x: 200, y: 281 },
+          facing: { x: 1, y: 0 },
+          beat: { phase: "casting", skillId: id, progress, seconds: 1 },
+          corpses: [],
+          clock: 0,
+          reducedMotion: false,
+          seed: 3,
+          ...at,
+        });
+      });
+    expect(casting(0.4)).not.toEqual(casting(0.8));
+    expect(casting(0, { reducedMotion: true })).toEqual(casting(1));
   });
 });
