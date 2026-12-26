@@ -227,6 +227,41 @@ export class SpentEnds {
   }
 }
 
+/**
+ * The released map (#5994): which of a body's own skills took each status
+ * off it, read from the `status-removed` events a skill's message carries on
+ * its caster, so an enchantment a Dervish releases ends without its own end
+ * beat. A foe's strip is another caster's, and a run-out or a use no removal.
+ */
+export class ReleasedEnds {
+  /** Each release by body and status. */
+  readonly #byKey = new Map<string, { readonly skillId: string; readonly at: number }>();
+
+  /** Forget every release: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take what `message`, if a skill's, took off its own caster as released at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "skill") {
+      return;
+    }
+    for (const event of events) {
+      if (event.kind === "status-removed" && event.targetId === casterSessionId) {
+        this.#byKey.set(`${casterSessionId}\u0000${event.statusId}`, { skillId, at: clock });
+      }
+    }
+  }
+
+  /** The skill by which `actorId` released `statusId`, as it stands at `clock`, read as `SpentEnds.of` is. */
+  public of(actorId: string, statusId: string, clock: number): string | null {
+    const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end.skillId : null;
+  }
+}
+
 interface SpentEnd {
   readonly skillId: string | null;
   readonly at: number;

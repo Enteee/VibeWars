@@ -625,6 +625,13 @@ export interface OnBodyFrame {
    * stripped or spent by a skill (#5485): Enraging Charge thrown by a hit.
    */
   readonly endedBySwing: boolean;
+  /**
+   * The skill of its body's own that took this status off, from the
+   * `status-removed` in that skill's message; `null` while worn, run out,
+   * spent by a use or stripped by another (#5994): a Dervish's enchantment
+   * under her release ends without an end beat.
+   */
+  readonly releasedBy: string | null;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**
@@ -672,7 +679,11 @@ export interface OnBodyArt {
 export interface OnBodyEnd {
   /** How long it plays, s. */
   readonly seconds: number;
-  /** Paints it `t` of the way through, 0..1: over the body, inside the art's bounds plus a fall. */
+  /**
+   * Paints it `t` of the way through, 0..1: over the body, inside the art's
+   * bounds plus a fall. `frame` tells how it ended, read afresh each frame:
+   * `spentBy`, `endedBySwing` and `releasedBy`.
+   */
   paint(painter: SignaturePainter, frame: OnBodyFrame, t: number): void;
 }
 
