@@ -720,9 +720,9 @@ export function toArenaSnapshot(
         cape:
           player.guildCape === undefined
             ? undefined
-            : rings.formed
-              ? ashCape(capeLook(player.guildCape))
-              : capeLook(player.guildCape),
+            : rings.form === undefined
+              ? capeLook(player.guildCape)
+              : ashCape(capeLook(player.guildCape), rings.form),
         bot: player.bot,
         position: { x: player.x, y: player.y },
         layer: player.layer,
@@ -749,7 +749,8 @@ export function toArenaSnapshot(
         radius:
           (player.creature === undefined
             ? ACTOR_RADIUS
-            : CREATURE_DRAWN_RADIUS[player.creature.look]) * (rings.formed ? FORM_SCALE : 1),
+            : CREATURE_DRAWN_RADIUS[player.creature.look]) *
+          (rings.form === undefined ? 1 : FORM_SCALE),
         team:
           player.sessionId === match.selfSessionId
             ? ("self" as const)
@@ -777,7 +778,7 @@ export function toArenaSnapshot(
         enchanted: rings.enchanted,
         stanced: rings.stanced,
         hexed: rings.hexed,
-        formed: rings.formed,
+        formed: rings.form !== undefined,
         cursed:
           !player.dead &&
           cursedBy(

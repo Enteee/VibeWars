@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { STATUS_DEFINITIONS, type StatusCategory } from "@vibewars/game-core";
 
+import { FORM_ASH } from "./body-painter.js";
 import {
   BODY_RING_WIDTH,
   ENCHANT_MOTES,
@@ -47,7 +48,7 @@ function flagsOf(ids: readonly string[]): ReturnType<typeof bodyFlags> {
   return bodyFlags(ids.map((id) => ({ id })));
 }
 
-const NONE = { enchanted: false, stanced: false, hexed: false, formed: false } as const;
+const NONE = { enchanted: false, stanced: false, hexed: false, form: undefined } as const;
 
 describe("bodyFlags (#1117, #3226, #3229)", () => {
   it("an enchantment, maintained or not, makes a body enchanted", () => {
@@ -62,13 +63,22 @@ describe("bodyFlags (#1117, #3226, #3229)", () => {
       enchanted: true,
       stanced: true,
       hexed: true,
-      formed: false,
+      form: undefined,
     });
   });
 
-  it("a form makes it formed, an avatar of Grenth among them (#3229)", () => {
-    expect(flagsOf(["avatar-of-grenth"])).toEqual({ ...NONE, formed: true });
-    expect(flagsOf([anyOf("form"), "backfire"])).toEqual({ ...NONE, formed: true, hexed: true });
+  it("a form is told by its id (#3229, #6032), and every form there is has its ash", () => {
+    expect(flagsOf(["avatar-of-grenth"])).toEqual({ ...NONE, form: "avatar-of-grenth" });
+    expect(flagsOf(["avatar-of-lyssa", "backfire"])).toEqual({
+      ...NONE,
+      form: "avatar-of-lyssa",
+      hexed: true,
+    });
+    const forms = Object.values(STATUS_DEFINITIONS)
+      .filter(({ category }) => category === "form")
+      .map(({ id }) => id as string);
+    expect(forms.map((id) => flagsOf([id]).form)).toEqual(forms);
+    expect(Object.keys(FORM_ASH).sort()).toEqual([...forms].sort());
   });
 
   it("no other category, and no unknown id, marks a body", () => {

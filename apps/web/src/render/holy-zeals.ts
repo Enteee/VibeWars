@@ -298,17 +298,18 @@ export const SEAT_FEATHER = 0.9;
 /** The discs a seat is laid in: each a step stronger, the last the piece's own size. */
 const SEAT_DISCS = 4;
 
-/** The seat round `at`, full out to `reach` px and feathered `feather` px past it. */
-function paintSeat(
+/** The seat round `at`, `strong` at its darkest, full out to `reach` px and feathered `feather` px past it. */
+export function paintSeat(
   painter: SignaturePainter,
   at: Point,
   reach: number,
   feather: number,
   alpha: number,
+  strong = SEAT_ALPHA,
 ): void {
   let laid = 0;
   for (let disc = 1; disc <= SEAT_DISCS; disc += 1) {
-    const dark = (SEAT_ALPHA * alpha * disc) / SEAT_DISCS;
+    const dark = (strong * alpha * disc) / SEAT_DISCS;
     // What this disc must add over the ones under it for `dark` in all.
     painter.fillStyle(SEAT, (dark - laid) / (1 - laid));
     painter.fillCircle(at.x, at.y, reach + feather * (1 - disc / SEAT_DISCS));
@@ -418,12 +419,12 @@ function wornArt(id: ZealId): OnBodyArt {
 export const RING_SECONDS = 0.3;
 export const RING_FADE = 0.15;
 /** A judgement's ray, px across at her feet. */
-const RAY_WIDTH = 3.5;
+export const RAY_WIDTH = 3.5;
 /** The motes energy comes back in, whatever the amount, and how far round the tell they start, px. */
 export const PAY_MOTES = 3;
 const PAY_SPREAD = 5;
 /** How far the motes have risen while they stand under reduced motion. */
-const PAY_STILL = 0.3;
+export const PAY_STILL = 0.3;
 
 /** How long an engine's tell stays flared, s: full for the first half, out by the end. */
 export const FLARE_SECONDS = 0.4;
@@ -456,7 +457,7 @@ function paintFlare(
 }
 
 /** The ring from `start` px out of her feet to `reach`; at rest there under reduced motion. */
-function paintBurst(
+export function paintBurst(
   painter: SignaturePainter,
   frame: ImpactFrame,
   start: number,
@@ -507,7 +508,7 @@ const PAYS: Gift = { energy: true };
 const RENEWS: Gift = { ...HEALS, ...PAYS };
 
 /** The ring reaches this far, and the strike may be placed at any body in it or at her. */
-function burstBounds(reach: number, x: number, y: number): Box {
+export function burstBounds(reach: number, x: number, y: number): Box {
   const out = 2 * reach + 2 * ACTOR_RADIUS;
   return { left: x - out, top: y - out - RAY_HEIGHT, right: x + out, bottom: y + out };
 }

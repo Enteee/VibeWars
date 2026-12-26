@@ -1035,7 +1035,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * and Conviction's brow drops only on a cure (#6017); Mark of Instability's fault
  * opens only under a foe knocked down (#6045); Signet of Pious Light gives only
  * what it spent (#6018); the zeals burst only on their own cast, and Pious
- * Renewal gives only Energy or Health (#6019), as the engines do (#6020).
+ * Renewal gives only Energy or Health (#6019), as the engines do (#6020); a
+ * god answers only with what it gave or took (#6032).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1069,6 +1070,11 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.wastrels-collapse": STEPPED,
   "dervish.arcane-zeal": { energy: true },
   "dervish.attackers-insight": { hits: [hit({ applied: ["weakness"] })] },
+  "dervish.avatar-of-balthazar": { hits: [hit({ applied: ["burning"] })] },
+  "dervish.avatar-of-dwayna": { casterApplied: ["avatar-of-dwayna"] },
+  "dervish.avatar-of-grenth": { hits: [hit({ applied: ["disease"] })] },
+  "dervish.avatar-of-lyssa": { hits: [hit({ energyLost: 1 })] },
+  "dervish.avatar-of-melandru": { casterApplied: ["avatar-of-melandru"] },
   "dervish.balthazars-rage": { casterApplied: ["balthazars-rage"] },
   "dervish.conviction": { hits: [hit({ removedIds: ["blind"] })] },
   "dervish.enchanted-haste": { casterRemoved: ["poison"] },
