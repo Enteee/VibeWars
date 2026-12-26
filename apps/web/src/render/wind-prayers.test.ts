@@ -1,22 +1,47 @@
 import { getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { TURN } from "./signature-kit.js";
-import { signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
-import { bodyArt, inkOf, marks, onBody, statusOf, type Mark } from "./signatures/test-support.js";
+import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
+import { STILL_FLASH, TURN } from "./signature-kit.js";
+import {
+  signatureOf,
+  type ImpactArt,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
+import {
+  blowOn,
+  bodyArt,
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import { lineY } from "./steel-vocab.js";
-import { DEEP_TEAL, ICE, MIST } from "./water-strikes.js";
+import { CYAN, DEEP_TEAL, ICE, MIST } from "./water-strikes.js";
 import {
+  ANSWER_SECONDS,
   COLLAR_FROM,
   COLLAR_IN,
   COLLAR_OUT,
   COLLAR_TO,
   collarOwner,
   DASH_TURN_SECONDS,
+  DRAIN_SECONDS,
   END_SECONDS,
+  FILL_SECONDS,
   FORM_SECONDS,
+  LIGHT_SECONDS,
   mantleAt,
+  MOTE_SECONDS,
+  RAKE_SECONDS,
   tailOwner,
   TAIL_LONG,
   TAIL_STILL,
@@ -55,6 +80,14 @@ const TURNING = [
   "attackers-insight",
 ] as const;
 const FIXED = ["featherfoot-grace", "vow-of-piety", "zealous-vow", "lyssas-haste", COIN] as const;
+/** The five whose messages draw too (H2). */
+const DOING: readonly string[] = [
+  "grenths-grasp",
+  "guiding-hands",
+  "harriers-grasp",
+  "harriers-haste",
+  WHIRLING,
+];
 const ELITES: readonly string[] = ["grenths-grasp", "onslaught", "zealous-vow"];
 
 const R = ACTOR_RADIUS;
@@ -109,7 +142,9 @@ describe("the wind worn (H1) (#6004)", () => {
     for (const status of THIRTEEN) {
       expect(getSkill(skillOf(status))?.elite, status).toBe(ELITES.includes(status));
       expect(statusOf(skillOf(status)), status).toBe(status);
-      expect(Object.keys(signatureOf(skillOf(status)) ?? {}), status).toEqual(["onBody"]);
+      expect(Object.keys(signatureOf(skillOf(status)) ?? {}), status).toEqual(
+        DOING.includes(status) ? ["impact", "onBody"] : ["onBody"],
+      );
       const { wantsTip } = bodyArt(skillOf(status));
       expect(wantsTip === true, status).toBe(status === "guiding-hands");
     }
@@ -351,5 +386,211 @@ describe("the wind worn (H1) (#6004)", () => {
         expect(outside, status).toEqual([]);
       }
     }
+  });
+});
+
+const impactOf = (status: string): ImpactArt => {
+  const impact = signatureOf(skillOf(status))?.impact;
+  if (impact === undefined) {
+    throw new Error(`no impact for ${status}`);
+  }
+  return impact;
+};
+const air = (status: string, frame: ImpactFrame): Mark[] =>
+  marks((painter) => {
+    impactOf(status).paintAir(painter, frame);
+  });
+const sent = (status: string, events: CombatMessage["events"]): boolean =>
+  strikeSent(skillOf(status), events) !== undefined;
+const given = (targetId: string, statusId: string): CombatMessage["events"][number] =>
+  ({
+    kind: "status-applied",
+    targetId,
+    statusId,
+    durationSeconds: 3,
+  }) as CombatMessage["events"][number];
+/** A condition's motes: a dark dot in a pale rim. */
+const motesIn = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(
+    ({ name, width, colour }) => name === "fillCircle" && width === 1.8 && colour === DEEP_TEAL,
+  );
+/** The four that answer on a foe, the hit each answers, and how long for. */
+const ANSWERS = [
+  ["harriers-haste", hit({ damage: 10 }), RAKE_SECONDS],
+  [WHIRLING, hit({ damage: 42 }), ANSWER_SECONDS],
+  ["harriers-grasp", hit({ damage: 0, applied: ["crippled"] }), ANSWER_SECONDS],
+  ["grenths-grasp", hit({ damage: 0, applied: ["crippled"] }), ANSWER_SECONDS],
+] as const;
+
+describe("the hunt and the engines (H2) (#6005)", () => {
+  it("takes the message that is the answer, and leaves a plain cast to the generic marks", () => {
+    for (const status of ["harriers-haste", WHIRLING]) {
+      expect(sent(status, [blowOn("foe")]), status).toBe(true);
+      expect(sent(status, [given("me", status)]), status).toBe(false);
+    }
+    expect(sent("grenths-grasp", [given("foe", "crippled")])).toBe(true);
+    expect(sent("grenths-grasp", [given("me", "grenths-grasp")])).toBe(false);
+    for (const status of ["harriers-grasp", "guiding-hands"]) {
+      expect(sent(status, [given("me", status)]), status).toBe(true);
+    }
+  });
+
+  it("draws on every foe answered, never on her, and is gone after its time", () => {
+    for (const [status, foe, seconds] of ANSWERS) {
+      const one = air(status, strike(0.1, { hits: [foe] }));
+      expect(one.length, status).toBeGreaterThan(0);
+      const other = { ...foe, at: { x: 300, y: 200 } };
+      expect(air(status, strike(0.1, { hits: [foe, other] })), status).toHaveLength(2 * one.length);
+      expect(air(status, strike(seconds, { hits: [foe] })), status).toEqual([]);
+      const her = hit({ at: { x: 200, y: 281 }, damage: 0, marked: true });
+      expect(air(status, strike(0.1, { hits: [her] })), status).toEqual([]);
+    }
+  });
+
+  it("closes the talons and raises the fingers only on a foe left Crippled", () => {
+    for (const status of ["harriers-grasp", "grenths-grasp"]) {
+      const foe = hit({ damage: 20, applied: ["bleeding"] });
+      expect(air(status, strike(0.1, { hits: [foe] })), status).toEqual([]);
+    }
+  });
+
+  it("rakes and splashes the side of the foe toward her", () => {
+    for (const status of ["harriers-haste", WHIRLING]) {
+      const middle = mantleAt(hit());
+      for (const way of EIGHT) {
+        const casterFeet = { x: 300 + 60 * way.x, y: 300 + 60 * way.y };
+        const ink = inkPoints(air(status, strike(0.1, { casterFeet })));
+        const lean = ink.map((p) => (p.x - middle.x) * way.x + (p.y - middle.y) * way.y);
+        expect(lean.reduce((sum, one) => sum + one, 0) / lean.length, status).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("sends a mote off her for each condition lost, and none for none", () => {
+    for (const status of ["harriers-grasp", "grenths-grasp"]) {
+      for (const lost of [[], ["crippled"], ["crippled", "poison"]]) {
+        const frame = strike(0.2, { hits: [], casterRemoved: lost });
+        expect(motesIn(air(status, frame)), status).toHaveLength(lost.length);
+        const nowhere = { ...frame, casterFeet: undefined };
+        expect(air(status, nowhere), status).toEqual([]);
+      }
+    }
+  });
+
+  it("carries Grenth's motes over to the foe", () => {
+    const foe = hit({ damage: 0, applied: ["crippled", "poison"] });
+    const xAt = (age: number): number =>
+      motesIn(air("grenths-grasp", strike(age, { hits: [foe], casterRemoved: ["poison"] })))[0]
+        ?.points[2]?.x ?? NaN;
+    expect(xAt(0.01)).toBeLessThan(200 + 1.5 * R);
+    expect(xAt(MOTE_SECONDS - 0.01)).toBeGreaterThan(300 - 1.5 * R);
+  });
+
+  it("sends one mote off Guiding Hands' cast if she was Blind, else nothing", () => {
+    expect(impactOf("guiding-hands").casterRemovedOnly).toBe(true);
+    expect(impactOf("harriers-grasp").casterRemovedOnly).toBeUndefined();
+    const cast = (casterRemoved: readonly string[]): Mark[] =>
+      air(
+        "guiding-hands",
+        strike(0.2, { hits: [hit({ damage: 0, marked: true })], casterRemoved }),
+      );
+    expect(motesIn(cast(["blind"]))).toHaveLength(1);
+    expect(cast([])).toEqual([]);
+    expect(cast(["poison"])).toEqual([]);
+  });
+
+  it("lays its answers and motes still for their flash under reduced motion", () => {
+    for (const [status, foe] of ANSWERS) {
+      const at = (age: number): Mark[] =>
+        air(status, strike(age, { hits: [foe], casterRemoved: ["poison"], reducedMotion: true }));
+      expect(at(0).length, status).toBeGreaterThan(0);
+      expect(at(STILL_FLASH - 0.01), status).toEqual(at(0));
+      expect(at(STILL_FLASH), status).toEqual([]);
+    }
+    const [mote] = motesIn(
+      air("guiding-hands", strike(0, { casterRemoved: ["blind"], reducedMotion: true })),
+    );
+    expect(outOf({ x: 200, y: 281 }, mote?.points[2] ?? FEET)).toBeLessThan(1.5 * R);
+  });
+
+  it("keeps every answer and mote inside its boxes", () => {
+    for (const [status, foe] of ANSWERS) {
+      const art = impactOf(status);
+      const boxes = [art.hitBounds?.(foe.at), art.casterBounds?.({ x: 200, y: 281 })].filter(
+        (box) => box !== undefined,
+      );
+      const first = air(status, strike(0, { hits: [foe], casterRemoved: ["poison"] }));
+      expect(
+        first.flatMap(({ points }) => points).every(({ x, y }) => Number.isFinite(x + y)),
+      ).toBe(true);
+      for (const age of [0.02, 0.05, 0.1, 0.2, 0.39]) {
+        const painted = air(status, strike(age, { hits: [foe], casterRemoved: ["poison"] }));
+        // A crossing mote is between the two boxes for a while.
+        const ink = inkPoints(
+          status === "grenths-grasp"
+            ? painted.filter((m) => m.colour !== DEEP_TEAL && m.colour !== CYAN)
+            : painted,
+        );
+        const outside = ink.filter(
+          (p) =>
+            !boxes.some((b) => p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom),
+        );
+        expect(outside, `${status} at ${String(age)}`).toEqual([]);
+      }
+    }
+  });
+
+  it("fills Zealous Vow's drop in 80 ms from a paid hit and drains it in 300 ms", () => {
+    const hollow = sign("zealous-vow");
+    /** The fill's height, px: 0 for the hollow drop. */
+    const level = (since: number, still = false): number => {
+      const drawn = sign("zealous-vow", { firedAt: 12 - since, reducedMotion: still });
+      if (drawn.length === hollow.length) {
+        return 0;
+      }
+      const ys = (drawn[1]?.points ?? []).map(({ y }) => y);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    const whole = level(FILL_SECONDS);
+    expect(FILL_SECONDS).toBe(0.08);
+    expect(DRAIN_SECONDS).toBe(0.3);
+    expect(level(FILL_SECONDS / 2)).toBeGreaterThan(0);
+    expect(level(FILL_SECONDS / 2)).toBeLessThan(whole);
+    expect(level(FILL_SECONDS + DRAIN_SECONDS / 2)).toBeLessThan(whole);
+    expect(level(FILL_SECONDS + DRAIN_SECONDS + 0.01)).toBe(0);
+    expect(level(0.01, true)).toBeCloseTo(whole, 6);
+    expect(level(0.37, true)).toBeCloseTo(whole, 6);
+    expect(signatureOf(skillOf("zealous-vow"))?.impact).toBeUndefined();
+  });
+
+  it("lights Attacker's Insight's lens for 250 ms on a block, and on nothing else", () => {
+    const lens = (kind: "blocked" | "missed" | "held", since: number, still = false): Mark[] =>
+      sign("attackers-insight", { guardBeat: { kind, at: 12 - since }, reducedMotion: still });
+    const dark = sign("attackers-insight");
+    expect(lens("blocked", 0.05).length).toBeGreaterThan(dark.length);
+    expect(lens("blocked", GUARD_BEAT_SECONDS + 0.01)).toEqual(dark);
+    expect(lens("missed", 0.05)).toEqual(dark);
+    expect(lens("held", 0.05)).toEqual(dark);
+    expect(lens("blocked", 0.05, true)).toEqual(lens("blocked", 0.2, true));
+  });
+
+  it("runs one light round Vow of Piety's fold for 400 ms on a renewal, the fold whole", () => {
+    const fold = sign("vow-of-piety");
+    const lit = (since: number, still = false): Mark[] =>
+      sign("vow-of-piety", { renewedAt: 12 - since, reducedMotion: still });
+    expect(LIGHT_SECONDS).toBe(0.4);
+    const light = (since: number): Mark[] => {
+      expect(lit(since).slice(0, fold.length)).toEqual(fold);
+      return lit(since).slice(fold.length);
+    };
+    const across = (since: number): number => {
+      const xs = inkPoints(light(since)).map(({ x }) => x);
+      return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    };
+    expect(across(0.05)).toBeLessThan(across(0.2));
+    expect(across(0.2)).toBeLessThan(across(0.35));
+    expect(light(0.41)).toEqual([]);
+    expect(lit(0.05, true)).toEqual(lit(0.35, true));
+    expect(lit(0.05, true).length).toBeGreaterThan(fold.length);
   });
 });
