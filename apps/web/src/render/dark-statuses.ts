@@ -327,6 +327,8 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     renewedAt: null,
     spentBy: null,
     endedBySwing: false,
+    // Nothing a strike draws reads it.
+    health: 1,
     hexed: false,
     minion: undefined,
     bound: 0,

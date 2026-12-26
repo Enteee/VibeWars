@@ -862,7 +862,8 @@ const FLOURISHES: readonly string[] = [
  * The Ranger's heals and raises (#5682) tend only a body a heal reached and
  * rouse only one raised; steel-companions.test.ts tests them.
  * The Assassin's healing steps (#6023) sew only a caster a heal reached, and the
- * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them.
+ * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them, and
+ * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -961,6 +962,7 @@ const HEALS: readonly string[] = [
   "ranger.heal-as-one",
   "assassin.deaths-charge",
   "assassin.heart-of-shadow",
+  "assassin.shadow-refuge",
   "assassin.deaths-retreat",
 ];
 

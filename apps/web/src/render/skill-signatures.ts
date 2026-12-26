@@ -637,6 +637,11 @@ export interface OnBodyFrame {
    * stripped or spent by a skill (#5485): Enraging Charge thrown by a hit.
    */
   readonly endedBySwing: boolean;
+  /**
+   * The body's Health, 0..1, as its bar draws it (#6039): Shroud of Distress
+   * lights its edge while its block stands.
+   */
+  readonly health: number;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**
