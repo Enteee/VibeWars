@@ -1,0 +1,395 @@
+import { AREA_ADJACENT, AREA_NEARBY, getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
+import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import {
+  signatureOf,
+  type ImpactArt,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
+import { HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
+import {
+  GROW_SECONDS,
+  OUT_RISE,
+  OUT_SECONDS,
+  PAY_MOTES,
+  PIECE_APART,
+  RING_FADE,
+  RING_SECONDS,
+  SEAT,
+  SEAT_ALPHA,
+  SEAT_FEATHER,
+  SLOT_IN,
+  slotAt,
+  TELL_FROM,
+  TELLS,
+  WASH_ALPHA,
+  WASH_IN,
+  type ZealId,
+} from "./holy-zeals.js";
+import { STILL_FLASH } from "./signature-kit.js";
+import {
+  bodyArt,
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
+import { ELITE_GOLD } from "./steel-vocab.js";
+
+const NINE = Object.keys(TELLS) as ZealId[];
+const HEART = "heart-of-holy-flame";
+const RAGE = "balthazars-rage";
+const ZEALOUS = "zealous-renewal";
+const CORRUPTION = "mystic-corruption";
+const PIOUS = "pious-renewal";
+/** The four that burst as they are cast, and how far. */
+const FLASHES = [
+  [HEART, AREA_NEARBY],
+  [RAGE, AREA_NEARBY],
+  [ZEALOUS, AREA_NEARBY],
+  [CORRUPTION, AREA_ADJACENT],
+] as const;
+
+const BODY: Point = { x: 200, y: 300 };
+/** Where `strike`'s caster stands. */
+const FEET: Point = { x: 200, y: 281 };
+const R = ACTOR_RADIUS;
+
+const outOf = (p: Point, from = BODY): number => Math.hypot(p.x - from.x, p.y - from.y);
+/** Mark `index` of `painted`, which must be there. */
+function nth(painted: readonly Mark[], index: number): Mark {
+  const mark = painted.at(index);
+  if (mark === undefined) {
+    throw new Error(`no mark ${String(index)}`);
+  }
+  return mark;
+}
+/** A circle's middle, from its four extremes, or a shape's. */
+const middleOf = ({ points }: Mark): Point => ({
+  x: (Math.min(...points.map((p) => p.x)) + Math.max(...points.map((p) => p.x))) / 2,
+  y: (Math.min(...points.map((p) => p.y)) + Math.max(...points.map((p) => p.y))) / 2,
+});
+
+const worn = (id: ZealId, clock = 12, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    const frame = onBody(clock, { statusId: id, worn: [id], ...at });
+    bodyArt(`dervish.${id}`).paintUnder(painter, frame);
+    bodyArt(`dervish.${id}`).paintOver(painter, frame);
+  });
+const ended = (id: ZealId, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) =>
+    bodyArt(`dervish.${id}`).end?.paint(painter, onBody(12, { statusId: id, ...at }), t),
+  );
+/** The wash's rings among `painted`, outermost first. */
+const wash = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ name, colour }) => name === "strokeCircle" && colour === HOLY_LIGHT);
+const seats = (painted: readonly Mark[]): Mark[] => painted.filter(({ colour }) => colour === SEAT);
+/** The tell's gold among `painted`, its halo and its seat aside. */
+const gold = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ colour }) => colour === HOLY_GOLD || colour === ELITE_GOLD);
+
+function impactOf(id: ZealId): ImpactArt {
+  const art = signatureOf(`dervish.${id}`)?.impact;
+  if (art === undefined) {
+    throw new Error(`${id} has no impact`);
+  }
+  return art;
+}
+const ground = (id: ZealId, frame: ImpactFrame): Mark[] =>
+  marks((painter) => impactOf(id).paintGround(painter, frame));
+const air = (id: ZealId, frame: ImpactFrame): Mark[] =>
+  marks((painter) => impactOf(id).paintAir(painter, frame));
+/** `id` cast with nobody near: her own mark is its only hit. */
+const cast = (id: ZealId, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+  strike(age, {
+    at: FEET,
+    casterApplied: [id],
+    hits: [hit({ at: FEET, damage: 0, marked: true })],
+    ...at,
+  });
+/** How far aside of her feet `painted` reaches. */
+const reachOf = (painted: readonly Mark[]): number =>
+  Math.max(...painted.flatMap(({ points }) => points.map((p) => Math.abs(p.x - FEET.x))));
+
+describe("the zeals worn (E1) (#6019)", () => {
+  it("are nine of the Dervish's, two of them elite and those alone in elite gold", () => {
+    expect(NINE).toHaveLength(9);
+    for (const id of NINE) {
+      const elite = getSkill(`dervish.${id}`)?.elite;
+      expect(statusOf(`dervish.${id}`), id).toBe(id);
+      expect(TELLS[id].tone, id).toBe(elite === true ? ELITE_GOLD : HOLY_GOLD);
+      expect(new Set(gold(worn(id)).map(({ colour }) => colour)), id).toEqual(
+        new Set([TELLS[id].tone]),
+      );
+    }
+    expect(NINE.filter((id) => TELLS[id].tone === ELITE_GOLD)).toEqual([PIOUS, "arcane-zeal"]);
+  });
+
+  it("tells each by its own pieces", () => {
+    expect(
+      Object.fromEntries(NINE.map((id) => [id, [TELLS[id].slot, ...TELLS[id].pieces]])),
+    ).toEqual({
+      [RAGE]: [0, "tongue", "tongue"],
+      [HEART]: [1, "tongue"],
+      [ZEALOUS]: [2, "tongue", "bead"],
+      [CORRUPTION]: [3, "hollow"],
+      [PIOUS]: [4, "bead", "bar"],
+      "mystic-vigor": [5, "bar"],
+      "eremites-zeal": [6, "bead", "bead"],
+      "arcane-zeal": [7, "bead"],
+      meditation: [8, "hollow", "bead"],
+    });
+    const looks = NINE.map((id) => `${String(TELLS[id].tone)} ${TELLS[id].pieces.join(" ")}`);
+    expect(new Set(looks).size).toBe(9);
+  });
+
+  it("lays the slots 2.2 u inside the rim, 22.5 degrees apart from the right over the bottom", () => {
+    const body = { at: BODY, radius: R };
+    for (const id of NINE) {
+      const at = slotAt(body, id);
+      expect(outOf(at), id).toBeCloseTo(R - SLOT_IN);
+      const turn = (Math.atan2(at.y - BODY.y, at.x - BODY.x) * 180) / Math.PI;
+      expect(turn, id).toBeCloseTo(TELLS[id].slot * 22.5);
+    }
+    const [first, second] = gold(worn("eremites-zeal")).map(middleOf);
+    expect(outOf(first ?? BODY, second)).toBeCloseTo(PIECE_APART);
+  });
+
+  /** Where `id`'s gold ends along the rim, u from its slot, either way. */
+  const along = (id: ZealId): { from: number; to: number } => {
+    const turn = (TELLS[id].slot * Math.PI) / 8;
+    const middle = slotAt({ at: BODY, radius: R }, id);
+    const aside = (p: Point): number =>
+      (p.y - middle.y) * Math.cos(turn) - (p.x - middle.x) * Math.sin(turn);
+    const ends = gold(worn(id)).flatMap((mark) => {
+      if (!mark.name.endsWith("Circle")) {
+        return inkOf(mark).map(aside);
+      }
+      const [left, right] = mark.points;
+      const across = ((right?.x ?? 0) - (left?.x ?? 0)) / 2;
+      const r = across + (mark.name === "strokeCircle" ? mark.width / 2 : 0);
+      return [aside(middleOf(mark)) - r, aside(middleOf(mark)) + r];
+    });
+    return { from: Math.min(...ends), to: Math.max(...ends) };
+  };
+
+  it("keeps each piece within 2.6 u and a clear unit between neighbouring tells", () => {
+    for (const id of NINE.filter((one) => TELLS[one].pieces.length === 1)) {
+      expect(along(id).to - along(id).from, id).toBeLessThanOrEqual(2.601);
+    }
+    const apart = 2 * (R - SLOT_IN) * Math.sin(Math.PI / 16);
+    for (const [index, id] of NINE.entries()) {
+      const next = NINE[index + 1];
+      if (next !== undefined) {
+        expect(apart - along(id).to + along(next).from, `${id} ${next}`).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("lays no light past the rim, and only a seat's feather", () => {
+    for (const id of NINE) {
+      for (const mark of worn(id)) {
+        const out =
+          mark.name === "strokeCircle"
+            ? Math.max(...mark.points.map((p) => outOf(p))) + mark.width / 2
+            : Math.max(...inkOf(mark).map((p) => outOf(p)));
+        expect(out, id).toBeLessThanOrEqual(R + (mark.colour === SEAT ? SEAT_FEATHER : 0.001));
+      }
+    }
+  });
+
+  it("seats every piece in the dark, under the tell's gold and never on it", () => {
+    for (const id of NINE) {
+      const painted = worn(id);
+      const under = seats(painted);
+      expect(painted.lastIndexOf(nth(under, -1)), id).toBeLessThan(
+        painted.indexOf(nth(gold(painted), 0)),
+      );
+      const spot = (mark: Mark): string => {
+        const { x, y } = middleOf(mark);
+        return `${x.toFixed(3)} ${y.toFixed(3)}`;
+      };
+      const middles = new Set(under.map(spot));
+      expect(middles.size, id).toBe(TELLS[id].pieces.length);
+      const [one] = middles;
+      const clear = under
+        .filter((mark) => spot(mark) === one)
+        .reduce((left, { alpha }) => left * (1 - alpha), 1);
+      expect(1 - clear, id).toBeCloseTo(SEAT_ALPHA);
+    }
+  });
+
+  it("washes the rim from 3.5 u in to 0.36 at the rim, one alike for each", () => {
+    for (const id of NINE) {
+      const rings = wash(worn(id));
+      const alphas = rings.map(({ alpha }) => alpha);
+      expect(alphas[0], id).toBeCloseTo(WASH_ALPHA);
+      expect(alphas, id).toEqual([...alphas].sort((a, b) => b - a));
+      expect(alphas.at(-1), id).toBeLessThan(0.05);
+      const reach = rings.map((ring) => ({
+        out: outOf(ring.points[0] ?? BODY) + ring.width / 2,
+        in: outOf(ring.points[0] ?? BODY) - ring.width / 2,
+      }));
+      expect(reach[0]?.out, id).toBeCloseTo(R);
+      expect(reach.at(-1)?.in, id).toBeCloseTo(R - WASH_IN);
+    }
+  });
+
+  it("grows in from the rim, the tell lighting late, and is whole at once when still", () => {
+    const depth = (painted: readonly Mark[]): number =>
+      wash(painted).reduce((sum, { width }) => sum + width, 0);
+    const half = worn(HEART, 10 + GROW_SECONDS / 2);
+    expect(depth(half)).toBeCloseTo(WASH_IN / 2);
+    expect(wash(half)[0]?.alpha).toBeCloseTo(WASH_ALPHA / 2);
+    expect(gold(half)).toEqual([]);
+    const lit = gold(worn(HEART, 10 + GROW_SECONDS * (TELL_FROM + 0.2)));
+    expect(lit[0]?.alpha).toBeLessThan(gold(worn(HEART))[0]?.alpha ?? 0);
+    expect(worn(HEART, 10, { reducedMotion: true })).toEqual(worn(HEART));
+  });
+
+  it("turns with nothing: not her facing, her step nor a renewal", () => {
+    for (const id of NINE) {
+      expect(worn(id, 12, { facing: { x: -1, y: 0 }, renewedAt: 11.9 }), id).toEqual(worn(id));
+    }
+  });
+});
+
+describe("the zeals' light going out (E1) (#6019)", () => {
+  it("fades the wash as the tell rises a quarter radius and fades", () => {
+    for (const id of NINE) {
+      expect(bodyArt(`dervish.${id}`).end?.seconds, id).toBe(OUT_SECONDS);
+      const [first, half] = [ended(id, 0), ended(id, 0.5)];
+      expect(wash(half)[0]?.alpha, id).toBeCloseTo(WASH_ALPHA / 2);
+      expect(gold(half)[0]?.alpha, id).toBeCloseTo((gold(first)[0]?.alpha ?? 0) / 2);
+      const rise = middleOf(nth(gold(first), 0)).y - middleOf(nth(gold(half), 0)).y;
+      expect(rise, id).toBeCloseTo((OUT_RISE * R) / 2);
+      expect(ended(id, 1), id).toEqual([]);
+    }
+  });
+
+  it("dims in place when still", () => {
+    for (const id of NINE) {
+      const spots = (t: number) => ended(id, t, { reducedMotion: true }).map(middleOf);
+      expect(spots(0.6), id).toEqual(spots(0));
+    }
+  });
+
+  it("paints nothing under a release, whose own ring stands alone", () => {
+    for (const id of NINE) {
+      expect(ended(id, 0.2, { releasedBy: "dervish.wearying-strike" }), id).toEqual([]);
+    }
+  });
+});
+
+describe("the zeals' burst (E1) (#6019)", () => {
+  it("lands the ray on her own feet and runs the ring to the reach, a foe there or not", () => {
+    for (const [id, reach] of FLASHES) {
+      expect(reachOf(ground(id, cast(id, RING_SECONDS))), id).toBeCloseTo(reach);
+      expect(reachOf(ground(id, cast(id, RING_SECONDS / 2))), id).toBeCloseTo(reach / 2);
+      expect(ground(id, cast(id, RING_SECONDS + RING_FADE + 0.01)), id).toEqual([]);
+      const ray = air(id, cast(id, 0.15));
+      expect(ray.length, id).toBeGreaterThan(0);
+      expect(reachOf(ray), id).toBeLessThan(4);
+    }
+  });
+
+  it("rests at its reach under reduced motion, the ray a still flash", () => {
+    for (const [id, reach] of FLASHES) {
+      const still = (age: number) => cast(id, age, { reducedMotion: true });
+      expect(reachOf(ground(id, still(0))), id).toBeCloseTo(reach);
+      expect(ground(id, still(RING_SECONDS)), id).toEqual(ground(id, still(0)));
+      expect(air(id, still(0)).length, id).toBeGreaterThan(0);
+      expect(air(id, still(STILL_FLASH)), id).toEqual([]);
+    }
+  });
+
+  it("is Pious Renewal's never, and the four without a payoff here have no strike", () => {
+    expect(ground(PIOUS, cast(PIOUS, 0.1))).toEqual([]);
+    expect(air(PIOUS, cast(PIOUS, 0.1))).toEqual([]);
+    for (const id of ["eremites-zeal", "meditation", "arcane-zeal", "mystic-vigor"]) {
+      expect(signatureOf(`dervish.${id}`)?.impact, id).toBeUndefined();
+    }
+  });
+});
+
+describe("what the zeals give (E1) (#6019)", () => {
+  type Event = CombatMessage["events"][number];
+  const set = (statusId: string, targetId = "me"): Event =>
+    ({ kind: "status-applied", targetId, statusId }) as Event;
+  const lost = (statusId: string, targetId = "me"): Event =>
+    ({ kind: "status-removed", targetId, statusId }) as Event;
+  const heal: Event = { kind: "heal", targetId: "me", amount: 24 };
+  const energy: Event = { kind: "energy-gain", targetId: "me", amount: 5 };
+  const takes = (id: ZealId, ...events: Event[]): boolean =>
+    strikeSent(`dervish.${id}`, events) !== undefined;
+
+  it("takes its cast and its own gift, and leaves the rest to the generic marks", () => {
+    for (const [id] of FLASHES) {
+      expect(takes(id, set(id)), id).toBe(true);
+      expect(takes(id, set("dust-cloak")), id).toBe(false);
+      expect(takes(id, { ...heal, targetId: "foe" }), id).toBe(false);
+    }
+    expect(takes(HEART, set("burning", "foe"))).toBe(true);
+    expect(takes(RAGE, set("burning", "foe"))).toBe(false);
+    expect(takes(CORRUPTION, lost("disease", "ally"))).toBe(true);
+    expect(takes(CORRUPTION, lost("poison", "ally"))).toBe(false);
+    expect(takes(ZEALOUS, energy)).toBe(true);
+    expect(takes(PIOUS, energy)).toBe(true);
+    expect(takes(PIOUS, heal)).toBe(true);
+    expect(takes(PIOUS, set(PIOUS))).toBe(false);
+  });
+
+  it("asks to play where nobody was struck only where it draws that", () => {
+    for (const id of [HEART, RAGE, ZEALOUS, CORRUPTION, PIOUS] as const) {
+      expect(impactOf(id).energyOnly === true, id).toBe(id === PIOUS || id === ZEALOUS);
+      expect(impactOf(id).removalHits === true, id).toBe(id === CORRUPTION);
+    }
+  });
+
+  it("runs Heart's ring out once more from her rim at its end, with no ray", () => {
+    const burned = (age: number) => strike(age, { hits: [hit({ applied: ["burning"] })] });
+    expect(reachOf(ground(HEART, burned(0)))).toBeCloseTo(R);
+    expect(reachOf(ground(HEART, burned(RING_SECONDS)))).toBeCloseTo(AREA_NEARBY);
+    expect(air(HEART, burned(0.1))).toEqual([]);
+  });
+
+  it("lifts Disease off each body it left, and nothing off another", () => {
+    const cured = { damage: 0, removed: 1, removedIds: ["disease"] };
+    const one = air(CORRUPTION, strike(0.1, { hits: [hit(cured)] }));
+    expect(one.length).toBeGreaterThan(0);
+    const three = [hit(cured), hit({ ...cured, at: { x: 340, y: 300 } }), hit({ damage: 0 })];
+    expect(air(CORRUPTION, strike(0.1, { hits: three }))).toHaveLength(2 * one.length);
+    expect(ground(CORRUPTION, strike(0.1, { hits: three }))).toEqual([]);
+  });
+
+  /** The motes over her tell, each a gold dot. */
+  const motes = (id: ZealId, frame: ImpactFrame): Mark[] =>
+    air(id, frame).filter(({ colour }) => colour === HOLY_MOTE);
+
+  it("pays energy in three motes off the tell, whatever the amount", () => {
+    for (const id of [PIOUS, ZEALOUS] as const) {
+      const paid = motes(id, strike(0.05, { energy: true, hits: [] }));
+      expect(paid, id).toHaveLength(PAY_MOTES);
+      const slot = slotAt({ at: FEET, radius: R }, id);
+      for (const mote of paid) {
+        expect(outOf(middleOf(mote), slot), id).toBeLessThan(8);
+      }
+    }
+  });
+
+  it("blooms on her chest for the Health Pious Renewal gave, 5.3 u for 24", () => {
+    const frame = strike(0.3, { hits: [hit({ at: FEET, damage: 0, healed: 1, healedFor: 24 })] });
+    const lit = air(PIOUS, frame).filter(({ colour }) => colour === HOLY_LIGHT);
+    expect(lit.map(({ width }) => Number(width.toFixed(1)))).toContain(5.3);
+    expect(motes(PIOUS, frame)).toEqual([]);
+    const still = air(PIOUS, { ...frame, age: 0.05, reducedMotion: true });
+    expect(still.map(({ width }) => Number(width.toFixed(1)))).toContain(5.3);
+  });
+});
