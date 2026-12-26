@@ -1,0 +1,401 @@
+import { AREA_ADJACENT, AREA_NEARBY, getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
+import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { playsAtCaster } from "./combat-feedback.js";
+import { STILL_FLASH, TURN } from "./signature-kit.js";
+import {
+  signatureOf,
+  type ImpactArt,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
+import {
+  blowOn,
+  bodyArt,
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
+import { lineY } from "./steel-vocab.js";
+import { DEEP_TEAL, ICE, TEAL } from "./water-strikes.js";
+import { CAP_SECONDS, COLD_OUT, COLD_SECONDS, SLIVER_SECONDS } from "./wind-cold.js";
+import {
+  ANSWER_SECONDS,
+  COLLAR_IN,
+  COLLAR_OUT,
+  collarOwner,
+  END_SECONDS,
+  mantleAt,
+  RIBBON_SECONDS,
+} from "./wind-prayers.js";
+
+const COLDS = ["grenths-aura", "grenths-fingers", "rending-aura"] as const;
+const WINDS = "winds-of-disenchantment";
+const SPELLS = ["mystic-twister", WINDS, "test-of-faith"] as const;
+/** The casts that send a ring or arms out to the nearby reach. */
+const RINGED = ["grenths-fingers", "rending-aura", WINDS] as const;
+
+const R = ACTOR_RADIUS;
+const TALL = STACK_HEIGHT * R;
+const HER: Point = { x: 200, y: 300 };
+const CHEST = mantleAt({ at: HER, tall: TALL });
+const EIGHT = Array.from({ length: 8 }, (_, k) => ({
+  x: Math.cos((k / 8) * TURN),
+  y: Math.sin((k / 8) * TURN),
+}));
+
+const skillOf = (name: string): string => `dervish.${name}`;
+const outOf = (from: Point, p: Point): number => Math.hypot(p.x - from.x, p.y - from.y);
+const inkPoints = (painted: readonly Mark[]): Point[] => painted.flatMap(inkOf);
+
+function wearing(status: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
+  return onBody(12, { statusId: status, worn: [status], at: HER, tall: TALL, ...at });
+}
+const over = (frame: OnBodyFrame): Mark[] =>
+  marks((painter) => {
+    bodyArt(skillOf(frame.statusId)).paintOver(painter, frame);
+  });
+const ended = (frame: OnBodyFrame, t: number): Mark[] =>
+  marks((painter) => bodyArt(skillOf(frame.statusId)).end?.paint(painter, frame, t));
+/** `status`'s sign alone: Enchanted Haste, which has none, wears the collar. */
+const sign = (status: string, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  over(wearing(status, { worn: ["enchanted-haste", status], ...at }));
+
+function impactOf(name: string): ImpactArt {
+  const art = signatureOf(skillOf(name))?.impact;
+  if (art === undefined) {
+    throw new Error(`${name} has no impact`);
+  }
+  return art;
+}
+/** A foe 60 px east of her, hurt. */
+const FOE = hit({ at: { x: HER.x + 60, y: HER.y }, tall: TALL });
+const FOE_CHEST = mantleAt(FOE);
+/** A strike of hers `age` s old on that foe. */
+const sent = (age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+  strike(age, {
+    at: FOE.at,
+    casterFeet: HER,
+    caster: { x: HER.x, y: HER.y - 0.75 * TALL },
+    hits: [FOE],
+    ...at,
+  });
+const cast = (name: string, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+  sent(
+    age,
+    name === WINDS ? { casterRemoved: ["onslaught"], ...at } : { casterApplied: [name], ...at },
+  );
+const ground = (name: string, frame: ImpactFrame): Mark[] =>
+  marks((painter) => {
+    impactOf(name).paintGround(painter, frame);
+  });
+const air = (name: string, frame: ImpactFrame): Mark[] =>
+  marks((painter) => {
+    impactOf(name).paintAir(painter, frame);
+  });
+/** The ring's radius in `painted`: its hoop is the only stroked circle round her feet. */
+const hoopOf = (painted: readonly Mark[]): number | undefined => {
+  const hoop = painted.find(
+    ({ name, points }) =>
+      name === "strokeCircle" && points.length > 0 && Math.abs(meanOf(points).x - HER.x) < 0.01,
+  );
+  const first = hoop?.points[0];
+  return first === undefined ? undefined : outOf(HER, first);
+};
+const meanOf = (points: readonly Point[]): Point => ({
+  x: points.reduce((sum, { x }) => sum + x, 0) / points.length,
+  y: points.reduce((sum, { y }) => sum + y, 0) / points.length,
+});
+const STEEL_SLIVER = 0xc4ccd6;
+const has = (painted: readonly Mark[], colour: number): boolean =>
+  painted.some((mark) => mark.colour === colour);
+const stripped = hit({ ...FOE, damage: 0, removedEnchantments: 1 });
+const given = (applied: readonly string[]) => hit({ ...FOE, damage: 0, applied });
+
+describe("the cold worn (I1) (#6021)", () => {
+  it("covers its six skills, the three enchantments with an onBody", () => {
+    for (const name of [...COLDS, ...SPELLS]) {
+      expect(getSkill(skillOf(name)).profession).toBe("dervish");
+      expect(signatureOf(skillOf(name))?.impact, name).toBeDefined();
+      expect(signatureOf(skillOf(name))?.onBody !== undefined, name).toBe(
+        (COLDS as readonly string[]).includes(name),
+      );
+    }
+  });
+
+  it("wears H's one collar: a cold alone has it, a wind and a cold share it", () => {
+    for (const cold of COLDS) {
+      expect(collarOwner(["dust-cloak", cold])).toBe(cold);
+      expect(over(wearing(cold)).length).toBeGreaterThan(sign(cold).length);
+      expect(collarOwner(["enchanted-haste", cold])).toBe("enchanted-haste");
+    }
+    expect(collarOwner([...COLDS])).toBe("grenths-aura");
+  });
+
+  it("hangs five dark fangs inward, four white icicles down the flanks, and two cuts through", () => {
+    const fangs = sign("grenths-aura").filter(({ name }) => name === "fillTriangle");
+    expect(fangs).toHaveLength(5);
+    for (const fang of fangs) {
+      expect(fang.colour).toBe(DEEP_TEAL);
+      const out = fang.points.map((p) => outOf(CHEST, p));
+      expect(Math.max(...out)).toBeLessThan(COLLAR_OUT * R);
+      expect(Math.min(...out)).toBeLessThan(COLLAR_IN * R - 2);
+    }
+    const icicles = sign("grenths-fingers").filter(({ name }) => name === "fillTriangle");
+    expect(icicles.map(({ colour }) => colour)).toEqual([0xffffff, 0xffffff, 0xffffff, 0xffffff]);
+    expect(icicles.filter(({ points }) => meanOf(points).x < CHEST.x)).toHaveLength(2);
+    const cuts = sign("rending-aura").filter(({ name }) => name === "fillPoints");
+    expect(cuts).toHaveLength(2);
+    for (const cut of cuts) {
+      const out = cut.points.map((p) => outOf(CHEST, p));
+      expect(Math.min(...out)).toBeLessThan(COLLAR_IN * R);
+      expect(Math.max(...out)).toBeGreaterThan(COLLAR_OUT * R);
+    }
+  });
+
+  it.each(COLDS)("%s keeps its place at eight facings, inside r + 6 and under the bars", (cold) => {
+    const still = sign(cold);
+    const bars = lineY({ at: HER, tall: TALL });
+    for (const facing of EIGHT) {
+      expect(sign(cold, { facing })).toEqual(still);
+    }
+    for (const p of inkPoints(still)) {
+      expect(outOf(CHEST, p)).toBeLessThanOrEqual(R + 6);
+      expect(p.y).toBeGreaterThan(bars);
+    }
+  });
+
+  it.each(COLDS)("%s unwinds at its end, and is gone at once when released", (cold) => {
+    expect(bodyArt(skillOf(cold)).end?.seconds).toBe(END_SECONDS);
+    expect(ended(wearing(cold), 0.4).length).toBeGreaterThan(0);
+    expect(ended(wearing(cold, { releasedBy: skillOf(WINDS) }), 0.1)).toEqual([]);
+    const still = wearing(cold, { reducedMotion: true });
+    expect(ended(still, 0.1)).toEqual(ended(still, 0.9));
+  });
+});
+
+describe("the cold thrown (I1) (#6021)", () => {
+  it("rings Grenth's Aura dark to 40 u with twelve fangs pointing home", () => {
+    const ring = ground("grenths-aura", cast("grenths-aura", COLD_OUT));
+    expect(hoopOf(ring)).toBeCloseTo(AREA_ADJACENT, 1);
+    const fangs = ring.filter(({ name }) => name === "fillTriangle");
+    expect(fangs).toHaveLength(12);
+    for (const fang of fangs) {
+      expect(fang.colour).toBe(DEEP_TEAL);
+      expect(Math.min(...fang.points.map((p) => outOf(HER, p)))).toBeCloseTo(AREA_ADJACENT - 7, 1);
+    }
+  });
+
+  it.each(RINGED)("%s rings ice out to 81 u from her feet, foe or none, over by 400 ms", (name) => {
+    const early = hoopOf(ground(name, cast(name, 0.05))) ?? 0;
+    expect(early).toBeGreaterThan(R);
+    expect(early).toBeLessThan(AREA_NEARBY);
+    for (const at of [{}, { hits: [], at: HER }]) {
+      const ring = ground(name, cast(name, COLD_OUT, at));
+      expect(hoopOf(ring)).toBeCloseTo(AREA_NEARBY, 1);
+      expect(ring.some(({ name: kind, colour }) => kind === "fillTriangle" && colour === ICE)).toBe(
+        true,
+      );
+      expect(Math.max(...inkPoints(ring).map((p) => outOf(HER, p)))).toBeGreaterThan(
+        AREA_NEARBY + 5,
+      );
+      expect(ground(name, cast(name, COLD_SECONDS, at))).toEqual([]);
+    }
+  });
+
+  it("winds the Twister's three arms to 81 u, turning on the way", () => {
+    const arms = (age: number): Mark[] =>
+      ground("mystic-twister", sent(age, { at: HER, radius: AREA_NEARBY })).filter(
+        ({ name }) => name === "fillPoints",
+      );
+    expect(arms(COLD_OUT)).toHaveLength(3);
+    const far = Math.max(...inkPoints(arms(COLD_OUT)).map((p) => outOf(HER, p)));
+    expect(far).toBeGreaterThan(AREA_NEARBY - 2);
+    expect(far).toBeLessThan(AREA_NEARBY + 8);
+    expect(arms(0.1)).not.toEqual(arms(0.15));
+    expect(arms(COLD_SECONDS)).toEqual([]);
+  });
+
+  it.each(["grenths-fingers", "rending-aura", "mystic-twister", WINDS])(
+    "%s lands its shards on the near side at 250 ms, gone at 550, never on her",
+    (name) => {
+      const ice = (age: number, hits = [FOE]): Mark[] =>
+        air(name, cast(name, age, { hits })).filter(
+          ({ name: kind, colour }) => kind === "fillTriangle" && colour === ICE,
+        );
+      expect(ice(COLD_OUT - 0.01)).toEqual([]);
+      const landed = ice(COLD_OUT + 0.1);
+      expect(landed).toHaveLength(3);
+      expect(Math.max(...inkPoints(landed).map(({ x }) => x))).toBeLessThan(FOE_CHEST.x);
+      expect(ice(COLD_OUT + ANSWER_SECONDS)).toEqual([]);
+      const herself = [hit({ at: HER, marked: true }), hit({ at: HER, healed: 1 })];
+      expect(ice(COLD_OUT + 0.1, herself)).toEqual([]);
+    },
+  );
+
+  it("draws Grenth's thread home from each foe stolen from, on a rider too, never from her", () => {
+    const rider = sent(0.2);
+    expect(ground("grenths-aura", rider)).toEqual([]);
+    const thread = inkPoints(air("grenths-aura", rider)).map(({ x }) => x);
+    expect(Math.min(...thread)).toBeLessThan(HER.x + R + 3);
+    expect(Math.max(...thread)).toBeGreaterThan(FOE.at.x - R - 1);
+    expect(air("grenths-aura", sent(ANSWER_SECONDS))).toEqual([]);
+    const herself = hit({ at: HER, tall: TALL, damage: 0, healed: 1 });
+    expect(air("grenths-aura", sent(0.2, { hits: [herself] }))).toEqual([]);
+  });
+
+  it("lifts the sliver only off a foe that lost an enchantment", () => {
+    for (const name of ["rending-aura", "test-of-faith"]) {
+      expect(has(air(name, sent(0.1, { hits: [stripped] })), STEEL_SLIVER), name).toBe(true);
+      expect(has(air(name, sent(0.1)), STEEL_SLIVER), name).toBe(false);
+      expect(air(name, sent(SLIVER_SECONDS, { hits: [stripped] })), name).toEqual([]);
+    }
+    const winds = (age: number, hits = [stripped]): boolean =>
+      has(air(WINDS, cast(WINDS, age, { hits })), STEEL_SLIVER);
+    expect(winds(COLD_OUT - 0.01)).toBe(false);
+    expect(winds(COLD_OUT + 0.1)).toBe(true);
+    expect(winds(COLD_OUT + 0.1, [FOE])).toBe(false);
+  });
+
+  it("fans Test of Faith's five shards, and caps the brow of a bare foe alone", () => {
+    const bare = hit({ ...FOE, applied: ["dazed"] });
+    const fan = air("test-of-faith", sent(0.1)).filter(
+      ({ name, colour }) => name === "fillTriangle" && colour === ICE,
+    );
+    expect(fan).toHaveLength(5);
+    const caps = (hits: ImpactFrame["hits"], age = 0.1): Mark[] =>
+      air("test-of-faith", sent(age, { hits })).filter(
+        ({ name, colour }) => name === "fillPoints" && (colour === ICE || colour === TEAL),
+      );
+    expect(caps([bare])).toHaveLength(2);
+    expect(caps([bare], 0.35)).toHaveLength(2);
+    expect(caps([bare], CAP_SECONDS)).toEqual([]);
+    expect(caps([FOE])).toEqual([]);
+    expect(caps([hit({ ...bare, removedEnchantments: 1 })])).toEqual([]);
+  });
+
+  it("puffs at her feet when Winds had nothing to spend, and else throws grains and the ring", () => {
+    const puff = sent(0.1, { at: HER, hits: [] });
+    expect(hoopOf(ground(WINDS, puff))).toBeUndefined();
+    const drawn = inkPoints(ground(WINDS, puff));
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const p of drawn) {
+      expect(outOf(HER, p)).toBeLessThan(2.5 * R);
+    }
+    expect(air(WINDS, puff)).toEqual([]);
+    expect(ground(WINDS, sent(COLD_SECONDS, { hits: [] }))).toEqual([]);
+    expect(air(WINDS, cast(WINDS, 0.1, { hits: [] })).length).toBeGreaterThan(0);
+  });
+
+  it("hands one mote over for each condition at Grenth's Fingers' end, on a ribbon", () => {
+    const motes = (applied: readonly string[], at: Partial<ImpactFrame> = {}): Mark[] =>
+      air(
+        "grenths-fingers",
+        sent(0.12, { casterRemoved: [...applied], hits: [given(applied)], ...at }),
+      ).filter(({ name, colour }) => name === "fillCircle" && colour === DEEP_TEAL);
+    expect(motes(["poison"])).toHaveLength(1);
+    expect(motes(["poison", "bleeding"])).toHaveLength(2);
+    expect(motes(["poison"], { age: RIBBON_SECONDS })).toEqual([]);
+    const still = motes(["poison", "bleeding"], { reducedMotion: true });
+    expect(still).toHaveLength(2);
+    for (const mote of still) {
+      expect(outOf(FOE_CHEST, meanOf(mote.points))).toBeCloseTo(R, 0);
+    }
+  });
+
+  it("splits the near rim twice where Rending Aura's end cracked armor, for 300 ms", () => {
+    const gashes = (age: number, applied: readonly string[]): Mark[] =>
+      air("rending-aura", sent(age, { hits: [given(applied)] })).filter(
+        ({ name, colour }) => name === "fillPoints" && colour === DEEP_TEAL,
+      );
+    expect(gashes(0.05, ["cracked-armor"])).toHaveLength(2);
+    expect(gashes(0.2, ["cracked-armor"])).toHaveLength(2);
+    expect(gashes(ANSWER_SECONDS, ["cracked-armor"])).toEqual([]);
+    expect(gashes(0.05, ["weakness"])).toEqual([]);
+    expect(ground("rending-aura", sent(0.05, { hits: [given(["cracked-armor"])] }))).toEqual([]);
+  });
+
+  it("stands whole and still for the still flash under reduced motion", () => {
+    for (const name of [...RINGED, "mystic-twister"]) {
+      const still = (age: number): Mark[] => ground(name, cast(name, age, { reducedMotion: true }));
+      expect(still(0)).toEqual(still(0.14));
+      expect(Math.max(...inkPoints(still(0)).map((p) => outOf(HER, p)))).toBeGreaterThan(
+        AREA_NEARBY - 2,
+      );
+      expect(still(STILL_FLASH)).toEqual([]);
+      const landed = (age: number): Mark[] => air(name, cast(name, age, { reducedMotion: true }));
+      expect(landed(0).length).toBeGreaterThan(0);
+      expect(landed(0)).toEqual(landed(0.14));
+    }
+  });
+
+  it("keeps all it paints inside its boxes, whether it is placed at her or at the foe", () => {
+    const far = hit({ at: { x: HER.x + 90, y: HER.y }, tall: TALL, applied: ["cracked-armor"] });
+    for (const name of [...COLDS, ...SPELLS]) {
+      const foe = name === "grenths-aura" || name === "test-of-faith" ? FOE : far;
+      for (const at of [HER, foe.at]) {
+        const box = impactOf(name).bounds(at.x, at.y, AREA_NEARBY);
+        for (const age of [0, 0.14, COLD_OUT, 0.35]) {
+          const frame = cast(name, age, { at, hits: [foe] });
+          const outside = inkPoints([...ground(name, frame), ...air(name, frame)]).filter(
+            ({ x, y }) => x < box.left || x > box.right || y < box.top || y > box.bottom,
+          );
+          expect(outside, name).toEqual([]);
+        }
+      }
+    }
+  });
+});
+
+describe("what the cold takes (I1) (#6021)", () => {
+  type Events = CombatMessage["events"];
+  const put = (targetId: string, statusId: string): Events[number] => ({
+    kind: "status-applied",
+    targetId,
+    statusId,
+    durationSeconds: 8,
+  });
+  const lost = (targetId: string, statusId: string): Events[number] => ({
+    kind: "status-removed",
+    targetId,
+    statusId,
+  });
+  const takes = (name: string, events: Events): boolean =>
+    strikeSent(skillOf(name), events) !== undefined;
+
+  it("takes each cold's cast, and the answers and ends that are its own", () => {
+    for (const cold of COLDS) {
+      expect(takes(cold, [put("me", cold)]), cold).toBe(true);
+    }
+    expect(takes("grenths-aura", [blowOn("foe")])).toBe(true);
+    expect(takes("grenths-fingers", [lost("me", "poison"), put("foe", "poison")])).toBe(true);
+    expect(takes("rending-aura", [lost("foe", "protective-spirit")])).toBe(true);
+    expect(takes("rending-aura", [put("foe", "cracked-armor")])).toBe(true);
+  });
+
+  it("leaves a message with none of them to the generic marks", () => {
+    expect(takes("grenths-aura", [put("foe", "weakness")])).toBe(false);
+    expect(takes("grenths-fingers", [put("foe", "weakness")])).toBe(false);
+    expect(takes("rending-aura", [put("foe", "weakness")])).toBe(false);
+  });
+
+  it("plays Winds at her with nothing to spend, and makes a hit of a strip alone", () => {
+    const used: Events[number] = {
+      kind: "skill-used",
+      sessionId: "me",
+      skillId: skillOf(WINDS),
+      targetId: "me",
+    };
+    const empty = strikeSent(skillOf(WINDS), [used]);
+    expect(empty !== undefined && playsAtCaster(empty, impactOf(WINDS))).toBe(true);
+    const strip = strikeSent(skillOf("rending-aura"), [lost("foe", "protective-spirit")]);
+    expect(strip?.hits.map(({ removedEnchantments }) => removedEnchantments)).toEqual([1]);
+  });
+});
