@@ -225,13 +225,14 @@ const CRACK_BENDS = [
   [1.02, 0.05],
 ] as const;
 
-/** Staggering Force: a dark crack across each lobe. */
+/** Staggering Force: a dark crack across each lobe, the glint's on a black one. */
 const paintCracks: SignPaint = (painter, frame, alpha) => {
+  const colour = coatOf(frame.worn) === BLACK ? BLACK.lit : CRACK;
   for (let lobe = 0; lobe < LOBES; lobe += 1) {
     const bends = CRACK_BENDS.map(([out, off]) =>
       polar(frame.at, frame.radius * out, lobeAngle(lobe) + off),
     );
-    stroke(painter, bends, 1.1 * scaleOf(frame), CRACK, alpha);
+    stroke(painter, bends, 1.1 * scaleOf(frame), colour, alpha);
   }
 };
 
@@ -322,9 +323,10 @@ const paintStrands: SignPaint = (painter, frame, alpha) => {
 
 const SCALES = 7;
 
-/** Armor of Sanctity: smooth scales laid along the hem, and one lit line on its top edge. */
+/** Armor of Sanctity: smooth scales laid along the hem, in its coat, and one lit line on its top edge. */
 const paintScales: SignPaint = (painter, frame, alpha) => {
   const scale = scaleOf(frame);
+  const coat = coatOf(frame.worn);
   const half = (HEM_LONG / SCALES) * 0.56;
   const place = (out: number, angle: number): Point => polar(frame.at, frame.radius * out, angle);
   for (let index = 0; index < SCALES; index += 1) {
@@ -336,13 +338,13 @@ const paintScales: SignPaint = (painter, frame, alpha) => {
       place(1.03, angle),
       place(0.9, angle - half),
     ];
-    painter.fillStyle(SAND.face, alpha);
+    painter.fillStyle(coat.face, alpha);
     painter.fillPoints(plate, true);
-    painter.lineStyle(0.6 * scale, SAND.edge, alpha);
+    painter.lineStyle(0.6 * scale, coat.edge, alpha);
     painter.strokePoints(plate, true);
   }
   const top = Array.from({ length: 15 }, (_, k) => place(0.69, HEM_FROM + (k / 14) * HEM_LONG));
-  stroke(painter, top, 1.1 * scale, SAND.lit, alpha);
+  stroke(painter, top, 1.1 * scale, coat.lit, alpha);
 };
 
 // --- The seven --------------------------------------------------------------------------

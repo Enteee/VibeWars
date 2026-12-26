@@ -18,7 +18,7 @@ import {
   RING_FADE,
   RING_SECONDS,
 } from "./earth-prayers.js";
-import { OBSIDIAN, OBSIDIAN_MID } from "./earth-strikes.js";
+import { OBSIDIAN, OBSIDIAN_GLINT, OBSIDIAN_MID } from "./earth-strikes.js";
 import { STILL_FLASH } from "./signature-kit.js";
 import {
   bodyArt,
@@ -126,9 +126,9 @@ describe("the dust worn (C1) (#5994)", () => {
     expect(hemOwner(worn)).toBe(SANCTITY);
     expect(hemOwner(["armor-of-earth", "veil-of-thorns"])).toBe("veil-of-thorns");
     expect(hemOwner(["armor-of-earth"])).toBeUndefined();
-    // Five black lobes from the owner, not one from the other six.
+    // Five black lobes and its own seven scales from the owner, not one from the other six.
     const lobes = SEVEN.map((status) => facesOf(over(wearing(status, worn)), OBSIDIAN_MID).length);
-    expect(lobes).toEqual(SEVEN.map((status) => (status === SANCTITY ? 5 : 0)));
+    expect(lobes).toEqual(SEVEN.map((status) => (status === SANCTITY ? 5 + 7 : 0)));
   });
 
   it("is sand, and black exactly while Ebon Dust Aura is worn, whoever draws it", () => {
@@ -137,6 +137,20 @@ describe("the dust worn (C1) (#5994)", () => {
     expect(facesOf(over(wearing("dust-cloak", [EBON])), OBSIDIAN_MID)).toHaveLength(5);
     expect(facesOf(over(wearing("dust-cloak", [EBON])), SAND_GRAIN)).toEqual([]);
     expect(facesOf(over(wearing(EBON)), OBSIDIAN_MID)).toHaveLength(5);
+  });
+
+  it("stays black under the scales and the cracks laid over it", () => {
+    // It draws the hem too: five lobes and its seven scales.
+    const scales = (others: readonly string[], colour: number) =>
+      facesOf(over(wearing(SANCTITY, others)), colour).length;
+    expect(scales([], SAND_GRAIN)).toBe(5 + 7);
+    expect(scales([EBON], SAND_GRAIN)).toBe(0);
+    expect(scales([EBON], OBSIDIAN_MID)).toBe(5 + 7);
+    const cracks = (others: readonly string[]) =>
+      over(wearing("staggering-force", ["dust-cloak", ...others])).map(({ colour }) => colour);
+    expect(cracks([])).not.toContain(OBSIDIAN_GLINT);
+    expect(cracks([EBON])).toContain(OBSIDIAN_GLINT);
+    expect(cracks([EBON])).toHaveLength(cracks([]).length);
   });
 
   it("lies on the south arc, from about 0.68 r to the rim", () => {
