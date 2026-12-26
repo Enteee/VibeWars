@@ -462,14 +462,33 @@ describe("the engines and the payoffs (E2) (#6020)", () => {
   it("swell the halo to 2.5 pieces, held inside the rim", () => {
     const [halo] = flare(ARCANE, air(ARCANE, paid(0.05)));
     expect(halo?.width).toBeCloseTo(Math.min(FLARE_MOST, 0.9 * FLARE_HALO));
-    const [bar] = flare(VIGOR, air(VIGOR, healed(0.05, 13)));
-    expect(bar?.width).toBeCloseTo(FLARE_HALO);
+    const bar = nth(flare(VIGOR, air(VIGOR, healed(0.05, 13))), 0);
+    expect(bar.colour).toBe(HOLY_LIGHT);
+    // Out from her feet across the bar, and along the rim beside it: a bar still, no cross.
+    const slot = slotOf(VIGOR);
+    const out = {
+      x: (slot.x - FEET.x) / outOf(slot, FEET),
+      y: (slot.y - FEET.y) / outOf(slot, FEET),
+    };
+    const span = (axis: Point): number => {
+      const along = bar.points.map((p) => p.x * axis.x + p.y * axis.y);
+      return Math.max(...along) - Math.min(...along);
+    };
+    expect(span(out)).toBeCloseTo(FLARE_HALO);
+    expect(span({ x: -out.y, y: out.x })).toBeCloseTo(1.6 + FLARE_HALO);
     for (const id of ENGINES) {
       for (const mark of flare(id, air(id, answer(id, 0.05)))) {
         for (const point of mark.points) {
           expect(outOf(point, FEET), id).toBeLessThanOrEqual(R + 1e-6);
         }
       }
+    }
+  });
+
+  it("lay every halo under every piece, so Meditation's bead never veils its hollow", () => {
+    for (const id of ENGINES) {
+      const colours = flare(id, air(id, answer(id, 0.05))).map(({ colour }) => colour);
+      expect(colours.lastIndexOf(HOLY_LIGHT), id).toBe(TELLS[id].pieces.length - 1);
     }
   });
 

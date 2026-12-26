@@ -161,6 +161,19 @@ function tongueShape(place: Place, half: number): Point[] {
   return [...side(1), from(place, TONGUE_TIP, 0), ...side(-1).reverse()];
 }
 
+/** The steps each round end of a bar is drawn in. */
+const BAR_STEPS = 8;
+
+/** A flared bar's outline, `half` u thick each way from its line, its ends round: one shape, so no light doubles. */
+function barShape(place: Place, half: number): Point[] {
+  const end = (way: number): Point[] =>
+    Array.from({ length: BAR_STEPS + 1 }, (_, step) => {
+      const turn = (step / BAR_STEPS) * Math.PI;
+      return from(place, way * Math.cos(turn) * half, way * (BAR_HALF + Math.sin(turn) * half));
+    });
+  return [...end(1), ...end(-1)];
+}
+
 /** A bead's radius, a hollow's and its line's width, u. */
 const BEAD = 0.9;
 const HOLLOW = 1;
@@ -183,8 +196,11 @@ const FLARE_CORE = 0.6;
 interface PieceLook {
   readonly seat: { readonly reach: number; readonly out: number };
   paint(painter: SignaturePainter, place: Place, tone: number, alpha: number): void;
-  /** Flared: the swollen halo, the piece, and white at its core. None on a tongue, no engine's. */
-  flare?(painter: SignaturePainter, place: Place, tone: number, alpha: number): void;
+  /** Flared: the swollen halo, and over it the piece, white at its core. None on a tongue, no engine's. */
+  readonly flare?: {
+    halo(painter: SignaturePainter, place: Place, alpha: number): void;
+    paint(painter: SignaturePainter, place: Place, tone: number, alpha: number): void;
+  };
 }
 
 /** A round piece's flared halo, `radius` u its own. */
@@ -212,13 +228,16 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
       painter.fillStyle(tone, PIECE_ALPHA * alpha);
       painter.fillCircle(at.x, at.y, BEAD * scale);
     },
-    flare(painter, place, tone, alpha) {
-      const { at, scale } = place;
-      flareHalo(painter, place, BEAD, alpha);
-      painter.fillStyle(tone, PIECE_ALPHA * alpha);
-      painter.fillCircle(at.x, at.y, BEAD * scale);
-      painter.fillStyle(HOLY_CORE, alpha);
-      painter.fillCircle(at.x, at.y, BEAD * FLARE_CORE * scale);
+    flare: {
+      halo(painter, place, alpha) {
+        flareHalo(painter, place, BEAD, alpha);
+      },
+      paint(painter, { at, scale }, tone, alpha) {
+        painter.fillStyle(tone, PIECE_ALPHA * alpha);
+        painter.fillCircle(at.x, at.y, BEAD * scale);
+        painter.fillStyle(HOLY_CORE, alpha);
+        painter.fillCircle(at.x, at.y, BEAD * FLARE_CORE * scale);
+      },
     },
   },
   bar: {
@@ -232,11 +251,17 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
         painter.fillCircle(end.x, end.y, (BAR / 2) * place.scale);
       }
     },
-    flare(painter, place, tone, alpha) {
-      const ends = [from(place, 0, -BAR_HALF), from(place, 0, BAR_HALF)];
-      stroke(painter, ends, BAR * FLARE_HALO * place.scale, HOLY_LIGHT, FLARE_ALPHA * alpha);
-      stroke(painter, ends, BAR * place.scale, tone, PIECE_ALPHA * alpha);
-      stroke(painter, ends, BAR * FLARE_CORE * place.scale, HOLY_CORE, alpha);
+    flare: {
+      halo(painter, place, alpha) {
+        painter.fillStyle(HOLY_LIGHT, FLARE_ALPHA * alpha);
+        painter.fillPoints(barShape(place, (BAR / 2) * FLARE_HALO), true);
+      },
+      paint(painter, place, tone, alpha) {
+        painter.fillStyle(tone, PIECE_ALPHA * alpha);
+        painter.fillPoints(barShape(place, BAR / 2), true);
+        painter.fillStyle(HOLY_CORE, alpha);
+        painter.fillPoints(barShape(place, (BAR / 2) * FLARE_CORE), true);
+      },
     },
   },
   hollow: {
@@ -248,13 +273,16 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
       painter.strokeCircle(at.x, at.y, HOLLOW * scale);
     },
     // Its white fills the hole, inside the line.
-    flare(painter, place, tone, alpha) {
-      const { at, scale } = place;
-      flareHalo(painter, place, HOLLOW, alpha);
-      painter.lineStyle(HOLLOW_LINE * scale, tone, PIECE_ALPHA * alpha);
-      painter.strokeCircle(at.x, at.y, HOLLOW * scale);
-      painter.fillStyle(HOLY_CORE, alpha);
-      painter.fillCircle(at.x, at.y, (HOLLOW - HOLLOW_LINE / 2) * scale);
+    flare: {
+      halo(painter, place, alpha) {
+        flareHalo(painter, place, HOLLOW, alpha);
+      },
+      paint(painter, { at, scale }, tone, alpha) {
+        painter.lineStyle(HOLLOW_LINE * scale, tone, PIECE_ALPHA * alpha);
+        painter.strokeCircle(at.x, at.y, HOLLOW * scale);
+        painter.fillStyle(HOLY_CORE, alpha);
+        painter.fillCircle(at.x, at.y, (HOLLOW - HOLLOW_LINE / 2) * scale);
+      },
     },
   },
 };
@@ -392,8 +420,13 @@ function paintFlare(
     return;
   }
   const alpha = reducedMotion ? 1 : clamp01(2 * (1 - age / FLARE_SECONDS));
-  for (const { look, place } of piecesOf(body, id, 0)) {
-    look.flare?.(painter, place, TELLS[id].tone, alpha);
+  const placed = piecesOf(body, id, 0);
+  // Both halos first, so neither veils the other's gold and white.
+  for (const { look, place } of placed) {
+    look.flare?.halo(painter, place, alpha);
+  }
+  for (const { look, place } of placed) {
+    look.flare?.paint(painter, place, TELLS[id].tone, alpha);
   }
 }
 
