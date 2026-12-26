@@ -17,8 +17,10 @@ import { SHADOW } from "./steel-daggers.js";
 import { FADE_SECONDS, SPEND_SECONDS } from "./steel-stances.js";
 import { STEP_SECONDS } from "./steel-steps.js";
 import { MOTION } from "./steel-swords.js";
-import { SPARK, STEEL_EDGE } from "./steel-vocab.js";
+import { ELITE_GOLD, SPARK, STEEL_EDGE, WOUND } from "./steel-vocab.js";
 import {
+  FORM_COST,
+  FORM_END_SECONDS,
   REFUGE_SEWN,
   SHADE_SECONDS,
   SHADOW_WAYS,
@@ -440,5 +442,159 @@ describe("what Shadow Refuge and Way of the Lotus pay (J2)", () => {
   it("glints for Lotus only when the Energy came", () => {
     expect(paid(LOTUS, 0.15, { hits: [], energy: true })).not.toEqual([]);
     expect(paid(LOTUS, 0.15, { hits: [] })).toEqual([]);
+  });
+});
+
+const FORM = "assassin.shadow-form";
+/** How far off the rim each of `points` is. */
+const rimOff = (points: readonly Point[]): number[] => points.map((p) => off(p, FEET) - R);
+const starFill = (painted: readonly Mark[]): Mark | undefined =>
+  painted.find(({ name, colour }) => name === "fillPoints" && colour === SHADOW);
+/** The lit edges: the spark lines from a valley over a tip to the next. */
+const litEdges = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ colour, points }) => colour === SPARK && points.length === 3);
+/** The steel along the shells' inner sides. */
+const shellsOf = (painted: readonly Mark[]): Mark[] =>
+  painted.filter(({ colour, width }) => colour === STEEL_EDGE && width === 0.8);
+
+describe("Shadow Form's star (J3)", () => {
+  it("lies on the ground, with an end and an impact, and nothing over her", () => {
+    expect(signatureOf(FORM)?.impact).toBeDefined();
+    expect(bodyArt(FORM).end).toBeDefined();
+    expect(over(FORM, 12, { firedAt: 11.95 })).toEqual([]);
+  });
+
+  it("has eight tips at r+12, valleys at r+4.5 and the gold hairline inside", () => {
+    const painted = under(FORM);
+    const outs = rimOff(starFill(painted)?.points ?? []);
+    expect(outs).toHaveLength(16);
+    outs.forEach((out, index) => {
+      expect(out).toBeCloseTo(index % 2 === 0 ? 12 : 4.5);
+    });
+    const gold = painted.filter(({ colour }) => colour === ELITE_GOLD);
+    expect(gold).toHaveLength(1);
+    rimOff(gold[0]?.points ?? []).forEach((out, index) => {
+      expect(out).toBeLessThan(outs[index] ?? 0);
+    });
+  });
+
+  it("draws out in 200 ms, and is whole at once under reduced motion", () => {
+    const tip = (age: number, at: Partial<OnBodyFrame> = {}): number =>
+      Math.max(...rimOff(starFill(under(FORM, { startedAt: 12 - age, ...at }))?.points ?? []));
+    expect(tip(0.1)).toBeCloseTo(6);
+    expect(tip(0.2)).toBeCloseTo(12);
+    expect(tip(0, STILL)).toBeCloseTo(12);
+  });
+});
+
+describe("what Shadow Form turns away (J3)", () => {
+  const refused = (age: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    under(FORM, { firedAt: 12 - age, ...at });
+  const beat = (kind: "missed" | "blocked" | "held", age: number): Partial<OnBodyFrame> => ({
+    guardBeat: { kind, at: 12 - age },
+  });
+
+  it("lights all eight edges for a refused spell, 300 ms, with the shells", () => {
+    expect(litEdges(refused(0.1))).toHaveLength(8);
+    expect(shellsOf(refused(0.1))).toHaveLength(2);
+    expect(refused(0.35)).toEqual(under(FORM));
+  });
+
+  it("shuts the shells from either side of the way she faces", () => {
+    for (const facing of [
+      { x: 1, y: 0 },
+      { x: 0, y: -1 },
+    ]) {
+      const sides = shellsOf(refused(0.2, { facing })).map(({ points }) => {
+        const middle = points[Math.floor(points.length / 2)] ?? FEET;
+        return (middle.y - FEET.y) * facing.x - (middle.x - FEET.x) * facing.y;
+      });
+      expect(Math.max(...sides)).toBeGreaterThan(R);
+      expect(Math.min(...sides)).toBeLessThan(-R);
+    }
+  });
+
+  it("lights every other edge for a miss, 250 ms, without them", () => {
+    const missed = under(FORM, beat("missed", 0.1));
+    expect(litEdges(missed)).toHaveLength(4);
+    expect(shellsOf(missed)).toEqual([]);
+    expect(under(FORM, beat("missed", 0.3))).toEqual(under(FORM));
+  });
+
+  it.each(["blocked", "held"] as const)("lights nothing for a beat that is %s", (kind) => {
+    expect(under(FORM, beat(kind, 0.1))).toEqual(under(FORM));
+  });
+
+  it("is one still of 150 ms under reduced motion", () => {
+    expect(refused(0.1, STILL)).toEqual(refused(0, STILL));
+    expect(litEdges(refused(0.1, STILL))).toHaveLength(8);
+    expect(refused(0.16, STILL)).toEqual(under(FORM, STILL));
+    expect(litEdges(under(FORM, { ...beat("missed", 0.1), ...STILL }))).toHaveLength(4);
+    expect(under(FORM, { ...beat("missed", 0.16), ...STILL })).toEqual(under(FORM, STILL));
+  });
+});
+
+describe("Shadow Form's end (J3)", () => {
+  const ended = (age: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) => {
+      bodyArt(FORM).end?.paint(painter, onBody(12, at), age / FORM_END_SECONDS);
+    });
+  const seamOf = (painted: readonly Mark[]): Mark[] =>
+    painted.filter(({ points }) => points.length === 2);
+
+  it("draws the star in clear of her disc, under a cut across her, over 400 ms", () => {
+    expect(bodyArt(FORM).end?.seconds).toBe(0.4);
+    for (const age of [0, 0.1, 0.19]) {
+      const star = ended(age).filter(({ points }) => points.length > 2);
+      expect(star).not.toEqual([]);
+      expect(Math.min(...star.flatMap(({ points }) => rimOff(points)))).toBeGreaterThan(-0.01);
+    }
+    const late = ended(0.3);
+    expect(late).toEqual(seamOf(late));
+    expect(late.map(({ colour }) => colour)).toEqual([MOTION, SHADOW, STEEL_EDGE]);
+    expect(ended(0.4)).toEqual([]);
+  });
+
+  it("is the same whatever ended it", () => {
+    expect(ended(0.1, { spentBy: FORM })).toEqual(ended(0.1));
+  });
+
+  it("is only the cut under reduced motion, one still of 150 ms", () => {
+    expect(ended(0.1, STILL)).toEqual(seamOf(ended(0, STILL)));
+    expect(ended(0.1, STILL)).toHaveLength(3);
+    expect(ended(0.16, STILL)).toEqual([]);
+  });
+});
+
+describe("what Shadow Form's end costs her (J3)", () => {
+  const cost = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    marks((painter) => {
+      const hits = [hit({ at: FEET, damage: 0, healthLost: 1 })];
+      FORM_COST.paintAir(painter, strike(age, { hits, ...at }));
+    });
+  const reds = (painted: readonly Mark[]): Mark[] =>
+    painted.filter(({ colour }) => colour === WOUND);
+
+  it("is the cut in red, 400 ms, over the end's own", () => {
+    expect(reds(cost(0.1))).toHaveLength(1);
+    expect(reds(cost(0.39))).toHaveLength(1);
+    expect(cost(0.41)).toEqual([]);
+    expect(cost(0.1, { hits: [hit({ at: FEET })] })).toEqual([]);
+  });
+
+  it("is one still of 150 ms under reduced motion", () => {
+    expect(cost(0.1, STILL)).toEqual(cost(0, STILL));
+    expect(cost(0.16, STILL)).toEqual([]);
+  });
+
+  it("takes the end's message, and leaves the cast and a refused spell to the generic marks", () => {
+    const lost = { kind: "health-loss", targetId: "me", amount: 400 } as const;
+    expect(strikeSent(FORM, [lost])?.hits.map(({ id }) => id)).toEqual(["me"]);
+    expect(
+      strikeSent(FORM, [{ kind: "skill-used", casterId: "me", skillId: FORM, targetId: "me" }]),
+    ).toBeUndefined();
+    expect(
+      strikeSent(FORM, [{ kind: "spell-failed", targetId: "foe", skillId: "x" }]),
+    ).toBeUndefined();
   });
 });

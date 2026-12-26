@@ -208,7 +208,7 @@ const COMMAND_GLINT: ImpactArt = {
 };
 
 /** Whether the bearer's own attack ended the shout: a strip's skill is not one, and a run-out names none. */
-function spentByAttack(frame: OnBodyFrame): boolean {
+export function spentByAttack(frame: OnBodyFrame): boolean {
   return (
     frame.endedBySwing || (frame.spentBy !== null && getSkill(frame.spentBy)?.type === "attack")
   );
