@@ -5,7 +5,8 @@
  * Dervish's is worn all round.
  *
  * Each zeal lays the **wash**: the rim lit from inside, no heart, no edge and
- * nothing past it. Washes sum, so how many she wears reads as brightness.
+ * nothing past it. Washes sum, so how many she wears reads as brightness: one
+ * wash, painted by the first zeal on her for all of them, under every tell.
  * Which she wears is the **tell**, a small gold mark in a slot of its own on
  * the lower half of the rim, fixed in view: the tongue (harm goes out), the
  * bead (energy comes back), the bar (health comes back) and the hollow
@@ -37,7 +38,7 @@ import {
   rayBeat,
 } from "./holy-strikes.js";
 import { answerBloom } from "./holy-worn.js";
-import { bodyBounds, capped, chestOf, clamp01, elapsed, holds, none } from "./signature-kit.js";
+import { bodyBounds, capped, chestOf, clamp01, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -71,11 +72,11 @@ function washLight(share: number): number {
     : (WASH_BEND_LIGHT * (1 - share)) / (1 - WASH_BEND);
 }
 
-/** The wash round `body`, `grown` 0..1 in from the rim, at `alpha`. */
-function paintWash(painter: SignaturePainter, body: Body, grown: number, alpha: number): void {
+/** The wash of `zeals` zeals in one round `body`, `grown` 0..1 in from the rim: as bright as one laid over the other. */
+function paintWash(painter: SignaturePainter, body: Body, grown: number, zeals: number): void {
   const ring = (WASH_IN * scaleOf(body) * grown) / WASH_RINGS;
   for (let index = 0; index < WASH_RINGS; index += 1) {
-    const light = WASH_ALPHA * grown * alpha * washLight(index / WASH_RINGS);
+    const light = 1 - (1 - WASH_ALPHA * washLight(index / WASH_RINGS)) ** zeals;
     if (light > 0) {
       painter.lineStyle(ring, HOLY_LIGHT, light);
       painter.strokeCircle(body.at.x, body.at.y, body.radius - (index + 0.5) * ring);
@@ -286,20 +287,35 @@ export const TELL_FROM = 0.6;
 export const OUT_SECONDS = 0.6;
 export const OUT_RISE = 0.25;
 
-/** How far a zeal has grown, 0..1: whole under reduced motion. */
-function grownOf(frame: OnBodyFrame): number {
-  return frame.reducedMotion ? 1 : clamp01(elapsed(frame) / GROW_SECONDS);
+/** How far worn zeal `id` has grown, 0..1: whole under reduced motion and with no start. */
+function grownOf({ clock, reducedMotion, wornStartedAt }: OnBodyFrame, id: string): number {
+  const startedAt = wornStartedAt.get(id) ?? null;
+  return reducedMotion || startedAt === null ? 1 : clamp01((clock - startedAt) / GROW_SECONDS);
 }
 
-/** `id` worn: its wash and its tell, and both going out upward at its end. */
+/** Whether status `id` is a zeal. */
+const isZeal = (id: string): id is ZealId => Object.hasOwn(TELLS, id);
+
+/** The one wash of every zeal on the body, painted by the first in paint order; one of its own past its end lays none. */
+function paintSummed(painter: SignaturePainter, frame: OnBodyFrame, own: ZealId): void {
+  const zeals = frame.worn.filter(isZeal);
+  if (zeals[0] !== own) {
+    return;
+  }
+  const grown = zeals.filter((id) => id !== own || holds(frame)).map((id) => grownOf(frame, id));
+  const sum = grown.reduce((all, one) => all + one, 0);
+  paintWash(painter, frame, Math.max(0, ...grown), sum);
+}
+
+/** `id` worn: its share of the wash and its tell, and both going out upward at its end. */
 function wornArt(id: ZealId): OnBodyArt {
   return {
     paintUnder: none,
     paintOver(painter, frame) {
+      paintSummed(painter, frame, id);
       if (holds(frame)) {
-        const grown = grownOf(frame);
-        paintWash(painter, frame, grown, 1);
-        paintTell(painter, frame, id, clamp01((grown - TELL_FROM) / (1 - TELL_FROM)));
+        const lit = (grownOf(frame, id) - TELL_FROM) / (1 - TELL_FROM);
+        paintTell(painter, frame, id, clamp01(lit));
       }
     },
     bounds: bodyBounds(1, 4),

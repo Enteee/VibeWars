@@ -926,6 +926,7 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    wornStartedAt: new Map(),
     castProgress: null,
     castType: null,
     castSkillId: null,

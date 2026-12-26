@@ -609,6 +609,12 @@ export interface OnBodyFrame {
    */
   readonly worn: readonly string[];
   /**
+   * When each status in `worn` was applied, as `startedAt` (#6091); `null`
+   * for one with no end or renewed while it stayed on, whose growing in is
+   * over: the zeals' one wash sums how far each has grown.
+   */
+  readonly wornStartedAt: ReadonlyMap<string, number | null>;
+  /**
    * The body's cast bar, 0..1, already slowed by the simulation; `null`
    * while it is not casting (#5421): Migraine's drag bar doubles it.
    */
