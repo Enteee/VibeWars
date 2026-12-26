@@ -109,7 +109,7 @@ const SHELL_OFF = 1;
 const SHELL_OUT = 3.5;
 const SHELL_THICK = 3;
 /** The share of the step they take to shut: by 110 ms. */
-const SHUT_BY = 0.45;
+export const SHUT_BY = 0.45;
 /** The share of a half turn each shell starts at, and spans. */
 const SHELL_FROM = 0.12;
 const SHELL_SPAN = 0.76;
@@ -156,7 +156,7 @@ function paintHalves(painter: SignaturePainter, { from, to }: Step, k: number): 
 }
 
 /** The shells where she lands, `k` of the way through, 0..1: shut on her rim from either side of the way she came. */
-function paintShells(painter: SignaturePainter, { from, to }: Step, k: number): void {
+export function paintShells(painter: SignaturePainter, { from, to }: Step, k: number): void {
   const way = along(from, to);
   const alpha = clamp01((1 - k) / (1 - SHUT_BY));
   const inside = ACTOR_RADIUS + SHELL_OFF + SHELL_OUT * (1 - clamp01(k / SHUT_BY));

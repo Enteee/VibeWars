@@ -1026,8 +1026,9 @@ const STEPPED: Partial<ImpactFrame> = {
  * (#6008); Sadist's gain is drawn only on her own heal (#6009); Leader's Zeal
  * gathers only where Energy came (#5984); the no-attribute signets draw only
  * what was gained or lost (#5990); Smoke Powder Defense smears only the bodies
- * it blinded (#6038); Harrier's and Grenth's Grasp close only on a foe left
- * Crippled, and Guiding Hands draws only the Blind it cured (#6005).
+ * it blinded (#6038); Shadow Form's cut is red only for the Health its end took
+ * (#6040); Harrier's and Grenth's Grasp close only on a foe left Crippled, and
+ * Guiding Hands draws only the Blind it cured (#6005).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1042,6 +1043,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.scorpion-wire": STEPPED,
   "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
   "assassin.shadow-fang": STEPPED,
+  "assassin.shadow-form": { hits: [hit({ damage: 0, healthLost: 1 })] },
   "assassin.shadow-of-haste": STEPPED,
   "assassin.shadow-prison": STEPPED,
   "assassin.smoke-powder-defense": { hits: [hit({ applied: ["blind"] })] },
