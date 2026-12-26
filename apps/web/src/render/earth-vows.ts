@@ -166,12 +166,12 @@ const paintCap: MarkPaint = (painter, frame, formed) => {
 
 // --- The brow: Conviction ------------------------------------------------------------------
 
-/** How far over the eyes the brow lies, a share of the radius: over any condition's cue. */
-const BROW_UP = 0.3;
+/** How far under the eyes the brow lies, a share of the radius: on the face, clear of the head's badge and the cap. */
+const BROW_DOWN = 0.05;
 
 const browOf = ({ at, tall, radius }: Body): Lump => {
   const eyes = eyesAt(at, tall);
-  return { at: { x: eyes.x, y: eyes.y - BROW_UP * radius }, angle: 0, long: 2.8, deep: 1.6 };
+  return { at: { x: eyes.x, y: eyes.y + BROW_DOWN * radius }, angle: 0, long: 2.8, deep: 1.6 };
 };
 
 const paintBrow: MarkPaint = (painter, frame, formed) => {

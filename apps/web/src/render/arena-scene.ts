@@ -2472,11 +2472,9 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.add(message, this.clock.read(this.now));
   }
 
-  /** A message ended statuses by a skill use (#5476), or by the knockdown they stopped (#6017): each end stands now on the match clock. */
+  /** A message ended statuses by a skill use (#5476): each end stands now on the match clock. */
   public addSpentEnds(message: CombatMessage): void {
-    const clock = this.clock.read(this.now);
-    this.spentEnds.add(message, clock);
-    this.stoppedKnockdowns.add(message, clock);
+    this.spentEnds.add(message, this.clock.read(this.now));
   }
 
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
@@ -2716,11 +2714,12 @@ export class ArenaScene extends Phaser.Scene {
     this.backfires.add(message, this.clock.read(this.now));
   }
 
-  /** A skill's message: its firing (#5951), and what it took off its own caster (#5994), stand now on the match clock. */
+  /** A skill's message: its firing (#5951), what it took off its own caster (#5994) and the knockdowns it had stopped (#6017), stand now on the match clock. */
   public addFired(message: CombatMessage): void {
     const clock = this.clock.read(this.now);
     this.fired.add(message, clock);
     this.releasedEnds.add(message, clock);
+    this.stoppedKnockdowns.add(message, clock);
   }
 
   public addBodyFlash(flash: BodyFlash): void {
