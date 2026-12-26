@@ -1,7 +1,8 @@
 /**
  * The Assassin's no-attribute board K (epic #5273), after the asset-designer's
  * study (docs/art/5273-steel-tethers-study.md, #6013): the steps and the
- * tethers (K1, #6043), the strips and the signets (K2, #6044).
+ * tethers (K1, #6043), the strips and the signets (K2, #6044), Mark of
+ * Instability (K3, #6045).
  *
  * A tether is a shade (steel-ways.ts) cut in two along its length, steel on
  * both seams: she will go back. Recall's far half is only an outline, for it is
@@ -12,7 +13,9 @@
  * twice, one each way.
  *
  * The fault is steel's knockdown: the foe's shadow broken across on the ground,
- * the halves shoved past each other along the seam.
+ * the halves shoved past each other along the seam. Mark of Instability wears
+ * it in small as the tip of board G's scar (steel-hexes.ts), and it opens when
+ * the dual knocks the foe down.
  *
  * Steel's strip is the brass ring cut out: square pieces, steel on both ends,
  * flung off it. Assault cuts the whole ring in four. Signet of Malice turns the
@@ -43,9 +46,11 @@ import {
 import { along, ELITE_GOLD, STEEL_EDGE, step, stroke, turn } from "./steel-vocab.js";
 import { SHADOW } from "./steel-daggers.js";
 import { bandsOf } from "./steel-hammers.js";
+import { SCAR } from "./steel-hexes.js";
 import { MOTION } from "./steel-swords.js";
 import { aimedAt, paintDualGhost } from "./steel-thrown.js";
 import {
+  paintBroken,
   paintCharcoal,
   paintTie,
   shadeOf,
@@ -176,47 +181,10 @@ const FAULT_HOLD = 0.7;
 /** The seam's way, rad, one on every body; how far past the rim the shadow lies, u. */
 const FAULT_AT = -0.6;
 const FAULT_OUT = 7;
-/** How far each half is shoved along the seam as it breaks, and by how much more once open, u; and the share of that it is off it. */
+/** How far each half is shoved along the seam as it breaks, and by how much more once open, u; and the steel on it. */
 const SHOVE_FROM = 0.8;
 const SHOVE_OPEN = 4;
-const SHOVE_OFF = 0.4;
-const FAULT_RIM = 0.5;
 const FAULT_EDGE = 1.2;
-const FAULT_CURVE = 14;
-/** The seam's bends, as shares of the radius along and across it: one broken edge, on both halves. */
-const JAG = [
-  [-1, 0],
-  [-0.62, 0.13],
-  [-0.4, -0.12],
-  [0.02, 0.1],
-  [0.3, -0.13],
-  [0.66, 0.08],
-  [1, 0],
-] as const;
-
-/** A shadow `radius` round broken across, its halves shoved `shove` u each way along the seam. */
-function paintBroken(
-  painter: SignaturePainter,
-  centre: Point,
-  radius: number,
-  shove: number,
-  alpha: number,
-): void {
-  const way = turn({ x: 1, y: 0 }, FAULT_AT);
-  const across = turn(way, TURN / 4);
-  for (const side of [1, -1]) {
-    const middle = step(step(centre, way, side * shove), across, side * shove * SHOVE_OFF);
-    const on = (x: number, y: number): Point =>
-      step(step(middle, way, x * radius), across, y * radius);
-    const seam = JAG.map(([x, y]) => on(x, y));
-    const rim = Array.from({ length: FAULT_CURVE - 1 }, (_, index) => {
-      const angle = ((index + 1) * TURN) / (2 * FAULT_CURVE);
-      return on(Math.cos(angle), side * Math.sin(angle));
-    });
-    paintCharcoal(painter, [...seam, ...rim], FAULT_RIM, alpha);
-    stroke(painter, seam, FAULT_EDGE, STEEL_EDGE, alpha);
-  }
-}
 
 /** The fault under every body its strike knocked down, on the ground; open at once and held under reduced motion. */
 export function paintFault(
@@ -233,9 +201,15 @@ export function paintFault(
   }
   const open = reducedMotion ? 1 : clamp01(age / FAULT_OPENS);
   const alpha = reducedMotion ? 1 : clamp01((1 - age / FAULT_SECONDS) / (1 - FAULT_HOLD));
+  const broken = {
+    radius: radius + FAULT_OUT,
+    shove: SHOVE_FROM + SHOVE_OPEN * open,
+    edge: FAULT_EDGE,
+    way: turn({ x: 1, y: 0 }, FAULT_AT),
+  };
   for (const { at, knocked } of hits) {
     if (knocked) {
-      paintBroken(painter, at, radius + FAULT_OUT, SHOVE_FROM + SHOVE_OPEN * open, alpha);
+      paintBroken(painter, at, broken, alpha);
     }
   }
 }
@@ -253,6 +227,15 @@ export const WASTRELS_FAULT: ImpactArt = {
     paintFault(painter, frame);
     paintStepLeft(painter, frame);
   },
+};
+
+/** Mark of Instability's: the dual that spent it knocked the foe down, and the fault opens under it. The cast's own hit keeps the generic marks. */
+export const MARK_FAULT: ImpactArt = {
+  takes: ({ hits }) => hits.some(({ knocked }) => knocked),
+  life: ({ reducedMotion }) => (reducedMotion ? FAULT_STILL : FAULT_SECONDS),
+  paintGround: paintFault,
+  paintAir: none,
+  bounds: strikeBounds,
 };
 
 // --- The slice --------------------------------------------------------------------------
@@ -496,4 +479,6 @@ export const STEEL_TETHERS_SIGNATURES: SignatureTable = {
   "assassin.assault-enchantments": { impact: ASSAULTED },
   "assassin.signet-of-twilight": { cast: BAND_CAST, impact: TWILIT },
   "assassin.signet-of-malice": { cast: BAND_CAST, impact: PARED },
+  // No attribute, Mark of Instability (K3, #6045): its scar is steel-hexes.ts's.
+  "assassin.mark-of-instability": { onBody: SCAR, impact: MARK_FAULT },
 };
