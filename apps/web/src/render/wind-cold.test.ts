@@ -24,8 +24,16 @@ import {
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import { lineY } from "./steel-vocab.js";
-import { DEEP_TEAL, ICE, TEAL } from "./water-strikes.js";
-import { CAP_SECONDS, COLD_OUT, COLD_SECONDS, SLIVER_SECONDS } from "./wind-cold.js";
+import { CYAN, DEEP_TEAL, ICE, TEAL } from "./water-strikes.js";
+import {
+  CAP_SECONDS,
+  COLD_OUT,
+  COLD_SECONDS,
+  CRUST_SECONDS,
+  MEND_SECONDS,
+  POUR_SECONDS,
+  SLIVER_SECONDS,
+} from "./wind-cold.js";
 import {
   ANSWER_SECONDS,
   COLLAR_IN,
@@ -34,6 +42,7 @@ import {
   END_SECONDS,
   mantleAt,
   RIBBON_SECONDS,
+  RIME_WHITE,
 } from "./wind-prayers.js";
 
 const COLDS = ["grenths-aura", "grenths-fingers", "rending-aura"] as const;
@@ -424,5 +433,204 @@ describe("what the cold takes (I1) (#6021)", () => {
     const drawn = slivers(both);
     expect(drawn.length).toBeGreaterThan(0);
     expect(drawn).toEqual(slivers({ ...both, hits: both.hits.filter(({ at }) => at !== HER) }));
+  });
+});
+
+describe("the meltwater (I2) (#6022)", () => {
+  type Events = CombatMessage["events"];
+  const MENDS = ["natural-healing", "mystic-healing", "dwaynas-touch"] as const;
+  const PIOUS = "pious-restoration";
+  const SIGNET = "signet-of-pious-restraint";
+  const ALL = [...MENDS, PIOUS, SIGNET] as const;
+  const mended = hit({ ...FOE, damage: 0, healed: 1, healedFor: 60 });
+  const herself = hit({ ...mended, at: HER });
+  const cuffed = given(["crippled"]);
+  const hurt = (name: string, age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+    air(name, sent(age, { hits: [mended], ...at }));
+  /** The white wave on the water, under whose middle the line stands; the crust's white is ice. */
+  const waveOf = (painted: readonly Mark[]): Mark | undefined =>
+    painted.find(({ name, colour }) => name === "strokePoints" && colour === RIME_WHITE);
+  /** How high the water stands over the chest, shares of r. */
+  const lineOf = (painted: readonly Mark[]): number => {
+    const wave = waveOf(painted);
+    return wave === undefined ? Number.NaN : (FOE_CHEST.y - meanOf(wave.points).y) / R;
+  };
+  const heal = (targetId: string): Events[number] => ({ kind: "heal", targetId, amount: 60 });
+  const lost = (targetId: string, statusId: StatusId): Events[number] => ({
+    kind: "status-removed",
+    targetId,
+    statusId,
+  });
+  const put = (targetId: string, statusId: StatusId): Events[number] => ({
+    kind: "status-applied",
+    targetId,
+    statusId,
+    durationSeconds: 8,
+  });
+
+  it("covers its five skills, none of them worn", () => {
+    for (const name of ALL) {
+      expect(getSkill(skillOf(name))?.profession).toBe("dervish");
+      expect(signatureOf(skillOf(name))?.impact, name).toBeDefined();
+      expect(signatureOf(skillOf(name))?.onBody, name).toBeUndefined();
+    }
+  });
+
+  it("fills from the feet to over the chest in 200 ms, holds, and drains by 600 ms", () => {
+    for (const name of ["natural-healing", "dwaynas-touch", PIOUS]) {
+      const line = (age: number): number => lineOf(hurt(name, age));
+      expect(line(0.02), name).toBeLessThan(-0.7);
+      expect(line(0.1), name).toBeLessThan(line(0.15));
+      for (const age of [0.2, 0.3, 0.4]) {
+        expect(line(age), name).toBeCloseTo(0.35, 1);
+      }
+      expect(line(0.5), name).toBeLessThan(0);
+      expect(hurt(name, MEND_SECONDS), name).toEqual([]);
+    }
+  });
+
+  it("fills to the waist for Mystic Healing, over two ripples on the ground to 600 ms", () => {
+    expect(lineOf(hurt("mystic-healing", 0.3))).toBeCloseTo(0, 1);
+    const rings = (age: number, hits = [mended]): Mark[] =>
+      ground("mystic-healing", sent(age, { hits })).filter(({ colour }) => colour === TEAL);
+    const wide = rings(0.3).map(({ points }) => Math.max(...points.map((p) => p.x - FOE.at.x)));
+    expect(wide).toHaveLength(2);
+    expect(wide[0]).toBeCloseTo(1.7 * R, 0);
+    expect(wide[1]).toBeCloseTo(1.3 * R, 0);
+    expect(rings(MEND_SECONDS - 0.01)).toHaveLength(2);
+    expect(rings(MEND_SECONDS)).toEqual([]);
+    // One pair under each body healed, none under the bare one.
+    expect(rings(0.3, [mended, herself, hit({ ...FOE, damage: 0 })])).toHaveLength(4);
+    expect(ground("natural-healing", sent(0.3, { hits: [mended] }))).toEqual([]);
+  });
+
+  it("never tells the amount by the line", () => {
+    for (const name of [...MENDS, PIOUS]) {
+      const more = hit({ ...mended, healedFor: 200 });
+      expect(hurt(name, 0.3, { hits: [more] }), name).toEqual(hurt(name, 0.3));
+    }
+  });
+
+  it("crusts the feet for the first 100 ms alone", () => {
+    const icicles = (age: number): number =>
+      hurt("natural-healing", age).filter(({ name }) => name === "fillTriangle").length;
+    expect(icicles(0)).toBeGreaterThanOrEqual(5);
+    expect(icicles(CRUST_SECONDS - 0.01)).toBe(icicles(0));
+    expect(icicles(CRUST_SECONDS)).toBe(0);
+  });
+
+  it("pours from Dwayna's hand to the ally's near shoulder for 150 ms, her own body dry", () => {
+    const only = (age: number, at: Partial<ImpactFrame> = {}): Mark[] =>
+      hurt("dwaynas-touch", age, at).slice(hurt("natural-healing", age, at).length);
+    const hand = { x: HER.x, y: HER.y - 0.75 * TALL };
+    const pour = inkPoints(only(0.14));
+    expect(Math.min(...pour.map((p) => outOf(hand, p)))).toBeLessThan(6);
+    const shoulder = { x: FOE_CHEST.x - 0.8 * R, y: FOE_CHEST.y };
+    expect(Math.min(...pour.map((p) => outOf(shoulder, p)))).toBeLessThan(6);
+    expect(Math.max(...pour.map((p) => p.x))).toBeLessThan(FOE_CHEST.x);
+    expect(only(POUR_SECONDS)).toEqual([]);
+    // Her water would stand round her chest: past the pour nothing is near her.
+    const near = inkPoints(hurt("dwaynas-touch", 0.3)).filter((p) => outOf(CHEST, p) < 2 * R);
+    expect(near).toEqual([]);
+    // On herself the water rises alone, with no pour.
+    expect(only(0.1, { at: HER, hits: [herself] })).toEqual([]);
+  });
+
+  it("spends Pious Restoration's grains, and washes the hex off only when one went", () => {
+    const pious = (at: Partial<ImpactFrame>, age = 0.14): Mark[] =>
+      air(PIOUS, sent(age, { at: HER, ...at }));
+    const dry = hit({ ...herself, healed: 0, healedFor: 0 });
+    const washed = hit({ ...dry, removedHexes: 1 });
+    const casterRemoved = ["dust-cloak"];
+    expect(pious({ hits: [dry] })).toEqual([]);
+    const water = pious({ hits: [herself] });
+    const grains = pious({ hits: [dry], casterRemoved });
+    const drop = pious({ hits: [washed] });
+    expect(waveOf(water)).toBeDefined();
+    expect(grains.length).toBeGreaterThan(0);
+    expect(waveOf(grains)).toBeUndefined();
+    // At full Health the grains and the drop still show.
+    expect(pious({ hits: [washed], casterRemoved })).toHaveLength(grains.length + drop.length);
+    // The drop runs down off the hip and is gone at 300 ms.
+    const low = (age: number): number =>
+      Math.max(...inkPoints(pious({ hits: [washed] }, age)).map((p) => p.y));
+    expect(low(0.2)).toBeGreaterThan(low(0.05));
+    expect(pious({ hits: [washed] }, ANSWER_SECONDS)).toEqual([]);
+  });
+
+  it("shuts the signet's cuff on a crippled foe alone, and plays the grains at her with none", () => {
+    const signet = (hits: readonly ReturnType<typeof hit>[], age: number, spent: string[] = []) =>
+      air(SIGNET, sent(age, { hits, casterRemoved: spent }));
+    const cuff = signet([cuffed], 0.2);
+    expect(cuff.length).toBeGreaterThan(0);
+    for (const p of inkPoints(cuff)) {
+      expect(outOf(FOE.at, p)).toBeLessThan(R);
+    }
+    expect(signet([cuffed], ANSWER_SECONDS)).toEqual([]);
+    expect(signet([given(["weakness"])], 0.2)).toEqual([]);
+    const alone = strikeSent(skillOf(SIGNET), [lost("me", "dust-cloak")]);
+    expect(alone?.hits).toEqual([]);
+    expect(alone !== undefined && playsAtCaster(alone, impactOf(SIGNET))).toBe(true);
+    const grains = signet([], 0.1, ["dust-cloak"]);
+    expect(grains.length).toBeGreaterThan(0);
+    expect(inkPoints(grains).every((p) => outOf(HER, p) < 3 * R)).toBe(true);
+  });
+
+  it("takes a heal, a washed hex, a crippled foe or a spend, each its own", () => {
+    const takes = (name: string, events: Events): boolean =>
+      strikeSent(skillOf(name), events) !== undefined;
+    for (const name of MENDS) {
+      expect(takes(name, [heal("ally")]), name).toBe(true);
+      expect(takes(name, [put("ally", "weakness")]), name).toBe(false);
+    }
+    expect(takes(PIOUS, [heal("me")])).toBe(true);
+    expect(takes(PIOUS, [lost("me", "parasitic-bond")])).toBe(true);
+    expect(takes(PIOUS, [lost("me", "dust-cloak")])).toBe(true);
+    expect(takes(PIOUS, [put("me", "weakness")])).toBe(false);
+    expect(takes(SIGNET, [put("foe", "crippled")])).toBe(true);
+    expect(takes(SIGNET, [lost("me", "dust-cloak")])).toBe(true);
+    expect(takes(SIGNET, [put("foe", "weakness")])).toBe(false);
+    // A steal is Grenth's Aura's own message: its thread, never this water.
+    const steal = strikeSent(skillOf("grenths-aura"), [blowOn("foe"), heal("me")]);
+    const hits = (steal?.hits ?? []).map(({ id, ...told }) =>
+      hit({ ...told, at: id === "me" ? HER : FOE.at, tall: TALL }),
+    );
+    expect(has(air("grenths-aura", sent(0.1, { hits })), CYAN)).toBe(false);
+  });
+
+  it("holds one still for the still flash under reduced motion, the ripples to 600 ms", () => {
+    const reducedMotion = true;
+    const stills: readonly (readonly [string, Partial<ImpactFrame>])[] = [
+      ...MENDS.map((name) => [name, { hits: [mended] }] as const),
+      [PIOUS, { hits: [hit({ ...mended, removedHexes: 1 })] }],
+      [SIGNET, { hits: [cuffed] }],
+    ];
+    for (const [name, at] of stills) {
+      const still = (age: number): Mark[] => air(name, sent(age, { ...at, reducedMotion }));
+      expect(still(0).length, name).toBeGreaterThan(0);
+      expect(still(0), name).toEqual(still(0.14));
+      expect(still(STILL_FLASH), name).toEqual([]);
+    }
+    expect(lineOf(hurt("natural-healing", 0, { reducedMotion }))).toBeCloseTo(0.35, 1);
+    const ripples = (age: number): Mark[] =>
+      ground("mystic-healing", sent(age, { hits: [mended], reducedMotion }));
+    expect(ripples(0)).toEqual(ripples(MEND_SECONDS - 0.01));
+    expect(ripples(MEND_SECONDS)).toEqual([]);
+  });
+
+  it("keeps the water, the drop and the cuff inside the body's box", () => {
+    for (const name of ALL) {
+      const body = hit({ ...mended, removedHexes: 1, applied: ["crippled"] });
+      // The pour starts at her hand, which `casterBounds` holds.
+      const caster = name === "dwaynas-touch" ? undefined : HER;
+      const box = impactOf(name).bounds(body.at.x, body.at.y, AREA_NEARBY);
+      for (const age of [0, 0.05, 0.14, 0.29, 0.59]) {
+        const frame = sent(age, { hits: [body], caster });
+        const outside = inkPoints([...ground(name, frame), ...air(name, frame)]).filter(
+          ({ x, y }) => x < box.left || x > box.right || y < box.top || y > box.bottom,
+        );
+        expect(outside, name).toEqual([]);
+      }
+    }
   });
 });
