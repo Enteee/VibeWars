@@ -2359,13 +2359,14 @@ describe("the rider preparations' messages (#5517)", () => {
     expect(struck !== undefined && playsAtCaster(struck, opted)).toBe(false);
   });
 
-  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995) and Guiding Hands' (#6005)", () => {
+  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995), Guiding Hands' (#6005) and Enchanted Haste's (#6006)", () => {
     const opted = Object.entries(SKILL_SIGNATURES)
       .filter(([, signature]) => signature?.impact?.casterRemovedOnly === true)
       .map(([id]) => id)
       .sort();
     expect(opted).toEqual([
       "dervish.ebon-dust-aura",
+      "dervish.enchanted-haste",
       "dervish.guiding-hands",
       "dervish.irresistible-sweep",
       "dervish.pious-assault",
