@@ -305,7 +305,7 @@ const arcOff = (
   );
 
 /** A charcoal shape with the grey `rim` u past it, so a dark floor cannot hide it. */
-function paintCharcoal(
+export function paintCharcoal(
   painter: SignaturePainter,
   points: readonly Point[],
   rim: number,
@@ -355,12 +355,17 @@ function paintLines(
 
 /** The tie: its middle past the rim, moving and standing, u; its radius; each half's gap off the cut. */
 const TIE_MOVING = 18;
-const TIE_STANDING = 9.5;
-const TIE_ROUND = 4.4;
+export const TIE_STANDING = 9.5;
+export const TIE_ROUND = 4.4;
 const TIE_GAP = 0.9;
 
 /** Her cut shadow in small behind the stride: the place she goes back to. */
-function paintTie(painter: SignaturePainter, frame: OnBodyFrame, at: Point, alpha: number): void {
+export function paintTie(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  at: Point,
+  alpha: number,
+): void {
   const way = wayOf(frame);
   const out = frame.moving === undefined ? TIE_STANDING : TIE_MOVING;
   const middle = step(at, way, -(frame.radius + out));
@@ -603,16 +608,24 @@ export const SHADOW_WAYS = [
   "way-of-perfection",
 ] as const;
 
+/** The three tethers worn as a shade cut in two (steel-tethers.ts, #6043). */
+export const TETHERS = ["aura-of-displacement", "shadow-meld", "recall"] as const;
+/** Every shade in place order: the tethers, then the six. */
+export const TETHER_ORDER: readonly string[] = [...TETHERS, ...SHADOW_WAYS];
+
 /** How many shades one body shows, and the haste that takes the last one's place. */
 export const SHADES_MOST = 3;
 const PLACE_TAKER = "siphon-speed-haste";
 
+/** The shades a body with these `worn` shows, in place order. */
+export function tethersOf(worn: readonly string[]): readonly string[] {
+  const most = SHADES_MOST - (worn.includes(PLACE_TAKER) ? 1 : 0);
+  return TETHER_ORDER.filter((id) => worn.includes(id)).slice(0, most);
+}
+
 /** The place of `statusId`'s shade among those `worn`; -1 when it is none of them, or past the last place. */
 export function shadeIndex(worn: readonly string[], statusId: string): number {
-  const most = SHADES_MOST - (worn.includes(PLACE_TAKER) ? 1 : 0);
-  return SHADOW_WAYS.filter((id) => worn.includes(id))
-    .slice(0, most)
-    .findIndex((id) => id === statusId);
+  return tethersOf(worn).indexOf(statusId);
 }
 
 /** The first shade's way, rad: this far left of the bottom; each next that much further up. */
@@ -643,7 +656,7 @@ export function shadePlace(at: Point, radius: number, index: number): ShadePlace
 }
 
 /** The place of `frame`'s own shade on feet at `at`; `undefined` when it is not shown. */
-function shadeOf(frame: OnBodyFrame, at: Point): ShadePlace | undefined {
+export function shadeOf(frame: OnBodyFrame, at: Point): ShadePlace | undefined {
   const index = shadeIndex(frame.worn, frame.statusId);
   return index < 0 ? undefined : shadePlace(at, frame.radius, index);
 }
