@@ -9,7 +9,7 @@ import {
   recordTemplate,
   type MatchRecord,
 } from "../packages/game-session/src/match-record.js";
-import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
+import { hudCorner, hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, playOwnTeams } from "./helpers/peers.js";
 import { openMenu } from "./helpers/player.js";
@@ -234,6 +234,68 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
     await expect(host.locator(".match-detail .match-summary-panel").first()).toBeVisible();
     await views.getByRole("tab", { name: "Diagram" }).click();
     await expect(host.locator(".match-detail .match-charts-svg")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("Watch plays a kept match again, from its end screen and from Matches (#6133)", async ({
+  browser,
+}) => {
+  // A match, then twice its replay, in software-rendered frames.
+  test.setTimeout(300_000);
+  const { context, pages } = await openPeers(browser, 2);
+  const [host, guest] = pages as [Page, Page];
+
+  try {
+    // As above: the guest quitting ends it, and the host wins.
+    await openMenu(host, "Host");
+    const invite = await hostLobby(host, { size: 1, map: "arena-crossroads" });
+    await openMenu(guest, "Guest");
+    await joinFriend(guest, invite);
+    await host.getByRole("button", { name: "join team 1" }).click();
+    await guest.getByRole("button", { name: "join team 2" }).click();
+    await host.getByRole("button", { name: "Ready", exact: true }).click();
+    await guest.getByRole("button", { name: "Ready", exact: true }).click();
+    await host.getByRole("button", { name: "start match" }).click();
+    await playOwnTeams([{ page: host }, { page: guest, seat: 0 }]);
+    await expect(hudCorner(guest)).toBeVisible();
+    await leaveMatch(guest);
+    const endLine = host.locator(".hud-end-line");
+    const watch = endLine.getByRole("button", { name: en["replay.watch"], exact: true });
+    await expect(watch).toBeVisible();
+    await guest.close();
+    await watch.click();
+
+    const bar = host.locator(".replay-bar");
+    await expect(bar).toBeVisible();
+    await expect(host.locator(".hud-watching")).toHaveText(en["replay.title"]);
+    // It opens on whoever kept it.
+    await expect(host.locator(".hud-target")).toContainText("Host");
+    // Space pauses and plays.
+    await expect(bar.locator(".replay-time")).not.toHaveText(/^0:00 /);
+    await host.keyboard.press("Space");
+    await expect(bar.locator(".replay-play")).toHaveText(en["replay.play"]);
+    await host.keyboard.press("Space");
+    await expect(bar.locator(".replay-play")).toHaveText(en["replay.pause"]);
+    await leaveMatch(host);
+    await expect(bar).toHaveCount(0);
+
+    // Back on the Matches page: the match is kept once, and no replay of it is.
+    await host.getByRole("button", { name: "My matches" }).click();
+    const rows = host.locator(".match-row");
+    await expect(rows).toHaveCount(1);
+    await rows.first().locator(".match-row-head").click();
+    await host.locator(".match-watch").click();
+    await bar.getByRole("button", { name: "4x" }).click();
+    await expect(endLine.getByRole("button", { name: en["replay.watchAgain"] })).toBeVisible({
+      timeout: 60_000,
+    });
+    // A watcher is on no side, so the winner reads by team, not as "you".
+    await expect(host.locator(".hud-result")).toContainText("Team 1");
+    await expect(host.locator(".hud-summary .match-summary-panel").first()).toBeVisible();
+    await endLine.getByRole("button", { name: en["replay.backToMatches"] }).click();
+    await expect(rows).toHaveCount(1);
   } finally {
     await context.close();
   }

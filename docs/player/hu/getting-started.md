@@ -95,17 +95,19 @@ sorból.
 
 Ha nyersz, a következő meccs magától jön. A győztes csapat együtt marad, és egyként áll újra sorba, hacsak nem nyomod meg a **Kilépés a csapatból** gombot; a teljes csapat nélküli győztes 10 másodperc múlva egyedül áll újra sorba, hacsak nem nyomod meg a **Leállítás** gombot. Vereség vagy döntetlen után választhatod az **Újra sorba** lehetőséget.
 
-Minden meccs az eredményeivel ér véget, legyen sorból, indított vagy
-lobbiban, és mellettük két diagram meséli el a meccs menetét; a sor képernyője
-egy sorból indult meccs után újra megmutatja őket. A **Te** a
-kiosztott sebzésedet, az elszenvedett sebzést, a gyógyítást és az Energiát
-rajzolja; a **Csapatok** minden csapat életerő-készletét rajzolja az
-összesített sebzése fölé. Az időtengely alatti jelek az öléseket, halálokat,
-megszakításokat, foglalásokat és feltámasztásokat mutatják: mutass rá egyre,
-vagy lépj rá Tabbal, hogy elolvasd, mi történt. Nyomj meg egy
-jelmagyarázat-elemet a vonala elrejtéséhez vagy megjelenítéséhez. Telefonon a
-diagramok az eredmények alatt vannak, amelyek téged és két másik játékost
-mutatnak, amíg meg nem nyomod az **Összes mutatása** gombot.
+Minden meccs az eredményeivel ér véget, legyen sorból, indított vagy lobbiban,
+és mellettük két diagram meséli el a meccs menetét; a sor képernyője egy
+sorból indult meccs után újra megmutatja őket. A **Megnézem**, az eredmények
+fölött, kilép a meccsből és újra lejátssza; később a **Meccsek** oldalon is
+megtalálod. A **Te** a kiosztott sebzésedet, az elszenvedett sebzést, a
+gyógyítást és az Energiát rajzolja; a **Csapatok** minden csapat
+életerő-készletét rajzolja az összesített sebzése fölé. Az időtengely alatti
+jelek az öléseket, halálokat, megszakításokat, foglalásokat és
+feltámasztásokat mutatják: mutass rá egyre, vagy lépj rá Tabbal, hogy
+elolvasd, mi történt. Nyomj meg egy jelmagyarázat-elemet a vonala elrejtéséhez
+vagy megjelenítéséhez. Telefonon a diagramok az eredmények alatt vannak,
+amelyek téged és két másik játékost mutatnak, amíg meg nem nyomod az **Összes
+mutatása** gombot.
 
 A [Meccsek](modes.md#meccsjegyzőkönyvek) oldal **Saját meccsek** gombja az utolsó 50 meccsedet mutatja, a legújabbat elöl: nyiss meg egyet, hogy lásd a buildjeit, a **Statisztika** és a **Diagram** alatt pedig újra a pontjait és a grafikonjait. Csak ebben a böngészőben maradnak meg, a jelenlegi játékoskulcsodhoz.
 

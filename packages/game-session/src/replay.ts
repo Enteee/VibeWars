@@ -1,8 +1,14 @@
-import { MORALE_CEILING, MORALE_FLOOR, parsePlayerBuild } from "@vibewars/game-core";
+import {
+  MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
+  MORALE_CEILING,
+  MORALE_FLOOR,
+  parsePlayerBuild,
+} from "@vibewars/game-core";
 import {
   fields,
   isCount,
   LOBBY_MODES,
+  MAX_LOBBY_PLAYERS,
   parseClientIntent,
   type ClientIntent,
   type WireMatchReplayPart,
@@ -66,6 +72,12 @@ export const MAX_REPLAY_CHARS = 32_000_000;
 
 /** The most inputs a replay holds: none encodes in fewer than 16 characters. */
 export const MAX_REPLAY_INPUTS = MAX_REPLAY_CHARS / 16;
+
+/**
+ * The most ticks a replay runs (#6133): an hour, over twice the longest
+ * time limit. Only a sudden death could outlast it, and is not kept.
+ */
+export const MAX_REPLAY_TICKS = 3600 * RULESET.tickRateHz;
 
 /** Sorted keys at every depth, so one replay has one encoding. */
 function sortKeys(_key: string, value: unknown): unknown {
@@ -198,7 +210,9 @@ function parseInput(value: unknown, teamCount: WireTeamCount): ReplayInput | und
 /**
  * A replay from untrusted JSON, or `undefined` for anything not exactly
  * one: a field missing or wrong, an input out of tick order or past the
- * end, or more than `MAX_REPLAY_INPUTS` of them.
+ * end, or more than `MAX_REPLAY_INPUTS` of them. Whoever watches it runs it
+ * (#6133), so also for one past `MAX_REPLAY_TICKS`, one that seats more
+ * players at once than a match has, or one that seats a player twice at once.
  */
 export function parseReplay(value: unknown): MatchReplay | undefined {
   const raw = fields(value);
@@ -210,6 +224,7 @@ export function parseReplay(value: unknown): MatchReplay | undefined {
     (raw.teamCount !== 2 && raw.teamCount !== 3) ||
     !isMode(raw.mode) ||
     !isCount(raw.ticks) ||
+    raw.ticks > MAX_REPLAY_TICKS ||
     (raw.overrunBy !== null && !isText(raw.overrunBy)) ||
     !Array.isArray(raw.inputs) ||
     raw.inputs.length > MAX_REPLAY_INPUTS
@@ -219,11 +234,21 @@ export function parseReplay(value: unknown): MatchReplay | undefined {
   const teamCount: WireTeamCount = raw.teamCount;
   const ticks = raw.ticks;
   const inputs: ReplayInput[] = [];
+  const seated = new Set<string>();
   for (const item of raw.inputs as unknown[]) {
     const input = parseInput(item, teamCount);
     const previous = inputs.at(-1)?.[0] ?? 0;
     if (input === undefined || input[0] < previous || input[0] > ticks) {
       return undefined;
+    }
+    if (input[1] === "add") {
+      const { id } = input[2];
+      if (seated.has(id) || seated.size >= MAX_LOBBY_PLAYERS) {
+        return undefined;
+      }
+      seated.add(id);
+    } else if (input[1] === "remove") {
+      seated.delete(input[2]);
     }
     inputs.push(input);
   }

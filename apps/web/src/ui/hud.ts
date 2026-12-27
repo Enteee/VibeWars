@@ -139,9 +139,10 @@ export interface HudElements {
   readonly effects: EffectsMonitor;
   /**
    * The match clock of the latest snapshot, and `performance.now()` when
-   * it arrived: the effects count down between snapshots from it.
+   * it arrived: the effects count down between snapshots from it,
+   * `pace` times as fast as real time (#6133).
    */
-  clock: { matchSeconds: number; arrivedMs: number };
+  clock: { matchSeconds: number; arrivedMs: number; pace: number };
   readonly skillBar: HTMLElement;
   /** The skill bar's hover tooltips (#485); `dispose` it with the HUD. */
   readonly slotTips: SlotTooltips;
@@ -437,7 +438,7 @@ export function createHud(
     gearText,
     skillRow,
     effects,
-    clock: { matchSeconds: Number.NaN, arrivedMs: 0 },
+    clock: { matchSeconds: Number.NaN, arrivedMs: 0, pace: 1 },
     skillBar,
     slotTips: createSlotTooltips(),
     message,
@@ -2076,9 +2077,10 @@ const MAX_CLOCK_LEAD_SECONDS = 0.5;
 function matchNow(hud: HudElements, matchSeconds: number): number {
   const nowMs = performance.now();
   if (matchSeconds !== hud.clock.matchSeconds) {
-    hud.clock = { matchSeconds, arrivedMs: nowMs };
+    hud.clock = { ...hud.clock, matchSeconds, arrivedMs: nowMs };
   }
-  return matchSeconds + Math.min(MAX_CLOCK_LEAD_SECONDS, (nowMs - hud.clock.arrivedMs) / 1000);
+  const lead = ((nowMs - hud.clock.arrivedMs) / 1000) * hud.clock.pace;
+  return matchSeconds + Math.min(MAX_CLOCK_LEAD_SECONDS, lead);
 }
 
 /**

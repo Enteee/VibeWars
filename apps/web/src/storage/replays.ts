@@ -1,4 +1,4 @@
-import { parseReplay, type RecordedReplay } from "@vibewars/game-session";
+import { parseReplay, type MatchReplay, type RecordedReplay } from "@vibewars/game-session";
 
 import { REPLAY_DATE_STORE, REPLAY_STORE, type KeyValueStore } from "./repository.js";
 
@@ -7,7 +7,7 @@ export const KEPT_REPLAYS = 50;
 
 /**
  * The replays of the matches this player played (#3572, ADR-0054), kept
- * for a dispute later. Nothing shows them yet. Each is stored under its
+ * for a dispute later and to be watched again (#6133). Each is stored under its
  * hash, and when it came, in ms, under the same hash in a store of its
  * own: pruning reads those dates and never a replay, which can be
  * megabytes. A record of the wrong shape is deleted, as `repository.ts`
@@ -38,6 +38,19 @@ export class ReplayStore {
     for (const old of newestFirst(kept).slice(KEPT_REPLAYS)) {
       await this.#drop(old.key);
     }
+  }
+
+  /** The replay kept under `hash` (#6133), if it still is; one that is no replay is deleted. */
+  async get(hash: string): Promise<MatchReplay | undefined> {
+    const value = await this.#store.get(REPLAY_STORE, hash);
+    if (value === undefined) {
+      return undefined;
+    }
+    const replay = parseReplay(value);
+    if (replay === undefined) {
+      await this.#drop(hash);
+    }
+    return replay;
   }
 
   /** Every kept replay, newest first; any that is not one, or has no date, is deleted. */

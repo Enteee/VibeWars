@@ -189,6 +189,7 @@ import {
   FRAME_GAP_MAX,
   NO_COVER,
   frameClock,
+  pacedTime,
   snapView,
   type CameraView,
   type Cover,
@@ -1887,6 +1888,8 @@ export class ArenaScene extends Phaser.Scene {
   private reducedMotion = false;
   /** Seconds between frames in wall time: Phaser's own delta is clamped (#3225). */
   private readonly frameSeconds = frameClock();
+  private pace = 1;
+  private readonly pacedTime = pacedTime(() => this.pace);
   /** When the last frame came, `now()` ms; undefined before the first. */
   private frameAt: number | undefined;
   /**
@@ -2866,7 +2869,13 @@ export class ArenaScene extends Phaser.Scene {
     this.shotCores = this.add.graphics().setDepth(OVERLAY_DEPTH + 1);
   }
 
-  public override update(time: number): void {
+  /** How fast the match in view runs, times real time (#6133): a replay's speed, 0 while it is paused. */
+  public setPace(pace: number): void {
+    this.pace = pace;
+  }
+
+  public override update(realTime: number): void {
+    const time = this.pacedTime(realTime);
     if (this.asleep()) {
       this.dropQueuedEffects();
     }

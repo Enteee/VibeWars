@@ -108,6 +108,7 @@ const KEPT: KeptMatch = {
     teams: PAIRS.teams,
   },
   chart: null,
+  replayHash: null,
 };
 
 class FakeElement {
@@ -230,6 +231,9 @@ describe("the Matches page (#2532)", () => {
   let cloned: MatchRecordTeam[];
   let nowMs: number;
   let kept: readonly KeptMatch[];
+  /** The build each kept match's replay is of (#6133), by its hash. */
+  let replayBuilds: ReadonlyMap<string, string>;
+  let watched: string[];
 
   const render = (): { root: FakeElement; close: () => void } => {
     const root = new FakeElement();
@@ -248,6 +252,13 @@ describe("the Matches page (#2532)", () => {
         cloned.push(team);
       },
       history: () => Promise.resolve(kept),
+      replayOf: ({ replayHash }) => {
+        const buildHash = replayBuilds.get(replayHash ?? "");
+        return Promise.resolve(buildHash === undefined ? undefined : { buildHash });
+      },
+      onWatch: ({ id }) => {
+        watched.push(id);
+      },
       pubkey: OWN,
     });
     return { root, close: () => screen.close() };
@@ -266,6 +277,9 @@ describe("the Matches page (#2532)", () => {
     sessionFilter.sizes.clear();
     sessionFilter.mine = false;
     kept = [KEPT];
+    replayBuilds = new Map();
+    watched = [];
+    vi.stubGlobal("__VIBEWARS_BUILD__", "this-build");
     vi.mocked(renderSummary).mockClear();
     vi.mocked(renderMatchCharts).mockClear();
     vi.stubGlobal("localStorage", { getItem: () => null });
@@ -857,6 +871,34 @@ describe("the Matches page (#2532)", () => {
     expect(root.all("match-row").map((row) => row.attributes.get("data-kind"))).toEqual([
       "random-arena",
     ]);
+  });
+
+  it("offers Watch on a kept match whose replay is here and of this build (#6133)", async () => {
+    replayBuilds = new Map([
+      ["mine", "this-build"],
+      ["old", "old-build"],
+    ]);
+    kept = ["mine", "old", "pruned", null].map((replayHash, index) => ({
+      ...KEPT,
+      id: replayHash ?? "none",
+      endedAt: KEPT.endedAt - index,
+      replayHash,
+    }));
+    const { root } = render();
+    await historyRead();
+    root.one("match-chip-mine").click();
+    const rows = root.all("match-row");
+    for (const row of rows) {
+      row.one("match-row-head").click();
+    }
+    await historyRead();
+    expect(rows.map((row) => row.all("match-watch").length)).toEqual([1, 0, 0, 0]);
+    expect(rows.map((row) => row.all("match-not-watchable").length)).toEqual([0, 1, 0, 0]);
+    expect(rows[1]?.one("match-not-watchable").textContent).toBe(
+      t("replay.notWatchable", { version: "old-build" }),
+    );
+    rows[0]?.one("match-watch").click();
+    expect(watched).toEqual(["mine"]);
   });
 
   it("combines My matches with the kind and size chips, and says when none is kept (#3903)", async () => {

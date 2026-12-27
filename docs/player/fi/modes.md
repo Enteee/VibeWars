@@ -562,6 +562,18 @@ välilehteä: **Buildit**, sen tiimit ja Kloonaa kuten yllä; **Tilastot**,
 pistetaulukko, jonka sen loppupaneeli näytti; ja **Kaavio**, sen
 kaaviot. Ne säilyvät vain tässä selaimessa.
 
+**Katso**, noiden välilehtien vieressä, toistaa ottelun uudelleen
+hahmosi puolelta. Pysäytä ja jatka painamalla **Tauko** tai välilyöntiä,
+ja valitse nopeus: 0.5x, 1x, 2x tai 4x. Tab siirtyy seuraamaan seuraavaa
+pelaajaa. Lopussa **Katso uudelleen** aloittaa sen alusta ja **Takaisin
+otteluihin** poistuu; ☰-valikosta voi poistua milloin tahansa. Tämä
+selain säilyttää 50 viimeisimmän ottelusi uusinnat. Ottelussa, jolla ei
+ole uusintaa, ei näy painiketta **Katso**: poistuit ennen sen loppua,
+tai sen uusinta on poissa. Uusinta toimii vain sillä pelin versiolla,
+jolla se tallennettiin, joten päivityksen jälkeen ottelu kertoo sen
+sijaan, minkä version se tarvitsee. Viittoja ja kosmeettisia esineitä ei
+tallenneta.
+
 Sirujen yläpuolella **Sankarien sali** -nauha luettelee viimeiset 20 hallintakautta, uusin ensin: hallitsija (kiltatunnus tai johtajan nimi), voittaneen tiimin pelaajat, milloin uusin voitto päättyi ja, kahdesta voitosta alkaen, montako peräkkäin. Hallintakausi on yhden hallitsijan katkeamaton Salin voittojen sarja. Nauha lukee tämän sivun kirjaukset, ei välitä siruista, ja on piilossa, kun mikään niistä ei ole Salin voitto. Kuten jokainen kirjaus, se on sitä, mitä kunkin ottelun isäntä ilmoitti, eikä mikään tarkista sitä.
 
 ## Rankatut

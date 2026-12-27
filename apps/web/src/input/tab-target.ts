@@ -108,3 +108,41 @@ export function nextFollowed(
   }
   return undefined;
 }
+
+/** Whom a watcher follows (#480), through the match. */
+export interface Following {
+  id(): string | undefined;
+  /** Takes the players as they are now: whoever is gone is followed no more. */
+  settle(players: readonly PlayerSnapshot[]): void;
+  /** Tab and Shift-Tab, as `nextFollowed`. */
+  next(players: readonly PlayerSnapshot[], step: 1 | -1): void;
+}
+
+/**
+ * Follows `openOn`, a replay's own player (#6133), whenever they are
+ * seated: that may be after others, and again after a rejoin. While they are
+ * not, and with none, team 0's first seat. Once Tab picks, it is the pick.
+ */
+export function createFollowing(openOn?: string): Following {
+  let wanted = openOn;
+  let current: string | undefined;
+  const seated = (players: readonly PlayerSnapshot[], id: string | undefined): boolean =>
+    id !== undefined && players.some((player) => player.sessionId === id);
+  return {
+    id: () => current,
+    settle(players) {
+      if (seated(players, wanted)) {
+        current = wanted;
+      } else if (!seated(players, current)) {
+        current = firstFollowed(players);
+      }
+    },
+    next(players, step) {
+      const next = nextFollowed(players, current, step);
+      if (next !== undefined) {
+        current = next;
+        wanted = undefined;
+      }
+    },
+  };
+}

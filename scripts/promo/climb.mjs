@@ -81,6 +81,7 @@ export function climbRecord(i, pubkey, now) {
       ],
     },
     chart: null,
+    replayHash: null,
   };
 }
 

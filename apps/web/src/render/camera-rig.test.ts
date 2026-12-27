@@ -12,6 +12,7 @@ import {
   dropPan,
   feedWheel,
   frameClock,
+  pacedTime,
   panBy,
   releasePan,
   snapView,
@@ -326,6 +327,18 @@ describe("snapView (#2393)", () => {
         expect(Math.abs(snapped.y - view.y)).toBeLessThanOrEqual(0.5 / view.zoom + 1e-9);
       }
     }
+  });
+});
+
+describe("pacedTime (#6133)", () => {
+  it("is the frames' own time at 1x, still at 0, and never jumps as the pace changes", () => {
+    let pace = 1;
+    const time = pacedTime(() => pace);
+    expect([1000, 1016, 1100].map(time)).toEqual([1000, 1016, 1100]);
+    pace = 0;
+    expect([1200, 9000].map(time)).toEqual([1100, 1100]);
+    pace = 4;
+    expect([9010, 9020].map(time)).toEqual([1140, 1180]);
   });
 });
 

@@ -69,6 +69,7 @@ function record(id: string, endedAt: number, pubkey = "key-a"): MatchRecord {
     bots: ["foe"],
     ended: ENDED,
     chart: CHART,
+    replayHash: null,
   };
 }
 
@@ -104,6 +105,14 @@ describe("MatchHistoryStore (#3848)", () => {
     expect((await history.list()).map(({ id }) => id)).toEqual(["good"]);
     expect((await store.list(MATCH_HISTORY_STORE)).map(({ key }) => key)).toEqual(["good"]);
   });
+
+  it("names the replay that came after its record, and makes no record for one (#6133)", async () => {
+    const history = new MatchHistoryStore(createMemoryStore());
+    await history.add(record("a", 1));
+    await history.linkReplay("a", "hash-a");
+    await history.linkReplay("gone", "hash-b");
+    expect(await history.list()).toEqual([{ ...record("a", 1), replayHash: "hash-a" }]);
+  });
 });
 
 describe("parseMatchRecord (#3848)", () => {
@@ -115,6 +124,7 @@ describe("parseMatchRecord (#3848)", () => {
     ["an unknown mode", { mode: "chess" }],
     ["a team past the team count", { selfTeam: 2 }],
     ["no player key", { pubkey: undefined }],
+    ["no word on its replay", { replayHash: undefined }],
     ["a bot that is no id", { bots: [3] }],
     [
       "a chart of a stranger",

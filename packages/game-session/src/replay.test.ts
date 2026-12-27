@@ -1,19 +1,23 @@
 import { ANNIHILATION_MATCH_RULES, type MatchRules } from "@vibewars/game-core";
-import type { ClientIntent } from "@vibewars/game-protocol";
+import { MAX_LOBBY_PLAYERS, type ClientIntent } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import {
   ARENA,
   TICK_SECONDS,
+  hello,
+  settle,
   starterBuild,
   startMatch,
   until,
 } from "./match-harness.test-support.js";
+import type { MatchSnapshot, ObservedSnapshot } from "./match-connection.js";
 import { PRE_MATCH, type PlannedSeat } from "./match-host.js";
-import { rerun } from "./replay-run.js";
+import { createReplayRun, rerun } from "./replay-run.js";
 import {
   encodeReplay,
   MAX_REPLAY_CHARS,
+  MAX_REPLAY_TICKS,
   joinReplay,
   packReplay,
   parseReplay,
@@ -24,6 +28,7 @@ import {
   type Sha256,
 } from "./replay.js";
 import { testCosmetics } from "./player-key.test-support.js";
+import { observedSnapshot, playerSnapshots } from "./wire.js";
 
 const sha256: Sha256 = async (bytes) =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -66,6 +71,31 @@ function sample(): MatchReplay {
       [1, "intent", "p1", { kind: "attack", targetId: "p2" }],
       [2, "called", 0, null],
     ],
+  };
+}
+
+/**
+ * `match` without what a replay cannot show as this player saw it: a foe's
+ * energy, which the player is not sent, worn cosmetics, and who had drawn
+ * the scene before the start.
+ * A facing of -0 is 0 once sent as JSON.
+ */
+function shownOf(match: ObservedSnapshot) {
+  return {
+    ...match,
+    players: match.players.map(
+      ({ energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, worn: _w, ...player }) => ({
+        ...player,
+        facing: player.facing + 0,
+      }),
+    ),
+    preMatch: match.preMatch === null ? null : { spawns: match.preMatch.spawns },
+    selfSessionId: undefined,
+    traps: undefined,
+    summary: undefined,
+    chart: undefined,
+    clearSeconds: undefined,
+    teams: undefined,
   };
 }
 
@@ -126,6 +156,75 @@ describe("a match's replay (#3572)", () => {
     expect(parseReplay(seedless)).toBeUndefined();
   });
 
+  it("refuses one that costs whoever runs it more than a match does (#6133)", () => {
+    const add = (id: string): ReplayInput => [
+      0,
+      "add",
+      {
+        id,
+        team: 0,
+        build: starterBuild("Warrior/Monk"),
+        teammates: 0,
+        bot: true,
+        holds: false,
+        startMorale: 0,
+      },
+    ];
+    const parsed = (changed: Partial<MatchReplay>): MatchReplay | undefined =>
+      parseReplay(JSON.parse(encodeReplay({ ...sample(), ...changed })));
+    expect(parsed({ ticks: MAX_REPLAY_TICKS })).toBeDefined();
+    expect(parsed({ ticks: MAX_REPLAY_TICKS + 1 })).toBeUndefined();
+    const full = Array.from({ length: MAX_LOBBY_PLAYERS }, (_, index) => add(String(index)));
+    expect(parsed({ inputs: full })).toBeDefined();
+    expect(parsed({ inputs: [...full, add("one more")] })).toBeUndefined();
+    // At once, not in all: who leaves and returns takes a new seat.
+    expect(parsed({ inputs: [...full, [0, "remove", "0"], add("one more")] })).toBeDefined();
+    // Back in its own seat is fine; in it twice is not.
+    expect(parsed({ inputs: [add("a"), [0, "remove", "a"], add("a")] })).toBeDefined();
+    expect(parsed({ inputs: [add("a"), add("a")] })).toBeUndefined();
+  });
+
+  it("is kept however often a player leaves and returns, and sums up as the host did (#6133)", async () => {
+    const kept: RecordedReplay[] = [];
+    const match = startMatch({
+      matchRules: RULES,
+      recordReplay: RECORDING,
+      replays: { sha256, keep: (recorded) => kept.push(recorded) },
+    });
+    const local = await match.joinLocal();
+    const { transport: foe } = await match.join();
+    for (let visit = 0; visit < MAX_LOBBY_PLAYERS + 5; visit += 1) {
+      const raw = match.network.join("returner");
+      await settle();
+      raw.send("hello", hello(), "host");
+      await settle();
+      await match.step(TICK_SECONDS);
+      raw.send("bye", {}, "host");
+      await raw.leave();
+      await settle();
+    }
+    // The other team empties, which ends it.
+    foe.send("bye", {}, "host");
+    await settle();
+    await match.step(TICK_SECONDS);
+    expect(match.host.phase).toBe("finished");
+    await until(() => kept.length > 0);
+    const replay = kept[0]?.replay;
+    if (replay === undefined) {
+      throw new Error("no replay");
+    }
+    expect(replay.inputs.filter((input) => input[1] === "add").length).toBeGreaterThan(
+      MAX_LOBBY_PLAYERS,
+    );
+    const { summary } = local.getSnapshot();
+    expect(summary).toHaveLength(MAX_LOBBY_PLAYERS);
+    const run = createReplayRun(replay, ARENA, RULES, summary ?? []);
+    while (!run.done) {
+      run.stepTick();
+    }
+    expect(run.summary()).toEqual(summary);
+  });
+
   it.each([
     ["at once", null],
     ["after its wait, held (#3818)", PRE_MATCH],
@@ -161,6 +260,8 @@ describe("a match's replay (#3572)", () => {
         preMatch,
       });
       const local = await match.joinLocal();
+      /** Every tick as the player saw it. */
+      const seen: MatchSnapshot[] = [];
       // The player does a little: two intents in one tick, now and then.
       const intents: ClientIntent[] = [
         { kind: "move", dirX: 1, dirY: 0 },
@@ -173,6 +274,7 @@ describe("a match's replay (#3572)", () => {
           local.sendIntent({ kind: "use-skill", slot: (tick / 20) % 8 });
         }
         await match.step(TICK_SECONDS);
+        seen.push(local.getSnapshot());
       }
       expect(match.host.phase).toBe("finished");
       await until(() => match.host.replay !== null && kept.length > 0);
@@ -197,6 +299,25 @@ describe("a match's replay (#3572)", () => {
       }
       // And a second rerun is the first: nothing in it reads a clock or Math.random.
       expect(rerun(replay, ARENA, RULES)).toEqual(again);
+
+      // Stepped a tick at a time, it is the match the player saw, tick for tick (#6133).
+      const run = createReplayRun(replay, ARENA, RULES, snapshot.summary ?? []);
+      for (const live of seen) {
+        run.stepTick();
+        const { roster, snapshot: wire } = run.frame();
+        const players = playerSnapshots(
+          wire,
+          new Map(roster.map(({ id, ...who }) => [id, who])),
+          new Map(),
+          new Map(),
+        );
+        expect(shownOf(observedSnapshot(wire, players ?? []))).toEqual(shownOf(live));
+      }
+      expect(run.done).toBe(true);
+      expect(run.outcome).toEqual(again.outcome);
+      expect(run.summary()).toEqual(snapshot.summary);
+      expect(run.stepTick()).toEqual([]);
+      expect(run.tick).toBe(replay.ticks);
     },
   );
 

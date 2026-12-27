@@ -591,6 +591,17 @@ takımları ve yukarıdaki gibi Kopyala; **İstatistikler**, bitiş panelinin
 gösterdiği skor tablosu; ve **Diyagram**, grafikleri. Yalnızca bu
 tarayıcıda saklanırlar.
 
+Bu sekmelerin yanındaki **İzle**, maçı karakterinin tarafından yeniden
+oynatır. Durdurmak ve sürdürmek için **Duraklat** düğmesine ya da Boşluk
+tuşuna bas ve bir hız seç: 0.5x, 1x, 2x ya da 4x. Tab sonraki oyuncuyu
+izler. Sonunda **Yeniden izle** onu baştan başlatır, **Maçlara dön** ise
+çıkar; ☰ menüsünden istediğin zaman çıkabilirsin. Bu tarayıcı son 50
+maçının tekrarlarını saklar. Tekrarı olmayan bir maç **İzle** düğmesini
+göstermez: bitmeden çıkmışsındır ya da tekrarı artık yoktur. Bir tekrar
+yalnızca kaydedildiği oyun sürümünde oynar; bu yüzden bir güncellemeden
+sonra maç bunun yerine hangi sürümü gerektirdiğini söyler. Pelerinler ve
+kozmetikler kaydedilmez.
+
 Çiplerin üstünde **Kahramanlar Salonu** şeridi son 20 tutuşu, en yenisi
 başta, listeler: tutan (bir lonca etiketi ya da liderin adı), kazanan
 takımın kişileri, en yeni galibiyetin ne zaman bittiği ve, iki

@@ -109,6 +109,22 @@ export default {
   "matches.winners": "Víťazi",
   "matches.won": "Výhra",
 
+  "replay.backToMatches": "Späť na zápasy",
+  "replay.cutShort":
+    "Tento záznam sa končí predčasne: niektorý hráč poslal viac, než sa doň zmestí.",
+  "replay.error": "Tento záznam sa nepodarilo prehrať.",
+  "replay.inQueue": "Ak chceš sledovať záznam, opusti front.",
+  "replay.loading": "Načítava sa záznam…",
+  "replay.notWatchable": "Nahrané vo verzii hry {version}: v tejto sa nedá prehrať.",
+  "replay.over": "Koniec záznamu",
+  "replay.pause": "Pozastaviť",
+  "replay.play": "Prehrať",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Rýchlosť",
+  "replay.title": "Záznam",
+  "replay.watch": "Sledovať",
+  "replay.watchAgain": "Sledovať znova",
+
   "summary.damage": "Poškodenie",
   "summary.deaths": "Smrti",
   "summary.healing": "Liečenie",

@@ -59,7 +59,7 @@ export const GROUPS = {
     "teamPlay",
   ],
   match: ["botTag", "combat", "creature", "echo", "hud", "match", "matchView", "zone"],
-  results: ["charts", "leaderboard", "matches", "summary"],
+  results: ["charts", "leaderboard", "matches", "replay", "summary"],
   training: ["training", "tutorial"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 

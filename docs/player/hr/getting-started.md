@@ -88,9 +88,10 @@ zaslon sučeljavanja s bilo kojeg mjesta. Zatvaranje kartice dok
 
 Kad pobijediš, sljedeći meč dolazi sam. Pobjednički tim ostaje zajedno i ponovno ide u red kao jedan, osim ako pritisneš **Napusti tim**; pobjednik bez cijelog tima nakon 10 sekundi ponovno ide u red sam, osim ako pritisneš **Zaustavi**. Nakon poraza ili neriješenog možeš **Opet u red**.
 
-Svaki meč završava svojim rezultatima, iz reda, s domaćinom ili u sobi,
-a uz njih dva grafikona pričaju tijek meča kroz vrijeme; zaslon reda ih
-ponovno prikazuje nakon meča iz reda. **Ti** crta tvoju
+Svaki meč završava svojim rezultatima, iz reda, s domaćinom ili u sobi, a uz
+njih dva grafikona pričaju tijek meča kroz vrijeme; zaslon reda ih ponovno
+prikazuje nakon meča iz reda. **Gledaj**, iznad rezultata, napušta meč i pušta
+ga ponovno; kasnije ga nalaziš i na stranici **Mečevi**. **Ti** crta tvoju
 nanesenu štetu, primljenu štetu, liječenje i Energiju; **Timovi** crta zalihu
 zdravlja svakog tima iznad njegove ukupne štete. Oznake ispod vremenske osi
 prikazuju ubojstva, smrti, prekide, osvajanja i uskrsnuća: pokaži na jednu ili

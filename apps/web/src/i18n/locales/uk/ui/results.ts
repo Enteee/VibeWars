@@ -109,6 +109,22 @@ export default {
   "matches.winners": "Переможці",
   "matches.won": "Перемога",
 
+  "replay.backToMatches": "До матчів",
+  "replay.cutShort":
+    "Цей запис уривається раніше: гравець надіслав більше, ніж у нього вміщається.",
+  "replay.error": "Не вдалося відтворити цей повтор.",
+  "replay.inQueue": "Щоб подивитися повтор, вийди з черги.",
+  "replay.loading": "Завантаження повтору…",
+  "replay.notWatchable": "Записано на версії гри {version}: на цій переглянути не можна.",
+  "replay.over": "Кінець повтору",
+  "replay.pause": "Пауза",
+  "replay.play": "Відтворити",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Швидкість",
+  "replay.title": "Повтор",
+  "replay.watch": "Дивитися",
+  "replay.watchAgain": "Дивитися знову",
+
   "summary.damage": "Шкода",
   "summary.deaths": "Смерті",
   "summary.healing": "Зцілення",

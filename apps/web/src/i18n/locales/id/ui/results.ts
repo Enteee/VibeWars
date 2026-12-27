@@ -90,6 +90,22 @@ export default {
   "matches.winners": "Pemenang",
   "matches.won": "Menang",
 
+  "replay.backToMatches": "Kembali ke Laga",
+  "replay.cutShort":
+    "Rekaman ini berhenti lebih awal: seorang pemain mengirim lebih dari yang bisa ditampungnya.",
+  "replay.error": "Tayangan ulang ini tidak dapat diputar.",
+  "replay.inQueue": "Keluar dari antrean untuk menonton tayangan ulang.",
+  "replay.loading": "Memuat tayangan ulang…",
+  "replay.notWatchable": "Direkam pada versi game {version}: tidak dapat ditonton di versi ini.",
+  "replay.over": "Akhir tayangan ulang",
+  "replay.pause": "Jeda",
+  "replay.play": "Putar",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Kecepatan",
+  "replay.title": "Tayangan ulang",
+  "replay.watch": "Tonton",
+  "replay.watchAgain": "Tonton lagi",
+
   "summary.damage": "Damage",
   "summary.deaths": "Mati",
   "summary.healing": "Heal",

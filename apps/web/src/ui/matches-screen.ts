@@ -23,6 +23,7 @@ import type {
   MatchRecordWatch,
   MatchRecordWatchHandlers,
 } from "../net/transport/match-records.js";
+import { recordedHere } from "../replay/recorded-here.js";
 import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
@@ -79,9 +80,15 @@ export interface MatchesScreenOptions {
   readonly onCloneTeam: (team: MatchRecordTeam) => void;
   /** This browser's kept matches (#3848), newest first: `MatchHistoryStore.list` in the app. */
   readonly history: () => Promise<readonly KeptMatch[]>;
+  /** The replay a kept match has here (#6133), if any, by the build it was recorded on. */
+  readonly replayOf: (kept: KeptMatch) => Promise<{ readonly buildHash: string } | undefined>;
+  readonly onWatch: (kept: KeptMatch) => void;
   /** The player key's public key, hex: My matches are the ones kept under it. */
   readonly pubkey: string;
 }
+
+/** What an opened row can do. */
+type RowActions = Pick<MatchesScreenOptions, "onCloneTeam" | "replayOf" | "onWatch">;
 
 /** A row's match (#3903): a published record, or one this browser kept. */
 interface ShownMatch {
@@ -350,9 +357,10 @@ function keptTables(kept: KeptMatch): ReturnType<typeof summaryTables> {
  * A kept match's views (#3903): Builds, Stats and Diagram, a tab each,
  * Builds open. A match whose charts never came says so under Diagram.
  */
-function keptViews(kept: KeptMatch, builds: HTMLElement): HTMLElement {
+function keptViews(kept: KeptMatch, builds: HTMLElement, on: RowActions): HTMLElement {
   const views = h("div", "match-views");
-  const tabs = views.appendChild(h("div", "match-tabs match-view-tabs"));
+  const top = views.appendChild(h("div", "match-views-top"));
+  const tabs = top.appendChild(h("div", "match-tabs match-view-tabs"));
   tabs.setAttribute("role", "tablist");
   const panel = views.appendChild(h("div", "match-tab-panel"));
   panel.setAttribute("role", "tabpanel");
@@ -389,14 +397,38 @@ function keptViews(kept: KeptMatch, builds: HTMLElement): HTMLElement {
     panel.replaceChildren(show[view]());
   }
   choose("builds");
+  void offerWatch(top, kept, on);
   return views;
+}
+
+/**
+ * Watch (#6133), beside a kept match's views, once its replay is found
+ * here. One recorded on another build would play out as another match:
+ * it says so instead.
+ */
+async function offerWatch(top: HTMLElement, kept: KeptMatch, on: RowActions): Promise<void> {
+  const replay = await on.replayOf(kept).catch((error: unknown) => {
+    // As a match with none: the row is still worth reading.
+    console.warn("[web] could not read a match's replay", error);
+    return undefined;
+  });
+  if (replay === undefined) {
+    return;
+  }
+  top.appendChild(
+    recordedHere(replay)
+      ? button(t("replay.watch"), "match-watch", () => {
+          on.onWatch(kept);
+        })
+      : h("p", "match-not-watchable", t("replay.notWatchable", { version: replay.buildHash })),
+  );
 }
 
 /**
  * The opened row: its teams, one at a time, a tab for each (#2585); a
  * kept match's under Builds, beside its Stats and Diagram (#3903).
  */
-function matchDetail(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => void): HTMLElement {
+function matchDetail(shown: ShownMatch, on: RowActions): HTMLElement {
   const { record } = shown;
   const detail = h("div", "match-detail");
   detail.appendChild(
@@ -411,7 +443,7 @@ function matchDetail(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => 
   );
   const builds = shown.kept === undefined ? detail : h("div", "match-builds");
   if (shown.kept !== undefined) {
-    detail.appendChild(keptViews(shown.kept, builds));
+    detail.appendChild(keptViews(shown.kept, builds, on));
   }
   const tabs = builds.appendChild(h("div", "match-tabs"));
   tabs.setAttribute("role", "tablist");
@@ -422,7 +454,9 @@ function matchDetail(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => 
   const order = record.teams
     .map((players, team) => ({ players, team }))
     .sort((a, b) => Number(b.team === record.winningTeam) - Number(a.team === record.winningTeam));
-  const sections = order.map(({ team, players }) => teamDetail(record, team, players, onCloneTeam));
+  const sections = order.map(({ team, players }) =>
+    teamDetail(record, team, players, on.onCloneTeam),
+  );
   const buttons = order.map(({ team }, position) => {
     const tab = button(
       t("matches.teamTab", { team: team + 1, result: teamResult(record, team) }),
@@ -552,7 +586,7 @@ function filterChips(onChange: () => void): HTMLElement {
 const rowWhen = new WeakMap<HTMLElement, HTMLElement>();
 
 /** A record's row: its summary, a button that opens its detail in place. */
-function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => void): HTMLElement {
+function matchRow(shown: ShownMatch, on: RowActions): HTMLElement {
   const { record, kept } = shown;
   const row = h("li", "match-row");
   row.setAttribute("data-kind", record.mode);
@@ -592,7 +626,7 @@ function matchRow(shown: ShownMatch, onCloneTeam: (team: MatchRecordTeam) => voi
       head.setAttribute("aria-expanded", "false");
       return;
     }
-    detail = row.appendChild(matchDetail(shown, onCloneTeam));
+    detail = row.appendChild(matchDetail(shown, on));
     head.setAttribute("aria-expanded", "true");
   });
   return row;
@@ -655,7 +689,7 @@ export function renderMatchesScreen(
       list,
       shown,
       (match) => match.id,
-      (match) => matchRow(match, options.onCloneTeam),
+      (match) => matchRow(match, options),
       (element, match) => {
         const when = rowWhen.get(element);
         if (when !== undefined) {

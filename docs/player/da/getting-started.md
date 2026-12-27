@@ -91,7 +91,8 @@ Når du vinder, kommer næste kamp af sig selv. Et vindende hold bliver sammen o
 
 Hver kamp slutter på sine resultater, fra køen, med vært eller i en lobby, og
 ved siden af dem fortæller to diagrammer kampen over tid; køskærmen viser dem
-igen efter en kamp fra køen. **Dig**
+igen efter en kamp fra køen. **Se**, over resultaterne, forlader kampen og
+afspiller den igen; du finder den også senere på siden **Kampe**. **Dig**
 tegner din uddelte skade, modtagne skade, heling og Energi; **Hold** tegner
 hvert holds helbredspulje over dets samlede skade. Mærker under tidsaksen viser
 drab, dødsfald, afbrydelser, erobringer og genoplivninger: peg på et, eller gå

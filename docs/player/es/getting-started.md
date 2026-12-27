@@ -91,15 +91,13 @@ instante.
 
 Cuando ganas, la siguiente partida llega sola. Un equipo ganador sigue junto y vuelve a la cola como uno, salvo que pulses **Dejar el equipo**; un ganador sin el equipo completo vuelve a la cola solo a los 10 segundos, salvo que pulses **Detener**. Tras una derrota o un empate puedes pulsar **Otra vez**.
 
-Toda partida termina en sus puntuaciones, en cola, alojada o en una sala, y
-junto a ellas dos gráficos cuentan la partida a lo largo del tiempo; la
-pantalla de la cola los muestra de nuevo tras una partida en cola. **Tú** traza tu daño infligido, daño recibido, curación y Energía;
-**Equipos** traza la reserva de salud de cada equipo sobre su daño total. Las
-marcas bajo el eje del tiempo muestran bajas, muertes, interrupciones, capturas
-y resurrecciones: señala una, o llega a ella con Tab, para leer qué pasó. Pulsa
-una entrada de la leyenda para ocultar o mostrar su línea. En el móvil los
-gráficos quedan bajo las puntuaciones, que te muestran a ti y a otros dos hasta
-que pulses **Mostrar todo**.
+Toda partida termina en sus puntuaciones, en cola, alojada o en una sala, y junto a ellas dos gráficos cuentan la partida a lo largo
+del tiempo; la pantalla de la cola los muestra de nuevo tras una partida en cola. **Ver**, encima de las puntuaciones, sale de la
+partida y la reproduce de nuevo; más tarde también la encuentras en la página **Partidas**. **Tú** traza tu daño infligido, daño
+recibido, curación y Energía; **Equipos** traza la reserva de salud de cada equipo sobre su daño total. Las marcas bajo el eje del
+tiempo muestran bajas, muertes, interrupciones, capturas y resurrecciones: señala una, o llega a ella con Tab, para leer qué pasó.
+Pulsa una entrada de la leyenda para ocultar o mostrar su línea. En el móvil los gráficos quedan bajo las puntuaciones, que te
+muestran a ti y a otros dos hasta que pulses **Mostrar todo**.
 
 **Mis partidas**, en la página [Partidas](modes.md#registros-de-partidas), muestra tus últimas 50 partidas, de la más nueva a la más antigua: abre una para ver sus builds y, en **Estadísticas** y **Diagrama**, de nuevo sus puntuaciones y gráficos. Solo se guardan en este navegador, para tu clave de jugador actual.
 

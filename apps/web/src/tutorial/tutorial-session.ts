@@ -432,6 +432,7 @@ export async function startTutorialSession(
                 end("done");
               },
               stop: undefined,
+              watch: undefined,
             });
           },
         },

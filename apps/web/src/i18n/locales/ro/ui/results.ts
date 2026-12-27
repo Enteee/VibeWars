@@ -97,6 +97,23 @@ export default {
   "matches.winners": "Câștigători",
   "matches.won": "Câștigat",
 
+  "replay.backToMatches": "Înapoi la meciuri",
+  "replay.cutShort":
+    "Această înregistrare se oprește mai devreme: un jucător a trimis mai mult decât încape în ea.",
+  "replay.error": "Această reluare nu a putut fi redată.",
+  "replay.inQueue": "Ieși din coadă ca să urmărești o reluare.",
+  "replay.loading": "Se încarcă reluarea…",
+  "replay.notWatchable":
+    "Înregistrată pe versiunea {version} a jocului: nu poate fi urmărită pe aceasta.",
+  "replay.over": "Sfârșitul reluării",
+  "replay.pause": "Pauză",
+  "replay.play": "Redă",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Viteză",
+  "replay.title": "Reluare",
+  "replay.watch": "Urmărește",
+  "replay.watchAgain": "Urmărește din nou",
+
   "summary.damage": "Daune",
   "summary.deaths": "Morți",
   "summary.healing": "Vindecare",

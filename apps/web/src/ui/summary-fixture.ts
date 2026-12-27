@@ -6,6 +6,7 @@ import { createHud, describeOutcome, placeEnd } from "./hud.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
 import { renderSummary, summaryTables } from "./match-summary.js";
 import { createPartyWindow } from "./party-window.js";
+import { t } from "../i18n/index.js";
 import { mountQueueScreen, stoppedEndLine, teamEndLine } from "./queue-screen.js";
 
 /**
@@ -33,17 +34,24 @@ export function mountSummaryFixture(parent: HTMLElement, outcome: "win" | "loss"
   // Lost, its countdown can be stopped (#3847), as main.ts does it; won, not.
   const setEndLine = endLineSetter(hud.end);
   const counting = teamEndLine("lobby", 9, null, null, won);
+  const watch = { button: t("replay.watch"), onPress: noop };
   setEndLine({
     text: counting.text,
     button: counting.button,
     onPress: noop,
+    watch,
     stop:
       counting.stop === undefined
         ? undefined
         : {
             button: counting.stop,
             onPress: () => {
-              setEndLine({ ...stoppedEndLine("lobby"), onPress: noop, stop: undefined });
+              setEndLine({
+                ...stoppedEndLine("lobby"),
+                onPress: noop,
+                stop: undefined,
+                watch,
+              });
             },
           },
   });

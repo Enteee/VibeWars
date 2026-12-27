@@ -12,14 +12,9 @@ import {
   teamIds,
   loadoutOf,
   resolveJoinLoadout,
-  raisedMaxEnergy,
-  listedArmor,
-  raisedMaxHealth,
-  swingProgress,
   type MatchMode,
   type MatchEndReason,
   type MatchRules,
-  type Participant,
   type PlayerBuild,
   type ProfessionId,
   type MatchMapFields,
@@ -27,8 +22,6 @@ import {
 import {
   MAX_WIRE_COMBATS,
   MAX_REPLAY_PARTS,
-  MAX_LOBBY_PLAYERS,
-  MAX_WIRE_PROJECTILES,
   MAX_WIRE_ACTORS,
   MAX_WIRE_GROUND_EFFECTS,
   PROTOCOL_VERSION,
@@ -64,7 +57,6 @@ import {
   type WireSnapshot,
   type WireMatchPhase,
   type WirePreMatch,
-  type WireRoster,
   type WireRosterPart,
   type WireSnapshotPart,
   type WireRespawns,
@@ -74,12 +66,18 @@ import {
   type WireStrokes,
   type WireTraps,
   type WireCape,
-  type WireSummaryRow,
   type WireTeam,
 } from "@vibewars/game-protocol";
 
 import { TEAMS, createCallBoard, type Team } from "./calls.js";
 import { packCombat, packMatchChart } from "./combat-batches.js";
+import {
+  forgetEarliestGone,
+  heldSpawns,
+  summaryRows,
+  wireRoster,
+  wireSnapshot,
+} from "./match-frame.js";
 import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budget.js";
 import { MATCH_RECORD_VERSION, recordTemplate, type MatchRecord } from "./match-record.js";
 import { NO_GUILD, sanitizeGuild, sanitizeName, type Guild } from "./names.js";
@@ -115,15 +113,10 @@ import { MAX_MESSAGE_BYTES, type Transport } from "./transport.js";
 import {
   groundEffectSnapshot,
   respawnIn,
-  wireCarried,
   sameSkillBar,
   skillBarSlots,
-  statusSnapshot,
-  statusWireIndex,
   wireCombat,
-  wireStatuses,
   wireTeam,
-  wireIdentity,
   wireWeaponSets,
 } from "./wire.js";
 
@@ -470,11 +463,6 @@ function withoutEnergy(player: WirePlayer): WirePlayer {
   return shown;
 }
 
-function round(value: number, places: number): number {
-  const scale = 10 ** places;
-  return Math.round(value * scale) / scale;
-}
-
 /** The charts as the wire carries them (#3564): a team there is a `WireTeam`. */
 function wireChart(chart: MatchChartResult): WireMatchChart {
   return {
@@ -646,14 +634,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
           : untilAnyway <= STARTING_ANYWAY_SECONDS
             ? untilAnyway
             : null,
-      // Every body a snapshot shows is held, each at its own spawn (#3909).
-      spawns: [...sim.participants()].flatMap((participant) => {
-        const held = sim.heldAt(participant.id);
-        return held === undefined ||
-          wireIdentity(participant, seats, sim.elapsedSeconds) === undefined
-          ? []
-          : [{ id: participant.id, x: held.at.x, y: held.at.y, layer: held.layer }];
-      }),
+      spawns: heldSpawns(sim, seats),
     };
   };
   /**
@@ -686,7 +667,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
    * The seats the match had, in seat order: whoever left still has a line
    * in the summary (#1057), under the name they joined with. At most
    * `MAX_LOBBY_PLAYERS`, all `ended` carries: past it, the earliest seat
-   * no longer held goes (`seatNew`). Each with the build it played, for
+   * no longer held goes (`forgetEarliestGone`). Each with the build it played, for
    * the match record (#2528).
    */
   const everSeated = new Map<
@@ -718,25 +699,6 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     (id) => everSeated.has(id),
     options.matchRules.timeLimitSeconds,
   );
-  /** One whole-number line per seat the match ever had. */
-  const summary = (): WireSummaryRow[] =>
-    [...everSeated].map(([id, { name, guildTag, heroRank, team, signet }]) => {
-      const row = tally.row(id);
-      return {
-        id,
-        name,
-        guildTag,
-        heroRank,
-        team,
-        signet,
-        damage: Math.round(row.damage),
-        healing: Math.round(row.healing),
-        taken: Math.round(row.taken),
-        kills: row.kills,
-        deaths: row.deaths,
-        interrupts: row.interrupts,
-      };
-    });
   /**
    * Who played on each team, as the record publishes it and `ended`
    * sends it (#3903): one function, so the two never differ.
@@ -1243,14 +1205,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       signet,
       build,
     });
-    for (const id of everSeated.keys()) {
-      if (everSeated.size <= MAX_LOBBY_PLAYERS) {
-        break;
-      }
-      if (!seats.has(id)) {
-        everSeated.delete(id);
-      }
-    }
+    forgetEarliestGone(everSeated, seats);
     return seat;
   };
 
@@ -1696,127 +1651,6 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     transport.send("seat-dropped", dropped, peerId);
   });
 
-  const wirePlayer = (participant: Participant): WirePlayer => {
-    const { combatant } = participant;
-    const cast = combatant.cast.activeCast;
-    const swing = swingProgress(combatant);
-    const pips = sim.pips(participant);
-    return {
-      id: participant.id,
-      x: participant.position.x,
-      y: participant.position.y,
-      facing: round(participant.facing, 2),
-      layer: participant.layer,
-      targetId: participant.targetId ?? null,
-      attackTargetId: combatant.attack?.targetId ?? null,
-      walking:
-        participant.walkGoal !== undefined ||
-        participant.pendingSkill !== undefined ||
-        participant.interact !== undefined,
-      health: Math.round(combatant.health),
-      // Raised by Endure Pain and its kind (#1359): the bar shows the larger maximum.
-      maxHealth: raisedMaxHealth(combatant),
-      // Energy below 0 is GW1's hidden energy (#489): nobody sees it.
-      energy: Math.max(0, Math.round(combatant.energy)),
-      // Raised by Mighty Was Vorizun (#1464), as health is.
-      maxEnergy: raisedMaxEnergy(combatant),
-      overcast: Math.round(combatant.overcast),
-      morale: combatant.morale,
-      armor: listedArmor(combatant.equipment),
-      weaponId: combatant.equipment.mainHand.weapon.id,
-      offhandId: combatant.equipment.offhandId ?? null,
-      dead: combatant.dead,
-      corpseExploited: participant.corpseExploited,
-      castingSkillId: cast?.skillId ?? null,
-      castRemaining: cast?.remainingSeconds ?? 0,
-      castTotal: cast?.totalSeconds ?? 0,
-      swingElapsed: round(swing.elapsed, 3),
-      swingTotal: round(swing.total, 3),
-      knockdownRemaining: round(combatant.knockdownRemaining, 2),
-      invulnerableSeconds: round(combatant.invulnerableRemaining, 2),
-      // Up, so a client never shows a teleport ready before the host has it.
-      teleportReadyAt: Math.ceil(participant.teleportReadyAt * 10) / 10,
-      healthPips: pips.health,
-      energyPips: pips.energy,
-      statuses: wireStatuses(combatant.statuses.active).map((status) => {
-        const { id, ...times } = statusSnapshot(status, sim.elapsedSeconds, cast);
-        return { status: statusWireIndex(id), ...times };
-      }),
-    };
-  };
-
-  /** Who every body the wire carries is (#5797). */
-  const roster = (): WireRoster => ({
-    tick: sim.tick,
-    entries: [...sim.participants()].flatMap((participant) => {
-      const who = wireIdentity(participant, seats, sim.elapsedSeconds);
-      return who === undefined ? [] : [{ id: participant.id, ...who }];
-    }),
-  });
-
-  /** The match as it stands, with the bodies `named` in the roster and every energy. */
-  const snapshot = (named: ReadonlySet<string>): WireSnapshot => ({
-    tick: sim.tick,
-    elapsedSeconds: sim.elapsedSeconds,
-    score: [...sim.score.byTeam.values()],
-    phase: sim.phase === "finished" ? "finished" : (pre?.phase ?? "active"),
-    preMatch: preMatch(),
-    winningTeam: wireTeam(sim.outcome.winningTeam),
-    endReason: sim.outcome.reason ?? null,
-    players: [...sim.participants()].flatMap((participant) =>
-      named.has(participant.id) ? [wirePlayer(participant)] : [],
-    ),
-    // The newest, if ever there were more than a snapshot may carry: a
-    // client refuses a whole snapshot past the cap.
-    projectiles: sim.projectiles.slice(-MAX_WIRE_PROJECTILES).map((shot) => ({
-      id: shot.id,
-      attackerId: shot.attackerId,
-      skillId: shot.skillHit?.kind === "spell" ? shot.skillHit.skill.id : null,
-      attackSkillId: shot.skillHit?.kind === "attack" ? shot.skillHit.skill.id : null,
-      from: shot.from,
-      to: shot.aimPoint,
-      fromLayer: shot.fromLayer,
-      toLayer: shot.toLayer,
-      launchedAt: sim.elapsedSeconds - shot.elapsed,
-      flightSeconds: shot.flightSeconds,
-    })),
-    // The newest, as for projectiles; a team the wire has no colour for is
-    // not drawn. A trap goes to its own team alone (`sendTraps`).
-    groundEffects: sim.groundEffects
-      .filter((effect) => effect.act.kind !== "trap")
-      .slice(-MAX_WIRE_GROUND_EFFECTS)
-      .flatMap((effect) => {
-        const team = wireTeam(effect.team);
-        return team === null ? [] : [{ ...groundEffectSnapshot(effect, sim.elapsedSeconds), team }];
-      }),
-    flags: sim.flags.flatMap((flag) => wireCarried(flag) ?? []),
-    stand:
-      sim.stand === undefined
-        ? null
-        : { holder: wireTeam(sim.stand.holder), heldSeconds: sim.stand.heldSeconds },
-    aggression: sim.aggressionByTeam.map((total) => Math.round(total)),
-    relics: sim.relics.flatMap((relic) => wireCarried(relic) ?? []),
-    altar: sim.altar ?? null,
-    altarHolder: wireTeam(sim.altarState.holder),
-    altarHeldSeconds: sim.altarState.heldSeconds,
-    gates: sim.gates.map((gate) => gate.open),
-    switches: sim.switches.map((lever) => (lever.shown ? lever.up : null)),
-    teleports: sim.teleports.map((teleport) => teleport.on),
-    breakables: sim.breakables.map((breakable) => breakable.health),
-    decks: sim.switchedDecks.map(({ up, crossings }) => ({ up, cracks: crossings })),
-    lifts: sim.lifts.map(({ phase, progress }) => ({ phase, progress })),
-    capturePoints: sim.capturePoints.map((point) => ({
-      x: point.position.x,
-      y: point.position.y,
-      layer: point.layer,
-      owner: wireTeam(point.owner),
-      capturer: wireTeam(point.capturer),
-      // Within [0, 1] by construction; rounded as the other floats are.
-      progress: round(point.progress, 3),
-      contested: point.contested.flatMap((team) => wireTeam(team) ?? []),
-    })),
-  });
-
   /**
    * The finished match's replay to `to` (#3572), once hashed, up to where
    * a player overran; none when not recording, past `MAX_REPLAY_INPUTS`
@@ -1951,7 +1785,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     // through `delayed` alone. One send to them all, or to a team, so each
     // part is serialized once, not once per player.
     const live = players();
-    const who = roster();
+    const who = wireRoster(sim, seats);
     const whoJson = JSON.stringify(who.entries);
     const rosterSent = keyframeDue || whoJson !== sentRoster;
     // Unsent, only `delayed` needs it: a fresh observer starts from it.
@@ -1963,7 +1797,12 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         transport.send("roster", part, live);
       }
     }
-    const full = snapshot(new Set(who.entries.map(({ id }) => id)));
+    const told = preMatch();
+    const full = wireSnapshot(
+      sim,
+      new Set(who.entries.map(({ id }) => id)),
+      pre === null || told === null ? null : { phase: pre.phase, told },
+    );
     // By the tick, so every run of a match sends the same bytes.
     const keyframe = keyframeDue || sim.tick % KEYFRAME_TICKS === 0;
     const sentNow = new Map<Audience, SentPlayers>();
@@ -2016,7 +1855,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       ended = {
         winningTeam: wireTeam(sim.outcome.winningTeam),
         endReason: sim.outcome.reason ?? "time",
-        summary: summary(),
+        summary: summaryRows(everSeated, tally),
         clearSeconds: sim.clearSeconds,
         teams: recordTeams(),
       };
@@ -2126,7 +1965,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       const ended: WireEnded = {
         winningTeam: null,
         endReason: reason,
-        summary: summary(),
+        summary: summaryRows(everSeated, tally),
         clearSeconds: null,
         teams: recordTeams(),
       };

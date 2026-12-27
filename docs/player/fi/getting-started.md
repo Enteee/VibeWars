@@ -93,14 +93,16 @@ Kun voitat, seuraava ottelu tulee itsestään. Voittanut joukkue pysyy yhdessä 
 
 Jokainen ottelu päättyy pisteisiinsä, jonosta, isännöitynä tai aulassa, ja
 niiden vieressä kaksi kaaviota kertoo ottelun kulun ajan mittaan; jononäkymä
-näyttää ne uudelleen jonotetun ottelun jälkeen. **Sinä**
-piirtää tekemäsi vahingon, saamasi vahingon, parannuksen ja Energian;
-**Joukkueet** piirtää kunkin joukkueen terveysvarannon sen kokonaisvahingon
-yläpuolelle. Aika-akselin alla olevat merkit näyttävät tapot, kuolemat,
-keskeytykset, valtaukset ja herätykset: osoita merkkiä tai siirry siihen
-Tabilla lukeaksesi, mitä tapahtui. Paina selitteen kohtaa piilottaaksesi tai
-näyttääksesi sen viivan. Puhelimessa kaaviot ovat pisteiden alla, ja pisteet
-näyttävät sinut ja kaksi muuta, kunnes painat **Näytä kaikki**.
+näyttää ne uudelleen jonotetun ottelun jälkeen. **Katso**, pisteiden
+yläpuolella, poistuu ottelusta ja toistaa sen uudelleen; löydät sen
+myöhemmin myös **Ottelut**-sivulta. **Sinä** piirtää tekemäsi vahingon,
+saamasi vahingon, parannuksen ja Energian; **Joukkueet** piirtää kunkin
+joukkueen terveysvarannon sen kokonaisvahingon yläpuolelle. Aika-akselin
+alla olevat merkit näyttävät tapot, kuolemat, keskeytykset, valtaukset ja
+herätykset: osoita merkkiä tai siirry siihen Tabilla lukeaksesi, mitä
+tapahtui. Paina selitteen kohtaa piilottaaksesi tai näyttääksesi sen viivan.
+Puhelimessa kaaviot ovat pisteiden alla, ja pisteet näyttävät sinut ja kaksi
+muuta, kunnes painat **Näytä kaikki**.
 
 **Omat ottelut** [Ottelut](modes.md#ottelukirjaukset)-sivulla näyttää viimeiset 50 otteluasi uusin ensin: avaa yksi nähdäksesi sen buildit ja kohdissa **Tilastot** ja **Kaavio** sen pisteet ja kaaviot uudelleen. Ne säilyvät vain tässä selaimessa, nykyiselle pelaaja-avaimellesi.
 

@@ -346,12 +346,21 @@ What it defends against:
 - **A host flooding parts.** A peer holds at most `MAX_REPLAY_CHARS` of
   parts; past it, or on a part whose hash or count differs, it drops them
   all and takes no more.
+- **A replay that hangs or breaks whoever watches it** (#6133). Watch runs
+  a replay the match's host sent, so `parseReplay` caps what a run may
+  cost: `MAX_REPLAY_TICKS` (an hour), and `MAX_LOBBY_PLAYERS` seated at
+  once. Seats over the whole match are not capped: a player who leaves and
+  returns takes a new one each time, so a cap would let one player void
+  everybody's replay. It refuses a seat added twice. The run is in a worker:
+  anything it throws ends the viewer with a notice, and leaving terminates
+  the worker, even one stuck inside a tick.
 
 What it does not defend against:
 
 - **A host lying in the replay.** The hash proves the parts are what the
   host meant to send, not what was played. Nothing re-simulates it on
-  receipt; ranked receipts sign its hash on the host's word.
+  receipt; ranked receipts sign its hash on the host's word. Watch shows
+  what the replay says, and does not compare it with the match's record.
 - **A host filling a peer's storage.** A hostile host can send a valid
   32 M-character replay every match, and 50 are kept, so it can grow a
   peer's IndexedDB by over a gigabyte across many matches with it.

@@ -33,3 +33,12 @@ export function watchingNotice(delaySeconds: number): HTMLElement {
   notice.textContent = t("arenaNotice.watching", { seconds: delaySeconds });
   return notice;
 }
+
+/** Where the arena will be while a replay's match is set up (#6133). */
+export function replayLoadingNotice(): HTMLElement {
+  const notice = document.createElement("p");
+  notice.className = "arena-notice";
+  notice.setAttribute("role", "status");
+  notice.textContent = t("replay.loading");
+  return notice;
+}
