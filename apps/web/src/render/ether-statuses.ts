@@ -425,10 +425,10 @@ function paintTied(
   for (const tail of tails) {
     ribbon(painter, tail, SASH_WIDTH, lit, hem);
   }
-  const knot = TIE_KNOT * (1 + wider);
+  // The hem keeps its size in a flare, so the flare's ring runs out past it.
   painter.fillStyle(hem, KNOT_HEM.alpha * lit);
-  painter.fillCircle(hand.x, hand.y, knot * KNOT_HEM.wide);
-  bead(painter, hand, knot, lit, hem);
+  painter.fillCircle(hand.x, hand.y, TIE_KNOT * KNOT_HEM.wide);
+  bead(painter, hand, TIE_KNOT * (1 + wider), lit, hem);
 }
 
 /** The tie's flare for 300 ms from its blow: the knot white, a ring in the element's tint running off the hand. */
