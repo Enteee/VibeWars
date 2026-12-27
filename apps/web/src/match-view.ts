@@ -1715,7 +1715,12 @@ export async function startMatchView(
     }
     // A watcher follows one player (#480), the first seat until it picks
     // another, and keeps to a body that died. One gone, it starts over.
-    if (seat === undefined && !match.players.some((p) => p.sessionId === followedId)) {
+    // Before a replay's first tick nobody is in yet: whom it opens on is kept (#6133).
+    if (
+      seat === undefined &&
+      match.players.length > 0 &&
+      !match.players.some((p) => p.sessionId === followedId)
+    ) {
       followedId = firstFollowed(match.players);
     }
     const followed = match.players.find((p) => p.sessionId === followedId);

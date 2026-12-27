@@ -521,6 +521,15 @@ three tabs: **Builds**, its teams with Clone as above; **Stats**, the
 score table its end panel showed; and **Diagram**, its charts. They are
 kept in this browser only.
 
+**Watch**, beside those tabs, plays the match again, from your character's
+side. Press **Pause** or Space to stop it and go on, and pick a speed: 0.5x,
+1x, 2x or 4x. Tab follows the next player. At its end, **Watch again** starts
+it over and **Back to Matches** leaves; the ☰ menu leaves at any time. This
+browser keeps the replays of your last 50 matches. A match without one shows no
+**Watch**: you left before it ended, or its replay is gone. A replay plays
+only on the game version it was recorded on, so after an update the match says
+which version it needs instead. Capes and cosmetics are not recorded.
+
 Above the chips, the **Hall of Heroes** strip lists the last 20 holds, newest first: the holder (a guild tag or the leader's name), the winning team's people, when the newest win ended and, from two wins on, how many in a row. A hold is an unbroken run of Hall wins by one holder. The strip reads the records on this page, ignores the chips, and is hidden when none of them is a Hall win. Like every record, it is what each match's host reported, and nothing checks it.
 
 ## Ranked

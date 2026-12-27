@@ -92,7 +92,8 @@ When you win, the next match comes by itself. A winning team stays together and 
 
 Every match ends on its scores, queued, hosted or in a lobby, and beside
 them two charts tell the match over time; the queue screen shows them again
-after a queued match. **You** draws your
+after a queued match. **Watch**, above the scores, leaves the match and plays
+it again; you find it later on the **Matches** page too. **You** draws your
 damage dealt, damage taken, healing and Energy; **Teams** draws each team's
 health pool above its total damage. Marks under the time axis show kills,
 deaths, interrupts, captures and resurrections: point at one, or Tab to it,
