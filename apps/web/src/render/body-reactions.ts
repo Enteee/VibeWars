@@ -189,14 +189,18 @@ export function startReaction<T extends { id: string }>(list: T[], next: T): voi
 
 /**
  * The skills whose rise stands in for the respawn column (#5383): the
- * resurrections, Rebirth (#5395), the Ranger's pet raises, whose flat rouse
- * is the pet's return (#5682), and the Resurrection Signet's seam (#6117).
+ * resurrections (#6122's too), Rebirth (#5395), the Ranger's pet raises, whose
+ * flat rouse is the pet's return (#5682), and the Resurrection Signet's seam
+ * (#6117).
  */
 export const RISE_SKILLS: ReadonlySet<string> = new Set([
   "monk.restore-life",
   "monk.resurrection-chant",
   "monk.renew-life",
   "monk.rebirth",
+  "monk.vengeance",
+  "monk.resurrect",
+  "monk.light-of-dwayna",
   "ranger.comfort-animal",
   "ranger.revive-animal",
   "ranger.heal-as-one",
