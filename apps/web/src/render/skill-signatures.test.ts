@@ -628,6 +628,8 @@ describe("the signature registry (#5272)", () => {
  * So are the dark souls' takes (#6115): a flight and its arrival outlast a
  * flourish, each a still for 0.3 s under reduced motion: dark-souls.test.ts
  * tests them.
+ * So are the conjures' blows (#6124): only on a hit damaged, each a still for
+ * its 0.5 s under reduced motion: ether-signatures.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "assassin.way-of-the-lotus",
@@ -670,6 +672,9 @@ const FLOURISHES: readonly string[] = [
   "elementalist.air-attunement",
   "elementalist.earth-attunement",
   "elementalist.second-wind",
+  "elementalist.conjure-flame",
+  "elementalist.conjure-frost",
+  "elementalist.conjure-lightning",
   "necromancer.ulcerous-lungs",
   "necromancer.enfeeble",
   "necromancer.enfeebling-blood",

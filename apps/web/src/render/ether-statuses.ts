@@ -19,8 +19,9 @@
  * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
  * Every look is pure. Under reduced motion the glyph does not turn,
  * Attunement's light sits at the shoulder, Prodigy's beads hang, the prism is
- * still, a tie's flare is one held ring, and the ends are gone at once, but for a spent glyph's still front arc
- * and a released sash's still, half off the chest.
+ * still, a tie's flare is one held ring, and the ends are gone at once, but for
+ * a spent glyph's still front arc and a released sash's still, half off the
+ * chest.
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
