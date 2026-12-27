@@ -29,7 +29,7 @@
 // - THE COUNTED RAYS: Signet of Mystic Wrath, one 3.5 u ray per enchantment
 //   in a fan round the foe's feet.
 
-import { disc, line, poly } from "./skill-signature-study-lib.mjs";
+import { disc, f, line, poly } from "./skill-signature-study-lib.mjs";
 import { holyPartyVocab } from "./holy-party-vocab.mjs";
 import { holyVowVocab } from "./holy-vow-vocab.mjs";
 
@@ -104,10 +104,22 @@ export const holyRemnantVocab = (/** @type {number} */ S) => {
   // ---- the pool kept -------------------------------------------------------------------
   /**
    * Vengeance worn: the vigil's pool left under the risen body, `left` 1..0
-   * of the thirty seconds, narrowing from 10 u to 4 u and dimming. When it
-   * is dry the renderer's death is the whole end. @param {Pt} b
+   * of the thirty seconds, narrowing from 10 u to 4 u and dimming, with a
+   * thin warm edge (0.8 u, the edge tone, no white) that narrows with it and
+   * does not dim: on the heavenly floor the pour itself is nearly the
+   * floor's colour, and the edge is what carries the draining to the eye.
+   * Not the flash ring, nothing landed. When it is dry the renderer's death
+   * is the whole end. @param {Pt} b
    */
-  const poolKept = (b, left = 1) => K.pool(b, 4 + 6 * left, 0.25 + 0.55 * left);
+  const poolKept = (b, left = 1) => {
+    const w = 4 + 6 * left;
+    const p = K.feet(b);
+    const rx = u(w) * 1.3 + R * 0.4;
+    return (
+      K.pool(b, w, 0.25 + 0.55 * left) +
+      `<ellipse cx="${f(p[0])}" cy="${f(p[1])}" rx="${f(rx)}" ry="${f(rx * 0.4)}" fill="none" stroke="${HOLY.edge}" stroke-width="${f(u(0.8))}" stroke-opacity="0.75"/>`
+    );
+  };
 
   // ---- the five Smiting worn marks -----------------------------------------------------
   /** The statuses board's hand disc place, the right hand 0.85 r out and 0.1 r down. @param {Pt} b */

@@ -102,10 +102,9 @@ const figure = (o) => {
   if (o.down) s += fallenAt([x, y], o.team, Z) + (o.over ?? "");
   else if (o.flat !== undefined) s += o.flat + (o.over ?? "");
   else {
-    if (o.real) s += realShadow(x, y, Z);
+    if (o.real) s += realShadow(x, y, Z) + realSprite(x, y, Z, o.team);
     else s += body(x, y, Z, o.team, BODY);
     s += o.over ?? "";
-    if (o.real) s += realSprite(x, y, Z, o.team);
     if (o.enchanted)
       s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 3.25 * Z)}" fill="none" stroke="${BRASS}" stroke-width="${f(1.5 * Z)}"/>`;
     if (o.elite)
@@ -845,7 +844,7 @@ row(
     "The cast, 4 s: the vigil at the Monk's hand reach, the same as Resurrect's, the corpse bare. Nothing says Vengeance yet; the bar does.",
     "The land: `raised`, and `applied` holding `vengeance`, so the body comes up at a full bar (the bar's) and enchanted (the brass ring). The rise is the party board's, unchanged. Reads apart from Resurrect at the stand, not at the rise.",
     'Worn, `onBody` with `startedAt` and `endsAt` 30 s apart: the vigil\'s pool left under the body, 10 u wide at the start and dry at the end, the one Holy mark that uses the duration, and only as a fraction of the two timestamps the frame has. +25% damage and "full" are amounts: cut. Beside it a Resurrected ally is bare.',
-    "The end: the body dies, a `death` under `skillId` undefined (`simulation.ts:6899-6910`). `OnBodyEnds.forget` runs for a dead actor (`arena-scene.ts:6315`), so no end beat plays, and none is asked for: the pool is dry and the renderer's death is the whole end. No death penalty is the server's.",
+    "The end: the body dies, a `death` under `skillId` undefined (`simulation.ts:6899-6910`). `OnBodyEnds.forget` runs for a dead actor (`arena-scene.ts:6317`), so no end beat plays, and none is asked for: the pool is dry and the renderer's death is the whole end. No death penalty is the server's.",
   ],
 );
 
@@ -1047,7 +1046,7 @@ row(
     }),
   ],
   [
-    "Mystic Wrath on a Monk with no enchantment: the effect returns before any event (`if (amount <= 0) return events`, `effects.ts:2165-2167`), so the frame has no `damage` hit and there is no impact at all. The sign closes over the hand and nothing lands. Not the plain strike: nothing.",
+    "Mystic Wrath on a Monk with no enchantment: the effect returns before any event (`if (amount <= 0) return events`, `effects.ts:2167-2169`), so the frame has no `damage` hit and there is no impact at all. The sign closes over the hand and nothing lands. Not the plain strike: nothing.",
     "Two enchantments on the Monk (the kept and the ring): `casterEnchantments` 2 on the frame, a count from the snapshot (`skill-signatures.ts:403-408`), and the `damage` hit. Two 3.5 u rays land in a fan round the foe's feet with one flash ring: the counted rays, the judgement ray's width, one per enchantment.",
     "Four: the fan is full at 4 and never grows past it; the count is layout, never read as damage (the float is). Beside it Signet of Judgment's 8 u pillar on another foe: one broad steady column against several thin ones. The max (102) is the server's.",
     "Signet of Rage (left) is Smite's 6 u ray with a signet's cast: the sign instead of the glow, a second earlier. The +9 per adrenaline skill is the server's count and is cut; at the land the two are one strike. Reads apart only by the cast, and that is accepted: both are \"holy damage, now\".",
@@ -1199,7 +1198,7 @@ row(
           }),
         ),
         foe([120, 56], 0.7),
-        hexedFoe([150, 110], 0.8, K1.zealBrand([150, 110], 1, 1)),
+        hexedFoe([150, 110], 0.8, K1.zealBrand([150, 110])),
         foe([206, 90], 0.6),
         foe([196, 160], 0.8),
       ],
@@ -1309,38 +1308,47 @@ const extraRow = (ri, title, extras) => {
     boardBody += `<g transform="translate(${f(x)} ${f(y + 18)})">${panel(0, 0, PW, PH, art, cap, ri * 100 + bi, floor)}</g>`;
   });
 };
-/** The kit on a floor: a wipe, a kept ally with the hand mote, the pendulum turned, the brand, counted rays, a rise. */
+/**
+ * The kit on a floor, three rows of real figures: the hand mote, the kept,
+ * the wipe and the lift, the brand; the pendulum with the thorns, the tall
+ * pane, the blade hand, the counted rays; the pool full and nearly dry, a
+ * rise.
+ */
 const kitOn = () =>
   scene({
     actors: [
-      { ...monkIdle([40, 70], mark(K.handMote([40, 70], 0.5))), real: true },
-      { ...ench([96, 60], 0.6, K.kept([96, 60])), real: true },
+      { ...monkIdle([36, 58], mark(K.handMote([36, 58], 0.5))), real: true },
+      { ...ench([94, 54], 0.6, K.kept([94, 54])), real: true },
       {
         ...ally(
-          [160, 70],
+          [150, 58],
           0.6,
-          K.wipe([160, 70], 2, 0.55, rnd),
-          mark(K.paneLift([160, 70], 1, 0.5)),
+          K.wipe([150, 58], 2, 0.55, rnd),
+          mark(K.paneLift([150, 58], 1, 0.5)),
         ),
         real: true,
       },
-      { ...hexedFoe([218, 60], 0.8, K.zealBrand([218, 60], 1, 1)), real: true },
+      { ...hexedFoe([206, 54], 0.8, K.zealBrand([206, 54])), real: true },
       {
-        ...ench([52, 170], 0.7, K.pendulum([52, 170], 1, 1, 1), K.wrathThorns([52, 170], 1, 0)),
+        ...ench([44, 122], 0.7, K.pendulum([44, 122], 1, 1, 1), K.wrathThorns([44, 122])),
         real: true,
       },
-      { ...foe([130, 166], 0.6), real: true },
+      { ...ench([108, 122], 0.7, K.tallPane([108, 122])), real: true },
+      { ...ench([184, 122], 0.7, K.bladeHand([184, 122])), real: true },
+      { ...ench([40, 184], 1, mark("", K.poolKept([40, 184]))), real: true },
+      { ...ench([112, 184], 0.25, mark("", K.poolKept([112, 184], 0.15))), real: true },
       wear(
         /** @type {Actor} */ ({
-          x: 210,
-          y: 172,
+          x: 160,
+          y: 184,
           team: C.friend,
           health: 0.25,
-          flat: K.rise([210, 172], C.friend, 0.85, rnd, 14),
+          flat: K.rise([160, 184], C.friend, 0.85, rnd, 14),
         }),
       ),
+      { ...foe([230, 178], 0.6), real: true },
     ],
-    air: blow([218, 60], [96, 60]) + hit([96, 60]) + K.countedRays([130, 166], 3),
+    air: blow([206, 54], [94, 54]) + hit([94, 54]) + K.countedRays([230, 178], 3),
   });
 extraRow(
   rows.length,
@@ -1348,7 +1356,7 @@ extraRow(
   [
     [
       kitOn(),
-      "Grass (Training Ground), no disc, the sprite a stand-in: the hand mote, the kept, the wipe and the lift, the brand flaring, the pendulum and the thorns, the counted rays, a rise. Light on dark olive: every mark reads by its light, the smudges by their grey.",
+      "Grass (Training Ground), no disc, the sprite a stand-in, marks over it as the renderer paints them: the hand mote, the kept, the wipe and the lift, the brand; the pendulum and the thorns, the tall pane, the blade hand, the counted rays; the pool full and nearly dry, a rise. Light on dark olive: every mark reads by its light, the smudges by their grey.",
       TRAIN,
     ],
     [
@@ -1358,12 +1366,12 @@ extraRow(
     ],
     [
       kitOn(),
-      "Snow: the soft marks (wipe, mote, rise) lose some of their light against the cool grey and keep their shape; the edged ones stand on the warm edge. The pool under a Vengeance body would be the weakest mark here, and it is the one with thirty seconds to be seen.",
+      "Snow: the soft marks (wipe, mote, rise) lose some of their light against the cool grey and keep their shape; the thorns, pane, blade, brand and pendulum stand on the warm edge. The pool kept is glow and edge when full; nearly dry it is a small warm oval at the feet, inside the ring: faint, but there, and it is the thirty seconds' only warning.",
       SNOW,
     ],
     [
       kitOn(),
-      "The heavenly floor, pale cream, the worst case: the pale arc of the wipe and the rise's column are nearly the floor's colour and read by the smudges, the pane and the body inside them; the edged marks read by the #a87a2a edge; the rays by their flash ring. Nothing here is lost that the sibling boards did not already accept.",
+      "The heavenly floor, pale cream, the worst case: the pale arc of the wipe and the rise's column are nearly the floor's colour and read by the smudges, the pane and the body inside them; the thorns, pane, blade, brand and pendulum read by the #a87a2a edge; the rays by their flash ring. The pool's glow is gone here and its edge alone carries it, full and nearly dry.",
       HEAVENLY,
     ],
   ],

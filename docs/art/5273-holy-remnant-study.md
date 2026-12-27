@@ -64,7 +64,9 @@ What the vocabulary adds, each an existing shape with a name inside it:
 - **The veil end**: the mote leaves the ring first, then one hex pane lifts,
   soft, with no cast glow under it.
 - **The pool kept**: Vengeance worn, the vigil's pool left under the risen
-  body and running dry over the thirty seconds.
+  body and running dry over the thirty seconds, with a thin warm edge that
+  narrows with it and does not dim: on the pale floors the glow is nearly
+  the floor's colour, and the edge is what shows the draining.
 - **The blade hand**: Judge's Insight, the statuses board's hand disc with a
   7 u blade of light standing off it, and never a flare.
 - **The wrath thorns**: Holy Wrath, four broad thorns at the diagonals where
@@ -246,7 +248,8 @@ values. Twelve have no attribute; seven are Smiting Prayers.
    unseen, the plain 6 u strike.
 5. **Vengeance's end.** The renderer's death and nothing else. The pool
    under the body runs dry over `startedAt` to `endsAt` so the end is seen
-   coming, and the death is the end.
+   coming, its warm edge narrowing with it so it is seen coming on the
+   heavenly floor too, and the death is the end.
 6. **The pendulum's end field and the 0 roll.** Read from the code: the
    pendulum sets `stoppedKnockdown`; the 0 roll logs no event. No wire
    change either way.
@@ -320,7 +323,11 @@ floors; the smudges are the one grey thing and part from the hall by their
 curl and their shadow. On the heavenly floor the light marks lose contrast
 and the warm edge and the grey carry them, as on every Holy board. The
 upkeep motes on the ring and the hand mote keep their white heart on all
-four.
+four. The marks sit over the sprite stand-in, as `OnBodyArt.paintOver`
+paints them over the body. The pool kept is the weakest mark on the pale
+floors, so it carries the warm edge: full, glow and edge; nearly dry, a
+small warm oval at the feet inside the ring, faint on snow and the one
+thing left of it on cream.
 
 ## Reduced motion
 
@@ -369,7 +376,9 @@ then gone.
   for the cast, then **`impact`** `rising()` (`holy-party.ts:1021`) on
   each hit with `raised` (`:361`); `hitBounds` for Light of Dwayna's many.
   Vengeance adds **`onBody`** on `vengeance`: the pool under the feet
-  draining from `startedAt` to `endsAt`, no `end`.
+  draining from `startedAt` to `endsAt`, with a 0.8 u `#a87a2a` edge on the
+  pour's middle ellipse that narrows with it and keeps its opacity (on the
+  heavenly floor the edge is the whole tell), no `end`.
 - **Judge's Insight: `onBody`** on `judges-insight`: the blade hand at the
   weapon hand, no beat, the plain fade.
 - **Holy Wrath: `onBody`** on `holy-wrath`, the thorns, `end` with
