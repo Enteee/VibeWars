@@ -8,6 +8,7 @@ import {
   FILLET_DIP,
   FILLET_SIDE,
   GATHER_MOTES,
+  HAND_MOTE_RISE,
   HEM,
   PAY_MOTES,
   QUICK,
@@ -17,6 +18,7 @@ import {
   VEIL,
   VEIL_ALPHA,
   filletPoints,
+  handMote,
   handOn,
   veil,
 } from "./holy-vow.js";
@@ -497,6 +499,46 @@ describe("Divine Favor: the vows and the strips (#5436)", () => {
     const panesLater = painted("monk.peace-and-harmony", land(0.4, [{ ...ally, removed: 2 }]));
     expect(panes.length).toBeGreaterThan(0);
     expect(both.length).toBeGreaterThan(panesLater.length);
+  });
+});
+
+describe("the hand mote (Monk A)", () => {
+  const HAND = { x: 100, y: 200 };
+  /** The mote's heart: how far over the hand it is, px, and its light; `undefined` when nothing is drawn. */
+  const heart = (
+    k: number,
+    lost: boolean,
+    still = false,
+  ): { over: number; alpha: number } | undefined => {
+    const drawn = marks((painter) => {
+      handMote(painter, HAND, k, lost, still);
+    });
+    const core = drawn.find((each) => each.colour === HOLY_CORE);
+    if (core === undefined) {
+      expect(drawn).toEqual([]);
+      return undefined;
+    }
+    const ys = core.points.map((point) => point.y);
+    return { over: HAND.y - (Math.min(...ys) + Math.max(...ys)) / 2, alpha: core.alpha };
+  };
+
+  it("drops into the hand when Energy comes, and lifts off it fading when it is lost", () => {
+    expect(heart(0, false)?.over).toBeCloseTo(HAND_MOTE_RISE);
+    expect(heart(0.5, false)?.over).toBeCloseTo(HAND_MOTE_RISE / 2);
+    expect(heart(0.99, false)?.over).toBeLessThan(0.1);
+    expect(heart(0, true)?.over).toBeCloseTo(0);
+    expect(heart(0.5, true)?.over).toBeCloseTo(HAND_MOTE_RISE / 2);
+    expect(heart(0.75, true)?.alpha).toBeLessThan(heart(0.25, true)?.alpha ?? 0);
+    expect(heart(0.75, false)?.alpha).toBe(heart(0.25, false)?.alpha);
+  });
+
+  it("stands at the hand under reduced motion, and is gone when its beat is", () => {
+    for (const lost of [true, false]) {
+      expect(heart(0.1, lost, true)?.over).toBeCloseTo(0);
+      expect(heart(0.9, lost, true)).toEqual(heart(0.1, lost, true));
+      expect(heart(1, lost, true)).toBeUndefined();
+      expect(heart(1, lost)).toBeUndefined();
+    }
   });
 });
 

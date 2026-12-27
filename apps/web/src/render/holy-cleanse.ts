@@ -22,6 +22,7 @@
  */
 
 import { AREA_ADJACENT, AREA_EARSHOT } from "@vibewars/game-core";
+import type { Box } from "./graphics-cull.js";
 import { HUSH, HUSH_DARK, liftSmudges, SMUDGE, smudge, smudgeSlot } from "./holy-bond.js";
 import { arcOf, END_SECONDS, GUARD_BOUNDS, rimAt, softLine, type Ring } from "./holy-guard.js";
 import { bloom, HEAL_SECONDS, palmFlash, paneAt, plainHeal } from "./holy-mend.js";
@@ -69,7 +70,7 @@ const STROKE_DOWN = 0.75;
 const STROKE_SECONDS = 0.3;
 const STROKE_FADE = 0.2;
 const LIFT_FROM = 0.1;
-const LIFT_TO = 0.45;
+export const LIFT_TO = 0.45;
 const POUR_FROM = 0.3;
 /** How long a cleanse plays on its body: the wipe and the pour after it. */
 export const WIPE_SECONDS = POUR_FROM + HEAL_SECONDS;
@@ -82,8 +83,8 @@ const PANE_STEP_UP = 0.1;
 export const GILD = 0.38;
 const GILD_HEART = 0.14;
 /** The draw: how long the smudges travel and the thread then fades, s; its sag, radii, and its motes. */
-const DRAW_SECONDS = 0.3;
-const DRAW_FADE = 0.15;
+export const DRAW_SECONDS = 0.3;
+export const DRAW_FADE = 0.15;
 const DRAW_SAG = 0.35;
 const DRAW_WIDTH = 0.8;
 const DRAW_MOTES = 5;
@@ -277,11 +278,12 @@ function cleanseHit(
   }
 }
 
-/** A single-target cleanse's impact: the wipe and the pour on its target, the target landed when stripped only. */
+/** A single-target cleanse's impact: the wipe and the pour on its target, the target landed when stripped only: the Monk too, who is no `emptyTarget` (#6112). */
 export function cleanse(look: Cleanse): ImpactArt {
   return {
     life: () => WIPE_SECONDS,
     emptyTarget: true,
+    removalHits: true,
     paintGround(painter, frame) {
       if (frame.age >= WIPE_SECONDS) {
         return;
@@ -304,7 +306,7 @@ export function cleanse(look: Cleanse): ImpactArt {
 }
 
 /** At most `most` of the conditions `hit` lost. */
-function upTo(most: number): (hit: ImpactHit) => number {
+export function upTo(most: number): (hit: ImpactHit) => number {
   return (hit) => Math.min(hit.removed, most);
 }
 
@@ -440,7 +442,7 @@ function along(from: Point, to: Point, t: number, sag: number): Point {
  * head, and the smudge itself travelling, `run` 0..1, `lit` 0..1 as the
  * thread fades. Past the run the smudges sit on the Monk.
  */
-function draw(
+export function draw(
   painter: SignaturePainter,
   frame: ImpactFrame,
   ally: ImpactHit,
@@ -468,6 +470,23 @@ function draw(
   }
 }
 
+/** The smudges `hit` lost lifting where it stands, with nowhere to draw them to; half risen under reduced motion. */
+export function liftInPlace(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const k = frame.reducedMotion ? 0.5 : clamp01(frame.age / LIFT_TO);
+  const count = Math.min(hit.removed, SMUDGE_MOST);
+  liftSmudges(painter, frame, hit, count, k, false, !frame.reducedMotion);
+}
+
+/** What the draw paints round the Monk's hand: the thread's end and its smudge slots. */
+export function drawCasterBounds(hand: Point): Box {
+  return {
+    left: hand.x - DRAW_HAND_REACH,
+    top: hand.y - DRAW_HAND_REACH,
+    right: hand.x + DRAW_HAND_REACH,
+    bottom: hand.y + DRAW_HAND_REACH,
+  };
+}
+
 /**
  * Draw Conditions (#5395): no stroke. The ally's smudges travel the grey
  * thread to the Monk's matching slots over 300 ms, the thread fading after;
@@ -488,16 +507,7 @@ export const DRAW_CONDITIONS: SkillSignature = {
           continue;
         }
         if (frame.casterFeet === undefined) {
-          const k = frame.reducedMotion ? 0.5 : clamp01(age / LIFT_TO);
-          liftSmudges(
-            painter,
-            frame,
-            hit,
-            Math.min(hit.removed, SMUDGE_MOST),
-            k,
-            false,
-            !frame.reducedMotion,
-          );
+          liftInPlace(painter, frame, hit);
           continue;
         }
         if (frame.reducedMotion && age >= DRAW_SECONDS) {
@@ -528,12 +538,7 @@ export const DRAW_CONDITIONS: SkillSignature = {
       const box = boundsAround(x, y, radius);
       return { ...box, left: box.left - 260, right: box.right + 260 };
     },
-    casterBounds: (hand) => ({
-      left: hand.x - DRAW_HAND_REACH,
-      top: hand.y - DRAW_HAND_REACH,
-      right: hand.x + DRAW_HAND_REACH,
-      bottom: hand.y + DRAW_HAND_REACH,
-    }),
+    casterBounds: drawCasterBounds,
   },
 };
 
