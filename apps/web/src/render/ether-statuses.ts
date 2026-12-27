@@ -6,7 +6,9 @@
  * the scene paints them draws the ribbon, its step and its hem, 3.4 px with
  * Energy Boon on, else 2.2, and each sash status paints only its own feature
  * on top: Renewal's strung beads, Master's cross, Attunement's travelling
- * light, Prodigy's falling column. The **glyph** lies under the feet on the
+ * light, white for Elemental Attunement and tinted for the four elements'
+ * (#6121), Prodigy's falling column. A sash ends by fading over 400 ms, or
+ * lifts off the chest when a skill of its bearer's own released it. The **glyph** lies under the feet on the
  * feet ellipse, two rings and six marks, or for the five of the second board
  * (#6111, docs/art/5273-ether-glyphs-study.md) rings of their own structure;
  * the **prism** folds up round the body.
@@ -14,7 +16,8 @@
  * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
  * Every look is pure. Under reduced motion the glyph does not turn,
  * Attunement's light sits at the shoulder, Prodigy's beads hang, the prism is
- * still, and the ends are gone at once, but for a spent glyph's still front arc.
+ * still, and the ends are gone at once, but for a spent glyph's still front arc
+ * and a released sash's still, half off the chest.
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
@@ -26,12 +29,17 @@ import {
   COLUMN_RISE,
   columnBead,
   columnFoot,
+  ETHER_AIR,
   ETHER_CORE,
   ETHER_DEEP,
+  ETHER_EARTH,
+  ETHER_FIRE,
   ETHER_HARM,
   ETHER_HEM,
   ETHER_PUDDLE,
   ETHER_SILVER,
+  ETHER_WATER,
+  ETHER_WATER_CORE,
   feetArc,
   feetRing,
   feetScale,
@@ -56,12 +64,16 @@ import type {
 
 /** The sash statuses, in the order the scene paints a body's looks: its sorted ids. */
 export const SASH_IDS = [
+  "air-attunement",
   "aura-of-restoration",
+  "earth-attunement",
   "elemental-attunement",
   "energy-boon",
   "ether-prodigy",
   "ether-renewal",
+  "fire-attunement",
   "master-of-magic",
+  "water-attunement",
 ] as const;
 export type SashId = (typeof SASH_IDS)[number];
 
@@ -101,11 +113,29 @@ const STRUNG_BEAD = 1.7;
 /** Attunement's light: a fifth of the sash, shoulder to hip and back in 4 s. */
 const LIGHT_LENGTH = 0.2;
 const LIGHT_SECONDS = 4;
+/** An attunement's light: its tint, and a core line where the tint is darker than the ribbon. */
+interface LightTint {
+  readonly tint: number;
+  readonly core?: number;
+}
+const LIGHT_TINTS: Partial<Record<SashId, LightTint>> = {
+  "air-attunement": { tint: ETHER_AIR },
+  "earth-attunement": { tint: ETHER_EARTH },
+  "fire-attunement": { tint: ETHER_FIRE },
+  "water-attunement": { tint: ETHER_WATER, core: ETHER_WATER_CORE },
+};
+/** The tinted light's flare on its beat: this much wider, over 300 ms. */
+export const FLARE_SECONDS = 0.3;
+const FLARE_WIDER = 0.6;
 /** Prodigy's column: six beads always falling, a 1.5 s loop. */
 export const PRODIGY_BEADS = 6;
 const PRODIGY_LOOP = 1.5;
 /** Prodigy's end and the prism's end, s. */
 export const ETHER_END_SECONDS = 0.6;
+/** Every other sash's end, s, and how far a released one lifts off the chest, px, moving and still. */
+export const SASH_END_SECONDS = 0.4;
+export const SASH_LIFT = 6;
+const LIFT_STILL = 3;
 
 /** The prism: six facets at r+3.5; it folds up in 200 ms out of a 20 px ring. */
 const PRISM_OUT = 3.5;
@@ -158,6 +188,37 @@ export function lightAt(frame: OnBodyFrame): number {
   return (1 - LIGHT_LENGTH) * (1 - Math.abs(1 - 2 * phase));
 }
 
+/** How far an attunement's light still flares, 1..0 over 300 ms from its beat; held whole under reduced motion. */
+function flareOf(frame: OnBodyFrame): number {
+  const since = frame.firedAt === null ? Infinity : frame.clock - frame.firedAt;
+  if (since < 0 || since >= FLARE_SECONDS) {
+    return 0;
+  }
+  return frame.reducedMotion ? 1 : 1 - (since / FLARE_SECONDS) ** 2;
+}
+
+/** An elemental attunement's feature: the travelling light in its tint, wide and bright on its beat. */
+function paintTintedLight(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  own: SashId,
+  { tint, core }: LightTint,
+  lit: number,
+): void {
+  const from = lightAt(frame);
+  const light = sashLine(frame, from, from + LIGHT_LENGTH);
+  const flare = flareOf(frame);
+  const width = sashWidth(frame, own) * (1 + FLARE_WIDER * flare);
+  painter.lineStyle(width * 1.7, tint, (0.55 + 0.35 * flare) * lit);
+  painter.strokePoints(light, false);
+  painter.lineStyle(width * 1.15, tint, 0.95 * lit);
+  painter.strokePoints(light, false);
+  if (core !== undefined) {
+    painter.lineStyle(width * 0.45, core, 0.95 * lit);
+    painter.strokePoints(light, false);
+  }
+}
+
 /** Renewal's feature: `count` beads strung along the sash. */
 function paintStrung(painter: SignaturePainter, body: EtherBody, count: number, lit: number): void {
   for (let index = 0; index < count; index += 1) {
@@ -187,12 +248,17 @@ function paintColumn(painter: SignaturePainter, frame: OnBodyFrame, lit: number)
   }
 }
 
-/** The sash's look for `own`: the ribbon when it owns it, then its own feature. */
-function paintSash(painter: SignaturePainter, frame: OnBodyFrame, own: SashId, lit: number): void {
-  if (sashOwner(frame, own) === own) {
-    ribbon(painter, sashLine(frame), sashWidth(frame, own), lit);
-  }
-  if (own === "master-of-magic") {
+/** What `own` alone paints on the body's one ribbon; Aura and Boon nothing. */
+function paintFeature(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  own: SashId,
+  lit: number,
+): void {
+  const tinted = LIGHT_TINTS[own];
+  if (tinted !== undefined) {
+    paintTintedLight(painter, frame, own, tinted, lit);
+  } else if (own === "master-of-magic") {
     ribbon(painter, sashLine(frame, 0, 1, true), sashWidth(frame, own), 0.85 * lit);
   } else if (own === "ether-renewal") {
     paintStrung(painter, frame, strungBeads(frame), lit);
@@ -203,6 +269,14 @@ function paintSash(painter: SignaturePainter, frame: OnBodyFrame, own: SashId, l
   } else if (own === "ether-prodigy") {
     paintColumn(painter, frame, lit);
   }
+}
+
+/** The sash's look for `own`: the ribbon when it owns it, then its own feature. */
+function paintSash(painter: SignaturePainter, frame: OnBodyFrame, own: SashId, lit: number): void {
+  if (sashOwner(frame, own) === own) {
+    ribbon(painter, sashLine(frame), sashWidth(frame, own), lit);
+  }
+  paintFeature(painter, frame, own, lit);
 }
 
 /** Prodigy's column reaches over the head, under the cast bar and the name. */
@@ -236,6 +310,34 @@ const prodigyEnd: OnBodyEnd["paint"] = (painter, frame, t) => {
   painter.fillPoints(feetRing(frame, 0.7 * spread), true);
 };
 
+/**
+ * Every other sash's end: its own feature fades over 400 ms, and the ribbon
+ * with it when it was the only sash worn, by the `worn` of its last frame;
+ * else the live owner draws the ribbon on. Released by a skill of the body's
+ * own (Second Wind), all go together: the sash lifts off the chest as it
+ * fades, its ribbon drawn by the first of them but Prodigy, whose red fall
+ * plays instead of its lift. A still, half off, under reduced motion.
+ */
+function sashEnd(own: SashId): OnBodyEnd["paint"] {
+  return (painter, frame, t) => {
+    const released = frame.releasedBy !== null;
+    if (t >= 1 || (frame.reducedMotion && !released)) {
+      return;
+    }
+    const lit = frame.reducedMotion ? 1 : 1 - t;
+    const lift = frame.reducedMotion ? LIFT_STILL : SASH_LIFT * easeOut(t);
+    const body = released ? { ...frame, at: { x: frame.at.x, y: frame.at.y - lift } } : frame;
+    const sashes = sashesOn(frame, own);
+    const drawsRibbon = released
+      ? sashes.find((id) => id !== "ether-prodigy") === own
+      : sashes.length === 1;
+    if (drawsRibbon) {
+      ribbon(painter, sashLine(body), sashWidth(frame, own), lit);
+    }
+    paintFeature(painter, body, own, lit);
+  };
+}
+
 /** One sash status's worn look. */
 function sash(own: SashId): OnBodyArt {
   return {
@@ -248,7 +350,10 @@ function sash(own: SashId): OnBodyArt {
       }
     },
     bounds: own === "ether-prodigy" ? prodigyBounds : WORN_BOUNDS,
-    ...(own === "ether-prodigy" ? { end: { seconds: ETHER_END_SECONDS, paint: prodigyEnd } } : {}),
+    end:
+      own === "ether-prodigy"
+        ? { seconds: ETHER_END_SECONDS, paint: prodigyEnd }
+        : { seconds: SASH_END_SECONDS, paint: sashEnd(own) },
   };
 }
 
@@ -258,6 +363,10 @@ export const MASTER_SASH = sash("master-of-magic");
 export const ATTUNEMENT_SASH = sash("elemental-attunement");
 export const BOON_SASH = sash("energy-boon");
 export const PRODIGY_SASH = sash("ether-prodigy");
+export const FIRE_SASH = sash("fire-attunement");
+export const WATER_SASH = sash("water-attunement");
+export const AIR_SASH = sash("air-attunement");
+export const EARTH_SASH = sash("earth-attunement");
 
 // --- The glyph -------------------------------------------------------------------
 
