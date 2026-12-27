@@ -4,15 +4,16 @@ import { describe, expect, it } from "vitest";
 import { cosmeticById } from "../cosmetics/catalog.js";
 import { REST_FRAME } from "./attack-clock.js";
 import {
-  ASH,
   FORM_AURA_BREATH_SECONDS,
   FORM_AURA_COLOUR,
+  FORM_ASH,
   ashCape,
   formAuraBreath,
   paintFigureGround,
   paintFormAura,
   paintStandingBody,
   type EmblemFrameLook,
+  type FormId,
   type Painter,
   type StandingBody,
 } from "./body-painter.js";
@@ -25,6 +26,8 @@ import {
   type EmblemGrid,
 } from "./cape-shape.js";
 import type { Point } from "./weapon-mark-geometry.js";
+
+const FORMS = Object.keys(FORM_ASH) as FormId[];
 
 /** A painter that writes down every call, rounded so the record is stable. */
 function recorder(): { readonly painter: Painter; readonly calls: string[] } {
@@ -280,25 +283,29 @@ describe("a body in a form (#3229)", () => {
     }
   });
 
-  it("tones a cape's colours to ash, its emblem's too, and keeps its emblem's grid (#3554)", () => {
-    const ash = ashCape(LOOK);
-    expect(ash.emblem).toBe(LOOK.emblem);
-    const distance = (a: number, b: number): number =>
-      Math.max(
-        ...[16, 8, 0].map((shift) => Math.abs(((a >> shift) & 0xff) - ((b >> shift) & 0xff))),
-      );
-    expect(distance(ash.main, ASH)).toBeLessThan(distance(LOOK.main, ASH) / 2);
-    expect(ash.palette).toHaveLength(LOOK.palette.length);
-    for (const [index, colour] of LOOK.palette.entries()) {
-      expect(distance(ash.palette[index] ?? 0, ASH)).toBeLessThan(distance(colour, ASH) / 2);
-    }
-    expect(distance(ash.trim, ASH)).toBeLessThan(distance(LOOK.trim, ASH) / 2);
-    expect(ash.main).not.toBe(ash.trim);
-  });
+  it.each(FORMS)(
+    "%s: tones a cape's colours to its ash, its emblem's too, and keeps its emblem's grid (#3554, #6032)",
+    (id) => {
+      const ash = ashCape(LOOK, id);
+      const tone = FORM_ASH[id];
+      expect(ash.emblem).toBe(LOOK.emblem);
+      const distance = (a: number, b: number): number =>
+        Math.max(
+          ...[16, 8, 0].map((shift) => Math.abs(((a >> shift) & 0xff) - ((b >> shift) & 0xff))),
+        );
+      expect(distance(ash.main, tone)).toBeLessThan(distance(LOOK.main, tone) / 2);
+      expect(ash.palette).toHaveLength(LOOK.palette.length);
+      for (const [index, colour] of LOOK.palette.entries()) {
+        expect(distance(ash.palette[index] ?? 0, tone)).toBeLessThan(distance(colour, tone) / 2);
+      }
+      expect(distance(ash.trim, tone)).toBeLessThan(distance(LOOK.trim, tone) / 2);
+      expect(ash.main).not.toBe(ash.trim);
+    },
+  );
 
   it("paints a 1.35× body over its ash cape, its rings in order: rim, edge, cape band, shield", () => {
     const r = 14 * 1.35;
-    const ash = ashCape(LOOK);
+    const ash = ashCape(LOOK, "avatar-of-grenth");
     const calls = paint({
       ...BODY,
       r,

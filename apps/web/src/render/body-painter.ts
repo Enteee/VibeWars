@@ -270,26 +270,38 @@ export function paintFormAura(
   }
 }
 
-/** The grey a form tones a cape towards (#3229). */
-export const ASH = 0x7a7672;
-/** How far towards `ASH`: enough to read as ash, little enough to tell whose. */
+/** The ash each form tones a cape towards (#3229), by its status id: a lean to its god, never the tell (#6032). */
+export const FORM_ASH = {
+  "avatar-of-melandru": 0x6e7a5e,
+  "avatar-of-dwayna": 0xb4b9bf,
+  "avatar-of-balthazar": 0x8a625a,
+  "avatar-of-grenth": 0x4a4b52,
+  "avatar-of-lyssa": 0x86728f,
+} as const satisfies Record<string, number>;
+export type FormId = keyof typeof FORM_ASH;
+
+/** Whether status `id` is a form. */
+export const isForm = (id: string): id is FormId => Object.hasOwn(FORM_ASH, id);
+
+/** How far towards its ash: enough to read as ash, little enough to tell whose. */
 const ASH_SHARE = 0.7;
 
-/** `look` toned to ash for a body in a form (#3229): its colours greyed, its emblem's too. */
-export function ashCape(look: CapeLook): CapeLook {
+/** `look` toned to the ash of form `id` for a body in it (#3229): its colours greyed, its emblem's too. */
+export function ashCape(look: CapeLook, id: FormId): CapeLook {
+  const toned = (colour: number): number => towardsAsh(colour, FORM_ASH[id]);
   return {
-    main: towardsAsh(look.main),
-    trim: towardsAsh(look.trim),
+    main: toned(look.main),
+    trim: toned(look.trim),
     emblem: look.emblem,
-    palette: look.palette.map(towardsAsh),
+    palette: look.palette.map(toned),
   };
 }
 
-function towardsAsh(colour: number): number {
+function towardsAsh(colour: number, ash: number): number {
   let out = 0;
   for (const shift of [16, 8, 0]) {
     const from = (colour >> shift) & 0xff;
-    const to = (ASH >> shift) & 0xff;
+    const to = (ash >> shift) & 0xff;
     out |= Math.round(from + (to - from) * ASH_SHARE) << shift;
   }
   return out;
