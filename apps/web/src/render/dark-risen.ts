@@ -1,6 +1,6 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
-import { creatureOutline } from "./creature-shape.js";
+import { creatureOutline, isSummonedLook } from "./creature-shape.js";
 import { DARK_CAST } from "./dark-statuses.js";
 import {
   DARK_DEEP,
@@ -486,26 +486,27 @@ export function risenChanges<T extends RisenBody>(
 }
 
 /**
- * The minions in `before` with no body in `now`, by id, as they last stood
- * (#5408): a spent one, or one a strike killed, dead or alive when last seen.
+ * The minions (#5408) and spirits (#6035) in `before` with no body in `now`,
+ * by id, as they last stood: a spent one, or one a strike killed, dead or
+ * alive when last seen.
  */
-export function risenLeft<T extends RisenBody>(
+export function summonedLeft<T extends RisenBody>(
   before: readonly T[],
   now: readonly T[],
 ): Map<string, T> {
   const here = new Set(now.map(({ id }) => id));
   return new Map(
     before.flatMap((body) =>
-      isRisenLook(body.creatureLook) && !here.has(body.id) ? [[body.id, body] as const] : [],
+      isSummonedLook(body.creatureLook) && !here.has(body.id) ? [[body.id, body] as const] : [],
     ),
   );
 }
 
 /**
- * The body a strike's `id` lands on: the one drawn, or a minion that left
- * at the last snapshot change and was not seen by the strike yet, `gone`
- * (#5408): Taste of Death kills its minion, which may leave before its
- * message is read. `undefined` for neither.
+ * The body a strike's `id` lands on: the one drawn, or a minion or spirit
+ * that left at the last snapshot change and was not seen by the strike yet,
+ * `gone` (#5408): Taste of Death kills its minion, which may leave before
+ * its message is read. `undefined` for neither.
  */
 export function struckBody<T extends RisenBody>(
   id: string,

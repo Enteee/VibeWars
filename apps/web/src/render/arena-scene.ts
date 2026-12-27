@@ -543,7 +543,7 @@ import {
   risenChanges,
   rotDrips,
   type RisenArt,
-  risenLeft,
+  summonedLeft,
   struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
@@ -1736,15 +1736,15 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
-  /** The bodies the last snapshot change drew (#5408): what `risenGone` is read against. */
+  /** The bodies the last snapshot change drew (#5408): what `summonedGone` is read against. */
   private risenBodies: readonly RenderableActor[] = [];
   /** The bodies the snapshot change before the last drew (#5411): what a strike's corpse and step are read against. */
   private previousBodies: readonly RenderableActor[] = [];
   /**
-   * The minions that left at the last snapshot change (#5408), by id, as they
-   * last stood: a spent one, or one a strike killed.
+   * The minions (#5408) and spirits (#6035) that left at the last snapshot
+   * change, by id, as they last stood: a spent one, or one a strike killed.
    */
-  private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
+  private summonedGone: ReadonlyMap<string, RenderableActor> = new Map();
   /**
    * The creatures whose eye stayed open on their last turn (#5412), by id, to
    * the owner that keeps them: the client's memory, which a late spectator lacks.
@@ -2714,7 +2714,7 @@ export class ArenaScene extends Phaser.Scene {
       const body =
         this.drawnActors.find((actor) => actor.id === id) ??
         this.spiritWinds.find((wind) => wind.seen.id === id)?.body ??
-        this.risenGone.get(id);
+        this.summonedGone.get(id);
       if (body !== undefined) {
         this.queueEffect(this.signetCollars, {
           body: {
@@ -4587,7 +4587,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const turn of turns) {
       this.eyeBeats.push({ id: turn.id, ownerId: turn.ownerId, startedAt: this.now });
     }
-    this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
+    this.summonedGone = summonedLeft(this.risenBodies, this.drawnActors);
     this.previousBodies = this.risenBodies;
     this.risenBodies = this.drawnActors;
     this.risenSeen = seen;
@@ -5542,9 +5542,9 @@ export class ArenaScene extends Phaser.Scene {
     const hits: ImpactHit[] = [];
     const ids = strike.hits.length === 0 ? [strike.casterId] : strike.hits.map(({ id }) => id);
     for (const id of ids) {
-      // A minion the strike killed may leave before its message is read:
-      // Taste of Death's (#5408) lands where it last stood, dead.
-      const struck = struckBody(id, this.drawnActors, this.risenGone, seen.has(id));
+      // A minion or a spirit the strike killed may leave before its message is
+      // read: Taste of Death's (#5408) lands where it last stood, dead.
+      const struck = struckBody(id, this.drawnActors, this.summonedGone, seen.has(id));
       if (struck !== undefined) {
         const { body: actor, gone } = struck;
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
@@ -5686,7 +5686,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     return (
       this.drawnActors.find((drawn) => drawn.id === id)?.position ??
-      this.risenGone.get(id)?.position ??
+      this.summonedGone.get(id)?.position ??
       this.spiritGone.get(id)?.position ??
       this.spiritWinds.find((wind) => wind.seen.id === id)?.seen.position
     );
