@@ -284,7 +284,7 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     if (box === null || total === undefined) {
       throw new Error("no timeline to drag");
     }
-    await bar.locator(".replay-handle").hover();
+    await host.mouse.move(box.x + 1, box.y + box.height / 2);
     await host.mouse.down();
     await host.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 4 });
     await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
