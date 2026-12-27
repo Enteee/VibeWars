@@ -1391,6 +1391,71 @@ describe("whether a struck body is a summoned one (#6035)", () => {
   });
 });
 
+describe("whose death a payoff is for (#6116)", () => {
+  /** The `source` Reaper's Mark's payoff draws from, its message read before the snapshot of the deaths is drawn. */
+  function source(...died: readonly string[]): object | undefined {
+    const body = (id: string, x: number, worn: readonly string[], dead = false) => ({
+      id,
+      position: { x, y: 60 },
+      radius: 12,
+      facing: 0,
+      layer: 0,
+      dead,
+      statuses: worn.map((status) => ({ id: status })),
+    });
+    const scene = new ArenaScene() as unknown as {
+      snapshot: object;
+      drawnActors: object[];
+      signatureStrikes: object[];
+      observeRisen(): void;
+      addSignatureStrike(strike: object): void;
+      strikeFrame(live: object | undefined): { readonly source: object | undefined } | undefined;
+    };
+    const draw = (actors: object[]): void => {
+      scene.snapshot = { actors };
+      scene.drawnActors = actors;
+      scene.observeRisen();
+    };
+    const alive = [
+      body("me", 0, []),
+      body("a", 40, ["reapers-mark"]),
+      body("b", 80, ["reapers-mark"]),
+      body("c", 120, []),
+    ];
+    draw(alive);
+    draw(alive);
+    scene.addSignatureStrike({
+      skillId: "necromancer.reapers-mark",
+      casterId: "me",
+      energy: true,
+      hits: [],
+      fallen: [],
+    });
+    draw(
+      alive.map(({ id, position, statuses }) =>
+        died.includes(id)
+          ? body(id, position.x, [], true)
+          : body(
+              id,
+              position.x,
+              statuses.map((status) => status.id),
+            ),
+      ),
+    );
+    return scene.strikeFrame(scene.signatureStrikes[0])?.source;
+  }
+
+  it("is the one body that wore the mark before and is dead now", () => {
+    expect(source("a")).toEqual({ x: 40, y: 60 });
+    expect(source("b", "c")).toEqual({ x: 80, y: 60 });
+  });
+
+  it("is nobody's when two wearers died at once, or none did", () => {
+    expect(source("a", "b")).toBeUndefined();
+    expect(source("c")).toBeUndefined();
+  });
+});
+
 describe("whether a signet's caster had a word for it (#5990)", () => {
   const SIGNET = "paragon.signet-of-aggression";
   /** A caster wearing `worn`, whose use of `skillId` ended `ended` at `at`, asked at 10 s. */
