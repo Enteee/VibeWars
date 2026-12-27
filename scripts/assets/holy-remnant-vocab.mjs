@@ -17,10 +17,12 @@
 // - THE POOL KEPT: Vengeance worn, the vigil's pool left under the risen
 //   body, running dry over the thirty seconds.
 // - THE BLADE HAND: Judge's Insight, the statuses board's hand disc with a
-//   3 u blade of light standing off it and never a flare.
+//   7 u blade of light standing off it and never a flare.
 // - THE WRATH THORNS: Holy Wrath, four broad thorns at the diagonals where
-//   Retribution has eight thin ones; the one facing the attacker answers.
-// - THE TALL PANE: Judge's Intervention, the reversal's pane stood on end.
+//   Retribution has eight thin ones; none flares, the judgement ray on the
+//   attacker is the answer.
+// - THE TALL PANE: Judge's Intervention, the reversal's pane stood on end; it
+//   whites as its end beat begins.
 // - THE PENDULUM: Balthazar's Pendulum, an edged rod from the top rim to a
 //   bob on the blow side; at the turn it swings to the other.
 // - THE ZEAL BRAND: Defender's Zeal, the hex brand with a chevron and a mote.
@@ -139,38 +141,32 @@ export const holyRemnantVocab = (/** @type {number} */ S) => {
   };
   /**
    * Holy Wrath: four broad thorns at the diagonals, from 1.04 r to r+5,
-   * gold with the edge and a white heart; `litAt` (rad) is the one that
-   * answers an attack, white and grown. `k` raises them, `a` fades them.
+   * gold with the edge and a white heart. None flares: the trigger's frame
+   * holds the Monk and the attacker, never the bearer, so the answer is the
+   * judgement ray on the attacker alone. `k` raises them, `a` fades them.
    * @param {Pt} b
    */
-  const wrathThorns = (b, k = 1, /** @type {number | undefined} */ litAt, a = 1) => {
+  const wrathThorns = (b, k = 1, a = 1) => {
     let s = "";
     const tip = (R + u(5)) / R;
     for (let i = 0; i < 4; i++) {
       const ang = TAU / 8 + (i * TAU) / 4;
-      const lit =
-        litAt !== undefined &&
-        Math.abs(Math.atan2(Math.sin(ang - litAt), Math.cos(ang - litAt))) < TAU / 8 + 0.01;
-      const reach = 1.04 + (tip - 1.04) * Math.min(1, k) * (lit ? 1.1 : 1);
+      const reach = 1.04 + (tip - 1.04) * Math.min(1, k);
       const tri = /** @type {Pt[]} */ ([
         at(b, ang - 0.3, 1.04),
         at(b, ang + 0.3, 1.04),
         at(b, ang, reach),
       ]);
-      s += poly(tri, HOLY.edge, a) + poly(shrink(tri, 0.6), lit ? HOLY.core : HOLY.gold, a);
-      if (lit) {
-        const pt = tri[2];
-        s +=
-          disc(pt[0], pt[1], u(2.2), HOLY.core, 0.9) + disc(pt[0], pt[1], u(4), HOLY.light, 0.35);
-      }
+      s += poly(tri, HOLY.edge, a) + poly(shrink(tri, 0.6), HOLY.gold, a);
     }
     return /** @type {Mark} */ ({ under: "", over: s });
   };
   /**
    * Judge's Intervention: the reversal's pane stood on end before the
    * chest, 0.25 r wide and 0.5 r tall, gold with the edge and a glint.
-   * `flare` whites it the instant it takes the blow; `shatter` 0..1 is
-   * the spend, five splinters. @param {Pt} b
+   * `flare` whites it as its end beat begins (the bearer's end on `spentBy`
+   * or `endedBySwing`; the trigger's own frame has no bearer); `shatter`
+   * 0..1 is the rest of that end, five splinters. @param {Pt} b
    */
   const tallPane = (b, k = 1, flare = 0, shatter = 0, rnd = () => 0.5) => {
     const c = /** @type {Pt} */ ([b[0], b[1] - R * 0.3]);
@@ -236,15 +232,15 @@ export const holyRemnantVocab = (/** @type {number} */ S) => {
   /**
    * Defender's Zeal on the foe: the statuses board's brand, the stain
    * under the feet and a glyph in the hex slot, a chevron pointing up with
-   * a mote over it (Energy, upward to the Monk). `k` forms it, `flare`
-   * lights it white the instant the foe's hit pays. @param {Pt} b
+   * a mote over it (Energy, upward to the Monk). `k` forms it. It never
+   * flares: the trigger's frame holds the Monk and no hit, so the hand mote
+   * at the Monk is the whole beat. @param {Pt} b
    */
-  const zealBrand = (b, k = 1, flare = 0) => {
+  const zealBrand = (b, k = 1) => {
     const c = slot(b);
     const g = R * 0.3 * Math.min(1, k);
     const w = u(1.8);
     let s = "";
-    if (flare > 0) s += disc(c[0], c[1], g * (1.3 + flare), HOLY.light, 0.35 * flare);
     s += edgedLine(
       [
         [c[0] - g * 0.85, c[1] + g * 0.75],
@@ -253,7 +249,7 @@ export const holyRemnantVocab = (/** @type {number} */ S) => {
       ],
       w,
       1,
-      flare > 0 ? 0.5 : 0.3,
+      0.3,
     );
     s += edgedPoly(
       [
@@ -262,7 +258,7 @@ export const holyRemnantVocab = (/** @type {number} */ S) => {
         [c[0], c[1] - g * 1.05],
       ],
       1,
-      flare > 0 ? HOLY.core : HOLY.gold,
+      HOLY.gold,
     );
     return /** @type {Mark} */ ({ under: stain(b, k), over: s });
   };

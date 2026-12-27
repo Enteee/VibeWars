@@ -35,9 +35,11 @@ the frame's fields decide.
   left shoulder), the lift (the violet pane off the right shoulder, half a
   radius, no ray) and the draw (the one grey thread that crosses a floor).
   The three resurrections are the party board's: the vigil (motes from the
-  sky onto the corpse, a pool gathering) for the whole cast, then the rise,
-  the 14 u column that may stand above the bar. The three maintained skills
-  wear the bond board's knot and ride the renderer's upkeep mote.
+  Monk's hand onto the floor at its hand reach, a pool gathering there,
+  since the cast frame has no target) for the whole cast, then the rise on
+  the corpse, the 14 u column that may stand above the bar. The three
+  maintained skills wear the bond board's knot and ride the renderer's
+  upkeep mote.
 - **Energy is the hand's** (the vow board). One mote at the Monk's weapon
   hand: it drops in on `energy`, it lifts off and fades on `casterLost`.
   Never an amount, never a thread across the floor. Essence Bond,
@@ -46,6 +48,12 @@ the frame's fields decide.
   hex slot over a stain, the five worn places on a friend, and the
   judgement beat, a 3.5 u ray on the offender's feet. Soft is help, edged
   is harm; nothing worn reaches past r+6.
+- **Nothing worn flares on a hit.** A trigger's answer is a message of its
+  own whose frame holds the Monk and at most the attacker, never the
+  bearer, so a worn mark cannot answer a blow; the ray on the attacker is
+  the answer. A worn mark changes only in its own end beat, which is the
+  bearer's frame: the tall pane whites as it shatters, the pendulum's bob
+  as it swings over.
 
 What the vocabulary adds, each an existing shape with a name inside it:
 
@@ -58,11 +66,12 @@ What the vocabulary adds, each an existing shape with a name inside it:
 - **The pool kept**: Vengeance worn, the vigil's pool left under the risen
   body and running dry over the thirty seconds.
 - **The blade hand**: Judge's Insight, the statuses board's hand disc with a
-  5.5 u blade of light standing off it, and never a flare.
+  7 u blade of light standing off it, and never a flare.
 - **The wrath thorns**: Holy Wrath, four broad thorns at the diagonals where
-  Retribution has eight thin ones; the one facing the attacker answers.
+  Retribution has eight thin ones; none flares, the ray on the attacker is
+  the answer.
 - **The tall pane**: Judge's Intervention, Reversal of Damage's pane stood
-  on end, 0.25 r by 0.5 r.
+  on end, 0.25 r by 0.5 r; it whites as its end begins.
 - **The pendulum**: Balthazar's Pendulum, an edged rod from a pivot over the
   head to a bob at a shoulder; at the turn it swings to the other side.
 - **The zeal brand**: Defender's Zeal, the hex brand with a chevron pointing
@@ -80,9 +89,11 @@ the smudges.
   the lift and the draw are borrowed whole. `cleanse()` (`:281`) already
   parts a hex from a condition by `removedHexes` against `removed`, which
   is all the six cleanses need.
-- **Party** (`5273-holy-party-study.md`, `holy-party.ts`). The vigil and
-  `rising()` (`:1021`), built to be reused, are the three resurrections.
-  The sign over the weapon hand is every signet's cast here.
+- **Party** (`5273-holy-party-study.md`, `holy-party.ts`). `VIGIL_CAST`
+  (`:913`), which draws at the Monk's hand reach because the cast has no
+  target (`vigilAt`, `:867`), and `rising()` (`:1021`), built to be reused,
+  are the three resurrections. The sign over the weapon hand is every
+  signet's cast here.
 - **Bond** (`5273-holy-bond-study.md`, `holy-bond.ts`). The knot is the
   three maintained skills' worn mark. Its hook, soft and curling inward, is
   what the pendulum reads apart from.
@@ -105,27 +116,27 @@ the smudges.
 `skills/statuses/monk.ts` (S:), `origin/main` `a17ec46236`, rank-12
 values. Twelve have no attribute; seven are Smiting Prayers.
 
-| Skill (catalog)                              | What it does, and what reaches the client                                                                                                   | Mark                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Remove Hex (C:710)                           | 5e, 1 s, 8 s; one hex off the ally; a hit with `removedHexes` 1                                                                             | the lift                                            |
-| Purge Conditions (C:1700)                    | 5e, 1/4 s, 20 s; all conditions; a hit with `removed` n                                                                                     | the wipe                                            |
-| Signet of Removal (C:2005, elite)            | 0e, 1/4 s, 5 s; if enchanted, one hex and one condition; else `effect-skipped`, dropped at the wire: a bare `skill-used`                    | the sign, the lift and the wipe; skipped, the sign  |
-| Purge Signet (C:2846)                        | 0e, 2 s, 20 s; all hexes and conditions, 10 Energy each; `removed`, `removedHexes`, `casterLost`                                            | the sign, the wipe and the lift, the hand mote lost |
-| Empathic Removal (C:2406, elite)             | 5e, 1 s, 7 s; the ally and the Monk each lose one of each and heal 50; two hits, `targeted` and not, `healed` 1, `healedFor` 50             | the wipe, the lift and the worn bloom, on both      |
-| Martyr (C:2379, elite)                       | 5e, 1/4 s, 10 s; every ally's conditions to the Monk; one hit per giver, `removed`, `removedIds`; `casterApplied` for what landed           | the draw, one thread per giver                      |
-| Holy Veil (C:389, S:169)                     | 5e, 1 s, 12 s, upkeep; hexes cast slower on the ally; one hex off at the end, a `monk.holy-veil` message with `removedHexes` 1              | the kept; the veil end                              |
-| Essence Bond (C:3125, S:777)                 | 10e, 2 s, upkeep; 1 Energy to the Monk when the ally takes physical or elemental damage; `energy` true, no hits                             | the kept; the hand mote in                          |
-| Succor (C:3217, S:877)                       | 5e, 1 s, 10 s, upkeep, on another ally; +1 regen; the Monk loses 1 Energy when the ally casts; `casterLost`                                 | the kept; the hand mote out                         |
-| Vengeance (C:3035)                           | 10e, 4 s, 30 s; raise at full, +25 % damage, dies at the end; `raised`, `applied` holds `vengeance`; the death under `skillId` undefined    | the vigil and the rise; the pool kept               |
-| Resurrect (C:3885)                           | 10e, 5 s, 8 s; raise at 25 %, where it fell; a hit with `raised`                                                                            | the vigil and the rise                              |
-| Light of Dwayna (C:3706)                     | 25e, 4 s, 20 s; every dead party member in the area; one `raised` hit per corpse                                                            | the vigil on each, the rises in one frame           |
-| Judge's Insight (C:1347, S:283)              | 10e, 2 s, 10 s; 17.6 s, the ally's attacks holy with armor penetration; `onBody` timed; the wire's `damage` has no type                     | the blade hand, worn only                           |
-| Holy Wrath (C:2051)                          | 10e, 1 s, 10 s; 26 s on another ally, 8 hits returned as holy; each a `monk.holy-wrath` message with a `damage` hit; the 8th adds `spentBy` | the wrath thorns; the judgement beat                |
-| Judge's Intervention (C:2125, S:427)         | 5e, 1/4 s, 8 s; 10 s, the next fatal blow negated, 150 holy on a nearby foe; a message with a `damage` hit and `status-expired`: `spentBy`  | the tall pane; the beat on that foe; the shatter    |
-| Defender's Zeal (C:3331, S:1018, elite)      | 5e, 1 s, 5 s; hex 26 s, 2 Energy to the Monk when the foe hits; `monk.defenders-zeal` message, `energy` true, no hits                       | the zeal brand; the hand mote in                    |
-| Balthazar's Pendulum (C:3999, S:1137, elite) | 5e, 1/4 s, 5 s; 21 s, the next foe to knock the ally down is knocked down instead; a message with a hit `knocked`; `stoppedKnockdown`       | the pendulum; the turn and the beat                 |
-| Signet of Mystic Wrath (C:2909)              | 0e, 2 s, 20 s; 25 holy per enchantment on the Monk, max 102; `casterEnchantments` and a `damage` hit; at 0, no event at all                 | the sign, the counted rays                          |
-| Signet of Rage (C:3782)                      | 0e, 1 s, 20 s; 41 holy, +9 per adrenaline skill on the foe; a `damage` hit                                                                  | the sign, the ray                                   |
+| Skill (catalog)                              | What it does, and what reaches the client                                                                                                                                                     | Mark                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Remove Hex (C:710)                           | 5e, 1 s, 8 s; one hex off the ally; a hit with `removedHexes` 1                                                                                                                               | the lift                                             |
+| Purge Conditions (C:1700)                    | 5e, 1/4 s, 20 s; all conditions; a hit with `removed` n                                                                                                                                       | the wipe                                             |
+| Signet of Removal (C:2005, elite)            | 0e, 1/4 s, 5 s; if enchanted, one hex and one condition; else `effect-skipped`, dropped at the wire: a bare `skill-used`                                                                      | the sign, the lift and the wipe; skipped, the sign   |
+| Purge Signet (C:2846)                        | 0e, 2 s, 20 s; all hexes and conditions, 10 Energy each; `removed`, `removedHexes`, `casterLost`                                                                                              | the sign, the wipe and the lift, the hand mote lost  |
+| Empathic Removal (C:2406, elite)             | 5e, 1 s, 7 s; the ally and the Monk each lose one of each and heal 50; two hits, `targeted` and not, `healed` 1, `healedFor` 50; `removalHits`                                                | the wipe, the lift and the worn bloom, on both       |
+| Martyr (C:2379, elite)                       | 5e, 1/4 s, 10 s; every ally's conditions to the Monk; one hit per giver, `removed`, `removedIds`; `casterApplied` for what landed; `removed` 0 skipped                                        | the draw, one thread per giver                       |
+| Holy Veil (C:389, S:169)                     | 5e, 1 s, 12 s, upkeep; hexes cast slower on the ally; one hex off at the end, a `monk.holy-veil` message with `removedHexes` 1                                                                | the kept; the veil end                               |
+| Essence Bond (C:3125, S:777)                 | 10e, 2 s, upkeep; 1 Energy to the Monk when the ally takes physical or elemental damage; `energy` true, no hits                                                                               | the kept; the hand mote in                           |
+| Succor (C:3217, S:877)                       | 5e, 1 s, 10 s, upkeep, on another ally; +1 regen; the Monk loses 1 Energy when the ally casts; `casterLost`                                                                                   | the kept; the hand mote out                          |
+| Vengeance (C:3035)                           | 10e, 4 s, 30 s; raise at full, +25 % damage, dies at the end; `raised`, `applied` holds `vengeance`; the death under `skillId` undefined                                                      | the vigil and the rise; the pool kept                |
+| Resurrect (C:3885)                           | 10e, 5 s, 8 s; raise at 25 %, where it fell; a hit with `raised`                                                                                                                              | the vigil and the rise                               |
+| Light of Dwayna (C:3706)                     | 25e, 4 s, 20 s; every dead party member in the area; one `raised` hit per corpse                                                                                                              | the one vigil at the Monk, the rises in one frame    |
+| Judge's Insight (C:1347, S:283)              | 10e, 2 s, 10 s; 17.6 s, the ally's attacks holy with armor penetration; `onBody` timed; the wire's `damage` has no type                                                                       | the blade hand, worn only                            |
+| Holy Wrath (C:2051)                          | 10e, 1 s, 10 s; 26 s on another ally, 8 hits returned as holy; each a `monk.holy-wrath` message with a `damage` hit; the 8th adds `spentBy`                                                   | the wrath thorns; the judgement beat                 |
+| Judge's Intervention (C:2125, S:427)         | 5e, 1/4 s, 8 s; 10 s, the next fatal blow negated, 150 holy on the attacker; a message with a `damage` hit on it; the `status-expired` in the blow's own message: `spentBy` or `endedBySwing` | the tall pane; the beat on the attacker; the shatter |
+| Defender's Zeal (C:3331, S:1018, elite)      | 5e, 1 s, 5 s; hex 26 s, 2 Energy to the Monk when the foe hits; `monk.defenders-zeal` message, `energy` true, no hits                                                                         | the zeal brand; the hand mote in                     |
+| Balthazar's Pendulum (C:3999, S:1137, elite) | 5e, 1/4 s, 5 s; 21 s, the next foe to knock the ally down is knocked down instead; a message with a hit `knocked`; `stoppedKnockdown`                                                         | the pendulum; the turn and the beat                  |
+| Signet of Mystic Wrath (C:2909)              | 0e, 2 s, 20 s; 25 holy per enchantment on the Monk, max 102; `casterEnchantments` and a `damage` hit; at 0, no event at all                                                                   | the sign, the counted rays                           |
+| Signet of Rage (C:3782)                      | 0e, 1 s, 20 s; 41 holy, +9 per adrenaline skill on the foe; a `damage` hit                                                                                                                    | the sign, the ray                                    |
 
 ## Facts checked on `origin/main` `a17ec46236`
 
@@ -139,16 +150,47 @@ values. Twelve have no attribute; seven are Smiting Prayers.
   `caster` (`:382`), `casterFeet` (`:384`), `energy` (`:387`), `casterLost`
   (`:398`), `casterApplied` (`:400`), `casterEnchantments` (`:408`). On the
   worn frame `startedAt`, `endsAt` (`:604`), and on its end `spentBy`
-  (`:665`) and `stoppedKnockdown` (`:689`). Every look on the board keys on
-  one of these and on nothing else.
+  (`:665`), `endedBySwing` (`:671`) and `stoppedKnockdown` (`:689`). Every
+  look on the board keys on one of these and on nothing else.
+- **The cast frame has no target** (`CastFrame`, `skill-signatures.ts:117-138`):
+  hand, feet, facing, beat, clock, and `corpses`, which is `[]` for a skill
+  without a `corpse` rule, as the three resurrections are. The shipped
+  vigil (`VIGIL_CAST`, `holy-party.ts:913`) therefore draws at the Monk's
+  hand reach (`vigilAt`, `:867`), and this board draws it there too. A
+  vigil on the corpse would need a field the frame does not have.
+- **A trigger's frame has no bearer.** The answer to a hit on a bearer is
+  the Monk's own message (`triggers.ts:680-686`), so its `ImpactFrame`
+  holds the Monk and, when a foe dealt the blow, that foe. `bearerStatus`
+  (`skill-signatures.ts:579`, #5647) would feed one bearer as `source`, one
+  body only, and is not used here: no worn mark answers a hit, as shipped
+  Retribution's thorns do not.
+- **The hand-mote beats play through `playsAtCaster`**
+  (`combat-feedback.ts:261-275`): a frame with no hits plays at the caster
+  when the art sets `energyOnly: true` and `energy` is set, or
+  `casterLostOnly: true` and `casterLost` is. `emptyTarget` (`:498-505`)
+  adds only a `skill-used` event's target, which a trigger's message has
+  none of, so it is of no use to them.
+- **Judge's Intervention strikes the attacker.** Its trigger's target is
+  `source-on-offender` (`statuses/monk.ts:427-447`, `triggers.ts:466-468`):
+  the foe whose blow it was, nobody when no foe dealt it. The
+  `status-expired` is pushed by `negateFatal` (`effects.ts:565-580`) into
+  the killing blow's own message, not the `monk.judges-intervention` one,
+  so `SpentEnds.add` (`guard-beats.ts:198-210`) records the foe's skill as
+  `spentBy`, or `null` with `endedBySwing` for a swing or an arrow.
 - **`energy` and `casterLost` are booleans**, set at `combat-feedback.ts:469`
   and `:437` from `energy-gain` and `energy-loss` entries on the caster.
   The amount is never on the frame: one mote.
-- **Martyr's givers and Holy Veil's bearer are hits only with
-  `removalHits: true`** on the art (`skill-signatures.ts:558`,
+- **Martyr's givers, Holy Veil's bearer and Empathic Removal's Monk are
+  hits only with `removalHits: true`** on the art (`skill-signatures.ts:558`,
   `combat-feedback.ts:517`): a `status-removed` becomes a hit on its body
   then. Without it, Martyr's frame has the Monk's `casterApplied` and no
-  threads, and the veil's end has no pane to lift.
+  threads, the veil's end has no pane to lift, and a Monk at full Health
+  who loses a hex to Empathic Removal is no hit, since a heal that did
+  nothing sends no event and `emptyTarget` never adds the caster.
+- **Martyr makes the Monk a hit too** when a condition it draws lands as
+  Burning (`combat-feedback.ts:452-454`), with `removed` 0. The draw skips
+  a hit whose `removed` is 0: a thread from the Monk to the Monk is no
+  thread.
 - **Signet of Removal, unenchanted**, logs `effect-skipped`
   (`simulation.ts:6444`), which the wire drops (`wire.ts:482-484`). The
   client sees a bare `skill-used`: the sign closes, nothing lands. No
@@ -208,6 +250,17 @@ values. Twelve have no attribute; seven are Smiting Prayers.
 6. **The pendulum's end field and the 0 roll.** Read from the code: the
    pendulum sets `stoppedKnockdown`; the 0 roll logs no event. No wire
    change either way.
+7. **The vigil at the Monk, not on the corpse.** The cast frame has no
+   target and no list of bodies, so a vigil on each corpse would be a new
+   frame field for Resurrect and a list of them for Light of Dwayna. The
+   board borrows the shipped `VIGIL_CAST` instead: one vigil at the Monk's
+   hand reach, and the rise on each corpse the land names. Light of Dwayna
+   reads by its two columns, not by its cast.
+8. **No flare on a bearer.** Holy Wrath's thorns and Defender's Zeal's brand
+   do not flare when their trigger fires, since the frame has no bearer
+   and `bearerStatus` finds one body only. The ray on the attacker, or the
+   mote at the Monk's hand, is the whole beat. The tall pane whites inside
+   its own end beat, where the bearer is the frame.
 
 ## Reads apart
 
@@ -223,10 +276,10 @@ Row 16, and the fourth panel of rows 3, 6, 11, 12 and 13.
 - **The two panes.** Judge's Intervention's stands on end, Reversal of
   Damage's lies flat, the same gold, edge and shatter. Tall against wide
   reads at game zoom.
-- **The two hands.** The blade hand has a line standing off the disc and
-  never a mote or a flare; the honor disc has three motes rising, flares on
-  every melee hit and rides the upkeep mote. A hand that flares is not
-  Judge's Insight.
+- **The two hands.** The blade hand has a 7 u line standing off the disc
+  and never a mote or a flare; the honor disc has three motes rising,
+  flares on every melee hit and rides the upkeep mote. A hand that flares
+  is not Judge's Insight.
 - **Purge Signet and Purge Conditions**: the same wipe, but the signet
   empties the slot too and its Monk's hand lets a mote go; the sign in the
   cast parts them a second earlier.
@@ -236,8 +289,8 @@ Row 16, and the fourth panel of rows 3, 6, 11, 12 and 13.
 - **Holy Wrath and Retribution**: four broad thorns against eight thin;
   Holy Wrath's fade when spent, Retribution's ride the upkeep mote.
 - **Defender's Zeal and the Scourges**: the chevron glyph, and a mote
-  arriving at a Monk with no ray on the foe, against glyphs that answer
-  with a ray.
+  arriving at a Monk with no ray on the foe and no flare on the brand,
+  against glyphs that answer with a ray.
 - **Mystic Wrath and Signet of Judgment**: several thin rays in a fan
   against one broad 8 u pillar.
 - **Signet of Rage and Smite** read apart only by the cast, the sign
@@ -250,8 +303,10 @@ blade hand at the weapon hand, the four thorns on the rim, the tall pane at
 the chest, the pendulum from a pivot at 1.2 r over the head to a bob over
 the left shoulder, the brand in the foe's slot. Five places, as the
 statuses board set; the shoulders and the feet stay Shield of Judgment's
-and the wheels'. Every answer at once in the second panel shows none
-crowds another. Three kept bonds on one ally are one knot and three motes
+and the wheels'. The second panel fires what can fire at once, the pane's
+and the pendulum's ends and the ray on the foe, with the thorns and the
+brand unchanged, and shows none crowds another. Three kept bonds on one
+ally are one knot and three motes
 on the ring. With #5652's bands at game zoom: the thorns reach r+5, the bob
 sits inside the rim, the motes on the ring at r+3.25; nothing enters the
 column over the bar. The hand mote at its highest is 3 u over a hand that
@@ -273,8 +328,8 @@ Every mark laid whole and held 300 ms, no travel, no mote flight. The wipe
 at its end, the pane at its top, the hand mote at the hand with no drop or
 lift, the counted rays at full with no gather, the rise at its stand.
 Martyr's draw has no thread: the smudges are on the Monk at once. The
-pendulum stands on the far side; the thorns and the brand are white for the
-frame.
+pendulum stands on the far side; the pane is white and whole for the frame,
+then gone.
 
 ## For the renderer
 
@@ -288,24 +343,30 @@ frame.
   lost, when `casterLost` (`:398`) is set, from `caster` (`:382`), with
   `casterBounds` (`:481`) so the drawn box reaches the hand. Skipped
   (no hit), the sign alone: the `cast` art, no `impact`.
-- **Empathic Removal: `impact`**, `cleanse()` and the worn board's bloom
-  by `healedFor` (`:317`) on each hit; `targeted` (`:363`) is not read, the
-  hits sit where their `at` is.
+- **Empathic Removal: `impact`** with `removalHits: true` (`:558`), so the
+  Monk is a hit by its `status-removed` even at full Health; `cleanse()`
+  and the worn board's bloom by `healedFor` (`:317`) on each hit;
+  `targeted` (`:363`) is not read, the hits sit where their `at` is.
 - **Martyr: `impact`** with `removalHits: true` (`:558`): the draw from each
-  hit's `at` to `caster`, the smudges landing by `casterApplied` (`:400`),
-  capped at `SMUDGE_MOST` (`holy-cleanse.ts:77`). `hitBounds` (`:502`) for
-  the givers.
+  hit's `at` to `caster` for each hit whose `removed` is above 0, the
+  smudges landing by `casterApplied` (`:400`), capped at `SMUDGE_MOST`
+  (`holy-cleanse.ts:77`). A hit with `removed` 0 is the Monk itself, made
+  a hit by Burning landing (`combat-feedback.ts:452-454`), and draws
+  nothing. `hitBounds` (`:502`) for the givers.
 - **Holy Veil, Essence Bond, Succor: `onBody`** on `holy-veil`,
   `essence-bond`, `succor`: the bond board's knot; `endsAt` null (`:605`)
   is kept and the renderer's upkeep mote rides the ring. Holy Veil's `end`
   (`:665`) draws nothing of its own: the lift is the `monk.holy-veil`
   message's `impact`, with `removalHits: true`, keyed on `removedHexes`.
 - **Essence Bond, Succor, Defender's Zeal: `impact`** on their trigger
-  messages: the hand mote in on `energy` (`:387`), out on `casterLost`,
-  with `emptyTarget` (`:509`) since the frame has no hits, and
-  `casterBounds`.
-- **Resurrect, Light of Dwayna, Vengeance: `cast`** the vigil from the sky
-  over the cast, then **`impact`** `rising()` (`holy-party.ts:1021`) on
+  messages: the hand mote in on `energy` (`:387`), out on `casterLost`.
+  The frame has no hits, so the art sets `energyOnly: true` (Essence Bond,
+  Defender's Zeal) or `casterLostOnly: true` (Succor) for `playsAtCaster`
+  (`combat-feedback.ts:261-275`) to play it at the Monk, with
+  `casterBounds`. Nothing on the bearer or the foe changes.
+- **Resurrect, Light of Dwayna, Vengeance: `cast`** is the shipped
+  `VIGIL_CAST` (`holy-party.ts:913`), the vigil at the Monk's hand reach
+  for the cast, then **`impact`** `rising()` (`holy-party.ts:1021`) on
   each hit with `raised` (`:361`); `hitBounds` for Light of Dwayna's many.
   Vengeance adds **`onBody`** on `vengeance`: the pool under the feet
   draining from `startedAt` to `endsAt`, no `end`.
@@ -313,27 +374,33 @@ frame.
   weapon hand, no beat, the plain fade.
 - **Holy Wrath: `onBody`** on `holy-wrath`, the thorns, `end` with
   `spentBy` fading them with the leaving motes; **`impact`** on the
-  `monk.holy-wrath` message: the facing thorn flares and the judgement ray
-  lands at the hit's `at`.
+  `monk.holy-wrath` message: the judgement ray lands at the hit's `at`, the
+  attacker's. The thorns do not flare: the frame has no bearer.
 - **Judge's Intervention: `onBody`** on `judges-intervention`, the tall
-  pane, `end` with `spentBy` the shatter; **`impact`** on its message, the
-  ray at the hit's `at`.
+  pane; `end` on `spentBy` or on `endedBySwing` the shatter, white at its
+  first frame, since the `status-expired` is in the killing blow's message
+  and that blow may be a swing; **`impact`** on its message, the ray at the
+  hit's `at`, the attacker's, and nothing when the frame has no hit.
 - **Balthazar's Pendulum: `onBody`** on `balthazars-pendulum`, `end` on
   `stoppedKnockdown` (`:689`) the swing-over; **`impact`** on its message,
   the ray at the `knocked` (`:352`) hit.
 - **Defender's Zeal: `onBody`** on the foe, the zeal brand, timed, the
-  statuses board's leaving.
+  statuses board's leaving; no flare, as the trigger's frame has no bearer.
 - **Signet of Mystic Wrath, Signet of Rage: `impact`**, the sign for the
   cast; Mystic Wrath fans `min(4, casterEnchantments)` (`:408`) rays round
   the hit, `holyRay` (`holy-strikes.ts:113`) at 0 or for Signet of Rage.
 
 ### Gaps, named
 
-- **No gap on the wire.** Every look above keys on a field that exists.
-  The amounts cut (10 per removal, +1 regen, 25 %, 66 %, 41, 102, +9) are
-  the bar's or the float's and are not asked for.
-- **`removalHits: true`** is a flag on the art, not a wire field; Martyr
-  and Holy Veil set it.
+- **No gap on the wire.** Every look above keys on a field that exists:
+  the vigil at the Monk because the cast frame has no target, no flare on
+  a bearer because the trigger's frame has none. The amounts cut (10 per
+  removal, +1 regen, 25 %, 66 %, 41, 102, +9) are the bar's or the float's
+  and are not asked for.
+- **`removalHits: true`**, **`energyOnly: true`** and
+  **`casterLostOnly: true`** are flags on the art, not wire fields; Martyr,
+  Holy Veil and Empathic Removal set the first, Essence Bond and Defender's
+  Zeal the second, Succor the third.
 - **The negated blow** of Judge's Intervention is no event. The bar not
   emptying is the whole tell, and that is accepted.
 - **Vengeance's death** carries no skill id. Accepted: the pool ran dry a
@@ -345,10 +412,12 @@ Lane `area:render-2`, serial, each under twelve:
 
 - **A, the cleanses** (rows 1 to 5): Remove Hex, Purge Conditions, Signet
   of Removal, Purge Signet, Empathic Removal, Martyr. The sign, the hand
-  mote lost, `removalHits` on Martyr.
+  mote lost, `removalHits` on Martyr and Empathic Removal, Martyr's
+  `removed` 0 skipped.
 - **B, the bonds and the rests** (rows 6 to 10): Holy Veil, Essence Bond,
   Succor, Vengeance, Resurrect, Light of Dwayna. The kept, the veil end,
-  the hand mote in and out, the pool kept.
+  the hand mote in and out by `energyOnly` and `casterLostOnly`,
+  `VIGIL_CAST` as shipped, the pool kept.
 - **C, the Smiting rest** (rows 11 to 14): Judge's Insight, Holy Wrath,
   Judge's Intervention, Defender's Zeal, Balthazar's Pendulum, Signet of
   Mystic Wrath, Signet of Rage. Seven skills but five `onBody` arts with

@@ -192,12 +192,23 @@ const monk = (b, t, o = {}) => {
 /** The Monk after the cast, no glow. @param {Pt} b @param {Mark[]} marks */
 const monkIdle = (b, ...marks) =>
   wear(/** @type {Actor} */ ({ x: b[0], y: b[1], team: C.friend, health: 0.9 }), ...marks);
-/** A corpse at `d`, with marks (the vigil goes in `over`). @param {Pt} d @param {Mark[]} marks */
+/** A corpse at `d`, with marks. @param {Pt} d @param {Mark[]} marks */
 const corpse = (d, ...marks) =>
   wear(
     /** @type {Actor} */ ({ x: d[0], y: d[1], team: C.friend, down: true, bar: false }),
     ...marks,
   );
+/**
+ * The shipped vigil (`VIGIL_CAST`, `holy-party.ts:913`) on the Monk at `b`:
+ * the cast frame has no target, so the motes fall from the Monk's hand onto
+ * the floor at its hand reach (`vigilAt`, `:867`) and the pool gathers there.
+ * The corpse wears nothing until the rise. @param {Pt} b @param {number} k
+ */
+const castVigil = (b, k, Z = S) => {
+  const KZ = Z === S ? K : holyRemnantVocab(Z);
+  const h = KZ.hand(b);
+  return mark(KZ.vigil([h[0], b[1] - 6 * Z], k, rnd, h));
+};
 /** The rise at `d`, `k` 0..1 up, past 1 fading, as an actor drawn flat. @param {Pt} d @param {number} k @param {number} health @param {Mark[]} marks */
 const rising = (d, k, health, ...marks) =>
   wear(
@@ -274,8 +285,6 @@ const D2 = /** @type {Pt} */ ([120, 178]); // the second corpse
 const PILLAR = /** @type {Pt} */ ([160, 186]); // the foe under Signet of Judgment's pillar
 const SMITER = /** @type {Pt} */ ([96, 192]); // the second Monk, casting Smite
 const SMITTEN = /** @type {Pt} */ ([150, 168]); // Smite's foe
-/** The angle from `a` to `b`. @param {Pt} a @param {Pt} b */
-const toward = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 
 // ---- the rows ------------------------------------------------------------------------
 
@@ -309,11 +318,11 @@ row(
     }),
     scene({
       actors: [
-        monk(CASTER, D, { k: 0.7 }),
-        corpse(D, mark(K.vigil(D, 0.7, rnd))),
+        wear(monk(CASTER, D, { k: 0.7 }), castVigil(CASTER, 0.7)),
+        corpse(D),
         rising(D2, 0.8, 0.25),
       ],
-      air: ctext(125, 206, "the party board: the vigil, then the rise", 8),
+      air: ctext(125, 206, "the party board: the vigil at the Monk, then the rise", 8),
     }),
     scene({
       actors: [
@@ -327,10 +336,7 @@ row(
         ctext(125, 206, "the kept: knot and upkeep mote; Energy at the hand", 8),
     }),
     scene({
-      actors: [
-        ench(ALLY, 0.7, K.wrathThorns(ALLY, 1, toward(ALLY, FOE))),
-        hexedFoe(FOE, 0.8, K.zealBrand(FOE, 1, 1)),
-      ],
+      actors: [ench(ALLY, 0.7, K.wrathThorns(ALLY)), hexedFoe(FOE, 0.8, K.zealBrand(FOE))],
       air:
         blow(FOE, ALLY) +
         hit(ALLY) +
@@ -340,7 +346,7 @@ row(
   ],
   [
     "The twelve skills with no attribute are soft. The cleanses are Protection's: the wipe (a pale arc at r+1 lifting grey smudges off the left shoulder), the lift (the violet pane off the right, half a radius, no ray) and the draw (the one grey thread that crosses a floor). Nothing here is new.",
-    "The resurrections are the party board's: the vigil (motes falling on the corpse, a pool gathering) for the whole cast, then the rise, a 14 u column that may stand above the bar. Resurrect, Light of Dwayna and Vengeance differ only in where the cast comes from and what is worn after.",
+    "The resurrections are the party board's: the vigil (motes from the Monk's hand onto the floor at its reach, a pool gathering there, as the cast frame has no target) for the whole cast, then the rise on the corpse, a 14 u column that may stand above the bar. Resurrect, Light of Dwayna and Vengeance differ only in how many rise and what is worn after.",
     "The three maintained skills wear the bond board's knot and ride the renderer's upkeep mote. Energy is the hand's (vow board): one mote at the Monk's weapon hand, dropping in on `energy`, lifting off on `casterLost`. Never an amount, never a thread across the floor.",
     "The seven Smiting skills are edged: the statuses board's brand in the hex slot over the stain, the five worn places, the judgement beat (a 3.5 u ray on the offender's feet). What is new on this board is only the per-skill name inside those shapes.",
   ],
@@ -556,7 +562,7 @@ row(
   ],
   [
     "The cast: both bodies hexed and wearing a condition, the Monk included. The elite's gold r+5 ring is the renderer's (#5274). The plain Holy glow on the hand, 1 s.",
-    "The land: two hits in one frame, the ally's (`targeted`) and the Monk's own (`targeted` false), each with `removed` 1, `removedHexes` 1, `healed` 1 and `healedFor` 50. Each body plays the wipe, the lift and the worn board's answer (a 6.8 u bloom at the chest for 50, no sky). The floats are the renderer's.",
+    "The land: two hits in one frame, the ally's (`targeted`) and the Monk's own (`targeted` false), each with `removed` 1, `removedHexes` 1, `healed` 1 and `healedFor` 50. Each body plays the wipe, the lift and the worn board's answer (a 6.8 u bloom at the chest for 50, no sky). `removalHits: true`: a full-Health Monk is a hit by its `status-removed`.",
     "The Monk's own hit at 2.4x. There is no second shape for \"on yourself\": the hit's `at` is the Monk's point and the three marks sit where they always sit. The answer's bloom is inside the rim, the pane and the smudge go no higher than r+6.",
     "Game zoom: the Monk and the ally mirror each other for one beat. Readable because both bodies do the same three things at once, which no other Monk skill makes happen.",
   ],
@@ -610,7 +616,7 @@ row(
   ],
   [
     'The cast, a quarter second: three allies wearing two, one (Burning, the ember) and three conditions. Martyr takes the whole team at any distance (`area: { origin: "party" }`, catalog :2379); the wiki\'s party range is not read.',
-    "The land: one hit per ally that gave (a `status-removed` each, `effects.ts:2622`), with `removed` and `removedIds`. Each plays the cleanse board's draw: its smudges travelling along a sagging grey thread to the Monk's shoulder. Three threads, one Monk. The givers need `removalHits: true` on the art to become hits (`combat-feedback.ts:518-523`).",
+    "The land: one hit per ally that gave (a `status-removed` each, `effects.ts:2622`), with `removed` and `removedIds`. Each plays the cleanse board's draw: smudges along a sagging grey thread to the Monk's shoulder. The givers need `removalHits: true` to be hits (`combat-feedback.ts:518`); a hit with `removed` 0 (the Monk, when Burning lands on it, `:452-454`) draws nothing.",
     "Landed: the threads fade and the smudges sit on the Monk, who wears three at most (`SMUDGE_MOST`, `holy-cleanse.ts:77`) though six came; the renderer's cue row says the rest. `casterApplied` holds what landed (`landOnTaker`, `effects.ts:1677`), so the Monk's end of the draw keys on a real field.",
     "Game zoom: three grey threads to one body read as Martyr from across the map, the only Holy skill that draws more than one. The ember's thread is the one with a warm head.",
   ],
@@ -717,13 +723,13 @@ row(
 
 // 8 Resurrect --------------------------------------------------------------------------
 row(
-  "Resurrect (10e, 5 s, 8 s): the vigil from the sky for the whole cast, then the rise where it fell",
+  "Resurrect (10e, 5 s, 8 s): the vigil at the Monk's hand for the whole cast, then the rise where it fell",
   [
     scene({
-      actors: [monk(CASTER, D, { k: 0.2 }), corpse(D, mark(K.vigil(D, 0.2, rnd))), foe(FOE, 0.8)],
+      actors: [wear(monk(CASTER, D, { k: 0.2 }), castVigil(CASTER, 0.2)), corpse(D), foe(FOE, 0.8)],
     }),
     scene({
-      actors: [monk(CASTER, D, { k: 0.9 }), corpse(D, mark(K.vigil(D, 0.9, rnd))), foe(FOE, 0.8)],
+      actors: [wear(monk(CASTER, D, { k: 0.9 }), castVigil(CASTER, 0.9)), corpse(D), foe(FOE, 0.8)],
     }),
     scene({
       actors: [monkIdle(CASTER), rising(D, 0.7, 0.25), foe(FOE, 0.8)],
@@ -731,8 +737,8 @@ row(
     scene({
       Z: 1,
       actors: [
-        monk([50, 130], [110, 150], { k: 0.6, Z: 1 }),
-        corpse([110, 150], mark(K1.vigil([110, 150], 0.6, rnd))),
+        wear(monk([50, 130], [110, 150], { k: 0.6, Z: 1 }), castVigil([50, 130], 0.6, 1)),
+        corpse([110, 150]),
         wear(
           /** @type {Actor} */ ({
             x: 196,
@@ -743,27 +749,27 @@ row(
           }),
         ),
       ],
-      air: zoomLabel(110, 196, "the vigil, 5 s") + zoomLabel(196, 196, "the rise, 1.2 s"),
+      air: zoomLabel(50, 196, "the vigil, 5 s") + zoomLabel(196, 196, "the rise, 1.2 s"),
     }),
   ],
   [
-    "The cast begins, 5 s. The vigil: a few motes falling from the sky onto the corpse and a 4 u pool starting under it. No palm here; Resurrect is a spell at range, so the light comes from above as the party board's Restore Life does.",
-    "The cast's end: the pool at 10 u, twelve motes in the air. The long cast is the look: a player sees the vigil for five seconds before anything is raised, and can stop it.",
+    "The cast begins, 5 s. The vigil is the shipped `VIGIL_CAST` (`holy-party.ts:913`): motes from the Monk's hand onto the floor at its reach (`vigilAt`, `:867`), a 4 u pool there. The cast frame has no target (`skill-signatures.ts:117-138`), so the corpse is bare.",
+    "The cast's end: the pool at 10 u beside the Monk, twelve motes in the air. The long cast is the look: a player sees the vigil for five seconds before anything is raised, and can stop it. The rise is what lands on the corpse.",
     "The land: a hit with `raised` (`combat-feedback.ts:476`). The rise is the party board's `rising()` (`holy-party.ts:1021`), built to be reused: the 14 u column, the ellipse fading as the body stands in it, the 11 u bloom, the settle. The 25% Health and 0 Energy are the bar's; nothing blue is drawn.",
-    "Game zoom: the vigil's pool and the column are the two things that read, and both may stand above the bar because they are sky, as the party board set. The bar comes back with the body.",
+    "Game zoom: the vigil's pool at the Monk and the column on the corpse are the two things that read, and both may stand above the bar because they are sky, as the party board set. The bar comes back with the body.",
   ],
 );
 
 // 9 Light of Dwayna --------------------------------------------------------------------
 row(
-  "Light of Dwayna (25e, 4 s, 20 s): every dead party member in the area, the vigil on each corpse at once",
+  "Light of Dwayna (25e, 4 s, 20 s): one vigil at the Monk, then every dead party member in the area rises at once",
   [
     scene({
       Z: 1,
       actors: [
-        monk([125, 112], [60, 150], { k: 0.6, Z: 1 }),
-        corpse([60, 150], mark(K1.vigil([60, 150], 0.6, rnd))),
-        corpse([190, 70], mark(K1.vigil([190, 70], 0.6, rnd))),
+        wear(monk([125, 112], [60, 150], { k: 0.6, Z: 1 }), castVigil([125, 112], 0.6, 1)),
+        corpse([60, 150]),
+        corpse([190, 70]),
         corpse([232, 200]),
         foe([40, 50], 0.8),
       ],
@@ -803,7 +809,7 @@ row(
     }),
   ],
   [
-    "The cast at game zoom: the area round the caster (`area`, 109 u, the party board's soft circle on the ground, drawn only here to show the reach) and a vigil on every corpse inside it, from the sky. The corpse outside it gets nothing. 4 s.",
+    "The cast at game zoom: the area round the caster (`area`, 109 u, the party board's soft circle on the ground, drawn only here to show the reach) and one vigil at the Monk's hand reach, Resurrect's. The cast frame has no list of bodies, so no corpse is marked, inside the area or out. 4 s.",
     "The land: one `raised` hit per corpse, every rise in the same frame at the same beat. Two columns, two blooms, two settles; `hitBounds` (`skill-signatures.ts:502`) covers them all so the drawn box is the whole party.",
     "The column fading, both bodies standing at a quarter bar. A corpse that was not party (the foe's, right) stays down: the frame has no hit for it and the art draws nothing there.",
     "Game zoom: two columns in one message is Light of Dwayna; one is Resurrect. There is no other mark, and no number for the 25%.",
@@ -815,7 +821,7 @@ row(
   "Vengeance (10e, 4 s, 30 s): the same vigil and rise, then the pool kept under the body until it dies",
   [
     scene({
-      actors: [monk(CASTER, D, { k: 0.5 }), corpse(D, mark(K.vigil(D, 0.5, rnd))), foe(FOE, 0.8)],
+      actors: [wear(monk(CASTER, D, { k: 0.5 }), castVigil(CASTER, 0.5)), corpse(D), foe(FOE, 0.8)],
     }),
     scene({
       actors: [monkIdle(CASTER), rising(D, 0.8, 1), foe(FOE, 0.8)],
@@ -836,7 +842,7 @@ row(
     }),
   ],
   [
-    "The cast, 4 s: the vigil from the sky on the corpse, the same as Resurrect's. Nothing says Vengeance yet; the bar does.",
+    "The cast, 4 s: the vigil at the Monk's hand reach, the same as Resurrect's, the corpse bare. Nothing says Vengeance yet; the bar does.",
     "The land: `raised`, and `applied` holding `vengeance`, so the body comes up at a full bar (the bar's) and enchanted (the brass ring). The rise is the party board's, unchanged. Reads apart from Resurrect at the stand, not at the rise.",
     'Worn, `onBody` with `startedAt` and `endsAt` 30 s apart: the vigil\'s pool left under the body, 10 u wide at the start and dry at the end, the one Holy mark that uses the duration, and only as a fraction of the two timestamps the frame has. +25% damage and "full" are amounts: cut. Beside it a Resurrected ally is bare.',
     "The end: the body dies, a `death` under `skillId` undefined (`simulation.ts:6899-6910`). `OnBodyEnds.forget` runs for a dead actor (`arena-scene.ts:6315`), so no end beat plays, and none is asked for: the pool is dry and the renderer's death is the whole end. No death penalty is the server's.",
@@ -858,7 +864,7 @@ row(
     scene({
       actors: [
         monkIdle(CASTER),
-        ench(ALLY, 0.7, K.wrathThorns(ALLY, 1, toward(ALLY, FOE)), num(ALLY, "-30", FLOAT_DAMAGE)),
+        ench(ALLY, 0.7, K.wrathThorns(ALLY), num(ALLY, "-30", FLOAT_DAMAGE)),
         foe(FOE, 0.7, num(FOE, "-20", FLOAT_DAMAGE)),
       ],
       air: blow(FOE, ALLY) + hit(ALLY) + K.judge(FOE),
@@ -866,12 +872,7 @@ row(
     scene({
       actors: [
         monkIdle(CASTER),
-        ally(
-          ALLY,
-          0.6,
-          K.wrathThorns(ALLY, 1, toward(ALLY, FOE), 0.5),
-          mark(K.leaving(ALLY, 0.5, rnd)),
-        ),
+        ally(ALLY, 0.6, K.wrathThorns(ALLY, 1, 0.5), mark(K.leaving(ALLY, 0.5, rnd))),
         foe(FOE, 0.6, num(FOE, "-20", FLOAT_DAMAGE)),
       ],
       air: blow(FOE, ALLY) + hit(ALLY) + K.judge(FOE),
@@ -880,7 +881,7 @@ row(
       Z: 1,
       actors: [
         ench([40, 110], 0.7, K1.bladeHand([40, 110])),
-        ench([120, 110], 0.7, K1.wrathThorns([120, 110], 1, toward([120, 110], [160, 90]))),
+        ench([120, 110], 0.7, K1.wrathThorns([120, 110])),
         foe([160, 90], 0.7),
         ench([212, 110], 0.7, K1.thorns([212, 110]), K1.upkeep([212, 110])),
       ],
@@ -894,8 +895,8 @@ row(
     }),
   ],
   [
-    "Judge's Insight worn: the statuses board's hand disc with a 5.5 u blade of light standing off it, edged. The ally swings: the hit's `damage` carries amount and crit only (`wire.ts:360-367`), no type, so the blade never flares and no swing is tinted. The worn mark alone says the attacks are holy. Timed: no upkeep mote; `startedAt` forms it.",
-    "Holy Wrath fires: an attack lands on the bearer and the reflect is a `monk.holy-wrath` message (`triggers.ts:551`) with a `damage` hit on the attacker. The thorn facing the attacker goes white and grows, and the judgement ray lands on the attacker's feet: the statuses board's beat. Four broad thorns at the diagonals, where Retribution has eight thin ones.",
+    "Judge's Insight worn: the statuses board's hand disc with a 7 u blade of light standing off it, edged. The ally swings: the hit's `damage` carries amount and crit only (`wire.ts:360-367`), no type, so the blade never flares and no swing is tinted. The worn mark alone says the attacks are holy. Timed: no upkeep mote; `startedAt` forms it.",
+    "Holy Wrath fires: an attack lands on the bearer and the reflect is a `monk.holy-wrath` message (`triggers.ts:551`) with a `damage` hit on the attacker. The judgement ray on the attacker's feet is the whole beat: the frame holds the Monk and the attacker, not the bearer, so no thorn flares. Four broad thorns where Retribution has eight thin ones.",
     "The eighth hit: the same beat, and the message adds a `status-expired`, so `spentBy` is set on the body's end: the thorns fade with the statuses board's leaving motes, no higher than r+6. The count, the 66% and the 41 are amounts and never drawn; only the last beat looks different, and only because the mark goes.",
     "Reads apart at game zoom: the blade hand (left) is the only worn mark at the hand with a line standing off it; Holy Wrath's four (middle) answer a hit with a ray; Retribution's eight (right) are thinner and ride the upkeep mote, because it is kept.",
   ],
@@ -909,19 +910,19 @@ row(
       actors: [
         monkIdle(CASTER),
         ench(ALLY, 0.08, K.tallPane(ALLY, 1, 1)),
-        foe(FOE, 0.8),
-        foe(FOE2, 0.6, num(FOE2, "-150", FLOAT_DAMAGE)),
+        foe(FOE, 0.6, num(FOE, "-150", FLOAT_DAMAGE)),
+        foe(FOE2, 0.8),
       ],
-      air: blow(FOE, ALLY) + K.judge(FOE2),
+      air: blow(FOE, ALLY) + K.judge(FOE),
     }),
     scene({
       actors: [
         monkIdle(CASTER),
         ally(ALLY, 0.08, K.tallPane(ALLY, 1, 0, 0.5, rnd)),
-        foe(FOE, 0.8),
-        foe(FOE2, 0.6),
+        foe(FOE, 0.6),
+        foe(FOE2, 0.8),
       ],
-      air: K.judge(FOE2, 1.6),
+      air: K.judge(FOE, 1.6),
     }),
     scene({
       actors: [
@@ -953,8 +954,8 @@ row(
     }),
   ],
   [
-    "Judge's Intervention fires: the fatal blow lands and is negated, which is no event, so the bearer's bar simply does not empty. The `monk.judges-intervention` message carries a `damage` hit on one nearby foe (`statuses/monk.ts:427-447`): the pane whites out and the judgement ray lands on that foe's feet, not the attacker's. 150 is the float's.",
-    "The spend: the message's `status-expired` sets `spentBy` on the bearer's end, and the reversal board's end plays: the pane gone to five splinters as the ray dims. The pane stood on end, 0.25 r by 0.5 r, where Reversal of Damage's lies flat, 0.45 r by 0.25 r: one place, two names.",
+    "Judge's Intervention fires: the fatal blow is negated, no event, so the bar does not empty. The message's `damage` hit is on the attacker, `source-on-offender` (`statuses/monk.ts:427-447`): the ray lands at its feet, nowhere when no foe dealt the blow. 150 is the float's.",
+    "The spend: the `status-expired` rides the killing blow's message (`effects.ts:565-580`), so the end has `spentBy` the foe's skill, or `endedBySwing` (`guard-beats.ts:198-210`). On either the pane whites, then five splinters as the ray dims. On end 0.25 r by 0.5 r; Reversal's lies flat.",
     "Balthazar's Pendulum turns: a foe's skill would knock the ally down and is knocked down instead. The end field is `stoppedKnockdown` (`guard-beats.ts:399-430`), never `spentBy`: the stop is a `status-removed` in the knocker's message, counted only for a skill's knockdown. The bob flares and swings over; the ray lands on the knocker.",
     "Reads apart at game zoom: the tall pane (left) is upright; the pendulum (middle) hangs from over the head to a bob at a shoulder, edged; the bond board's hook (right) curls inward to a soft drop and is Protection's. A pendulum is never soft and never curls.",
   ],
@@ -978,7 +979,7 @@ row(
       actors: [
         monkIdle(CASTER, mark(K.handMote(CASTER, 0.5))),
         ally(ALLY, 0.6, num(ALLY, "-24", FLOAT_DAMAGE)),
-        hexedFoe(FOE, 0.8, K.zealBrand(FOE, 1, 1)),
+        hexedFoe(FOE, 0.8, K.zealBrand(FOE)),
       ],
       air: blow(FOE, ALLY) + hit(ALLY),
     }),
@@ -987,7 +988,7 @@ row(
       actors: [
         monkIdle([40, 124], mark(K1.handMote([40, 124], 0.5))),
         ally([110, 112], 0.6),
-        hexedFoe([170, 96], 0.8, K1.zealBrand([170, 96], 1, 1)),
+        hexedFoe([170, 96], 0.8, K1.zealBrand([170, 96])),
         hexedFoe([226, 130], 0.8, K1.scourge([226, 130], "healing")),
       ],
       air:
@@ -1000,8 +1001,8 @@ row(
   [
     "The cast, 1 s: the brand forming from the slot's centre on the foe, the statuses board's hex: a stain under the feet, a glyph in the right shoulder slot. The glyph is a chevron pointing up with a mote over it, Energy going up to the Monk. The violet halo over the bar is the renderer's \"hexed\".",
     "Worn, 26 s, `onBody` on the foe. Gold on a red ring is the family's, not a friend colour: small, edged, never a ring round the body. Timed, so no mote on the foe; its end is the statuses board's leaving.",
-    "The foe hits anyone: a `monk.defenders-zeal` message with `energy` true and no hits (`statuses/monk.ts:1018-1028`). The brand flares white and one mote drops into the Monk's hand. No ray: nothing was done to the foe, and the judgement beat is for damage. The 2 is an amount: one mote.",
-    "Game zoom: the brand flare on a foe with a mote arriving at a Monk is Defender's Zeal; the Scourges beside it have other glyphs and answer with a ray. Readable because the hand mote is the only Holy thing that happens on the Monk when a foe acts.",
+    "The foe hits anyone: a `monk.defenders-zeal` message with `energy` true and no hits (`statuses/monk.ts:1018-1028`). One mote drops into the Monk's hand, `energyOnly: true` so `playsAtCaster` (`combat-feedback.ts:261`) takes a frame with no hits. No flare on the brand (the frame holds the Monk alone) and no ray: nothing was done to the foe.",
+    "Game zoom: a mote arriving at a Monk's hand while a branded foe swings is Defender's Zeal; the Scourges beside it have other glyphs and answer with a ray. Readable because the hand mote is the only Holy thing that happens on the Monk when a foe acts.",
   ],
 );
 
@@ -1057,7 +1058,6 @@ row(
 {
   const A = /** @type {Pt} */ ([88, 128]);
   const F = /** @type {Pt} */ ([200, 112]);
-  const litAt = toward(A, F);
   row(
     "The stack: the five Smiting worn marks at 1.9x, each firing, the three kept bonds on one ally, and r+8 kept",
     [
@@ -1076,16 +1076,16 @@ row(
             A,
             0.7,
             K19.bladeHand(A),
-            K19.wrathThorns(A, 1, litAt),
+            K19.wrathThorns(A),
             K19.tallPane(A, 1, 1),
             K19.pendulum(A, 1, 1, 1),
           ),
-          hexedFoe(F, 0.8, K19.zealBrand(F, 1, 1)),
+          hexedFoe(F, 0.8, K19.zealBrand(F)),
         ],
         air:
           blow(F, A, 1.9) +
           K19.judge(F) +
-          ctext(88, 206, "a hit from the foe: every answer at once", 8),
+          ctext(88, 206, "a hit from the foe: the two ends and the ray at once", 8),
       }),
       scene({
         Z: 1.9,
@@ -1108,7 +1108,7 @@ row(
             [70, 120],
             0.7,
             K1.bladeHand([70, 120]),
-            K1.wrathThorns([70, 120], 1, 0),
+            K1.wrathThorns([70, 120]),
             K1.tallPane([70, 120], 1, 1),
             K1.pendulum([70, 120], 1, 1, 1),
           ),
@@ -1128,7 +1128,7 @@ row(
     ],
     [
       "The five Smiting marks at 1.9x on one ally and its foe: the blade hand at the weapon hand, the four thorns on the rim, the tall pane at the chest, the pendulum from a pivot over the head to a bob over the left shoulder, and the brand in the foe's slot. Five places, as the statuses board set; the shoulders and the feet are left to Shield of Judgment and the wheels.",
-      "Every answer at once: the facing thorn white, the pane white, the bob white and swung, the brand white, one judgement ray on the foe. Each is its own message and its own beat in the game; drawn together to show that none of them crowds another and nothing reaches r+6.",
+      "Every answer at once: the pane white as its end begins, the bob white and swung at its end, one judgement ray on the foe. The thorns and the brand do not change: a trigger's frame never holds the bearer, so only an end beat, the bearer's own frame, may flare. None crowds another; nothing reaches r+6.",
       "The three kept bonds on one ally: one knot (the bond board's, the same for all three) and three upkeep motes on the ring, one per bond. The knot is not repeated. The Monk's hand mote, 1.9x: 2.2 u, a glow and a white heart, 3 u of travel at most.",
       "Game zoom with #5652's bands: the dashed r+6 and r+8, the red column over the bar. The thorns reach r+5, the pendulum's pivot sits at 1.2 r and its bob inside the rim, the pane and the blade hand are inside the rim, the motes on the ring at r+3.25. Nothing enters the column; the hand mote at its highest is 3 u over a hand that sits at 0.5 r.",
     ],
@@ -1174,7 +1174,7 @@ row(
       "After the rise, 2.4x. Vengeance's body wears the brass ring, a full bar and the pool draining under its feet; Resurrect's stands at a quarter bar with nothing under it. The rises were the same; the stand says which.",
       "The turn, 2.4x. The pendulum's bob is edged gold and swings to the far side with a white flare; the bond board's hook is soft, curls inward and opens as a bloom on the chest. Smiting turns a blow back, Protection takes it: edged against soft, the family's one rule.",
       "The two panes, 2.4x. On end for Judge's Intervention, flat for Reversal of Damage, the same gold, edge and glint. Both shatter when spent. At game zoom the proportion still reads: tall against wide at the chest.",
-      "The two hands, 2.4x. The blade hand has a 5.5 u line standing off the disc and never a mote or a flare; the honor disc has three motes rising and flares on every melee hit, and rides the upkeep mote because it is kept. A player who sees a hand flare knows it is not Judge's Insight.",
+      "The two hands, 2.4x. The blade hand has a 7 u line standing off the disc and never a mote or a flare; the honor disc has three motes rising and flares on every melee hit, and rides the upkeep mote because it is kept. A player who sees a hand flare knows it is not Judge's Insight.",
     ],
   );
 }
@@ -1188,7 +1188,7 @@ row(
       actors: [
         monkIdle([36, 150], mark(K1.handMote([36, 150], 0.5))),
         ench([84, 120], 0.6, K1.kept([84, 120])),
-        ench([70, 70], 0.7, K1.wrathThorns([70, 70], 1, toward([70, 70], [120, 56]))),
+        ench([70, 70], 0.7, K1.wrathThorns([70, 70])),
         wear(
           /** @type {Actor} */ ({
             x: 40,
@@ -1250,7 +1250,7 @@ row(
     }),
   ],
   [
-    "A 4v4 at 1 px per unit: a kept ally hit, the Monk's hand mote, Holy Wrath's thorn and ray on the attacker, Defender's Zeal flaring on a foe, three counted rays on another, a rise at the edge. Each is one of the family's shapes at body scale; the bar names the skill.",
+    "A 4v4 at 1 px per unit: a kept ally hit, the Monk's hand mote, Holy Wrath's ray on the attacker, Defender's Zeal's mote at a Monk's hand, three counted rays on another, a rise at the edge. Each is one of the family's shapes at body scale; the bar names the skill.",
     "Reduced motion: every mark laid whole and held 300 ms, no travel. The wipe at its end, the pane at its top, the hand mote at the hand with no drop, the rays at full with no gather, the rise at its stand. Martyr's draw has no thread: the smudges are on the Monk at once.",
     "No caster in view: `caster` and `casterFeet` undefined (`arena-scene.ts:5589`). The hand beats (Purge Signet's cost, Essence Bond's, Succor's, Defender's Zeal's) are skipped; the ally's wipe plays alone. Mystic Wrath with the caster unseen has `casterEnchantments` 0 and a `damage` hit: the plain 6 u strike, no fan.",
     "A cleanse cast on a corpse: no hit (a dead body holds no status), the sign closes and nothing else happens; only Resurrect, Light of Dwayna and Vengeance have anything for the dead. A bearer on another layer: the renderer fades the whole body, marks included; the marks are not redrawn for the layer.",
