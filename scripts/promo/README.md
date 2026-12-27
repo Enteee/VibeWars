@@ -41,6 +41,9 @@ workspace packages built (`pnpm -r --filter "./packages/**" run build`).
   centres on the interrupt, the rez and the ward from it. The flag does
   nothing else. Nothing is retried (ADR-0065): the fight and the action shots are seeded
   and stepped, so they work every time or never.
+- **The fight driver** (`actInFight`, `actions.mjs`) holds its target while it is a living
+  foe in spell range, since a new target restarts the swing, and casts only what is in
+  range. Damage the player takes is not its `own` event (#6118).
 - **Determinism.** `determinism.mjs` is an init script in every scene: `Math.random`,
   `crypto.getRandomValues` and `crypto.randomUUID` are one generator seeded from the
   scene name, and in a stepped scene `Date.now` and `performance.now` read the
