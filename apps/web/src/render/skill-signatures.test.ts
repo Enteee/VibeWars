@@ -899,6 +899,8 @@ const FLOURISHES: readonly string[] = [
  * The six cleanses with no attribute (#6112) wipe, lift or draw only from a body
  * that lost a status, and Empathic Removal pours only on one its heal reached;
  * holy-remnant.test.ts tests them.
+ * Defender's Zeal (#6125) drops a mote into the Monk's hand only when a hit paid
+ * it Energy; holy-remnant.test.ts tests it.
  * The Resurrection Signet (#6117) seams only a body raised, and stands 0.3 s
  * under reduced motion; common-signet.test.ts tests it.
  */
