@@ -7,12 +7,14 @@
  * Energy Boon on, else 2.2, and each sash status paints only its own feature
  * on top: Renewal's strung beads, Master's cross, Attunement's travelling
  * light, Prodigy's falling column. The **glyph** lies under the feet on the
- * feet ellipse, two rings and six marks; the **prism** folds up round the body.
+ * feet ellipse, two rings and six marks, or for the five of the second board
+ * (#6111, docs/art/5273-ether-glyphs-study.md) rings of their own structure;
+ * the **prism** folds up round the body.
  *
  * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
  * Every look is pure. Under reduced motion the glyph does not turn,
  * Attunement's light sits at the shoulder, Prodigy's beads hang, the prism is
- * still, and the ends are gone at once.
+ * still, and the ends are gone at once, but for a spent glyph's still front arc.
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
@@ -30,7 +32,9 @@ import {
   ETHER_HEM,
   ETHER_PUDDLE,
   ETHER_SILVER,
+  feetArc,
   feetRing,
+  feetScale,
   GLYPH_INNER,
   GLYPH_OUTER,
   groundRing,
@@ -73,6 +77,23 @@ const GLYPH_THIN = 0.35;
 export const GLYPH_END_SECONDS = 0.4;
 /** A glyph mark's size, px. */
 const MARK = 1.9;
+/** The glyph's outer ring's width, px, and Concentration's sealed band's. */
+const GLYPH_RING = 1.3;
+export const SEALED_BAND = 2.4;
+/** Sacrifice's notch: 50 degrees of the outer ring, laid open toward the viewer. */
+const FRONT = TURN / 4;
+export const NOTCH = (50 / 360) * TURN;
+/** Renewal's two inner rings, of the feet ellipse. */
+const TRIPLE_MIDDLE = 0.82;
+const TRIPLE_INNER = 0.56;
+/** Elemental Power's ticks, from the outer ring in to this: always ten, no charge is on the wire. */
+export const TICKS = 10;
+const TICK_INNER = 0.62;
+/** The pick-up: the front arc's reach, px, from and to over 250 ms, and where it holds still. */
+const ARC_FROM = 8;
+const ARC_TO = 22;
+const ARC_STILL = 16;
+export const ARC_SECONDS = 0.25;
 
 /** Renewal's strung beads: at most this many drawn, each this size, px. */
 export const STRUNG_MOST = 8;
@@ -240,8 +261,20 @@ export const PRODIGY_SASH = sash("ether-prodigy");
 
 // --- The glyph -------------------------------------------------------------------
 
-/** A glyph's marks: hollow rings (Lesser Energy), full beads (Energy), inward drops (Restoration). */
+/** Storage's three glyphs' marks: hollow rings (Lesser Energy), full beads (Energy), inward drops (Restoration). */
 export type GlyphMark = "hollow" | "bead" | "drop";
+/**
+ * The other five glyphs are told apart by their rings' structure, which reads
+ * at game zoom where a mark does not (#6111): a thick closed band
+ * (Concentration), a notch (Sacrifice), three rings (Renewal), a filled floor
+ * (Essence), a cog of ten ticks (Elemental Power).
+ */
+export type GlyphStructure = "sealed" | "notched" | "triple" | "poured" | "ticked";
+export type GlyphKind = GlyphMark | GlyphStructure;
+
+function isMark(kind: GlyphKind): kind is GlyphMark {
+  return kind === "hollow" || kind === "bead" || kind === "drop";
+}
 
 function paintMark(
   painter: SignaturePainter,
@@ -284,23 +317,121 @@ function paintMark(
   }
 }
 
-/**
- * The glyph on the feet ellipse: the outer ring at 1.08 of it and the inner at
- * 0.74, grown in by `grown`, its six marks once the rings are drawn, turned by `spin`.
- */
-export function paintGlyph(
+/** The glyph's thin inner ring, at 0.74 of the feet ellipse. */
+function paintInnerRing(
   painter: SignaturePainter,
   body: EtherBody,
-  kind: GlyphMark,
-  spin: number,
   grown: number,
   alpha: number,
 ): void {
-  groundRing(painter, feetRing(body, GLYPH_OUTER * grown), 1.3, alpha);
   painter.lineStyle(0.9, ETHER_HEM, 0.55 * alpha);
   painter.strokePoints(feetRing(body, GLYPH_INNER * grown), true);
   painter.lineStyle(0.5, ETHER_SILVER, 0.8 * alpha);
   painter.strokePoints(feetRing(body, GLYPH_INNER * grown), true);
+}
+
+/** Essence's floor: a grey puddle out to the outer ring, a silver one inside the inner. */
+function paintPuddle(
+  painter: SignaturePainter,
+  body: EtherBody,
+  grown: number,
+  alpha: number,
+): void {
+  painter.fillStyle(ETHER_PUDDLE, 0.5 * alpha);
+  painter.fillPoints(feetRing(body, GLYPH_OUTER * grown), true);
+  painter.fillStyle(ETHER_SILVER, 0.3 * alpha);
+  painter.fillPoints(feetRing(body, GLYPH_INNER * grown), true);
+}
+
+/** Elemental Power's cog: ten strokes from the outer ring in. */
+function paintTicks(
+  painter: SignaturePainter,
+  body: EtherBody,
+  spin: number,
+  grown: number,
+  alpha: number,
+): void {
+  for (let index = 0; index < TICKS; index += 1) {
+    const angle = spin + (index / TICKS) * TURN;
+    const from = onFeet(body, angle, GLYPH_OUTER * grown);
+    const to = onFeet(body, angle, TICK_INNER * grown);
+    painter.lineStyle(1.8, ETHER_DEEP, 0.5 * alpha);
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+    painter.lineStyle(1, ETHER_SILVER, 0.95 * alpha);
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+  }
+}
+
+/** Sacrifice's outer ring, open at the front, and once the rings are drawn a bead on either end. */
+function paintNotched(
+  painter: SignaturePainter,
+  body: EtherBody,
+  spin: number,
+  grown: number,
+  alpha: number,
+): void {
+  const from = FRONT + spin + NOTCH / 2;
+  const to = FRONT + spin - NOTCH / 2 + TURN;
+  const outer = GLYPH_OUTER * grown;
+  groundRing(painter, feetArc(body, outer, from, to), GLYPH_RING, alpha, false);
+  if (grown >= GLYPH_MARKS_FROM) {
+    bead(painter, onFeet(body, from, outer), MARK, alpha);
+    bead(painter, onFeet(body, to, outer), MARK, alpha);
+  }
+}
+
+/** A structured glyph: its rings, and once they are drawn what stands on or inside them. */
+function paintStructure(
+  painter: SignaturePainter,
+  body: EtherBody,
+  kind: GlyphStructure,
+  spin: number,
+  grown: number,
+  alpha: number,
+): void {
+  const drawn = grown >= GLYPH_MARKS_FROM;
+  const outer = feetRing(body, GLYPH_OUTER * grown);
+  if (kind === "triple") {
+    groundRing(painter, outer, GLYPH_RING, alpha);
+    groundRing(painter, feetRing(body, TRIPLE_MIDDLE * grown), 1, alpha);
+    if (drawn) {
+      groundRing(painter, feetRing(body, TRIPLE_INNER * grown), 0.8, 0.9 * alpha);
+    }
+    return;
+  }
+  if (kind === "poured" && drawn) {
+    paintPuddle(painter, body, grown, alpha);
+  }
+  if (kind === "notched") {
+    paintNotched(painter, body, spin, grown, alpha);
+  } else {
+    groundRing(painter, outer, kind === "sealed" ? SEALED_BAND : GLYPH_RING, alpha);
+  }
+  paintInnerRing(painter, body, grown, alpha);
+  if (kind === "ticked" && drawn) {
+    paintTicks(painter, body, spin, grown, alpha);
+  }
+}
+
+/**
+ * The glyph on the feet ellipse: the outer ring at 1.08 of it and the inner at
+ * 0.74, grown in by `grown`, its six marks once the rings are drawn, turned by
+ * `spin`; or the rings of its structure.
+ */
+export function paintGlyph(
+  painter: SignaturePainter,
+  body: EtherBody,
+  kind: GlyphKind,
+  spin: number,
+  grown: number,
+  alpha: number,
+): void {
+  if (!isMark(kind)) {
+    paintStructure(painter, body, kind, spin, grown, alpha);
+    return;
+  }
+  groundRing(painter, feetRing(body, GLYPH_OUTER * grown), GLYPH_RING, alpha);
+  paintInnerRing(painter, body, grown, alpha);
   if (grown < GLYPH_MARKS_FROM) {
     return;
   }
@@ -314,8 +445,33 @@ export function glyphSpin(frame: OnBodyFrame): number {
   return (elapsed(frame) / GLYPH_TURN_SECONDS) * (TURN / 6);
 }
 
-/** A glyph of `kind` marks, drawn in over 0.6 s; its end thins it and fades it over 400 ms. */
-export function glyph(kind: GlyphMark): OnBodyArt {
+/**
+ * The front half of a ring on the feet ellipse, `reach` px to either side: an
+ * end paints over the body, and this half never crosses the legs.
+ */
+function frontArc(painter: SignaturePainter, body: EtherBody, reach: number, alpha: number): void {
+  groundRing(painter, feetArc(body, feetScale(body, reach), 0, TURN / 2), GLYPH_RING, alpha, false);
+}
+
+/** A glyph picked up, `seconds` into its end: the front arc runs out from the feet in 250 ms. */
+function paintPickUp(painter: SignaturePainter, frame: OnBodyFrame, seconds: number): void {
+  const k = seconds / ARC_SECONDS;
+  if (k >= 1) {
+    return;
+  }
+  if (frame.reducedMotion) {
+    frontArc(painter, frame, ARC_STILL, 1);
+  } else {
+    frontArc(painter, frame, ARC_FROM + (ARC_TO - ARC_FROM) * k, 1 - k * 0.6);
+  }
+}
+
+/**
+ * A glyph of `kind`, drawn in over 0.6 s; its end thins it and fades it over
+ * 400 ms. One of the five structures flashes the front arc too when a skill
+ * spent it, whichever skill: Elemental Power's is its tenth spell.
+ */
+export function glyph(kind: GlyphKind): OnBodyArt {
   return {
     paintUnder(painter, frame) {
       if (holds(frame)) {
@@ -332,6 +488,9 @@ export function glyph(kind: GlyphMark): OnBodyArt {
       paint(painter, frame, t) {
         if (!frame.reducedMotion) {
           paintGlyph(painter, frame, kind, glyphSpin(frame), 1, GLYPH_THIN * (1 - t));
+        }
+        if (!isMark(kind) && frame.spentBy !== null) {
+          paintPickUp(painter, frame, t * GLYPH_END_SECONDS);
         }
       },
     },
