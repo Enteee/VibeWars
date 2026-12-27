@@ -887,6 +887,9 @@ const FLOURISHES: readonly string[] = [
  * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
  * Imbue Health (#6036) crosses from the Dervish to the ally before the Monk's
  * bloom opens there, and is over at 1 s; holy-pious.test.ts tests it.
+ * The six cleanses with no attribute (#6112) wipe, lift or draw only from a body
+ * that lost a status, and Empathic Removal pours only on one its heal reached;
+ * holy-remnant.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -938,6 +941,12 @@ const HEALS: readonly string[] = [
   "monk.extinguish",
   "monk.convert-hexes",
   "monk.divert-hexes",
+  "monk.remove-hex",
+  "monk.purge-conditions",
+  "monk.signet-of-removal",
+  "monk.purge-signet",
+  "monk.empathic-removal",
+  "monk.martyr",
   "monk.amity",
   "monk.rebirth",
   "monk.signet-of-devotion",

@@ -7,6 +7,7 @@ import { HOLY_FAVOR_SIGNATURES } from "../holy-favor.js";
 import { HOLY_GUARD_SIGNATURES } from "../holy-guard.js";
 import { HOLY_MEND_SIGNATURES } from "../holy-mend.js";
 import { HOLY_PARTY_SIGNATURES } from "../holy-party.js";
+import { HOLY_REMNANT_SIGNATURES } from "../holy-remnant.js";
 import { HOLY_STATUSES_SIGNATURES } from "../holy-statuses.js";
 import { HOLY_STRIKES_SIGNATURES } from "../holy-strikes.js";
 import { HOLY_VOW_SIGNATURES } from "../holy-vow.js";
@@ -23,6 +24,7 @@ export const MONK_SIGNATURES: SignatureTable = {
   ...HOLY_GUARD_SIGNATURES,
   ...HOLY_BOND_SIGNATURES,
   ...HOLY_CLEANSE_SIGNATURES,
+  ...HOLY_REMNANT_SIGNATURES,
   ...HOLY_FAVOR_SIGNATURES,
   ...HOLY_VOW_SIGNATURES,
 };
