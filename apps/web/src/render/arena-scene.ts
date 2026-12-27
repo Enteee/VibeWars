@@ -514,6 +514,7 @@ import {
   areaArtOf,
   castCorpses,
   closestMinion,
+  diedWearing,
   exploitedBy,
   onBodyOf,
   pulsesBetween,
@@ -1457,8 +1458,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly conditions: ReadonlyMap<string, string | undefined>;
     /** Its caster's enchantments as the strike was added (#6035). */
     readonly casterEnchantments: number;
-    /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
-    readonly sourceId: string | undefined;
+    /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer; a `diedBearer` (#6116) once found. */
+    sourceId: string | undefined;
     readonly seen: Map<
       string,
       {
@@ -5649,7 +5650,8 @@ export class ArenaScene extends Phaser.Scene {
    * A strike's caster's step and the corpse it exploited (#5411), each
    * pinned once found: the step from where its caster stood the snapshot
    * before, the corpse within its skill's reach of where it stood before
-   * the step.
+   * the step. So is the bearer whose death it pays for (#6116): the message
+   * is read before the snapshot of the death is drawn.
    */
   private resolveStrike(
     live: (typeof this.signatureStrikes)[number],
@@ -5659,6 +5661,9 @@ export class ArenaScene extends Phaser.Scene {
     const was = live.before.find((body) => body.id === strike.casterId)?.position;
     if (strike.stepped && live.step === undefined && was !== undefined) {
       live.step = stepOf(was, caster.position, caster.radius);
+    }
+    if (live.art.diedBearer !== undefined) {
+      live.sourceId ??= diedWearing(live.art.diedBearer, live.before, this.drawnActors);
     }
     const rule = getSkill(strike.skillId)?.corpse;
     if (rule !== undefined && live.exploited === undefined) {

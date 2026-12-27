@@ -533,6 +533,7 @@ export const NECROMANCER_STATUSES: Readonly<Record<NecromancerStatusId, StatusDe
           },
         ],
         target: "bearer",
+        logsArea: true,
         skillId: "necromancer.icy-veins",
       },
     ],
