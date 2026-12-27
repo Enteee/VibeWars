@@ -12,13 +12,16 @@
  * **glyph** lies under the feet on the feet ellipse, two rings and six marks,
  * or for the five of the second board (#6111,
  * docs/art/5273-ether-glyphs-study.md) rings of their own structure;
- * the **prism** folds up round the body.
+ * the **prism** folds up round the body. A conjure (#6124) is the **tie**, the
+ * ribbon knotted at the weapon hand with its element in the hem, which flares
+ * on each blow the conjure adds to and fades at its end.
  *
  * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
  * Every look is pure. Under reduced motion the glyph does not turn,
  * Attunement's light sits at the shoulder, Prodigy's beads hang, the prism is
- * still, and the ends are gone at once, but for a spent glyph's still front arc
- * and a released sash's still, half off the chest.
+ * still, a tie's flare is one held ring, and the ends are gone at once, but for
+ * a spent glyph's still front arc and a released sash's still, half off the
+ * chest.
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
@@ -54,6 +57,7 @@ import {
   type EtherBody,
 } from "./ether-vocab.js";
 import type { Box } from "./graphics-cull.js";
+import { weaponHand } from "./holy-cleanse.js";
 import { bodyBounds, clamp01, easeOut, elapsed, holds, TURN } from "./signature-kit.js";
 import type {
   OnBodyArt,
@@ -77,6 +81,10 @@ export const SASH_IDS = [
   "water-attunement",
 ] as const;
 export type SashId = (typeof SASH_IDS)[number];
+
+/** The conjures' statuses: worn at the weapon hand, no part of the sash. */
+export const TIE_IDS = ["conjure-flame", "conjure-frost", "conjure-lightning"] as const;
+export type TieId = (typeof TIE_IDS)[number];
 
 /** How long a mark takes to form, s. */
 const FORM_SECONDS = 0.4;
@@ -138,6 +146,25 @@ export const SASH_END_SECONDS = 0.4;
 export const SASH_LIFT = 6;
 const LIFT_STILL = 3;
 
+/** The tie (#6124): its knot and its tails' length, px, and how far aside each tail hangs. */
+export const TIE_KNOT = 2.8;
+export const TIE_TAIL = 10;
+const TAILS_ASIDE = [3.6, -1.4] as const;
+const TAIL_STEPS = 6;
+/** The element, in the hem alone, laid on strong under tails and knot: the one place a conjure shows it. */
+const TIE_HEMS: Readonly<Record<TieId, number>> = {
+  "conjure-flame": ETHER_FIRE,
+  "conjure-frost": ETHER_WATER,
+  "conjure-lightning": ETHER_AIR,
+};
+const TAIL_HEM = { wide: 2.1, alpha: 0.7 };
+const KNOT_HEM = { wide: 1.7, alpha: 0.6 };
+/** The tie's flare on its blow: the knot this much wider, the ring off the hand from and to, px, and where it holds still. */
+const KNOT_WIDER = 0.5;
+const TIE_RING_FROM = 2;
+const TIE_RING_TO = 6;
+const TIE_RING_STILL = 4;
+
 /** The prism: six facets at r+3.5; it folds up in 200 ms out of a 20 px ring. */
 const PRISM_OUT = 3.5;
 const PRISM_FOLD_SECONDS = 0.2;
@@ -189,7 +216,7 @@ export function lightAt(frame: OnBodyFrame): number {
   return (1 - LIGHT_LENGTH) * (1 - Math.abs(1 - 2 * phase));
 }
 
-/** How far an attunement's light still flares, 1..0 over 300 ms from its beat; held whole under reduced motion. */
+/** How far an attunement's light or a tie still flares, 1..0 over 300 ms from its beat; held whole under reduced motion. */
 function flareOf(frame: OnBodyFrame): number {
   const since = frame.firedAt === null ? Infinity : frame.clock - frame.firedAt;
   if (since < 0 || since >= FLARE_SECONDS) {
@@ -368,6 +395,94 @@ export const FIRE_SASH = sash("fire-attunement");
 export const WATER_SASH = sash("water-attunement");
 export const AIR_SASH = sash("air-attunement");
 export const EARTH_SASH = sash("earth-attunement");
+
+// --- The tie ---------------------------------------------------------------------
+
+/** The knot at the weapon hand and its two tails, `grown` 0..1 of their length, the knot `wider` by a share. */
+function paintTied(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  own: TieId,
+  grown: number,
+  lit: number,
+  wider = 0,
+): void {
+  const hand = weaponHand(frame);
+  const hem = TIE_HEMS[own];
+  const tails = TAILS_ASIDE.map((aside) =>
+    Array.from({ length: TAIL_STEPS + 1 }, (_, index) => {
+      const along = index / TAIL_STEPS;
+      return {
+        x: hand.x + aside * along * (2 - along),
+        y: hand.y + TIE_TAIL * grown * along,
+      };
+    }),
+  );
+  painter.lineStyle(SASH_WIDTH * TAIL_HEM.wide, hem, TAIL_HEM.alpha * lit);
+  for (const tail of tails) {
+    painter.strokePoints(tail, false);
+  }
+  for (const tail of tails) {
+    ribbon(painter, tail, SASH_WIDTH, lit, hem);
+  }
+  // The hem keeps its size in a flare, so the flare's ring runs out past it.
+  painter.fillStyle(hem, KNOT_HEM.alpha * lit);
+  painter.fillCircle(hand.x, hand.y, TIE_KNOT * KNOT_HEM.wide);
+  bead(painter, hand, TIE_KNOT * (1 + wider), lit, hem);
+}
+
+/** The tie's flare for 300 ms from its blow: the knot white, a ring in the element's tint running off the hand. */
+function paintTieFlare(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  own: TieId,
+  flare: number,
+): void {
+  const hand = weaponHand(frame);
+  painter.fillStyle(ETHER_CORE, 0.95 * flare);
+  painter.fillCircle(hand.x, hand.y, TIE_KNOT * (1 + KNOT_WIDER * flare));
+  // `flareOf` falls with the square of the time since the blow: its root runs evenly.
+  const run = Math.sqrt(1 - flare);
+  const reach = frame.reducedMotion
+    ? TIE_RING_STILL
+    : TIE_RING_FROM + (TIE_RING_TO - TIE_RING_FROM) * run;
+  painter.lineStyle(1.4, TIE_HEMS[own], 0.95 * flare);
+  painter.strokeCircle(hand.x, hand.y, reach);
+}
+
+/** A conjure's worn look: it says nothing of the weapon, so on a wrong one it never flares. */
+function tie(own: TieId): OnBodyArt {
+  return {
+    paintUnder() {
+      // The tie hangs at the hand; nothing lies at the feet.
+    },
+    paintOver(painter, frame) {
+      if (!holds(frame)) {
+        return;
+      }
+      const flare = flareOf(frame);
+      const formed = formedOf(frame);
+      paintTied(painter, frame, own, formed, formed, KNOT_WIDER * flare);
+      if (flare > 0) {
+        paintTieFlare(painter, frame, own, flare);
+      }
+    },
+    bounds: WORN_BOUNDS,
+    // It runs out or is stripped, never picked up: the plain fade, whatever ended it.
+    end: {
+      seconds: SASH_END_SECONDS,
+      paint(painter, frame, t) {
+        if (!frame.reducedMotion) {
+          paintTied(painter, frame, own, 1, 1 - t);
+        }
+      },
+    },
+  };
+}
+
+export const FLAME_TIE = tie("conjure-flame");
+export const FROST_TIE = tie("conjure-frost");
+export const LIGHTNING_TIE = tie("conjure-lightning");
 
 // --- The glyph -------------------------------------------------------------------
 

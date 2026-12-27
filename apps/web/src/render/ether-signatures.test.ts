@@ -2,13 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
   BEAT_SECONDS,
   BEATS,
+  BLOW_FROM,
+  BLOW_SECONDS,
+  BLOW_TO,
   BOON_ALLY_BEADS,
   BOON_CASTER_BEADS,
   BOON_SELF_BEADS,
   BURST,
   SURGE_WIDTH,
 } from "./ether-signatures.js";
-import { ETHER_CORE, ETHER_HARM, ETHER_HEM, ETHER_SILVER, etherBloom } from "./ether-vocab.js";
+import {
+  chestOf,
+  ETHER_AIR,
+  ETHER_CORE,
+  ETHER_FIRE,
+  ETHER_HARM,
+  ETHER_HEM,
+  ETHER_SILVER,
+  ETHER_WATER,
+  etherBloom,
+} from "./ether-vocab.js";
 import { hit, marks, nearCaster, strike, type Mark } from "./signatures/test-support.js";
 import { signatureOf, type ImpactArt, type ImpactFrame } from "./skill-signatures.js";
 
@@ -257,6 +270,61 @@ describe("Energy Blast's land (#5386)", () => {
       expect(point.x).toBeLessThanOrEqual(box.right);
       expect(point.y).toBeGreaterThanOrEqual(box.top);
       expect(point.y).toBeLessThanOrEqual(box.bottom);
+    }
+  });
+});
+
+describe("the conjures' blow (Ether C)", () => {
+  const BLOWS = [
+    ["conjure-flame", ETHER_FIRE],
+    ["conjure-frost", ETHER_WATER],
+    ["conjure-lightning", ETHER_AIR],
+  ] as const;
+  const victim = hit();
+  const chest = chestOf({ at: victim.at, tall: victim.tall, radius: 14 });
+  const right = (mark: Mark | undefined): number => (mark?.points[1]?.x ?? NaN) - chest.x;
+
+  it.each(BLOWS)("%s has the family's cast, a worn tie and its own strike", (id) => {
+    const entry = signatureOf(`elementalist.${id}`);
+    expect(entry?.cast).toBe(signatureOf("elementalist.glyph-of-energy")?.cast);
+    expect(entry?.onBody).toBeDefined();
+    expect(entry?.impact?.energyOnly).toBeUndefined();
+  });
+
+  it.each(BLOWS)("%s rings the victim's chest in its tint, 5 to 14 px in 350 ms", (id, tint) => {
+    const at = (age: number): Mark[] => drawn(impactOf(id), strike(age));
+    const ring = (age: number): Mark[] => at(age).filter((mark) => mark.name === "strokeCircle");
+    expect(ring(0).map((mark) => mark.colour)).toEqual([tint]);
+    expect(right(ring(0)[0])).toBeCloseTo(BLOW_FROM, 5);
+    expect(right(ring(0.349)[0])).toBeCloseTo(BLOW_TO, 1);
+    expect(ring(0.36)).toEqual([]);
+    // A pin at the chest, and a bead thrown to either side of it.
+    const pin = at(0.2).filter(
+      (mark) => mark.colour === ETHER_CORE && Math.abs(right(mark) - mark.width) < 1e-6,
+    );
+    expect(pin).toHaveLength(1);
+    const silver = at(0.2).filter((mark) => mark.colour === ETHER_SILVER);
+    const sides = silver.map((mark) => right(mark) - mark.width);
+    expect(sides).toHaveLength(2);
+    expect(sides[0]).toBeCloseTo(-(sides[1] ?? NaN), 5);
+    expect(sides[1]).toBeGreaterThan(0);
+  });
+
+  it.each(BLOWS)("%s paints each victim alone, its bearer in view or not", (id) => {
+    const art = impactOf(id);
+    const away = strike(0.2, { caster: undefined, casterFeet: undefined });
+    expect(drawn(art, away)).toEqual(drawn(art, strike(0.2)));
+    expect(drawn(art, strike(0.2, { hits: [] }))).toEqual([]);
+    expect(drawn(art, strike(0.2, { hits: [hit({ damage: 0, marked: true })] }))).toEqual([]);
+  });
+
+  it.each(BLOWS)("%s is one still for its 0.5 s under reduced motion, and then gone", (id) => {
+    const at = (age: number, reducedMotion: boolean): Mark[] =>
+      drawn(impactOf(id), strike(age, { reducedMotion }));
+    expect(at(0.02, true).length).toBeGreaterThan(0);
+    expect(at(0.02, true)).toEqual(at(0.48, true));
+    for (const reducedMotion of [false, true]) {
+      expect(at(BLOW_SECONDS, reducedMotion)).toEqual([]);
     }
   });
 });

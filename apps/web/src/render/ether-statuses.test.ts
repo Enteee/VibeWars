@@ -29,8 +29,13 @@ import {
   SASH_LIFT,
   sashOwner,
   strungBeads,
+  TIE_IDS,
+  TIE_KNOT,
+  TIE_TAIL,
   type SashId,
+  type TieId,
 } from "./ether-statuses.js";
+import { weaponHand } from "./holy-cleanse.js";
 import { bodyArt, marks, onBody, type Mark } from "./signatures/test-support.js";
 import type { OnBodyFrame } from "./skill-signatures.js";
 
@@ -43,7 +48,7 @@ const STRUCTURES = [
   "glyph-of-essence",
   "glyph-of-elemental-power",
 ] as const;
-const WORN = [...SASH_IDS, ...GLYPHS, ...STRUCTURES, "ether-prism"] as const;
+const WORN = [...SASH_IDS, ...GLYPHS, ...STRUCTURES, "ether-prism", ...TIE_IDS] as const;
 
 /** Every sash status `worn` paints on one body, in the scene's order, as one list of marks. */
 function body(worn: readonly SashId[], at: Partial<OnBodyFrame> = {}): Mark[] {
@@ -488,5 +493,114 @@ describe("the elements' attunements and the sash's ends (Ether B)", () => {
     expect(still(1)).toEqual([]);
     const [rest] = sashLine(onBody(15));
     expect(still(0.1)[0]?.points[0]?.y).toBeCloseTo((rest?.y ?? 0) - 3, 5);
+  });
+});
+
+describe("the conjures' tie (Ether C)", () => {
+  const TIES = [
+    ["conjure-flame", ETHER_FIRE],
+    ["conjure-frost", ETHER_WATER],
+    ["conjure-lightning", ETHER_AIR],
+  ] as const;
+  const over = (id: TieId, clock: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) => bodyArt(skillOf(id)).paintOver(painter, onBody(clock, at)));
+  const end = (id: TieId, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) => bodyArt(skillOf(id)).end?.paint(painter, onBody(15, at), t));
+  const rings = (drawn: readonly Mark[]): Mark[] =>
+    drawn.filter((mark) => mark.name === "strokeCircle");
+  /** How far a circle's right extreme lies off `x`: its radius, when centred there. */
+  const reach = (mark: Mark | undefined, x: number): number => (mark?.points[1]?.x ?? NaN) - x;
+
+  it.each(TIES)("%s ties one knot at the weapon hand, two tails 10 px down", (id, tint) => {
+    const drawn = over(id, 12.5);
+    const hand = weaponHand(onBody(12.5));
+    const knots = drawn.filter(
+      (mark) => mark.name === "fillCircle" && mark.colour === ETHER_SILVER,
+    );
+    expect(knots.map((mark) => mark.width)).toEqual([TIE_KNOT]);
+    expect(reach(knots[0], hand.x)).toBeCloseTo(TIE_KNOT, 5);
+    const tails = drawn.filter(
+      (mark) => mark.name === "strokePoints" && mark.colour === ETHER_SILVER,
+    );
+    expect(tails).toHaveLength(2);
+    for (const tail of tails) {
+      expect(tail.points[0]).toEqual(hand);
+      expect(tail.points.at(-1)?.y).toBeCloseTo(hand.y + TIE_TAIL, 5);
+    }
+    // The element is in the hem alone: wider than the silver, under each tail and under the knot.
+    const colours = new Set(drawn.map((mark) => mark.colour));
+    expect(colours).toEqual(new Set([tint, ETHER_DEEP, ETHER_SILVER, ETHER_CORE]));
+    const hems = drawn.filter((mark) => mark.colour === tint);
+    for (const [name, silver] of [
+      ["strokePoints", tails],
+      ["fillCircle", knots],
+    ] as const) {
+      const under = hems.filter((mark) => mark.name === name);
+      expect(under).toHaveLength(2 * silver.length);
+      expect(Math.min(...under.map((mark) => mark.width))).toBeGreaterThan(silver[0]?.width ?? 0);
+    }
+  });
+
+  it("drops with the hand of a body knocked down", () => {
+    const [up, down] = [onBody(12.5, { tall: 28 }), onBody(12.5, { tall: 14 })];
+    const drop = weaponHand(down).y - weaponHand(up).y;
+    expect(drop).toBeGreaterThan(0);
+    const standing = over("conjure-flame", 12.5, { tall: 28 });
+    const lying = over("conjure-flame", 12.5, { tall: 14 });
+    for (const [index, mark] of lying.entries()) {
+      expect(mark.points[0]?.y).toBeCloseTo((standing[index]?.points[0]?.y ?? NaN) + drop, 5);
+    }
+  });
+
+  it.each(TIES)(
+    "%s flares for 300 ms after its blow, a ring in its tint off the hand",
+    (id, tint) => {
+      const plain = over(id, 12.5, { firedAt: null });
+      expect(rings(plain)).toEqual([]);
+      const hand = weaponHand(onBody(12.5));
+      const at = (since: number): Mark[] => over(id, 12.5, { firedAt: 12.5 - since });
+      const [first, later] = [rings(at(0)), rings(at(0.2))];
+      expect(first.map((mark) => mark.colour)).toEqual([tint]);
+      expect(reach(first[0], hand.x)).toBeCloseTo(2, 5);
+      expect(reach(later[0], hand.x)).toBeGreaterThan(2);
+      expect(reach(later[0], hand.x)).toBeLessThan(6);
+      expect(later[0]?.alpha).toBeLessThan(first[0]?.alpha ?? 0);
+      const knot = at(0).filter((mark) => mark.name === "fillCircle" && mark.colour === ETHER_CORE);
+      expect(Math.max(...knot.map((mark) => mark.width))).toBeCloseTo(TIE_KNOT * 1.5, 5);
+      expect(at(FLARE_SECONDS + 0.001)).toEqual(plain);
+    },
+  );
+
+  it("stays inside r+6 with all three on, flaring", () => {
+    for (const radius of [14, 14 * FORM_SCALE]) {
+      for (const tall of [radius, 3 * radius]) {
+        for (const firedAt of [12.5, 12.35, 12.21]) {
+          const drawn = TIE_IDS.flatMap((id) => over(id, 12.5, { radius, tall, firedAt }));
+          for (const point of drawn.flatMap((mark) => mark.points)) {
+            expect(Math.abs(point.x - 200)).toBeLessThanOrEqual(radius + 6);
+            expect(point.y).toBeGreaterThanOrEqual(300 - tall - radius - 6);
+            expect(point.y).toBeLessThanOrEqual(300 + radius + 6);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(TIE_IDS)("%s only fades over 0.4 s, whatever ended it", (id) => {
+    expect(bodyArt(skillOf(id)).end?.seconds).toBe(SASH_END_SECONDS);
+    const peak = (t: number): number => Math.max(...end(id, t).map((mark) => mark.alpha));
+    expect(peak(0.75)).toBeLessThan(peak(0.25));
+    expect(end(id, 1)).toEqual([]);
+    const plain = end(id, 0.5);
+    expect(end(id, 0.5, { spentBy: "elementalist.fireball" })).toEqual(plain);
+    expect(end(id, 0.5, { releasedBy: skillOf("second-wind") })).toEqual(plain);
+  });
+
+  it.each(TIE_IDS)("%s flares as one still under reduced motion, its ring at 4 px", (id) => {
+    const at = (since: number): Mark[] =>
+      over(id, 12.5, { firedAt: 12.5 - since, reducedMotion: true });
+    expect(at(0.02)).toEqual(at(0.28));
+    expect(reach(rings(at(0.1))[0], weaponHand(onBody(12.5)).x)).toBeCloseTo(4, 5);
+    expect(rings(at(FLARE_SECONDS + 0.001))).toEqual([]);
   });
 });
