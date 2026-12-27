@@ -358,7 +358,7 @@ export function priced(count: number, smoke: CastArt): CastArt {
 const NO_SMOKE: CastArt = { paintGround: none, paintAir: none };
 
 /** A signet's cast: no smoke at the hand, it is not a spell; the smoke gathers at the feet. */
-const GATHER: CastArt = {
+export const GATHER: CastArt = {
   paintGround(painter, frame) {
     if (frame.beat.phase !== "casting") {
       return;
@@ -474,7 +474,7 @@ export const BLOOD_RENEWAL: SkillSignature = {
 // --- Awaken the Blood: the eyes --------------------------------------------------
 
 /** The eyes: share of the height up, radii apart, and the brow over them, radii. */
-const EYES_AT = 0.8;
+export const EYES_AT = 0.8;
 const EYES_APART = 0.3;
 const BROW_OVER = 0.14;
 
