@@ -1,10 +1,11 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { playsAtCaster } from "./combat-feedback.js";
 import { KEPT_KNOT, SMUDGE, smudgeSlot } from "./holy-bond.js";
 import { SMUDGE_MOST } from "./holy-cleanse.js";
 import { SIGN_CAST, VIGIL_CAST, VIGIL_POOL } from "./holy-party.js";
-import { HOLY_REMNANT_SIGNATURES } from "./holy-remnant.js";
+import { HOLY_REMNANT_SIGNATURES, POOL_RIM } from "./holy-remnant.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_EDGE, HOLY_MOTE } from "./holy-strikes.js";
 import {
@@ -451,11 +452,21 @@ describe("the kept bonds and the resurrections (Monk B) (#6122)", () => {
     };
 
     it("runs dry by its width, its light and its edge as strong to the end", () => {
-      expect(across(edgeAt(10))).toBeCloseTo(VIGIL_POOL, 1);
-      expect(across(edgeAt(25))).toBeCloseTo(VIGIL_POOL / 2, 1);
+      expect(across(edgeAt(10))).toBeCloseTo(POOL_RIM + VIGIL_POOL, 1);
+      expect(across(edgeAt(25))).toBeCloseTo(POOL_RIM + VIGIL_POOL / 2, 1);
       const alphas = (clock: number): number[] => poolAt(clock).map((mark) => mark.alpha);
       expect(alphas(25)).toEqual(alphas(10));
       expect(alphas(39)).toEqual(alphas(10));
+    });
+
+    it("keeps the whole pool in its box", () => {
+      const box = art.bounds(0, 0, 0, ACTOR_RADIUS);
+      for (const point of poolAt(10, { at: { x: 0, y: 0 } }).flatMap((mark) => mark.points)) {
+        expect(point.x).toBeGreaterThanOrEqual(box.left);
+        expect(point.x).toBeLessThanOrEqual(box.right);
+        expect(point.y).toBeGreaterThanOrEqual(box.top);
+        expect(point.y).toBeLessThanOrEqual(box.bottom);
+      }
     });
 
     it("is gone at its end, with no end beat, and never there without a time to run", () => {

@@ -61,6 +61,8 @@ import { ellipse } from "./water-strikes.js";
 const LANDED_SECONDS = 0.3;
 const LANDED_FADE = 0.15;
 
+/** What Vengeance's pool is wide as it runs dry, px: the body's rim, where the drain still shows. */
+export const POOL_RIM = 11;
 /** The line round Vengeance's pool, px: its drain on ground as pale as the glow. */
 const POOL_EDGE = 0.8;
 /** How flat that pool lies: the vigil's. */
@@ -199,7 +201,7 @@ export const MARTYR: SkillSignature = { cast: HOLY_CAST, impact: MARTYR_DRAW };
 export const HOLY_VEIL: SkillSignature = {
   cast: HOLY_CAST,
   onBody: KEPT_KNOT,
-  impact: { ...cleanse({ smudges: () => 0, panes: hexesUpTo(1) }), removalHits: true },
+  impact: cleanse({ smudges: () => 0, panes: hexesUpTo(1) }),
 };
 
 /**
@@ -249,20 +251,22 @@ export const LIGHT_OF_DWAYNA: SkillSignature = {
 
 /**
  * Vengeance's pool (#6122): the vigil's, left under the raised body and
- * narrowing to nothing as its time runs out. The death is the renderer's.
+ * narrowing to the body's rim as its time runs out. The death is the renderer's.
  */
 const VENGEANCE_POOL: OnBodyArt = {
   paintUnder(painter, { at, clock, startedAt, endsAt }) {
     if (startedAt === null || endsAt === null || clock >= endsAt) {
       return;
     }
-    const across = VIGIL_POOL * (1 - clamp01((clock - startedAt) / (endsAt - startedAt)));
+    const left = 1 - clamp01((clock - startedAt) / (endsAt - startedAt));
+    const across = POOL_RIM + VIGIL_POOL * left;
     layPool(painter, at, across, POOL_FLAT, 1);
     painter.lineStyle(POOL_EDGE, HOLY_EDGE, 0.8);
     painter.strokePoints(ellipse(at, across, POOL_FLAT), true);
   },
   paintOver: none,
-  bounds: bodyBounds(1, 6),
+  // layPool's outer ellipse is a quarter wider than the pool.
+  bounds: bodyBounds(0, 1.25 * (POOL_RIM + VIGIL_POOL)),
 };
 
 /** Vengeance (#6122): the vigil and the rise, then the pool kept until it runs dry. */
