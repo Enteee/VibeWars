@@ -616,6 +616,13 @@ describe("the death payoffs (Dark souls 2) (#6116)", () => {
     expect(drawn(ICY, frameOf(0.1, [cast], area))).toEqual([]);
   });
 
+  it("Icy Veins bursts nothing when its own cast killed the target, unmarked", () => {
+    const killed = hit({ damage: 50, targeted: true });
+    for (const age of [0.1, BURST_SECONDS + 0.01]) {
+      expect(drawn(ICY, frameOf(age, [killed]))).toEqual([]);
+    }
+  });
+
   it("Icy Veins under reduced motion is open at once, a soul at each foe, for 0.3 s", () => {
     const at = { at: { x: 250, y: 300 }, radius: 80, reducedMotion: true };
     const still = (age: number): Mark[] => drawn(ICY, frameOf(age, [hit({ damage: 50 })], at));

@@ -762,9 +762,9 @@ export function paintVeins(
   painter.fillCircle(heart.x, heart.y, 2);
 }
 
-/** Whether a frame is the burst at a bearer's death, not the cast that put the veins on. */
+/** Whether a frame is the burst at a bearer's death, not the cast: that has a target, veins put on or not. */
 function bursts(frame: ImpactFrame): boolean {
-  return !frame.hits.some((hit) => hit.marked);
+  return !frame.hits.some((hit) => hit.marked || hit.targeted);
 }
 
 /**
