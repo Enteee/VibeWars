@@ -622,6 +622,9 @@ describe("the signature registry (#5272)", () => {
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
  * So is Way of the Lotus (#6039): the glint only on its trigger's own Energy:
  * steel-ways.test.ts tests it.
+ * So are the elements' attunements and Second Wind (#6121): the beads only with
+ * `energy`, Second Wind's bloom only on a hit healed, each a still for its
+ * 0.9 s under reduced motion: ether-signatures.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "assassin.way-of-the-lotus",
@@ -653,6 +656,11 @@ const FLOURISHES: readonly string[] = [
   "elementalist.ether-renewal",
   "elementalist.master-of-magic",
   "elementalist.elemental-attunement",
+  "elementalist.fire-attunement",
+  "elementalist.water-attunement",
+  "elementalist.air-attunement",
+  "elementalist.earth-attunement",
+  "elementalist.second-wind",
   "necromancer.ulcerous-lungs",
   "necromancer.enfeeble",
   "necromancer.enfeebling-blood",
