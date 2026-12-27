@@ -53,3 +53,7 @@ A scene that cannot make its shot now fails the build at once, so a map or
 balance change that breaks a shot is found by the next dry run, not hidden by
 luck. The lobby is still real-time with a pumped clock; its frames are not
 recorded, and `promo:check` shows whether that matters.
+
+A captured event is `own` only when the player acts: damage it takes does not
+count. The fight driver holds its target while it is a living foe in spell
+range, since a new target restarts the swing (#6118).

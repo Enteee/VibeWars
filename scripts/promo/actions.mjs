@@ -80,35 +80,58 @@ export async function castAt(page, slot) {
   await page.keyboard.press(`Digit${String(slot)}`);
 }
 
-/** How long a pressed skill may take to start, ms: the player walks into its range first. */
+/** How long a pressed skill may take to start, ms, when the player walks into its range first. */
 const APPROACH_MS = 6000;
+/** The same for a skill already in range, ms. */
+const START_MS = 1000;
+/** The fight holds its target up to here: RANGE_SPELL in game-core distances.ts. */
+const HOLD_UNITS = 420;
+/** An ally out of heal range is not clicked again for this long, s: each click drops the swing. */
+const HEAL_RETRY_SECONDS = 3;
 /** Past a cast's activation, the aftercast before the next press, ms (#4646). */
 const AFTERCAST_MS = 750;
 /**
  * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
- * shows it casting, at most `APPROACH_MS` while the player walks into
- * range, then its activation and the aftercast. Another key pressed
- * sooner cuts the cast off. Says whether it started.
+ * shows it casting, at most `startMs`, then until it stops, done or
+ * interrupted. A cast that ran its course gets the aftercast too, since
+ * another key pressed sooner cuts it off. Says whether it started.
  *
  * @param {import("@playwright/test").Page} page
  * @param {Steps} stepper
  * @param {number} slot
  * @param {number} castSeconds  the skill's activation; 0 for an instant one
+ * @param {number} startMs
  */
-async function castOut(page, stepper, slot, castSeconds) {
-  let started = castSeconds === 0;
-  for (let waited = 0; !started && waited < APPROACH_MS; waited += 250) {
+async function castOut(page, stepper, slot, castSeconds, startMs) {
+  if (castSeconds === 0) {
+    await stepper.steps(frames(AFTERCAST_MS));
+    return true;
+  }
+  const casting = async () => (await readHud(page)).states[slot - 1]?.casting === true;
+  let started = false;
+  for (let waited = 0; !started && waited < startMs; waited += 250) {
     await stepper.steps(frames(250));
-    started = (await readHud(page)).states[slot - 1]?.casting === true;
+    started = await casting();
   }
-  if (started) {
-    await stepper.steps(frames(castSeconds * 1000 + AFTERCAST_MS));
+  if (!started) {
+    return false;
   }
-  return started;
+  const activationMs = castSeconds * 1000;
+  let ran = 0;
+  // A slowed cast runs longer than its activation, at most about twice.
+  for (let still = true; still && ran < 2 * activationMs; ran += 250) {
+    await stepper.steps(frames(250));
+    still = await casting();
+  }
+  // It was first seen casting up to one poll late.
+  if (ran >= activationMs - 250) {
+    await stepper.steps(frames(AFTERCAST_MS));
+  }
+  return true;
 }
 
 /**
- * Cast one damage skill at the nearest foe (#4646): Tab takes it, one
+ * Cast one damage skill at a foe (#4646): `targetKey` takes it, one
  * ready slot whose skill damages it is pressed, and the cast is waited
  * out (`castOut`), so no key cuts it off. With `approach` the player
  * walks into range of a far foe; without it (a terrace to keep) a far
@@ -119,13 +142,24 @@ async function castOut(page, stepper, slot, castSeconds) {
  * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
  * @param {(skillId: string) => number} castSeconds  a skill's activation
  * @param {boolean} approach
- * @param {string} [targetKey]  the key that takes the foe: Tab cycles to the next one each time, KeyC always the closest
+ * @param {string | null} [targetKey]  the key that takes the foe: Tab cycles to the next one each time, KeyC always the closest; null keeps the target
+ * @param {number} [idleMs]  stepped when there is nothing to press
  * @returns {Promise<string>}  what it did, for the try's log
  */
-export async function castOne(page, stepper, damages, castSeconds, approach, targetKey = "Tab") {
-  await page.keyboard.press(targetKey);
-  // A frame, so the HUD measures the range to the foe just taken.
-  await stepper.steps(1);
+export async function castOne(
+  page,
+  stepper,
+  damages,
+  castSeconds,
+  approach,
+  targetKey = "Tab",
+  idleMs = 500,
+) {
+  if (targetKey !== null) {
+    await page.keyboard.press(targetKey);
+    // A frame, so the HUD measures the range to the foe just taken.
+    await stepper.steps(1);
+  }
   const hud = await readHud(page);
   const ready = hud.slots.flatMap((id, i) => {
     const state = hud.states[i];
@@ -133,11 +167,12 @@ export async function castOne(page, stepper, damages, castSeconds, approach, tar
   });
   const pick = ready.find(({ state }) => approach || !state.far);
   if (pick === undefined) {
-    await stepper.steps(frames(500));
+    await stepper.steps(frames(idleMs));
     return ready.length === 0 ? "no damage skill ready" : "foe out of range";
   }
   await page.keyboard.press(`Digit${String(pick.slot)}`);
-  return (await castOut(page, stepper, pick.slot, castSeconds(pick.id)))
+  const startMs = approach ? APPROACH_MS : START_MS;
+  return (await castOut(page, stepper, pick.slot, castSeconds(pick.id), startMs))
     ? `cast ${pick.id}`
     : "no cast started";
 }
@@ -285,19 +320,22 @@ export async function healHurt(page, stepper, healRule, castSeconds) {
   if (hurt === undefined) {
     return "nobody hurt";
   }
+  const fits = hurt.self ? ON_SELF : ON_OTHER;
+  const usable = heals.filter((h) => fits.has(h.rule) && hud.states[h.slot - 1]?.ready === true);
+  if (usable.length === 0) {
+    return "no heal ready";
+  }
   // Dispatched: the stepped clock holds the frames Playwright's actionability check waits for.
   await page.locator(`.party-row[data-member="${hurt.id}"]`).dispatchEvent("click");
   // A frame, so the HUD measures the range to them.
   await stepper.steps(1);
   const states = (await readHud(page)).states;
-  const fits = hurt.self ? ON_SELF : ON_OTHER;
-  const ready = heals.filter((h) => fits.has(h.rule) && states[h.slot - 1]?.ready === true);
-  const heal = ready.find((h) => states[h.slot - 1]?.far !== true);
+  const heal = usable.find((h) => states[h.slot - 1]?.far !== true);
   if (heal === undefined) {
-    return ready.length === 0 ? "no heal ready" : "hurt ally out of range";
+    return "hurt ally out of range";
   }
   await page.keyboard.press(`Digit${String(heal.slot)}`);
-  if (!(await castOut(page, stepper, heal.slot, castSeconds(heal.id)))) {
+  if (!(await castOut(page, stepper, heal.slot, castSeconds(heal.id), START_MS))) {
     return "no cast started";
   }
   return hurt.self ? "healed self" : "healed an ally";
@@ -306,13 +344,18 @@ export async function healHurt(page, stepper, healRule, castSeconds) {
 /** Below this percent of health, self or an ally is healed before anything else (#4791). */
 const HEAL_BELOW = 60;
 
+/** When each take may next try to heal, stepper seconds. */
+const healAgain = /** @type {WeakMap<Steps, number>} */ (new WeakMap());
+
 /**
  * One beat of a fight the player takes part in (#4791), real inputs only:
  * a heal on self or an ally below `HEAL_BELOW` percent when one is ready,
- * else a damage skill on the nearest foe, else a plain attack (Space), which
- * also covers a spent bar. Says "dead" at once when the player has no row
- * left in the party window. Lasts about a second of stepped time, a cast
- * waited out.
+ * else a damage skill in range of the target, else a plain attack (Space).
+ * The target is held while it is a living foe within `HOLD_UNITS`, since
+ * a new one restarts the swing (#6118); Space keeps a swing running and
+ * resumes it after a knockdown, which no beat can prevent. Says "dead" at
+ * once when the player has no row left in the party window. Steps 250 ms
+ * when there is nothing to wait out.
  *
  * @param {import("@playwright/test").Page} page
  * @param {Steps} stepper
@@ -326,18 +369,32 @@ export async function actInFight(page, stepper, healRule, damages, castSeconds) 
   if (!hud.members.some((member) => member.self)) {
     return "dead";
   }
-  if (hud.members.some((member) => member.health < HEAL_BELOW)) {
+  const hurt = hud.members.some((member) => member.health < HEAL_BELOW);
+  if (hurt && stepper.seconds() >= (healAgain.get(stepper) ?? 0)) {
     const healed = await healHurt(page, stepper, healRule, castSeconds);
     if (healed.startsWith("healed")) {
       return healed;
     }
+    if (healed === "hurt ally out of range" || healed === "no cast started") {
+      healAgain.set(stepper, stepper.seconds() + HEAL_RETRY_SECONDS);
+    }
   }
-  const cast = await castOne(page, stepper, damages, castSeconds, true, "KeyC");
+  const { target } = await captureState(page);
+  if (target?.foe !== true || !target.alive || target.distance > HOLD_UNITS) {
+    await page.keyboard.press("KeyC");
+    await stepper.steps(1);
+    const taken = (await captureState(page)).target;
+    if (taken?.foe !== true || !taken.alive) {
+      await stepper.steps(frames(250));
+      return "no foe";
+    }
+  }
+  const cast = await castOne(page, stepper, damages, castSeconds, false, null, 0);
   if (cast.startsWith("cast ")) {
     return cast;
   }
   await page.keyboard.press("Space");
-  await stepper.steps(frames(600));
+  await stepper.steps(frames(250));
   return "attacked";
 }
 
@@ -388,12 +445,17 @@ export async function advance(page, stepper, ms) {
  * and which gates are open.
  *
  * @param {import("@playwright/test").Page} page
- * @returns {Promise<{ position: { x: number, y: number } | null, layer: number | null, gatesOpen: boolean[] }>}
+ * @returns {Promise<{ position: { x: number, y: number } | null, layer: number | null, gatesOpen: boolean[], target: { alive: boolean, foe: boolean, distance: number } | null }>}
  */
 export async function captureState(page) {
   return page.evaluate(() => {
     const read = /** @type {unknown} */ (Reflect.get(globalThis, "__captureState"));
-    const none = { position: null, layer: null, gatesOpen: /** @type {boolean[]} */ ([]) };
+    const none = {
+      position: null,
+      layer: null,
+      gatesOpen: /** @type {boolean[]} */ ([]),
+      target: null,
+    };
     return typeof read === "function"
       ? /** @type {typeof none} */ (Reflect.apply(read, globalThis, []))
       : none;
