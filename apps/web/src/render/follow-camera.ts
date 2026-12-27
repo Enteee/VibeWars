@@ -68,6 +68,8 @@ export interface FollowCamera {
    * `Default`, and the view snaps there with no glide.
    */
   restart(arena: Size): void;
+  /** The match jumped to another time (#6134): the view snaps to the body, its zoom kept. */
+  snap(): void;
   /** What it shows as of the last frame, or nothing before the first. */
   look(): CameraLook | undefined;
   /** What the HUD covers from now on, kept clear by the edge markers; none until this is called. */
@@ -195,6 +197,10 @@ export function attachFollowCamera(
     restart(next) {
       viewport.setArenaBounds(next.width, next.height);
       rig = createCameraRig();
+      teleportReadyAt = undefined;
+    },
+    snap() {
+      rig = { ...dropPan(rig), last: undefined };
       teleportReadyAt = undefined;
     },
     setCover(next) {

@@ -246,6 +246,11 @@ export class CombatParticles {
     }
   }
 
+  /** Every particle dies. */
+  public clear(): void {
+    this.step(Infinity);
+  }
+
   /** Ages every particle by `dtMs`; those past their life die. */
   public step(dtMs: number): void {
     if (this.live === 0) {

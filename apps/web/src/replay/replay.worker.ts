@@ -22,9 +22,10 @@ const post = (message: ReplayMessage): void => {
 function obey(command: ReplayCommand): void {
   switch (command.kind) {
     case "load": {
-      const { replay, map, matchRules, names } = command;
+      const { replay, map, matchRules, names, startTick } = command;
       player = createReplayPlayer(
-        createReplayRun(replay, map, matchRules, names),
+        () => createReplayRun(replay, map, matchRules, names),
+        startTick,
         replay.overrunBy !== null,
         post,
         {
@@ -47,6 +48,9 @@ function obey(command: ReplayCommand): void {
       return;
     case "speed":
       player?.setSpeed(command.speed);
+      return;
+    case "seek":
+      player?.seek(command.tick, command.seek);
       return;
   }
 }

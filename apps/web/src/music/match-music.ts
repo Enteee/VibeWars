@@ -34,6 +34,12 @@ export interface MatchMusic {
   snapshot(next: MatchSnapshot): void;
   /** While the connection is down the music holds where it was. */
   connectionChanged(state: ConnectionState): void;
+  /**
+   * The match jumped to another time (#6134): the hits and stings of the
+   * old one are forgotten, and the track plays on. `passed` is what lies
+   * before that time, and is not heard again.
+   */
+  reset(passed: { readonly start: boolean; readonly firstBlood: boolean }): void;
   /** A connection cannot unsubscribe, so this silences its handlers instead. */
   dispose(): void;
 }
@@ -310,6 +316,16 @@ export function attachMatchMusic(
     },
     connectionChanged(next) {
       online = next === "online";
+    },
+    reset({ start, firstBlood }) {
+      dealt.length = 0;
+      taken.length = 0;
+      combatSince = [];
+      stingMemory = {
+        ...FRESH_STINGS,
+        phase: start ? "active" : null,
+        bloodied: firstBlood,
+      };
     },
     dispose() {
       disposed = true;

@@ -1,6 +1,7 @@
 import type { DeckFootprint, FlagField, RelicField, Segment, Vec2 } from "@vibewars/game-core";
 import {
   ELITE_ZAISHEN_MAP,
+  MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   polygonSides,
   sightOn,
   teamBubble,
@@ -1055,8 +1056,21 @@ export async function startMatchView(
   let replayPlaying = true;
   /** It plays once it can be seen: not before the map and the bodies are in. */
   let replaySeen = false;
+  /** Its last tick has come, and a seek (#6134) holds what is shown. */
+  let replayOver = false;
+  let replaySeeking = false;
+  /** A seek landed, and no frame has drawn it yet. */
+  let replayLanded = false;
   const paceReplay = (): void => {
-    const pace = replayPlaying ? replaySpeed : 0;
+    // A match that ended runs out as a live one does; one cut short is held.
+    const running = replayOver
+      ? replay?.cutShort === true
+        ? 0
+        : 1
+      : replayPlaying
+        ? replaySpeed
+        : 0;
+    const pace = replaySeeking ? 0 : running;
     hud.clock.pace = pace;
     viewport?.scene.setPace(pace);
   };
@@ -1080,6 +1094,11 @@ export async function startMatchView(
             paceReplay();
             replay.setSpeed(speed);
           },
+          onSeek: (seconds) => {
+            replaySeeking = true;
+            paceReplay();
+            replay.seek(replay.startTick + Math.round(seconds * RULESET.tickRateHz));
+          },
         });
   if (replayBar !== undefined) {
     parent.appendChild(replayBar.element);
@@ -1087,11 +1106,38 @@ export async function startMatchView(
   }
   replay?.onOver(() => {
     replayBar?.over();
-    // A match that ended runs out as a live one does; one cut short is held.
-    replayPlaying = !replay.cutShort;
-    replaySpeed = 1;
+    replayOver = true;
     paceReplay();
   });
+  replay?.onProgress((done) => {
+    replayBar?.seeking(done);
+  });
+  replay?.onLanded(() => {
+    replayBar?.landed();
+    replayOver = false;
+    replaySeeking = false;
+    paceReplay();
+    leaveOldTime();
+  });
+  /** The deaths the timeline shows, marked again only when there are more. */
+  let deathsMarked: ReplayConnection["deaths"] | undefined;
+  const markDeaths = (): void => {
+    if (replay === undefined || replay.deaths === deathsMarked) {
+      return;
+    }
+    deathsMarked = replay.deaths;
+    const ownTeam = options.kind === "replay" ? replay.seats.get(options.selfId)?.team : undefined;
+    replayBar?.mark(
+      deathsMarked.map(({ tick, id }) => {
+        const seat = replay.seats.get(id);
+        return {
+          seconds: (tick - replay.startTick) / RULESET.tickRateHz,
+          name: seat?.name ?? id,
+          own: seat !== undefined && seat.team === ownTeam,
+        };
+      }),
+    );
+  };
   /** Whom a watcher's camera and target frame follow (#480). */
   const following = createFollowing(options.kind === "replay" ? options.selfId : undefined);
   // The arena's edge stops below the target frame and above the bars, not
@@ -1259,8 +1305,8 @@ export async function startMatchView(
 
   /**
    * A watcher's keys (#480): Tab and Shift+Tab follow the next living
-   * player, Esc leaves, and the mute key mutes; Space plays or pauses a
-   * replay (#6133). Nothing else is theirs.
+   * player, Esc leaves, and the mute key mutes; a replay has its bar's
+   * (#6134). Nothing else is theirs.
    */
   const handleWatcherKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
@@ -1272,15 +1318,12 @@ export async function startMatchView(
     if (isTyping(event.target)) {
       return;
     }
-    if (replayBar !== undefined && event.code === "Space") {
-      // A button in focus is pressed by it, as anywhere.
-      if (event.target instanceof HTMLButtonElement) {
-        return;
-      }
+    // A button in focus is pressed by Space, as anywhere.
+    if (event.code === "Space" && event.target instanceof HTMLButtonElement) {
+      return;
+    }
+    if (replayBar?.press(event) === true) {
       event.preventDefault();
-      if (!event.repeat) {
-        replayBar.toggle();
-      }
       return;
     }
     const action = actionForEvent(keymap, event);
@@ -1466,7 +1509,7 @@ export async function startMatchView(
   /** The match as the last frame drew it; a watcher's is `undefined` until its first (#480). */
   let latestMatch: MatchSnapshot | undefined;
   let latestArena: ArenaSnapshot | undefined;
-  const knockdowns = new KnockdownLengths();
+  let knockdowns = new KnockdownLengths();
   // The names key shows every name; the cursor shows one (#253).
   const nameReveal = attachNameReveal(window, keymap);
   // While the match runs, closing or reloading the tab asks first: an
@@ -1589,6 +1632,38 @@ export async function startMatchView(
         charts: boolean;
       }
     | undefined;
+  /** The end line (#1997), made the first time it is set. */
+  const setEndLine = endLineSetter(hud.end);
+  /**
+   * A replay's seek landed (#6134): nothing heard or said of the time it
+   * left stands. What is drawn goes with the next frame, which has the new.
+   */
+  const leaveOldTime = (): void => {
+    replayLanded = true;
+    // Combat is shown on a match that was drawn, and this one was not yet.
+    latestMatch = undefined;
+    matchSounds.reset();
+    const elapsed = replay?.elapsedSeconds() ?? 0;
+    const passed = elapsed * RULESET.tickRateHz;
+    matchMusic.reset({
+      start: elapsed > 0,
+      firstBlood: replay?.deaths.some(({ tick }) => tick - replay.startTick <= passed) === true,
+    });
+    finished = false;
+    summary?.panel.remove();
+    summary = undefined;
+    hud.root.classList.remove("is-ended");
+    setEndLine(undefined);
+  };
+  /** The next frame draws a match met for the first time. */
+  const forgetDrawn = (): void => {
+    viewport?.scene.reset();
+    camera?.snap();
+    knockdowns = new KnockdownLengths();
+    lastMatch = undefined;
+    hud.clock.matchSeconds = Number.NaN;
+    hud.targetCast.classList.remove("is-interrupted", "is-cancelled");
+  };
   const stats = frameTiming();
   const cadence = stats === undefined ? undefined : snapshotCadence(stats, () => now());
   const showWaiting = (notice: HTMLElement): void => {
@@ -1628,6 +1703,10 @@ export async function startMatchView(
         );
       }
       return;
+    }
+    if (replayLanded) {
+      replayLanded = false;
+      forgetDrawn();
     }
     if (waiting !== undefined && lastMatch === undefined) {
       // The bodies bake at once, as a player's do (#4400), and what is
@@ -1814,6 +1893,7 @@ export async function startMatchView(
     }
 
     replayBar?.update(replay?.elapsedSeconds() ?? 0);
+    markDeaths();
     if (seat === undefined) {
       // No self: the scoreboard, clock and result alone, and the target
       // frame shows the followed player.
@@ -1955,9 +2035,6 @@ export async function startMatchView(
       }
     }
   });
-
-  /** The end line (#1997), made the first time it is set. */
-  const setEndLine = endLineSetter(hud.end);
 
   return {
     firstSnapshot: () => firstDrawn,

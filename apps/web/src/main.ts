@@ -450,6 +450,8 @@ interface KeptReplay {
   readonly hash: string;
   readonly selfId: string;
   readonly names: readonly ReplaySeatName[];
+  /** The match's chart, for the deaths on the timeline (#6134). */
+  readonly chart: WireMatchChart | null;
 }
 
 /** A replay's view on its way to the screen or on it (#6133); `undefined` if it could not start. */
@@ -1359,9 +1361,9 @@ async function main(): Promise<void> {
         history: () => matchHistory.list(),
         replayOf: async ({ replayHash }) =>
           replayHash === null ? undefined : replays.get(replayHash),
-        onWatch: ({ replayHash, selfId, ended }) => {
+        onWatch: ({ replayHash, selfId, ended, chart }) => {
           if (replayHash !== null) {
-            void watchReplay({ hash: replayHash, selfId, names: ended.summary });
+            void watchReplay({ hash: replayHash, selfId, names: ended.summary, chart });
           }
         },
         pubkey: playerKey.pubkey,
@@ -3996,7 +3998,8 @@ async function main(): Promise<void> {
         void (async () => {
           shownEntry = "matches";
           await exitMatch();
-          await watchReplay({ hash, selfId: record.selfId, names: record.ended.summary });
+          const { selfId, ended, chart } = record;
+          await watchReplay({ hash, selfId, names: ended.summary, chart });
         })();
       },
     };
@@ -4161,7 +4164,7 @@ async function main(): Promise<void> {
           void exitMatch();
         },
         stop: undefined,
-        // A fresh view: this one's scene can't run back (ADR-0071).
+        // From the start, in a fresh view.
         watch: {
           button: t("replay.watchAgain"),
           onPress: () => {
@@ -4172,7 +4175,7 @@ async function main(): Promise<void> {
     });
   };
 
-  const openReplay = async ({ hash, names }: KeptReplay): Promise<ReplayConnection> => {
+  const openReplay = async ({ hash, names, chart }: KeptReplay): Promise<ReplayConnection> => {
     const recorded = await replays.get(hash);
     if (recorded === undefined) {
       throw new Error("the replay is no longer kept");
@@ -4183,7 +4186,7 @@ async function main(): Promise<void> {
       throw new Error(`no arena named ${JSON.stringify(recorded.map)}`);
     }
     const matchRules = mapMatchRules(fileMap(recorded.map), map.mode);
-    return connectReplay({ replay: recorded, map, matchRules, names });
+    return connectReplay({ replay: recorded, map, matchRules, names, chart });
   };
 
   /** Takes `leaving`'s view down, once, however far it was; what comes next is the caller's. */

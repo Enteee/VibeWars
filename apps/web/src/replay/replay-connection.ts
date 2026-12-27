@@ -3,7 +3,7 @@
  * `ObserverConnection` whose host is a worker running the match again.
  */
 import { MINIMAL_GW_INSPIRED_PVP_V1 as RULESET, type MatchRules } from "@vibewars/game-core";
-import type { WireSummaryRow } from "@vibewars/game-protocol";
+import type { WireMatchChart, WireSummaryRow } from "@vibewars/game-protocol";
 import {
   combatMessage,
   observedSnapshot,
@@ -18,7 +18,12 @@ import {
 } from "@vibewars/game-session";
 
 import { recordedHere } from "./recorded-here.js";
-import type { ReplayCommand, ReplayMessage, ReplaySpeed } from "./replay-player.js";
+import {
+  OPENING_SEEK,
+  type ReplayCommand,
+  type ReplayMessage,
+  type ReplaySpeed,
+} from "./replay-player.js";
 
 /** What the connection needs of a `Worker`; a test hands in a fake. */
 export interface ReplayWorker {
@@ -32,18 +37,39 @@ function createReplayWorker(): ReplayWorker {
   return new Worker(new URL("./replay.worker.ts", import.meta.url), { type: "module" });
 }
 
+/** A player's death as the timeline marks it (#6134): the tick, and whose. */
+export interface ReplayDeath {
+  readonly tick: number;
+  readonly id: string;
+}
+
 export interface ReplayConnection extends ObserverConnection {
-  /** The whole recording's length, s. */
+  /** The match's first tick past its start: the wait before it is not played (#6134). */
+  readonly startTick: number;
+  /** The recording's length from its start, s. */
   readonly totalSeconds: number;
   /** The recording stops before its match did (`overrunBy`). */
   readonly cutShort: boolean;
-  /** How much of it has played, s. */
+  /**
+   * The deaths known so far: those of the match's chart, and each one played
+   * that it lacks. A new array when one is added.
+   */
+  readonly deaths: readonly ReplayDeath[];
+  /** Who ever sat in it, by id. */
+  readonly seats: ReadonlyMap<string, { readonly name: string; readonly team: number }>;
+  /** How far past its start it is, s. */
   elapsedSeconds(): number;
   /** It starts paused: whoever watches says when it can be seen. */
   play(): void;
   pause(): void;
   setSpeed(speed: ReplaySpeed): void;
-  /** Its last tick has come: nothing more to play. */
+  /** To `tick`, no further than either end; a later one replaces it. What is shown stands until it lands. */
+  seek(tick: number): void;
+  /** How much of a seek is done, 0 to 1. */
+  onProgress(handler: (done: number) => void): void;
+  /** A seek has landed: the snapshot is of another time than the last. */
+  onLanded(handler: () => void): void;
+  /** Its last tick has come, as it does again after a seek back: nothing more to play. */
   onOver(handler: () => void): void;
 }
 
@@ -53,22 +79,56 @@ export interface ReplayToPlay {
   readonly map: HostMap;
   readonly matchRules: MatchRules;
   readonly names: readonly ReplaySeatName[];
+  /** The match's chart, for its deaths; `null` when the host sent none. */
+  readonly chart: WireMatchChart | null;
 }
+
+/** A chart tells whole seconds, rounded down: a death it has comes this long after at most. */
+const CHART_SECOND_TICKS = RULESET.tickRateHz;
 
 /** Throws for a replay of another game version, which nothing should have offered. */
 export function connectReplay(
   toPlay: ReplayToPlay,
   createWorker: () => ReplayWorker = createReplayWorker,
 ): ReplayConnection {
-  const { replay, map, matchRules } = toPlay;
+  const { replay, map, matchRules, names, chart } = toPlay;
   if (!recordedHere(replay)) {
     throw new Error(`the replay was recorded on ${JSON.stringify(replay.buildHash)}`);
   }
   const combatHandlers: ((message: CombatMessage) => void)[] = [];
   const stateHandlers: ((state: ConnectionState) => void)[] = [];
   const overHandlers: (() => void)[] = [];
+  const progressHandlers: ((done: number) => void)[] = [];
+  const landedHandlers: (() => void)[] = [];
+  // The wait is told up to the tick the start came at (#3818).
+  const start = replay.inputs.find((input) => input[1] === "start")?.[0] ?? 0;
+  const startTick = start === 0 ? 0 : start + 1;
+  const named = new Map(names.map(({ id, name }) => [id, name]));
+  const seats = new Map(
+    replay.inputs.flatMap((input) =>
+      input[1] === "add"
+        ? [[input[2].id, { name: named.get(input[2].id) ?? input[2].id, team: input[2].team }]]
+        : [],
+    ),
+  );
+  let deaths: readonly ReplayDeath[] = (chart?.events ?? []).flatMap((event) =>
+    event.kind === "death"
+      ? [{ tick: startTick + Math.round(event.t * RULESET.tickRateHz), id: event.id }]
+      : [],
+  );
+  const markDeath = (id: string): void => {
+    const known = deaths.some(
+      (death) => death.id === id && death.tick <= tick && tick <= death.tick + CHART_SECOND_TICKS,
+    );
+    if (!known && seats.has(id)) {
+      deaths = [...deaths, { tick, id }];
+    }
+  };
   let latest: ObservedSnapshot | undefined;
-  let tick = 0;
+  let tick = startTick;
+  /** The last seek asked for, and while it is under way the tick it set out from. */
+  let seek = OPENING_SEEK;
+  let seeking: { from: number | undefined } | undefined = { from: undefined };
   let summary: readonly WireSummaryRow[] | undefined;
   let lost = false;
 
@@ -96,6 +156,21 @@ export function connectReplay(
     if (lost) {
       return;
     }
+    if (data.kind === "progress") {
+      if (seeking !== undefined && data.seek === seek) {
+        const from = (seeking.from ??= data.tick);
+        const done = data.target > from ? (data.tick - from) / (data.target - from) : 1;
+        for (const handler of [...progressHandlers]) {
+          handler(Math.min(1, done));
+        }
+      }
+      return;
+    }
+    const landed = data.kind === "tick" && data.landed === seek;
+    // Posted before the worker heard of the seek.
+    if (seeking !== undefined && !landed) {
+      return;
+    }
     switch (data.kind) {
       case "tick": {
         const players = playerSnapshots(
@@ -111,8 +186,20 @@ export function connectReplay(
         }
         tick = data.tick;
         latest = observedSnapshot(data.snapshot, players);
+        if (landed) {
+          seeking = undefined;
+          summary = undefined;
+          for (const handler of [...landedHandlers]) {
+            handler();
+          }
+        }
         for (const combat of data.combat) {
           const message = combatMessage(combat);
+          for (const event of message.events) {
+            if (event.kind === "death") {
+              markDeath(event.targetId);
+            }
+          }
           for (const handler of combatHandlers) {
             handler(message);
           }
@@ -128,15 +215,20 @@ export function connectReplay(
         return;
     }
   };
-  worker.postMessage({ kind: "load", ...toPlay });
+  worker.postMessage({ kind: "load", replay, map, matchRules, names, startTick });
 
   return {
     map: map.descriptor,
     timeLimitSeconds: matchRules.timeLimitSeconds,
     delaySeconds: 0,
-    totalSeconds: replay.ticks / RULESET.tickRateHz,
+    startTick,
+    totalSeconds: (replay.ticks - startTick) / RULESET.tickRateHz,
     cutShort: replay.overrunBy !== null,
-    elapsedSeconds: () => tick / RULESET.tickRateHz,
+    get deaths() {
+      return deaths;
+    },
+    seats,
+    elapsedSeconds: () => (tick - startTick) / RULESET.tickRateHz,
     getSnapshot: () =>
       latest === undefined || summary === undefined ? latest : { ...latest, summary },
     play() {
@@ -147,6 +239,18 @@ export function connectReplay(
     },
     setSpeed(speed) {
       worker.postMessage({ kind: "speed", speed });
+    },
+    seek(to) {
+      seek += 1;
+      seeking = { from: undefined };
+      const target = Math.max(startTick, Math.min(replay.ticks, Math.round(to)));
+      worker.postMessage({ kind: "seek", tick: target, seek });
+    },
+    onProgress(handler) {
+      progressHandlers.push(handler);
+    },
+    onLanded(handler) {
+      landedHandlers.push(handler);
     },
     onCombat(handler) {
       combatHandlers.push(handler);

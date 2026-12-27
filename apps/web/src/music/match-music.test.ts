@@ -507,4 +507,23 @@ describe("attachMatchMusic's stings (#2523)", () => {
     at(DIRECT_INTERVAL_MS, snapshot({ finished: 0 }));
     expect(stings).toEqual([]);
   });
+
+  it("plays none for what a jump in time passed over, and first blood once more before any (#6134)", () => {
+    const { stings, at, combat, music } = setup();
+    at(0);
+    combat(combatOf(death("foe")));
+    music.reset({ start: true, firstBlood: true });
+    at(16);
+    combat(combatOf(death(ME)));
+    at(16);
+    expect(stings).toEqual(["match-start"]);
+    music.reset({ start: true, firstBlood: false });
+    at(16);
+    combat(combatOf(death("foe")));
+    at(16);
+    expect(stings).toEqual(["match-start", "first-blood"]);
+    music.reset({ start: false, firstBlood: false });
+    at(16);
+    expect(stings).toEqual(["match-start", "first-blood", "match-start"]);
+  });
 });

@@ -1,4 +1,5 @@
 import { STARTER_TEAMS } from "@vibewars/game-core";
+import type { WireMatchChart } from "@vibewars/game-protocol";
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
 import { createReplayRun, type MatchReplay } from "@vibewars/game-session";
 import { describe, expect, it, vi } from "vitest";
@@ -12,7 +13,17 @@ const MAP = "arena-crossroads";
 
 vi.stubGlobal("__VIBEWARS_BUILD__", "test");
 
-function replayOf(ticks: number, overrunBy: string | null = null): MatchReplay {
+/** A swing's combat as it is sent, but for its events. */
+const COMBAT = {
+  casterId: "me",
+  cause: "attack",
+  skillId: "",
+  weaponId: "sword",
+  attributeId: "",
+  doubleStrike: false,
+};
+
+function replayOf(ticks: number, overrunBy: string | null = null, startTick = 0): MatchReplay {
   const build = STARTER_TEAMS[0]?.members[0]?.build;
   if (build === undefined) {
     throw new Error("no starter build");
@@ -29,13 +40,14 @@ function replayOf(ticks: number, overrunBy: string | null = null): MatchReplay {
     inputs: [
       [0, "add", { ...seat, id: "me", team: 0 }],
       [0, "add", { ...seat, id: "foe", team: 1 }],
-      [0, "start"],
+      ...(startTick > 0 ? ([[0, "countdown", startTick]] as const) : []),
+      [startTick, "start"],
     ],
   };
 }
 
 /** The worker's far end in this thread, its messages cloned as a port does, its timer a hand's. */
-function connect(replay: MatchReplay) {
+function connect(replay: MatchReplay, chart: WireMatchChart | null = null) {
   const map = hostMap(MAP, 2);
   if (map === undefined) {
     throw new Error("no map");
@@ -55,7 +67,8 @@ function connect(replay: MatchReplay) {
           worker.onmessage?.({ data: structuredClone(message) } as MessageEvent<ReplayMessage>);
         };
         player = createReplayPlayer(
-          createReplayRun(heard.replay, heard.map, heard.matchRules, heard.names),
+          () => createReplayRun(heard.replay, heard.map, heard.matchRules, heard.names),
+          heard.startTick,
           heard.replay.overrunBy !== null,
           post,
           {
@@ -63,7 +76,9 @@ function connect(replay: MatchReplay) {
             after: (_, then) => {
               beat = then;
               return () => {
-                beat = undefined;
+                if (beat === then) {
+                  beat = undefined;
+                }
               };
             },
           },
@@ -72,6 +87,8 @@ function connect(replay: MatchReplay) {
         player?.play();
       } else if (heard.kind === "pause") {
         player?.pause();
+      } else if (heard.kind === "seek") {
+        player?.seek(heard.tick, heard.seek);
       }
     },
     terminate() {
@@ -84,6 +101,7 @@ function connect(replay: MatchReplay) {
       map,
       matchRules: mapMatchRules(fileMap(MAP), map.mode),
       names: [{ id: "me", name: "Ann", guildTag: "VIBE", heroRank: 3, signet: null }],
+      chart,
     },
     () => worker,
   );
@@ -135,7 +153,7 @@ describe("connectReplay (#6133)", () => {
     connection.onConnectionChange((state) => states.push(state));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     connection.play();
-    step(3);
+    step(1 + 3);
     worker.onerror?.({ message: "a bad spawn" } as ErrorEvent);
     worker.onerror?.({ message: "again" } as ErrorEvent);
     step(3);
@@ -151,6 +169,101 @@ describe("connectReplay (#6133)", () => {
     expect(sent).toEqual(["load"]);
   });
 
+  it("opens at the match's start, the wait before it neither shown nor counted (#6134)", () => {
+    const { connection, step } = connect(replayOf(100, null, 59));
+    const landed = vi.fn();
+    connection.onLanded(landed);
+    expect(connection.totalSeconds).toBe(2);
+    step(1);
+    expect(connection.getSnapshot()).toBeUndefined();
+    step(1);
+    expect(landed).toHaveBeenCalledOnce();
+    expect(connection.elapsedSeconds()).toBe(0);
+    expect(connection.getSnapshot()?.phase).toBe("active");
+    expect(connection.getSnapshot()?.preMatch).toBeNull();
+  });
+
+  it("holds what is shown until a seek lands, and tells how far it is (#6134)", () => {
+    const { connection, step } = connect(replayOf(400));
+    step(1);
+    const held = connection.getSnapshot();
+    const progress: number[] = [];
+    const order: string[] = [];
+    connection.onProgress((done) => progress.push(done));
+    connection.onLanded(() => order.push("landed"));
+    connection.onOver(() => order.push("over"));
+    connection.seek(120);
+    step(1);
+    expect(connection.getSnapshot()).toBe(held);
+    expect(progress).toEqual([0]);
+    step(2);
+    expect(connection.elapsedSeconds()).toBe(6);
+    connection.seek(9999);
+    step(10);
+    expect(connection.elapsedSeconds()).toBe(connection.totalSeconds);
+    expect(connection.getSnapshot()?.summary).toBeDefined();
+    connection.seek(-5);
+    step(1);
+    expect(connection.elapsedSeconds()).toBe(0);
+    expect(connection.getSnapshot()?.summary).toBeUndefined();
+    expect(order).toEqual(["landed", "landed", "over", "landed"]);
+  });
+
+  it("lands only the last of the seeks asked for, and shows no tick posted before it (#6134)", () => {
+    const { connection, worker, step } = connect(replayOf(400));
+    step(1);
+    const landed = vi.fn();
+    connection.onLanded(landed);
+    connection.seek(300);
+    step(1);
+    connection.seek(20);
+    worker.onmessage?.({
+      data: { kind: "progress", tick: 50, target: 300, seek: 1 },
+    } as MessageEvent<ReplayMessage>);
+    step(1);
+    expect(landed).toHaveBeenCalledOnce();
+    expect(connection.elapsedSeconds()).toBe(1);
+  });
+
+  it("knows the deaths of the chart, and marks one played that it lacks (#6134)", () => {
+    const { connection, worker, step } = connect(replayOf(400, null, 19), {
+      period: 1,
+      players: [],
+      events: [
+        { t: 3, kind: "death", id: "foe", by: "me" },
+        { t: 4, kind: "resurrected", id: "foe" },
+      ],
+      dropped: 0,
+    });
+    step(1);
+    expect(connection.deaths).toEqual([{ tick: 80, id: "foe" }]);
+    expect(connection.seats.get("me")).toEqual({ name: "Ann", team: 0 });
+    /** A tick as the worker posts it, with a death in its combat. */
+    const deathAt = (tick: number, targetId: string): void => {
+      const post = worker.onmessage;
+      worker.onmessage = (event) => {
+        const { data } = event;
+        const combat = { ...COMBAT, events: [{ kind: "death", targetId }] };
+        post?.({
+          data: data.kind === "tick" ? { ...data, combat: [combat] } : data,
+        } as unknown as MessageEvent<ReplayMessage>);
+      };
+      connection.seek(tick);
+      step(8);
+      worker.onmessage = post;
+    };
+    // The chart's own, told to the tick; then one it dropped, twice; then no player's.
+    deathAt(93, "foe");
+    expect(connection.deaths).toHaveLength(1);
+    deathAt(200, "me");
+    deathAt(200, "me");
+    deathAt(220, "a-minion");
+    expect(connection.deaths).toEqual([
+      { tick: 80, id: "foe" },
+      { tick: 200, id: "me" },
+    ]);
+  });
+
   it("refuses a replay recorded on another game version, before any worker runs it", () => {
     const map = hostMap(MAP, 2);
     if (map === undefined) {
@@ -159,9 +272,9 @@ describe("connectReplay (#6133)", () => {
     const createWorker = vi.fn<() => ReplayWorker>();
     const replay = { ...replayOf(5), buildHash: "another-build" };
     const matchRules = mapMatchRules(fileMap(MAP), map.mode);
-    expect(() => connectReplay({ replay, map, matchRules, names: [] }, createWorker)).toThrow(
-      "another-build",
-    );
+    expect(() =>
+      connectReplay({ replay, map, matchRules, names: [], chart: null }, createWorker),
+    ).toThrow("another-build");
     expect(createWorker).not.toHaveBeenCalled();
   });
 });

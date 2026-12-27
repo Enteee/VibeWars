@@ -2029,6 +2029,107 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * The match jumped to another time (#6134): what was playing is over, and
+   * what was seen is forgotten, so the next snapshot is met as a match's
+   * first. What is painted of the map stays, and what was baked.
+   */
+  public reset(): void {
+    this.setArenaBounds(this.arena.width, this.arena.height);
+    this.dropQueuedEffects();
+    for (const { image, team, glow } of this.projectileImages.values()) {
+      image.destroy();
+      team.destroy();
+      glow?.image.destroy();
+    }
+    this.projectileImages.clear();
+    this.endedShots.clear();
+    for (const text of this.floatingTextObjects.values()) {
+      text.destroy();
+    }
+    this.floatingTextObjects.clear();
+    this.floatingTexts = [];
+    // Drawn anew, at rest: each remembers when it last changed.
+    for (const { graphics } of this.breakableDrawings.values()) {
+      graphics.destroy();
+    }
+    this.breakableDrawings.clear();
+    for (const { ground, plinth, vessel } of this.shrines.drawings) {
+      ground.destroy();
+      plinth.destroy();
+      vessel.destroy();
+    }
+    this.shrines = { map: undefined, drawings: [], occluders: [] };
+    for (const drawing of [this.places.stand, this.places.altar, ...this.places.shrines]) {
+      drawing?.ground.destroy();
+      drawing?.base.destroy();
+      drawing?.top.destroy();
+    }
+    this.places = {
+      map: undefined,
+      stand: undefined,
+      altar: undefined,
+      shrines: [],
+      occluders: [],
+    };
+    this.gatesSeen.clear();
+    this.leverFlips.clear();
+    this.leverRises.clear();
+    this.arrivals.clear();
+    this.teleportCooling.cooling = false;
+    this.teleportCooling.endedAt = undefined;
+    this.goals.clear();
+    this.spawnBubble = undefined;
+    this.walkMarker = undefined;
+    this.footsteps.clear();
+    this.waterFx.clear();
+    this.impacts = [];
+    this.addedImpacts = [];
+    this.combatParticles.clear();
+    this.signatureAreas.clear();
+    this.flameTongues.clear();
+    this.groundClock = undefined;
+    this.deadLastFrame = new Set();
+    this.elevations.clear();
+    this.lastLayers.clear();
+    this.falls.clear();
+    this.standing.clear();
+    this.capes.clear();
+    this.attackClocks.clear();
+    this.lastCastBeats.clear();
+    this.weaponsDrawn.clear();
+    this.castCalls.clear();
+    this.drawnActors = [];
+    this.recording = [];
+    this.clickables = [];
+    this.risenSnapshot = undefined;
+    this.risenSeen = undefined;
+    this.risenBodies = [];
+    this.previousBodies = [];
+    this.summonedGone = new Map();
+    this.risenBeats = [];
+    this.eyes = new Map();
+    this.eyeBeats = [];
+    this.spiritSnapshot = undefined;
+    this.spiritSeen = undefined;
+    this.spiritBodies = new Map();
+    this.spiritGone = new Map();
+    this.spiritPiles.clear();
+    this.spiritArrivals.clear();
+    this.spiritLit.clear();
+    this.spiritTurned.clear();
+    this.spiritTipped.clear();
+    this.spiritWinds = [];
+    this.ritualEnds = [];
+    this.spiritLinks = [];
+    this.signetCollars = [];
+    this.spiritCrumbles = [];
+    this.spiritLands = [];
+    this.spiritShards = [];
+    this.spiritBursts = [];
+    this.spiritRains = [];
+  }
+
+  /**
    * The map the match is played on (#4172): set before its first
    * snapshot, so match start bakes the creatures the map places too.
    */
