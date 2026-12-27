@@ -885,6 +885,8 @@ const FLOURISHES: readonly string[] = [
  * The Assassin's healing steps (#6023) sew only a caster a heal reached, and the
  * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them, and
  * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
+ * Imbue Health (#6036) crosses from the Dervish to the ally before the Monk's
+ * bloom opens there, and is over at 1 s; holy-pious.test.ts tests it.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -985,6 +987,7 @@ const HEALS: readonly string[] = [
   "assassin.heart-of-shadow",
   "assassin.shadow-refuge",
   "assassin.deaths-retreat",
+  "dervish.imbue-health",
 ];
 
 /** Swung at arm's length (#5932): the one shot that draws nothing of its flight. */
@@ -1096,6 +1099,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "dervish.pious-renewal": { energy: true },
   "dervish.pious-restoration": { hits: [hit({ healed: 1 })] },
   "dervish.rending-aura": { casterApplied: ["rending-aura"] },
+  "dervish.rending-touch": { casterRemoved: ["dust-cloak"] },
   "dervish.signet-of-pious-light": { casterRemoved: ["dust-cloak"] },
   "dervish.signet-of-pious-restraint": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.vital-boon": { hits: [hit({ healed: 1 })] },

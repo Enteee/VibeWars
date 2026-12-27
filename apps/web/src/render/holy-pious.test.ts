@@ -280,6 +280,8 @@ describe("the touches (G2) (#6036)", () => {
     }
     expect(blooms(gift(0.44))).toEqual([]);
     expect(blooms(gift(AIR_CAP + 0.1))).toHaveLength(1);
+    expect(artOf(IMBUE).life(reap(0))).toBe(1);
+    expect(gift(1)).toEqual([]);
     expect(blooms(gift(1))).toEqual([]);
   });
 
