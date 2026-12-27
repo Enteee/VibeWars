@@ -1,9 +1,10 @@
 import { AREA_IN_THE_AREA, AREA_NEARBY, getTrainingScenario } from "@vibewars/game-core";
-import { NO_GUILD } from "@vibewars/game-session";
+import { NO_GUILD, type CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
-import { ARCANE_PINK } from "./arcane-vocab.js";
+import { ARCANE_PANE, ARCANE_PINK } from "./arcane-vocab.js";
 import { signatureStrikeOf, type SignatureStrike } from "./combat-feedback.js";
-import { headOf, STILL_AGE } from "./signature-kit.js";
+import { TOLL_SECONDS } from "./holy-vow.js";
+import { headOf, STILL_AGE, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
   type ImpactFrame,
@@ -34,6 +35,7 @@ const DOMINATION_STRIKES = [
   "mesmer.hex-eater-vortex",
   "mesmer.shatter-delusions",
   "mesmer.aneurysm",
+  "mesmer.shatter-storm",
 ] as const;
 
 function impactOf(id: string): NonNullable<ReturnType<typeof signatureOf>>["impact"] {
@@ -73,7 +75,7 @@ function both(id: string, frame: ImpactFrame) {
 }
 
 describe("Domination Magic's strikes (#5350)", () => {
-  it("gives each of the thirteen a look of its own", () => {
+  it("gives each of the fourteen a look of its own", () => {
     const impacts = DOMINATION_STRIKES.map(impactOf);
     expect(impacts.every((impact) => impact !== undefined)).toBe(true);
     expect(new Set(impacts).size).toBe(impacts.length);
@@ -243,6 +245,120 @@ function trainingStrike(skillId: string): ImpactFrame & { casterAt: Point } {
     casterAt,
   };
 }
+
+describe("Shatter Storm's shells and toll (#6103)", () => {
+  const STORM = "mesmer.shatter-storm";
+  const HAND = { x: 200, y: 260 };
+  const stripped = (count: number) =>
+    hit({ damage: 0, removed: count, removedEnchantments: count });
+  const landed = (age: number, count: number, at: Partial<ImpactFrame> = {}): ImpactFrame =>
+    strike(age, { hits: [stripped(count)], lengthened: count > 0, caster: HAND, ...at });
+  /** The shards painted: each fills one triangle. */
+  const shardsOf = (id: string, frame: ImpactFrame) =>
+    seen(both(id, frame)).filter(({ name }) => name === "fillTriangle");
+  /** The toll's ticks: the upright strokes in Arcane's pane, over the hand. */
+  const ticksOf = (frame: ImpactFrame) =>
+    strokes(both(STORM, frame)).filter(
+      ({ colour, xs: [from, to] }) =>
+        colour === ARCANE_PANE && from === to && Math.abs((from ?? 0) - HAND.x) < 10,
+    );
+  const lifeOf = (count: number, at: Partial<ImpactFrame> = {}) =>
+    impactOf(STORM)?.life(landed(0, count, at));
+
+  it("bursts one shell as Shatter Enchantment does for one enchantment (Shatter Storm)", () => {
+    const one = shardsOf(STORM, landed(0.3, 1));
+    expect(one).toHaveLength(12);
+    expect(one).toHaveLength(shardsOf("mesmer.shatter-enchantment", landed(0.3, 1)).length);
+  });
+
+  it("bursts a shell per enchantment in turn, up to four, each higher up to the head (Shatter Storm)", () => {
+    // Every shell starts STORM_STEP after the last: 0.18, 0.26, 0.34 and 0.42 s in.
+    const counts = [0.17, 0.2, 0.28, 0.36, 0.44].map(
+      (age) => shardsOf(STORM, landed(age, 6)).length,
+    );
+    expect(counts).toEqual([0, 12, 22, 30, 36]);
+    expect(shardsOf(STORM, landed(0.44, 3))).toHaveLength(30);
+    const still = shardsOf(STORM, landed(0.05, 4, { reducedMotion: true }));
+    const middles = [
+      [0, 12],
+      [12, 22],
+      [22, 30],
+      [30, 36],
+    ].map(([from, to]) => {
+      const ys = still.slice(from, to).map(({ args }) => args[1] ?? 0);
+      return ys.reduce((sum, y) => sum + y, 0) / ys.length;
+    });
+    expect(middles).toEqual([...middles].sort((a, b) => b - a));
+    expect(new Set(middles).size).toBe(4);
+  });
+
+  it("lifts and cracks the ring on a bare foe, with no burst, dust or toll (Shatter Storm)", () => {
+    expect(seen(both(STORM, landed(0.12, 0))).length).toBeGreaterThan(0);
+    for (const age of [0.12, 0.2, 0.3, 0.45]) {
+      expect(shardsOf(STORM, landed(age, 0))).toEqual([]);
+      expect(ticksOf(landed(age, 0))).toEqual([]);
+      const ground = seen((painter) => impactOf(STORM)?.paintGround(painter, landed(age, 0)));
+      expect(ground).toEqual([]);
+    }
+    expect(lifeOf(0)).toBe(lifeOf(0, { hits: [] }));
+    expect(lifeOf(0)).toBeLessThan(1);
+  });
+
+  it("tolls a tick per enchantment at the hand, paid off in turn, past the storm (Shatter Storm)", () => {
+    expect(lifeOf(2)).toBe(2 * TOLL_SECONDS);
+    expect(ticksOf(landed(0.1, 2))).toHaveLength(2);
+    expect(ticksOf(landed(TOLL_SECONDS + 0.1, 2))).toHaveLength(1);
+    expect(shardsOf(STORM, landed(1, 2))).toEqual([]);
+    expect(ticksOf(landed(0.1, 2, { lengthened: false }))).toEqual([]);
+    const box = impactOf(STORM)?.casterBounds?.(HAND);
+    for (const { xs } of ticksOf(landed(0.1, 8))) {
+      expect(Math.min(...xs)).toBeGreaterThan(box?.left ?? Infinity);
+      expect(Math.max(...xs)).toBeLessThan(box?.right ?? -Infinity);
+    }
+  });
+
+  it("bursts without a toll once its caster is out of view (Shatter Storm)", () => {
+    const gone = landed(0.3, 2, { caster: undefined, casterFeet: undefined });
+    expect(shardsOf(STORM, gone)).toHaveLength(22);
+    expect(ticksOf(gone)).toEqual([]);
+  });
+
+  it("holds one still under reduced motion, every tick lit until the toll is paid (Shatter Storm)", () => {
+    const still = { reducedMotion: true };
+    expect(shardsOf(STORM, landed(0.05, 3, still))).toHaveLength(30);
+    expect(seen(both(STORM, landed(0.1, 3, still)))).toEqual(
+      seen(both(STORM, landed(0.05, 3, still))),
+    );
+    expect(shardsOf(STORM, landed(STILL_FLASH, 3, still))).toEqual([]);
+    expect(ticksOf(landed(3 * TOLL_SECONDS - 0.1, 3, still))).toHaveLength(3);
+    const late = landed(1, 3, still);
+    expect(seen((painter) => impactOf(STORM)?.paintGround(painter, late))).toEqual([]);
+  });
+
+  it("reads the count and the toll off the strike's events, and a bare foe as a hit (Shatter Storm)", () => {
+    const target = { targetId: "foe" };
+    const used = { kind: "skill-used", casterId: "me", ...target, skillId: STORM } as const;
+    const sent = (events: CombatMessage["events"]) =>
+      signatureStrikeOf({
+        casterSessionId: "me",
+        cause: "skill",
+        skillId: STORM,
+        weaponId: "",
+        attributeId: "",
+        doubleStrike: false,
+        events,
+      });
+    const strip = sent([
+      used,
+      { kind: "status-removed", ...target, statusId: "mystic-vigor" },
+      { kind: "status-removed", ...target, statusId: "healing-breeze" },
+      { kind: "recharge-lengthened", targetId: "me", skillId: STORM, seconds: 14 },
+    ]);
+    expect(strip?.lengthened).toBe(true);
+    expect(strip?.hits).toMatchObject([{ id: "foe", removedEnchantments: 2 }]);
+    expect(sent([used])?.hits).toMatchObject([{ id: "foe", removedEnchantments: 0 }]);
+  });
+});
 
 describe("Domination Magic's strikes in the Training Ground (#5350)", () => {
   // QA saw Energy Surge draw nothing on its foe: its real events must reach the foe, as Energy Burn's do.

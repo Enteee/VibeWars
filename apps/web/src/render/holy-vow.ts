@@ -736,9 +736,9 @@ const RELEASE: ImpactArt = {
 };
 
 /**
- * The toll over `hand`: `count` gold ticks in a row, each paid off in turn
- * over 2 s, `age` s in; standing whole and gone in one step under reduced
- * motion.
+ * The toll over `hand`: `count` ticks in a row, gold unless `tint` says
+ * otherwise, each paid off in turn over 2 s, `age` s in; standing whole and
+ * gone in one step under reduced motion.
  */
 export function toll(
   painter: SignaturePainter,
@@ -746,6 +746,7 @@ export function toll(
   count: number,
   age: number,
   reducedMotion: boolean,
+  tint: { readonly line: number; readonly core: number } = { line: HOLY_GOLD, core: HOLY_CORE },
 ): void {
   const shown = Math.min(count, TOLL_MOST);
   if (shown === 0 || age < 0 || age >= shown * TOLL_SECONDS) {
@@ -760,15 +761,15 @@ export function toll(
       continue;
     }
     const x = hand.x + (index - (shown - 1) / 2) * TOLL_STEP;
-    painter.lineStyle(1, HOLY_GOLD, 0.95 * lit);
+    painter.lineStyle(1, tint.line, 0.95 * lit);
     painter.lineBetween(x, y - TOLL_TICK / 2, x, y + TOLL_TICK / 2);
-    painter.fillStyle(HOLY_CORE, 0.9 * lit);
+    painter.fillStyle(tint.core, 0.9 * lit);
     painter.fillCircle(x, y, 0.4);
   }
 }
 
-/** What the toll paints round the Monk's hand. */
-function tollBounds(hand: Point): Box {
+/** What the toll paints round its caster's hand. */
+export function tollBounds(hand: Point): Box {
   const across = (TOLL_MOST * TOLL_STEP) / 2 + 2;
   return {
     left: hand.x - across,
