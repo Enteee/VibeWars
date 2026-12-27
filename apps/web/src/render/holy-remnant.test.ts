@@ -6,8 +6,25 @@ import { KEPT_KNOT, SMUDGE, smudgeSlot } from "./holy-bond.js";
 import { SMUDGE_MOST } from "./holy-cleanse.js";
 import { SIGN_CAST, VIGIL_CAST, VIGIL_POOL } from "./holy-party.js";
 import { HOLY_REMNANT_SIGNATURES, POOL_RIM } from "./holy-remnant.js";
-import { HOLY_CAST } from "./holy-statuses.js";
-import { HOLY_CORE, HOLY_EDGE, HOLY_MOTE } from "./holy-strikes.js";
+import {
+  BRAND,
+  DISC,
+  HAND_SIDE,
+  HAND_UP,
+  HOLY_CAST,
+  JUDGE_HEIGHT,
+  JUDGE_WIDTH,
+} from "./holy-statuses.js";
+import {
+  HOLY_CORE,
+  HOLY_EDGE,
+  HOLY_GOLD,
+  HOLY_MOTE,
+  holyRay,
+  RAY_HEIGHT,
+  SMITE,
+} from "./holy-strikes.js";
+import { shoulder, upBody } from "./signature-kit.js";
 import {
   onBodyOf,
   signatureOf,
@@ -39,7 +56,16 @@ const SLICE = [
 ] as const;
 const BONDS = ["monk.holy-veil", "monk.essence-bond", "monk.succor"] as const;
 const RAISES = ["monk.vengeance", "monk.resurrect", "monk.light-of-dwayna"] as const;
-type Id = (typeof SLICE)[number] | (typeof BONDS)[number] | (typeof RAISES)[number];
+/** The Smiting marks with the judgement ray, all five worn, and the two signets (#6125). */
+const JUDGES = ["monk.holy-wrath", "monk.judges-intervention", "monk.balthazars-pendulum"] as const;
+const WORN = ["monk.judges-insight", "monk.defenders-zeal", ...JUDGES] as const;
+const SMITING = ["monk.signet-of-mystic-wrath", "monk.signet-of-rage"] as const;
+type Id =
+  | (typeof SLICE)[number]
+  | (typeof BONDS)[number]
+  | (typeof RAISES)[number]
+  | (typeof WORN)[number]
+  | (typeof SMITING)[number];
 const SIGNETS: readonly Id[] = ["monk.signet-of-removal", "monk.purge-signet"];
 
 /** The Monk beside the target: hand and feet. */
@@ -112,7 +138,7 @@ const threads = (shapes: readonly Mark[]): Mark[] =>
 describe("the six cleanses with no attribute (Monk A) (#6112)", () => {
   it("are in the table, each a real skill with a cast and an impact", () => {
     expect(Object.keys(HOLY_REMNANT_SIGNATURES).sort()).toEqual(
-      [...SLICE, ...BONDS, ...RAISES].sort(),
+      [...SLICE, ...BONDS, ...RAISES, ...WORN, ...SMITING].sort(),
     );
     for (const id of SLICE) {
       expect(getSkill(id), id).toBeDefined();
@@ -479,5 +505,222 @@ describe("the kept bonds and the resurrections (Monk B) (#6122)", () => {
     it("keeps draining under reduced motion", () => {
       expect(poolAt(25, { reducedMotion: true })).toEqual(poolAt(25));
     });
+  });
+});
+
+describe("the Smiting rest (Monk C) (#6125)", () => {
+  /** What the worn mark of `id` draws at `clock`, landed at 10 and gone at 16. */
+  const worn = (id: Id, clock: number, at: Parameters<typeof onBody>[1] = {}): Mark[] => {
+    const art = bodyArt(id);
+    return marks((painter) => {
+      art.paintUnder(painter, onBody(clock, at));
+      art.paintOver(painter, onBody(clock, at));
+    });
+  };
+  /** What its end beat draws, `t` 0..1 of the way. */
+  const ended = (id: Id, t: number, at: Parameters<typeof onBody>[1] = {}): Mark[] => {
+    const end = bodyArt(id).end;
+    if (end === undefined) {
+      throw new Error(`${id} has no end beat`);
+    }
+    return marks((painter) => {
+      end.paint(painter, onBody(16, at), t);
+    });
+  };
+  const BODY = onBody(13);
+  const slotAt = (side: 1 | -1): { x: number; y: number } =>
+    shoulder(BODY.at, BODY.radius, BODY.tall, side);
+  /** The gold discs in `shapes`, by their middles: the blade hand's, the pendulum's bob. */
+  const discs = (shapes: readonly Mark[]): { x: number; y: number }[] =>
+    shapes
+      .filter((mark) => mark.name === "fillCircle" && mark.colour === HOLY_GOLD && mark.width > 3)
+      .map(middle);
+  /** One full ray's own marks on `at`. */
+  const ray = (at: { x: number; y: number }, width: number, height: number): Mark[] =>
+    marks((painter) => {
+      holyRay(painter, at, width, height, 1);
+    });
+  /** What `id` paints in the air at its ray's still, full beat. */
+  const air = (id: Id, hits: ImpactHit[], at: Partial<ImpactFrame> = {}): Mark[] =>
+    marks((painter) => {
+      impactOf(id).paintAir(painter, land(0, hits, { reducedMotion: true, ...at }));
+    });
+
+  it.each([...WORN, ...SMITING])("%s: is a real skill, drawn from the remnant's table", (id) => {
+    expect(getSkill(id)).toBeDefined();
+    expect(signatureOf(id)).toBe(HOLY_REMNANT_SIGNATURES[id]);
+    expect(signatureOf(id)?.cast).toBe(
+      (SMITING as readonly string[]).includes(id) ? SIGN_CAST : HOLY_CAST,
+    );
+  });
+
+  it.each(WORN)("%s: is worn on its own status, still, in its box, and gone at its end", (id) => {
+    expect(onBodyOf(statusOf(id))?.art).toBe(bodyArt(id));
+    const shapes = worn(id, 13);
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(worn(id, 13)).toEqual(shapes);
+    expect(worn(id, 16)).toEqual([]);
+    const { x, y } = BODY.at;
+    const box = bodyArt(id).bounds(x, y, BODY.tall, BODY.radius);
+    const points = [
+      ...shapes,
+      ...ended(id, 0.3, { reducedMotion: true }),
+      ...(id === "monk.defenders-zeal"
+        ? [] // Its end's motes stray a fraction of a px, as every Scourge's.
+        : ended(id, 0.3, { stoppedKnockdown: true, endedBySwing: true })),
+    ].flatMap((mark) => mark.points);
+    for (const point of points) {
+      expect(point.x).toBeGreaterThanOrEqual(box.left);
+      expect(point.x).toBeLessThanOrEqual(box.right);
+      expect(point.y).toBeGreaterThanOrEqual(box.top);
+      expect(point.y).toBeLessThanOrEqual(box.bottom);
+    }
+  });
+
+  it.each(JUDGES)(
+    "%s: drops the thin ray where it judged, never at its own cast (Monk C)",
+    (id) => {
+      const struck = hit({ damage: 5 });
+      expect(air(id, [struck])).toEqual(ray(struck.at, JUDGE_WIDTH, JUDGE_HEIGHT));
+      expect(painted(id, land(0.1, [hit({ damage: 0, marked: true })]))).toEqual([]);
+      expect(painted(id, land(0.1, []))).toEqual([]);
+    },
+  );
+
+  it("stands Judge's Insight's blade 7 px off the hand, with no impact and no motes (Monk C)", () => {
+    const id = "monk.judges-insight";
+    expect(signatureOf(id)?.impact).toBeUndefined();
+    const hand = upBody(BODY, HAND_UP, HAND_SIDE);
+    const shapes = worn(id, 13);
+    const [disc, ...more] = discs(shapes);
+    expect(more).toEqual([]);
+    expect(disc?.x).toBeCloseTo(hand.x);
+    expect(disc?.y).toBeCloseTo(hand.y);
+    const blade = shapes.find((mark) => mark.name === "strokePoints" && mark.colour === HOLY_GOLD);
+    expect(Math.min(...(blade?.points ?? []).map((point) => point.y))).toBeCloseTo(
+      hand.y - BODY.radius * DISC - 7,
+    );
+    expect(ended(id, 0.5)).toHaveLength(shapes.length);
+  });
+
+  it("stands Holy Wrath's four thorns at the diagonals (Monk C)", () => {
+    const tips = worn("monk.holy-wrath", 13)
+      .filter((mark) => mark.name === "fillCircle" && mark.colour === HOLY_CORE)
+      .map(middle);
+    const centre = tips.reduce((sum, tip) => sum + tip.y / tips.length, 0);
+    const corners = tips.map(
+      (tip) => `${tip.x < BODY.at.x ? "left" : "right"} ${tip.y < centre ? "back" : "front"}`,
+    );
+    expect(corners.sort()).toEqual(["left back", "left front", "right back", "right front"]);
+  });
+
+  describe("Judge's Intervention's end (Monk C)", () => {
+    const id = "monk.judges-intervention";
+    const whites = (shapes: readonly Mark[]): Mark[] =>
+      shapes.filter((mark) => mark.name === "fillPoints" && mark.colour === HOLY_CORE);
+
+    it.each([{ spentBy: "warrior.eviscerate" }, { endedBySwing: true }])(
+      "whites and splinters when a blow took it: %o",
+      (by) => {
+        expect(whites(ended(id, 0, by))).toHaveLength(1);
+        const late = ended(id, 0.5, by);
+        expect(whites(late)).toEqual([]);
+        const across = late.flatMap((mark) => mark.points).map(({ x }) => Math.abs(x - BODY.at.x));
+        expect(Math.max(...across)).toBeGreaterThan(BODY.radius * 0.5);
+      },
+    );
+
+    it("only fades when it ran out", () => {
+      const shapes = ended(id, 0.5);
+      expect(whites(shapes)).toEqual([]);
+      const whole = worn(id, 13);
+      expect(shapes.map((mark) => mark.name)).toEqual(whole.map((mark) => mark.name));
+      for (const [index, mark] of shapes.entries()) {
+        expect(mark.alpha).toBeCloseTo((whole[index]?.alpha ?? 0) / 2);
+      }
+    });
+
+    it("is whole and white, then gone, under reduced motion", () => {
+      const still = { endedBySwing: true, reducedMotion: true };
+      expect(whites(ended(id, 0.2, still)).map((mark) => mark.alpha)).toEqual([1]);
+      expect(ended(id, 0.2, still)).toEqual(ended(id, 0, still));
+      expect(ended(id, 0.6, still)).toEqual([]);
+    });
+  });
+
+  describe("Balthazar's Pendulum (Monk C)", () => {
+    const id = "monk.balthazars-pendulum";
+    const hangs = (shapes: readonly Mark[], side: 1 | -1): void => {
+      const [bob, ...more] = discs(shapes);
+      expect(more).toEqual([]);
+      expect(bob?.x).toBeCloseTo(slotAt(side).x, 1);
+      expect(bob?.y).toBeCloseTo(slotAt(side).y, 1);
+    };
+
+    it("hangs at the left shoulder, and fades there when it ran out", () => {
+      hangs(worn(id, 13), -1);
+      hangs(ended(id, 0.9), -1);
+    });
+
+    it("swings over to the right when it turned a knockdown", () => {
+      hangs(ended(id, 0, { stoppedKnockdown: true }), -1);
+      hangs(ended(id, 0.99, { stoppedKnockdown: true }), 1);
+      hangs(ended(id, 0.2, { stoppedKnockdown: true, reducedMotion: true }), 1);
+    });
+
+    it("drops the ray on a knocker that lost no Health", () => {
+      const down = hit({ damage: 0, knocked: true });
+      expect(air(id, [down])).toEqual(ray(down.at, JUDGE_WIDTH, JUDGE_HEIGHT));
+    });
+  });
+
+  describe("Defender's Zeal (Monk C)", () => {
+    const id = "monk.defenders-zeal";
+
+    it("brands the foe's right shoulder over a stain, a still mote above", () => {
+      const shapes = worn(id, 13);
+      const chevron = shapes.find(
+        (mark) => mark.name === "fillPoints" && mark.colour === HOLY_GOLD,
+      );
+      const xs = (chevron?.points ?? []).map((point) => point.x);
+      expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(slotAt(1).x);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(2 * BRAND * BODY.radius);
+      const motes = shapes.filter((mark) => mark.colour === HOLY_MOTE);
+      expect(motes).toHaveLength(1);
+      expect(motes.every((mark) => middle(mark).y < slotAt(1).y)).toBe(true);
+      const under = marks((painter) => {
+        bodyArt(id).paintUnder(painter, BODY);
+      });
+      expect(under.length).toBeGreaterThan(0);
+    });
+
+    it("drops one mote into the Monk's hand on a hit that paid, and none at its cast", () => {
+      expect(impactOf(id).energyOnly).toBe(true);
+      const paid = land(0.1, [], { energy: true });
+      const ups = painted(id, paid).map((mark) => MONK.caster.y - middle(mark).y);
+      expect(ups.length).toBeGreaterThan(0);
+      expect(ups.every((up) => up >= 0 && up <= 3)).toBe(true);
+      const cast = [hit({ damage: 0, marked: true })];
+      expect(painted(id, land(0.1, cast, { energy: true }))).toEqual([]);
+      expect(painted(id, land(0.1, [], { energy: true, ...GONE }))).toEqual([]);
+      const { near, outside } = nearCaster(impactOf(id), paid, 10);
+      expect(near).toBeGreaterThan(0);
+      expect(outside).toEqual([]);
+    });
+  });
+
+  it("lands one of Signet of Mystic Wrath's rays for each enchantment, four at most (Monk C)", () => {
+    const id = "monk.signet-of-mystic-wrath";
+    const foe = hit({ damage: 30 });
+    const one = ray(foe.at, JUDGE_WIDTH, JUDGE_HEIGHT).length;
+    const rays = (casterEnchantments: number): number =>
+      air(id, [foe], { casterEnchantments }).length / one;
+    expect([1, 2, 3, 4, 6].map(rays)).toEqual([1, 2, 3, 4, 4]);
+    expect(air(id, [foe])).toEqual(ray(foe.at, 6, RAY_HEIGHT));
+    expect(air(id, [], { casterEnchantments: 3 })).toEqual([]);
+  });
+
+  it("lands Smite's ray for Signet of Rage (Monk C)", () => {
+    expect(signatureOf("monk.signet-of-rage")?.impact).toBe(SMITE.impact);
   });
 });

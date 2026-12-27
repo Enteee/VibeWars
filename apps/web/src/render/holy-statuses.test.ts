@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
+import { paintThorns } from "./holy-statuses.js";
 import { ownStatusesOf, signatureOf, type OnBodyArt } from "./skill-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
@@ -13,6 +14,7 @@ import {
   onBody,
   bodyShapes,
   hueOf,
+  marks,
   fillRecorder,
 } from "./signatures/test-support.js";
 
@@ -305,5 +307,19 @@ describe("The judgement beat (#5352)", () => {
       );
     expect(still(0.05).length).toBeGreaterThan(0);
     expect(still(0.05)).toEqual(still(0.12));
+  });
+});
+
+describe("the thorns (Monk C) (#6125)", () => {
+  const tips = (...given: [count?: number, spread?: number]): number =>
+    marks((painter) => {
+      for (const front of [false, true]) {
+        paintThorns(painter, onBody(13), 1, front, 1, ...given);
+      }
+    }).filter((mark) => mark.name === "fillCircle").length;
+
+  it("are Retribution's eight, or as many as asked", () => {
+    expect(tips()).toBe(8);
+    expect(tips(4, 0.3)).toBe(4);
   });
 });
