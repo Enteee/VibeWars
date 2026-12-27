@@ -8,9 +8,10 @@
  * on top: Renewal's strung beads, Master's cross, Attunement's travelling
  * light, white for Elemental Attunement and tinted for the four elements'
  * (#6121), Prodigy's falling column. A sash ends by fading over 400 ms, or
- * lifts off the chest when a skill of its bearer's own released it. The **glyph** lies under the feet on the
- * feet ellipse, two rings and six marks, or for the five of the second board
- * (#6111, docs/art/5273-ether-glyphs-study.md) rings of their own structure;
+ * lifts off the chest when a skill of its bearer's own released it. The
+ * **glyph** lies under the feet on the feet ellipse, two rings and six marks,
+ * or for the five of the second board (#6111,
+ * docs/art/5273-ether-glyphs-study.md) rings of their own structure;
  * the **prism** folds up round the body.
  *
  * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
