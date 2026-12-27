@@ -190,6 +190,6 @@ export {
   replayHash,
 } from "./replay.js";
 export type { MatchReplay, RecordedReplay, ReplayInput, Sha256 } from "./replay.js";
-export { rerun } from "./replay-run.js";
-export type { Rerun } from "./replay-run.js";
+export { createReplayRun, rerun } from "./replay-run.js";
+export type { ReplayFrame, ReplayRun, ReplaySeatName, Rerun } from "./replay-run.js";
 export type { SeatSetup } from "./match-setup.js";

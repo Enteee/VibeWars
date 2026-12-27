@@ -9,8 +9,9 @@ import {
   startMatch,
   until,
 } from "./match-harness.test-support.js";
+import type { MatchSnapshot, ObservedSnapshot } from "./match-connection.js";
 import { PRE_MATCH, type PlannedSeat } from "./match-host.js";
-import { rerun } from "./replay-run.js";
+import { createReplayRun, rerun } from "./replay-run.js";
 import {
   encodeReplay,
   MAX_REPLAY_CHARS,
@@ -24,6 +25,7 @@ import {
   type Sha256,
 } from "./replay.js";
 import { testCosmetics } from "./player-key.test-support.js";
+import { observedSnapshot, playerSnapshots } from "./wire.js";
 
 const sha256: Sha256 = async (bytes) =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -66,6 +68,31 @@ function sample(): MatchReplay {
       [1, "intent", "p1", { kind: "attack", targetId: "p2" }],
       [2, "called", 0, null],
     ],
+  };
+}
+
+/**
+ * `match` without what a replay cannot show as this player saw it: a foe's
+ * energy, which the player is not sent, worn cosmetics, and who had drawn
+ * the scene before the start.
+ * A facing of -0 is 0 once sent as JSON.
+ */
+function shownOf(match: ObservedSnapshot) {
+  return {
+    ...match,
+    players: match.players.map(
+      ({ energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, worn: _w, ...player }) => ({
+        ...player,
+        facing: player.facing + 0,
+      }),
+    ),
+    preMatch: match.preMatch === null ? null : { spawns: match.preMatch.spawns },
+    selfSessionId: undefined,
+    traps: undefined,
+    summary: undefined,
+    chart: undefined,
+    clearSeconds: undefined,
+    teams: undefined,
   };
 }
 
@@ -161,6 +188,8 @@ describe("a match's replay (#3572)", () => {
         preMatch,
       });
       const local = await match.joinLocal();
+      /** Every tick as the player saw it. */
+      const seen: MatchSnapshot[] = [];
       // The player does a little: two intents in one tick, now and then.
       const intents: ClientIntent[] = [
         { kind: "move", dirX: 1, dirY: 0 },
@@ -173,6 +202,7 @@ describe("a match's replay (#3572)", () => {
           local.sendIntent({ kind: "use-skill", slot: (tick / 20) % 8 });
         }
         await match.step(TICK_SECONDS);
+        seen.push(local.getSnapshot());
       }
       expect(match.host.phase).toBe("finished");
       await until(() => match.host.replay !== null && kept.length > 0);
@@ -197,6 +227,25 @@ describe("a match's replay (#3572)", () => {
       }
       // And a second rerun is the first: nothing in it reads a clock or Math.random.
       expect(rerun(replay, ARENA, RULES)).toEqual(again);
+
+      // Stepped a tick at a time, it is the match the player saw, tick for tick (#6133).
+      const run = createReplayRun(replay, ARENA, RULES, snapshot.summary ?? []);
+      for (const live of seen) {
+        run.stepTick();
+        const { roster, snapshot: wire } = run.frame();
+        const players = playerSnapshots(
+          wire,
+          new Map(roster.map(({ id, ...who }) => [id, who])),
+          new Map(),
+          new Map(),
+        );
+        expect(shownOf(observedSnapshot(wire, players ?? []))).toEqual(shownOf(live));
+      }
+      expect(run.done).toBe(true);
+      expect(run.outcome).toEqual(again.outcome);
+      expect(run.summary()).toEqual(snapshot.summary);
+      expect(run.stepTick()).toEqual([]);
+      expect(run.tick).toBe(replay.ticks);
     },
   );
 
