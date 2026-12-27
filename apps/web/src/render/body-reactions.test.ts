@@ -186,6 +186,17 @@ describe("a rise in place of the respawn column (#5383)", () => {
     }
   });
 
+  it("lets the white seam stand in for the column in either arrival order (Res Signet) (#6117)", () => {
+    const seam = risingIds([raise("common.resurrection-signet", "ann")]);
+    const before: BodyRespawn[] = [];
+    startRespawns(before, ["ann"], seam);
+    expect(before).toEqual([]);
+    const after: BodyRespawn[] = [];
+    startRespawns(after, ["ann"], new Set());
+    startRespawns(after, [], seam);
+    expect(after).toEqual([]);
+  });
+
   it("leaves Companionship's heal and Heal as One's healed Ranger out of the rise (#5682)", () => {
     const rising = risingIds([
       raise("ranger.companionship", "ann", false),
