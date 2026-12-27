@@ -2,7 +2,8 @@
  * Energy Storage's casts and beats (#5386, ADR-0070), the Ether family of
  * #5273 (docs/art/5273-ether-storage-study.md), and the eleven signatures;
  * then its second board (docs/art/5273-ether-glyphs-study.md): the five glyphs
- * (#6111), the four elements' attunements and Second Wind (#6121).
+ * (#6111), the four elements' attunements and Second Wind (#6121), and the
+ * three conjures (#6124), whose impact is the blow they add to, at its victim.
  *
  * A worn Ether mark does nothing until a spell is cast on it; then its
  * **beat** plays, the impact keyed on the enchantment's own id: the highlight
@@ -22,12 +23,15 @@ import {
   beadsIn,
   chestOf,
   columnFoot,
+  ETHER_AIR,
   ETHER_BRASS,
   ETHER_CORE,
   ETHER_DEEP,
+  ETHER_FIRE,
   ETHER_HARM,
   ETHER_HEM,
   ETHER_SILVER,
+  ETHER_WATER,
   etherBloom,
   feetRing,
   groundRing,
@@ -43,7 +47,10 @@ import {
   BOON_SASH,
   EARTH_SASH,
   FIRE_SASH,
+  FLAME_TIE,
+  FROST_TIE,
   glyph,
+  LIGHTNING_TIE,
   MASTER_SASH,
   PRISM,
   PRODIGY_SASH,
@@ -107,6 +114,16 @@ export const BLAST_SECONDS = 0.3;
 const SLIVERS = 6;
 /** How fast the surge's tail snaps home, s. */
 const SNAP_SECONDS = 0.15;
+
+/** A conjure's blow at its victim: a ring off the chest, px, over 350 ms, and two beads thrown to either side. */
+export const BLOW_SECONDS = 0.5;
+const BLOW_RING_SECONDS = 0.35;
+export const BLOW_FROM = 5;
+export const BLOW_TO = 14;
+const BLOW_STILL = 10;
+const BLOW_THROW = 8;
+const BLOW_BEAD = 1.4;
+const BLOW_PIN = 2.6;
 
 // --- The places ------------------------------------------------------------------
 
@@ -324,6 +341,49 @@ function releaseBeat(count: number): ImpactArt {
     },
     bounds: beatBounds,
     energyOnly: true,
+  };
+}
+
+/**
+ * A conjure's blow (#6124): the element's own damage, a message apart from the
+ * weapon's. A ring in `tint` leaves the victim's chest, two silver beads fly
+ * off it, a white pin at its middle; nothing joins it to the hand, whose flare
+ * is the tie's. The cast's own landing hurts no one, and paints nothing.
+ */
+function blow(tint: number): ImpactArt {
+  return {
+    life: () => BLOW_SECONDS,
+    paintGround() {
+      // The blow is on the body; nothing lies at its feet.
+    },
+    paintAir(painter, frame) {
+      if (frame.age >= BLOW_SECONDS) {
+        return;
+      }
+      const still = frame.reducedMotion;
+      const ring = clamp01(frame.age / BLOW_RING_SECONDS);
+      const reach = still ? BLOW_STILL : BLOW_FROM + (BLOW_TO - BLOW_FROM) * ring;
+      const ringLit = still ? 1 : 1 - ring ** 2;
+      const spent = still ? 0 : frame.age / BLOW_SECONDS;
+      const lit = 1 - spent ** 2;
+      const thrown = BLOW_THROW * (still ? 1 : easeOut(spent));
+      for (const hit of frame.hits) {
+        if (hit.damage === 0) {
+          continue;
+        }
+        const chest = chestOf(bodyOf(hit));
+        if (ringLit > 0) {
+          painter.lineStyle(2.4, tint, 0.9 * ringLit);
+          painter.strokeCircle(chest.x, chest.y, reach);
+        }
+        for (const side of [-1, 1]) {
+          bead(painter, { x: chest.x + side * thrown, y: chest.y }, BLOW_BEAD, lit);
+        }
+        painter.fillStyle(ETHER_CORE, 0.95 * lit);
+        painter.fillCircle(chest.x, chest.y, BLOW_PIN);
+      }
+    },
+    bounds: beatBounds,
   };
 }
 
@@ -633,6 +693,27 @@ export const SECOND_WIND: SkillSignature = {
   impact: releaseBeat(BEATS.secondWind),
 };
 
+// --- The three conjures ----------------------------------------------------------
+
+/** Conjure Flame: the ribbon tied at the weapon hand, an ember hem; each fire blow flares it and rings its victim. */
+export const CONJURE_FLAME: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: FLAME_TIE,
+  impact: blow(ETHER_FIRE),
+};
+/** Conjure Frost: the same in teal, on cold blows. */
+export const CONJURE_FROST: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: FROST_TIE,
+  impact: blow(ETHER_WATER),
+};
+/** Conjure Lightning: the same in violet, on lightning blows. */
+export const CONJURE_LIGHTNING: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: LIGHTNING_TIE,
+  impact: blow(ETHER_AIR),
+};
+
 export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   // Energy Storage, the Ether family (#5386).
   "elementalist.glyph-of-lesser-energy": GLYPH_OF_LESSER_ENERGY,
@@ -658,4 +739,8 @@ export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   "elementalist.air-attunement": AIR_ATTUNEMENT,
   "elementalist.earth-attunement": EARTH_ATTUNEMENT,
   "elementalist.second-wind": SECOND_WIND,
+  // The three conjures (#6124).
+  "elementalist.conjure-flame": CONJURE_FLAME,
+  "elementalist.conjure-frost": CONJURE_FROST,
+  "elementalist.conjure-lightning": CONJURE_LIGHTNING,
 };
