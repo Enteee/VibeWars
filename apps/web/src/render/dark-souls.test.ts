@@ -631,7 +631,6 @@ describe("the death payoffs (Dark souls 2) (#6116)", () => {
 const castAt = (since: number): CastFrame => ({
   hand: CASTER.caster,
   feet: FEET,
-  radius: ACTOR_RADIUS,
   beat: { phase: "casting", skillId: "x", progress: since / 2, seconds: 2 },
   corpses: [],
   facing: { x: 1, y: 0 },
