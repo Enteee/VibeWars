@@ -151,12 +151,14 @@ export const TIE_KNOT = 2.8;
 export const TIE_TAIL = 10;
 const TAILS_ASIDE = [3.6, -1.4] as const;
 const TAIL_STEPS = 6;
-/** The element, in the hem alone. */
+/** The element, in the hem alone, laid on strong under tails and knot: the one place a conjure shows it. */
 const TIE_HEMS: Readonly<Record<TieId, number>> = {
   "conjure-flame": ETHER_FIRE,
   "conjure-frost": ETHER_WATER,
   "conjure-lightning": ETHER_AIR,
 };
+const TAIL_HEM = { wide: 2.1, alpha: 0.7 };
+const KNOT_HEM = { wide: 1.7, alpha: 0.6 };
 /** The tie's flare on its blow: the knot this much wider, the ring off the hand from and to, px, and where it holds still. */
 const KNOT_WIDER = 0.5;
 const TIE_RING_FROM = 2;
@@ -406,17 +408,27 @@ function paintTied(
   wider = 0,
 ): void {
   const hand = weaponHand(frame);
-  for (const aside of TAILS_ASIDE) {
-    const tail = Array.from({ length: TAIL_STEPS + 1 }, (_, index) => {
+  const hem = TIE_HEMS[own];
+  const tails = TAILS_ASIDE.map((aside) =>
+    Array.from({ length: TAIL_STEPS + 1 }, (_, index) => {
       const along = index / TAIL_STEPS;
       return {
         x: hand.x + aside * along * (2 - along),
         y: hand.y + TIE_TAIL * grown * along,
       };
-    });
-    ribbon(painter, tail, SASH_WIDTH, lit, TIE_HEMS[own]);
+    }),
+  );
+  painter.lineStyle(SASH_WIDTH * TAIL_HEM.wide, hem, TAIL_HEM.alpha * lit);
+  for (const tail of tails) {
+    painter.strokePoints(tail, false);
   }
-  bead(painter, hand, TIE_KNOT * (1 + wider), lit, TIE_HEMS[own]);
+  for (const tail of tails) {
+    ribbon(painter, tail, SASH_WIDTH, lit, hem);
+  }
+  const knot = TIE_KNOT * (1 + wider);
+  painter.fillStyle(hem, KNOT_HEM.alpha * lit);
+  painter.fillCircle(hand.x, hand.y, knot * KNOT_HEM.wide);
+  bead(painter, hand, knot, lit, hem);
 }
 
 /** The tie's flare for 300 ms from its blow: the knot white, a ring in the element's tint running off the hand. */

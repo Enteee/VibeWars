@@ -527,10 +527,18 @@ describe("the conjures' tie (Ether C)", () => {
       expect(tail.points[0]).toEqual(hand);
       expect(tail.points.at(-1)?.y).toBeCloseTo(hand.y + TIE_TAIL, 5);
     }
-    // The element is in the hem alone: under each tail and under the knot.
+    // The element is in the hem alone: wider than the silver, under each tail and under the knot.
     const colours = new Set(drawn.map((mark) => mark.colour));
     expect(colours).toEqual(new Set([tint, ETHER_DEEP, ETHER_SILVER, ETHER_CORE]));
-    expect(drawn.filter((mark) => mark.colour === tint)).toHaveLength(3);
+    const hems = drawn.filter((mark) => mark.colour === tint);
+    for (const [name, silver] of [
+      ["strokePoints", tails],
+      ["fillCircle", knots],
+    ] as const) {
+      const under = hems.filter((mark) => mark.name === name);
+      expect(under).toHaveLength(2 * silver.length);
+      expect(Math.min(...under.map((mark) => mark.width))).toBeGreaterThan(silver[0]?.width ?? 0);
+    }
   });
 
   it("drops with the hand of a body knocked down", () => {
