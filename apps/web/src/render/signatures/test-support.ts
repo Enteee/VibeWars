@@ -149,6 +149,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     critical: false,
     dead: false,
     firstCondition: undefined,
+    summoned: false,
     ...at,
   };
 }
@@ -167,6 +168,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     casterLost: false,
     casterApplied: [],
     casterRemoved: [],
+    casterEnchantments: 0,
     spent: undefined,
     exploited: undefined,
     step: undefined,

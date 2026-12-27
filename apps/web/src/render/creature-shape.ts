@@ -274,6 +274,22 @@ export function isSpiritLook(look: CreatureLook | undefined): boolean {
   return look === "nature-spirit" || look === "binding-spirit";
 }
 
+/** Whether `look` is a summoned body's (#6035), as game-core's `isSummonedCreature`: a minion's or a spirit's. */
+export function isSummonedLook(look: CreatureLook | undefined): boolean {
+  switch (look) {
+    case "bone-minion":
+    case "bone-horror":
+    case "bone-fiend":
+    case "vampiric-horror":
+    case "flesh-golem":
+    case "shambling-horror":
+    case "jagged-horror":
+      return true;
+    default:
+      return isSpiritLook(look);
+  }
+}
+
 /** A spirit's wisp (#3306): the Ritual row's pale green, round a near-white core. */
 export const SPIRIT_GREEN = 0x76c96f;
 export const SPIRIT_CORE = 0xeaffe4;

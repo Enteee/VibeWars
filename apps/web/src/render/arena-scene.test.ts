@@ -1280,7 +1280,7 @@ describe("the Signet's collar (#5556)", () => {
     const scene = Object.assign(new ArenaScene(), {
       drawnActors: [],
       spiritWinds: [{ seen: { id: "spirit" }, body: spirit, pile: 0, startedAt: 0 }],
-      risenGone: new Map(),
+      summonedGone: new Map(),
       signetCollars: [],
     }) as unknown as {
       signetCollars: { body: { at: { x: number; y: number }; tall: number } }[];
@@ -1305,7 +1305,7 @@ describe("where a spent body stood (#5681)", () => {
       drawnActors: [],
       spiritGone: new Map(gone.map(([id, x]) => [id, seen(id, x)])),
       spiritWinds: winds.map(([id, x]) => ({ seen: seen(id, x), body: {}, pile: 0, startedAt: 0 })),
-      risenGone: new Map(risen.map(([id, x]) => [id, seen(id, x)])),
+      summonedGone: new Map(risen.map(([id, x]) => [id, seen(id, x)])),
     });
   }
 
@@ -1336,6 +1336,58 @@ describe("where a spent body stood (#5681)", () => {
     const scene = spending([["spirit", 40]], [["spirit", 40]]);
     expect(scene.spentAt("nobody")).toBeUndefined();
     expect(scene.spentAt(undefined)).toBeUndefined();
+  });
+});
+
+describe("whether a struck body is a summoned one (#6035)", () => {
+  /** What Banishing Strike's one hit reads, its `look` drawn still or `gone` with the last snapshot change. */
+  function summoned(look: string | undefined, gone: boolean): object[] | undefined {
+    const body = {
+      id: "foe",
+      creatureLook: look,
+      position: { x: 40, y: 60 },
+      radius: 12,
+      facing: 0,
+      layer: 0,
+      dead: false,
+      statuses: [],
+    };
+    const me = { ...body, id: "me", creatureLook: undefined };
+    const scene = new ArenaScene() as unknown as {
+      snapshot: object;
+      drawnActors: object[];
+      signatureStrikes: object[];
+      observeRisen(): void;
+      addSignatureStrike(strike: object): void;
+      strikeFrame(live: object | undefined): { readonly hits: object[] } | undefined;
+    };
+    for (const actors of [[me, body], gone ? [me] : [me, body]]) {
+      scene.snapshot = { actors };
+      scene.drawnActors = actors;
+      scene.observeRisen();
+    }
+    scene.addSignatureStrike({
+      skillId: "dervish.banishing-strike",
+      casterId: "me",
+      hits: [{ id: "foe", applied: [] }],
+      fallen: [],
+    });
+    return scene.strikeFrame(scene.signatureStrikes[0])?.hits;
+  }
+
+  it.each(["bone-minion", "nature-spirit", "binding-spirit"])(
+    "is so for a %s drawn, and for one the strike killed that has left",
+    (look) => {
+      expect(summoned(look, false)).toMatchObject([{ summoned: true, dead: false }]);
+      expect(summoned(look, true)).toMatchObject([
+        { summoned: true, dead: true, at: { x: 40, y: 60 } },
+      ]);
+    },
+  );
+
+  it("is not so for a player or a beast", () => {
+    expect(summoned(undefined, false)).toMatchObject([{ summoned: false }]);
+    expect(summoned("beast", false)).toMatchObject([{ summoned: false }]);
   });
 });
 

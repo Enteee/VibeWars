@@ -31,6 +31,7 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import type { Box } from "./graphics-cull.js";
+import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
 import { AIR_CAP, capped, clamp01 } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -465,19 +466,51 @@ export function roundAlpha(age: number, reducedMotion: boolean): number {
   return 1 - clamp01((age - ROUND_SECONDS / 2) / (ROUND_SECONDS / 2));
 }
 
-/** The crescent, its ghosts, the sand off its tail and the blade at its tip, at `k` of its life. */
+/**
+ * What a crescent is made of: steel; steel whose outer edge is Holy's light,
+ * an enchantment paid for it (#6035); or light alone, with no weapon in it.
+ */
+type ReapMade = "steel" | "lit" | "light";
+
+/** The crescent of light over `outer` and `lune`: the warm edge round it, and its outer edge white. */
+function paintLightLune(
+  painter: SignaturePainter,
+  lune: Point[],
+  outer: readonly Point[],
+  alpha: number,
+): void {
+  painter.fillStyle(HOLY_LIGHT, 0.6 * alpha);
+  painter.fillPoints(lune, true);
+  painter.lineStyle(0.9, HOLY_EDGE, 0.85 * alpha);
+  painter.strokePoints(lune, true);
+  stroke(painter, outer, 1.1, HOLY_CORE, 0.95 * alpha);
+}
+
+/** The crescent, its ghosts, the sand off its tail and the blade at its tip, at `k` of its life; of light, the crescent alone. */
 function paintReap(
   painter: SignaturePainter,
   path: ReapPath,
   bodies: readonly BarBody[],
   k: number,
   alpha: number,
+  made: ReapMade,
 ): void {
   const { centre, back } = path;
   const r = (j: number): number => path.radii[j] ?? 0;
   const a = (j: number): number => path.angles[j] ?? 0;
   const kk = (j: number): number => path.ks[j] ?? 0;
   const clear = runs(path, bodies);
+  const edges = (run: readonly number[]): { outer: Point[]; lune: Point[] } => {
+    const outer = run.map((j) => on(centre, r(j) + halfWidth(kk(j)), a(j)));
+    const inner = run.map((j) => on(centre, r(j) - halfWidth(kk(j)), a(j)));
+    return { outer, lune: [...outer, ...inner.reverse()] };
+  };
+  if (made === "light") {
+    for (const { outer, lune } of clear.map(edges)) {
+      paintLightLune(painter, lune, outer, alpha);
+    }
+    return;
+  }
   GHOSTS.forEach((off, index) => {
     for (const run of clear) {
       const ghost = run
@@ -502,15 +535,17 @@ function paintReap(
       painter.fillCircle(grain.x, grain.y, size);
     }
   }
-  for (const run of clear) {
-    const outer = run.map((j) => on(centre, r(j) + halfWidth(kk(j)), a(j)));
-    const inner = run.map((j) => on(centre, r(j) - halfWidth(kk(j)), a(j)));
-    const lune = [...outer, ...inner.reverse()];
+  for (const { outer, lune } of clear.map(edges)) {
     painter.fillStyle(STEEL, 0.42 * alpha);
     painter.fillPoints(lune, true);
     painter.lineStyle(0.7, IRON, 0.75 * alpha);
     painter.strokePoints(lune, true);
-    stroke(painter, outer, 1.1, STEEL_EDGE, 0.95 * alpha);
+    if (made === "lit") {
+      stroke(painter, outer, 2.4, HOLY_EDGE, 0.8 * alpha);
+      stroke(painter, outer, 1.6, HOLY_LIGHT, alpha);
+    } else {
+      stroke(painter, outer, 1.1, STEEL_EDGE, 0.95 * alpha);
+    }
   }
   const last = path.points.length - 1;
   const tip = path.points[last];
@@ -794,6 +829,10 @@ export interface ReapPayoffs {
   readonly secondStar?: true;
   /** K's fall at each struck hit with `knocked`: Reaper's Sweep. */
   readonly fall?: true;
+  /** Whether the crescent's outer edge is Holy's light: Mystic Sweep, Aura Slicer (#6035). */
+  readonly lit?: (frame: ImpactFrame) => boolean;
+  /** The crescent is light, with no steel, sand or slit: Banishing Strike (#6035). */
+  readonly light?: true;
 }
 
 /** The farthest the reap reaches from the Dervish's hand: its own body, the first foe at melee, the crescent's half-width. */
@@ -825,6 +864,12 @@ function casterBounds(hand: Point): Box {
 /** The reap's impact: the crescent through every crescent body, a bite on each, and `payoffs` over them. */
 export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
   const crippledOnly = payoffs.crippledOnly === true;
+  const madeOf = (frame: ImpactFrame): ReapMade => {
+    if (payoffs.light === true) {
+      return "light";
+    }
+    return payoffs.lit?.(frame) === true ? "lit" : "steel";
+  };
   const knocked = (frame: ImpactFrame): ImpactHit[] =>
     payoffs.fall === true ? struck(frame).filter((hit) => hit.knocked) : [];
   return {
@@ -862,7 +907,7 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
           chosen.back,
         );
         const k = frame.reducedMotion ? 0 : clamp01(frame.age / WHOLE);
-        paintReap(painter, path, bodies, k, alpha);
+        paintReap(painter, path, bodies, k, alpha, madeOf(frame));
         if (payoffs.hairline === true) {
           for (const hair of hairlineOf(path, bodies)) {
             stroke(painter, hair, 0.7, ELITE_GOLD, alpha);
@@ -875,7 +920,9 @@ export function reapImpact(payoffs: ReapPayoffs): ImpactArt {
         const chest = chestAt(hit.at, hit.tall);
         if (!biteClear(chest, angle, bodies)) continue;
         const at = rimAt(chest, angle);
-        paintSlit(painter, slitOf(at, chest), alpha);
+        if (payoffs.light !== true) {
+          paintSlit(painter, slitOf(at, chest), alpha);
+        }
         if (hit.critical && !banded(at, bodies, CRIT_REACH)) {
           paintCritFlash(painter, at, CRIT_WEIGHT, alpha);
         }
