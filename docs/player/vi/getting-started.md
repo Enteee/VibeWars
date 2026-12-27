@@ -86,16 +86,17 @@ Khi tìm thấy trận, bạn được đưa tới màn hình đối đầu củ
 
 Khi bạn thắng, trận tiếp theo tự đến. Đội thắng ở cùng nhau và xếp hàng lại như một đội, trừ khi bạn nhấn **Rời đội**; người thắng không có đủ đội sẽ tự xếp hàng lại một mình sau 10 giây, trừ khi bạn nhấn **Dừng**. Sau khi thua hoặc hòa, bạn có thể **Xếp lại**.
 
-Mọi trận đấu đều kết thúc ở điểm số, dù từ hàng chờ, tự tạo hay trong sảnh,
-và bên cạnh đó hai biểu đồ kể lại trận đấu theo thời gian; màn hình hàng chờ
-hiển thị lại chúng sau một trận từ hàng chờ. **Bạn** vẽ sát
-thương bạn gây ra, sát thương bạn nhận, lượng hồi máu và Năng lượng;
+Mọi trận đấu đều kết thúc ở điểm số, dù từ hàng chờ, tự tạo hay trong sảnh, và
+bên cạnh đó hai biểu đồ kể lại trận đấu theo thời gian; màn hình hàng chờ hiển
+thị lại chúng sau một trận từ hàng chờ. **Xem**, phía trên điểm số, rời trận
+đấu và phát lại nó; sau này bạn cũng tìm thấy nó ở trang **Trận đấu**. **Bạn**
+vẽ sát thương bạn gây ra, sát thương bạn nhận, lượng hồi máu và Năng lượng;
 **Các đội** vẽ tổng máu của mỗi đội phía trên tổng sát thương của đội đó. Các
 dấu dưới trục thời gian cho thấy hạ gục, cái chết, ngắt chiêu, chiếm giữ và hồi
 sinh: trỏ vào một dấu, hoặc dùng Tab để đến nó, để đọc chuyện gì đã xảy ra.
 Nhấn một mục chú giải để ẩn hoặc hiện đường của nó. Trên điện thoại, biểu đồ
-nằm dưới điểm số, nơi hiện bạn và hai người khác cho đến khi bạn nhấn
-**Hiện tất cả**.
+nằm dưới điểm số, nơi hiện bạn và hai người khác cho đến khi bạn nhấn **Hiện
+tất cả**.
 
 **Trận của tôi** trên trang [Trận đấu](modes.md#bản-ghi-trận-đấu) liệt kê 50 trận gần nhất của bạn, mới nhất trước: mở một trận để xem build của nó, và dưới **Thống kê** và **Biểu đồ** xem lại điểm số và biểu đồ của nó. Chúng chỉ được lưu trong trình duyệt này, cho khóa người chơi hiện tại của bạn.
 

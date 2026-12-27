@@ -91,14 +91,16 @@ Wenn du gewinnst, kommt das nächste Match von selbst. Ein siegreiches Team blei
 Jedes Match endet auf seinen Punkten, ob aus der Warteschlange, gehostet oder
 in einer Lobby, und neben ihnen erzählen zwei Diagramme das Match im
 Zeitverlauf; der Warteschlangen-Bildschirm zeigt sie nach einem Match aus der
-Warteschlange noch einmal. **Du**
-zeigt deinen verursachten Schaden, erlittenen Schaden, deine Heilung und
-Energie; **Teams** zeigt den Lebenspool jedes Teams über seinem Gesamtschaden.
-Markierungen unter der Zeitachse zeigen Kills, Tode, Unterbrechungen,
-Eroberungen und Wiederbelebungen: Zeig auf eine oder spring mit Tab zu ihr, um
-zu lesen, was passiert ist. Drück auf einen Legendeneintrag, um seine Linie
-aus- oder einzublenden. Auf dem Handy stehen die Diagramme unter den Punkten,
-die dich und zwei andere zeigen, bis du **Alle zeigen** drückst.
+Warteschlange noch einmal. **Ansehen**, über den Punkten, verlässt das Match
+und spielt es noch einmal ab; später findest du es auch auf der Seite
+**Matches**. **Du** zeigt deinen verursachten Schaden, erlittenen Schaden,
+deine Heilung und Energie; **Teams** zeigt den Lebenspool jedes Teams über
+seinem Gesamtschaden. Markierungen unter der Zeitachse zeigen Kills, Tode,
+Unterbrechungen, Eroberungen und Wiederbelebungen: Zeig auf eine oder spring
+mit Tab zu ihr, um zu lesen, was passiert ist. Drück auf einen
+Legendeneintrag, um seine Linie aus- oder einzublenden. Auf dem Handy stehen
+die Diagramme unter den Punkten, die dich und zwei andere zeigen, bis du
+**Alle zeigen** drückst.
 
 **Meine Spiele** auf der Seite [Matches](modes.md#match-berichte) listet deine letzten 50 Matches, die neuesten zuerst: Öffne eines für seine Builds und unter **Statistik** und **Diagramm** noch einmal seine Punkte und Diagramme. Sie bleiben nur in diesem Browser, für deinen aktuellen Spielerschlüssel.
 

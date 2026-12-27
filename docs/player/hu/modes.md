@@ -631,6 +631,18 @@ csapatodat pedig **Te** jelöli. Nyiss meg egyet, és három lapot kapsz:
 ponttáblázat, amelyet a záró panelje mutatott; és **Diagram**, a
 grafikonjai. Csak ebben a böngészőben maradnak meg.
 
+A **Megnézem**, e lapok mellett, újra lejátssza a meccset, a karaktered
+oldaláról. A **Szünet** gombbal vagy a szóközzel állíthatod meg és
+folytathatod, és választhatsz sebességet: 0.5x, 1x, 2x vagy 4x. A Tab a
+következő játékost követi. A végén a **Megnézem újra** elölről kezdi, a
+**Vissza a meccsekhez** pedig kilép; a ☰ menüből bármikor kiléphetsz. Ez
+a böngésző az utolsó 50 meccsed visszajátszását őrzi meg. Amelyik
+meccsnek nincs visszajátszása, annál nincs **Megnézem**: a vége előtt
+kiléptél, vagy a visszajátszása már nincs meg. Egy visszajátszás csak
+azon a játékverzión fut, amelyiken készült, ezért frissítés után a meccs
+ehelyett azt írja ki, melyik verzió kell hozzá. A köpenyek és a
+kozmetikai tárgyak nem kerülnek a felvételre.
+
 A chipek fölött a **Hősök Csarnoka** csík az utolsó 20 tartást sorolja
 fel, a legújabbal elöl: a tartót (céhjel vagy a vezető neve), a győztes
 csapat tagjait, hogy mikor ért véget a legújabb győzelem, és két

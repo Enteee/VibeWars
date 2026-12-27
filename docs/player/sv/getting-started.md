@@ -92,7 +92,8 @@ När du vinner kommer nästa match av sig själv. Ett vinnande lag håller ihop 
 
 Varje match slutar på sina poäng, från kön, med värd eller i en lobby, och
 bredvid dem berättar två diagram matchen över tid; köskärmen visar dem igen
-efter en match från kön. **Du** ritar din
+efter en match från kön. **Titta**, ovanför poängen, lämnar matchen och spelar
+upp den igen; senare hittar du den även på sidan **Matcher**. **Du** ritar din
 utdelade skada, mottagna skada, helning och Energi; **Lag** ritar varje lags
 hälsopool ovanför dess totala skada. Markeringar under tidsaxeln visar
 dödanden, dödsfall, avbrott, erövringar och återupplivningar: peka på en, eller

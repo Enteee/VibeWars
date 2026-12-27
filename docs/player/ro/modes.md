@@ -539,6 +539,17 @@ file: **Builduri**, echipele lui cu Clonează ca mai sus; **Statistici**,
 tabelul de scoruri arătat de panoul lui de final; și **Diagramă**,
 graficele lui. Sunt păstrate doar în acest browser.
 
+**Urmărește**, lângă aceste file, redă meciul din nou, din partea
+personajului tău. Apasă **Pauză** sau Spațiu ca să-l oprești și să-l
+continui, și alege o viteză: 0.5x, 1x, 2x sau 4x. Tab urmărește
+jucătorul următor. La final, **Urmărește din nou** îl ia de la capăt,
+iar **Înapoi la meciuri** iese; din meniul ☰ poți ieși oricând. Acest
+browser păstrează reluările ultimelor tale 50 de meciuri. Un meci fără
+reluare nu arată **Urmărește**: ai ieșit înainte de final sau reluarea
+lui nu mai există. O reluare merge doar pe versiunea jocului pe care a
+fost înregistrată, așa că după o actualizare meciul spune în schimb de
+ce versiune are nevoie. Pelerinele și cosmeticele nu sunt înregistrate.
+
 Deasupra butoanelor, banda **Sala Eroilor** arată ultimele 20 de dețineri, cele mai noi primele: deținătorul (un tag de breaslă sau numele liderului), jucătorii echipei câștigătoare, când s-a încheiat cea mai nouă victorie și, de la două victorii în sus, câte la rând. O deținere este un șir neîntrerupt de victorii în Sală ale aceluiași deținător. Banda citește înregistrările de pe această pagină, ignoră butoanele și este ascunsă când niciuna dintre ele nu este o victorie în Sală. Ca orice înregistrare, arată ce a raportat gazda fiecărui meci, și nimic nu verifică asta.
 
 ## Clasate

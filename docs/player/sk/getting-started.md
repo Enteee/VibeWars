@@ -89,15 +89,16 @@ Zatvorením karty počas čakania okamžite opustíš frontu.
 
 Keď vyhráš, ďalší zápas príde sám. Víťazný tím zostane spolu a znova sa zaradí do fronty ako jeden, ak nestlačíš **Opustiť tím**; víťaz bez celého tímu sa po 10 sekundách zaradí znova sám, ak nestlačíš **Zastaviť**. Po prehre alebo remíze môžeš zvoliť **Znova do fronty**.
 
-Každý zápas končí svojím skóre, či už z frontu, hostený, alebo v lobby, a
-vedľa neho rozprávajú dva grafy priebeh zápasu v čase; obrazovka frontu ich
-po zápase z frontu ukáže znova. **Ty** kreslí tvoje
-spôsobené poškodenie, prijaté poškodenie, liečenie a Energiu; **Tímy** kreslí
-zásobu zdravia každého tímu nad jeho celkovým poškodením. Značky pod časovou
-osou ukazujú zabitia, smrti, prerušenia, obsadenia a oživenia: ukáž na jednu
-alebo na ňu prejdi klávesom Tab a prečítaš si, čo sa stalo. Stlačením položky
-legendy skryješ alebo zobrazíš jej čiaru. Na telefóne sú grafy pod skóre, ktoré
-ukazuje teba a dvoch ďalších, kým nestlačíš **Zobraziť všetko**.
+Každý zápas končí svojím skóre, či už z frontu, hostený, alebo v lobby, a vedľa
+neho rozprávajú dva grafy priebeh zápasu v čase; obrazovka frontu ich po zápase
+z frontu ukáže znova. **Sledovať** nad skóre opustí zápas a prehrá ho znova;
+neskôr ho nájdeš aj na stránke **Zápasy**. **Ty** kreslí tvoje spôsobené
+poškodenie, prijaté poškodenie, liečenie a Energiu; **Tímy** kreslí zásobu
+zdravia každého tímu nad jeho celkovým poškodením. Značky pod časovou osou
+ukazujú zabitia, smrti, prerušenia, obsadenia a oživenia: ukáž na jednu alebo
+na ňu prejdi klávesom Tab a prečítaš si, čo sa stalo. Stlačením položky legendy
+skryješ alebo zobrazíš jej čiaru. Na telefóne sú grafy pod skóre, ktoré ukazuje
+teba a dvoch ďalších, kým nestlačíš **Zobraziť všetko**.
 
 **Moje zápasy** na stránke [Zápasy](modes.md#záznamy-zápasov) ukazujú tvojich posledných 50 zápasov, najnovšie prvé: otvor jeden a uvidíš jeho buildy a pod **Štatistiky** a **Diagram** znova jeho skóre a grafy. Uchovávajú sa len v tomto prehliadači, pre tvoj súčasný kľúč hráča.
 

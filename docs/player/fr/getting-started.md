@@ -94,17 +94,18 @@ aussitôt de la file.
 
 Quand tu gagnes, le match suivant vient tout seul. Une équipe gagnante reste ensemble et retourne dans la file d'un bloc, sauf si tu appuies sur **Quitter l'équipe** ; un gagnant sans équipe complète retourne seul dans la file au bout de 10 secondes, sauf si tu appuies sur **Arrêter**. Après une défaite ou un match nul, tu peux **Relancer la file**.
 
-Chaque match se termine sur ses scores, en file, hébergé ou dans un salon, et
-à côté d'eux deux graphiques racontent le match dans le temps ; l'écran de la
-file les montre de nouveau après un match en file. **Vous**
-trace tes dégâts infligés, tes dégâts subis, tes soins et ton Énergie ;
-**Équipes** trace la réserve de santé de chaque équipe au-dessus de ses dégâts
-totaux. Des repères sous l'axe du temps montrent les éliminations, les morts,
-les interruptions, les captures et les résurrections : pointe sur l'un d'eux,
-ou atteins-le avec Tab, pour lire ce qui s'est passé. Appuie sur une entrée de
-la légende pour masquer ou afficher sa courbe. Sur téléphone, les graphiques se
-placent sous les scores, qui te montrent avec deux autres joueurs jusqu'à
-**Tout afficher**.
+Chaque match se termine sur ses scores, en file, hébergé ou dans un salon, et à
+côté d'eux deux graphiques racontent le match dans le temps ; l'écran de la
+file les montre de nouveau après un match en file. **Regarder**, au-dessus des
+scores, quitte le match et le rejoue ; tu le retrouves plus tard sur la page
+**Matchs** aussi. **Vous** trace tes dégâts infligés, tes dégâts subis, tes
+soins et ton Énergie ; **Équipes** trace la réserve de santé de chaque équipe
+au-dessus de ses dégâts totaux. Des repères sous l'axe du temps montrent les
+éliminations, les morts, les interruptions, les captures et les résurrections :
+pointe sur l'un d'eux, ou atteins-le avec Tab, pour lire ce qui s'est passé.
+Appuie sur une entrée de la légende pour masquer ou afficher sa courbe. Sur
+téléphone, les graphiques se placent sous les scores, qui te montrent avec deux
+autres joueurs jusqu'à **Tout afficher**.
 
 **Mes parties**, sur la page [Matchs](modes.md#historique-des-matchs), liste tes 50 dernières parties, les plus récentes d’abord : ouvres-en une pour voir ses builds et, sous **Statistiques** et **Diagramme**, revoir ses scores et ses graphiques. Elles ne sont gardées que dans ce navigateur, pour ta clé de joueur actuelle.
 

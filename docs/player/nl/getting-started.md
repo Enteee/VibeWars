@@ -90,15 +90,16 @@ wachtrij.
 Als je wint, komt de volgende match vanzelf. Een winnend team blijft bij elkaar en zoekt samen opnieuw, tenzij je op **Team verlaten** drukt; een winnaar zonder heel team zoekt na 10 seconden alleen opnieuw, tenzij je op **Stoppen** drukt. Na een nederlaag of gelijkspel kun je **Opnieuw zoeken**.
 
 Elke match eindigt op zijn scores, uit de wachtrij, gehost of in een lobby, en
-daarnaast vertellen twee grafieken het verloop van de match; het
-wachtrijscherm toont ze opnieuw na een match uit de wachtrij. **Jij**
-tekent je toegebrachte schade, ontvangen schade, genezing en Energie; **Teams**
-tekent de levenspool van elk team boven zijn totale schade. Markeringen onder
-de tijdas tonen kills, doden, onderbrekingen, veroveringen en
-wederopstandingen: wijs er een aan, of ga er met Tab naartoe, om te lezen wat
-er gebeurde. Druk op een legenda-item om de lijn te verbergen of te tonen. Op
-een telefoon staan de grafieken onder de scores, die jou en twee anderen tonen
-tot **Alles tonen**.
+daarnaast vertellen twee grafieken het verloop van de match; het wachtrijscherm
+toont ze opnieuw na een match uit de wachtrij. **Bekijken**, boven de scores,
+verlaat de match en speelt hem opnieuw af; later vind je hem ook op de pagina
+**Matches**. **Jij** tekent je toegebrachte schade, ontvangen schade, genezing
+en Energie; **Teams** tekent de levenspool van elk team boven zijn totale
+schade. Markeringen onder de tijdas tonen kills, doden, onderbrekingen,
+veroveringen en wederopstandingen: wijs er een aan, of ga er met Tab naartoe,
+om te lezen wat er gebeurde. Druk op een legenda-item om de lijn te verbergen
+of te tonen. Op een telefoon staan de grafieken onder de scores, die jou en
+twee anderen tonen tot **Alles tonen**.
 
 **Mijn wedstrijden** op de pagina [Matches](modes.md#matchrecords) toont je laatste 50 wedstrijden, nieuwste eerst: open er een voor de builds, en onder **Statistieken** en **Diagram** opnieuw de scores en grafieken. Ze worden alleen in deze browser bewaard, voor je huidige spelerssleutel.
 

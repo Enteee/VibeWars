@@ -535,6 +535,18 @@ fortfarande, och ditt lag är märkt **Du**. Öppna en för tre flikar:
 som dess slutpanel visade; och **Diagram**, dess diagram. De sparas bara
 i den här webbläsaren.
 
+**Titta**, bredvid de flikarna, spelar upp matchen igen, från din
+karaktärs sida. Tryck på **Paus** eller blanksteg för att stoppa och
+fortsätta, och välj en hastighet: 0.5x, 1x, 2x eller 4x. Tab följer
+nästa spelare. I slutet startar **Titta igen** om den från början och
+**Till matcherna** lämnar; ☰-menyn lämnar när som helst. Den här
+webbläsaren sparar repriserna av dina senaste 50 matcher. En match utan
+repris visar inte **Titta**: du lämnade innan den var slut, eller så
+finns reprisen inte kvar. En repris går bara att spela upp på den
+spelversion den spelades in på, så efter en uppdatering anger matchen i
+stället vilken version den behöver. Mantlar och kosmetika spelas inte
+in.
+
 Ovanför chipsen listar remsan **Hjältarnas sal** de senaste 20 innehaven, nyaste först: innehavaren (en gilletagg eller ledarens namn), det vinnande lagets spelare, när den senaste vinsten slutade och, från två vinster och uppåt, hur många i rad. Ett innehav är en obruten följd av vinster i Salen av en innehavare. Remsan läser protokollen på den här sidan, bryr sig inte om chipsen, och döljs när inget av dem är en vinst i Salen. Som varje protokoll är den vad varje matchs värd rapporterade, och inget kontrollerar den.
 
 ## Rankat

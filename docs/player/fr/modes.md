@@ -527,6 +527,18 @@ onglets : **Builds**, ses équipes avec Cloner comme plus haut ;
 ; et **Diagramme**, ses graphiques. Ils ne sont gardés que dans ce
 navigateur.
 
+**Regarder**, à côté de ces onglets, rejoue le match, du côté de ton
+personnage. Appuie sur **Pause** ou Espace pour l'arrêter et le
+reprendre, et choisis une vitesse : 0.5x, 1x, 2x ou 4x. Tab suit le
+joueur suivant. À la fin, **Regarder à nouveau** le relance depuis le
+début et **Retour aux matchs** le quitte ; le menu ☰ permet de quitter à
+tout moment. Ce navigateur garde les replays de tes 50 derniers matchs.
+Un match qui n'en a pas ne montre pas **Regarder** : tu es parti avant
+la fin, ou son replay n'existe plus. Un replay ne se lit que sur la
+version du jeu où il a été enregistré ; après une mise à jour, le match
+indique donc à la place la version qu'il lui faut. Les capes et les
+cosmétiques ne sont pas enregistrés.
+
 Au-dessus des filtres, le bandeau **Hall des héros** liste les 20 dernières tenues, de la plus récente à la plus ancienne : le détenteur (un tag de guilde ou le nom du chef), les personnes de l'équipe gagnante, la fin de la victoire la plus récente et, à partir de deux victoires, le nombre d'affilée. Une tenue est une suite ininterrompue de victoires au Hall par le même détenteur. Le bandeau lit les enregistrements de cette page, ignore les filtres et reste masqué si aucun n'est une victoire au Hall. Comme tout enregistrement, c'est ce qu'a signalé l'hôte de chaque match, et rien ne le vérifie.
 
 ## Classé

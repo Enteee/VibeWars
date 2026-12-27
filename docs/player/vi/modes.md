@@ -512,6 +512,16 @@ Zaishen Battle. Loại và Cỡ vẫn lọc chúng, và đội của bạn đư�
 trên; **Thống kê**, bảng điểm mà bảng kết thúc của nó đã hiện; và **Biểu đồ**,
 các biểu đồ của nó. Chúng chỉ được lưu trong trình duyệt này.
 
+**Xem**, bên cạnh các thẻ đó, phát lại trận đấu từ phía nhân vật của bạn. Nhấn
+**Tạm dừng** hoặc phím cách để dừng và tiếp tục, rồi chọn tốc độ: 0.5x, 1x, 2x
+hoặc 4x. Tab theo dõi người chơi tiếp theo. Khi kết thúc, **Xem lần nữa** phát
+lại từ đầu và **Về Trận đấu** thoát ra; menu ☰ thoát ra bất cứ lúc nào. Trình
+duyệt này giữ bản xem lại của 50 trận gần nhất của bạn. Trận không có bản xem
+lại sẽ không hiện **Xem**: bạn đã rời trước khi trận kết thúc, hoặc bản xem
+lại không còn nữa. Bản xem lại chỉ phát được trên phiên bản game đã ghi nó,
+nên sau khi cập nhật, trận đấu sẽ cho biết nó cần phiên bản nào. Áo choàng và
+đồ trang trí không được ghi lại.
+
 Phía trên các nút chọn, dải **Đại sảnh Anh hùng** liệt kê 20 lần giữ gần nhất, mới nhất trước: đội giữ (một tag Bang hoặc tên trưởng tổ đội), những người trong đội thắng, thời điểm trận thắng mới nhất kết thúc và, từ hai trận thắng trở lên, bao nhiêu trận liên tiếp. Một lần giữ là chuỗi thắng Đại sảnh không gián đoạn của một đội giữ. Dải này đọc các bản ghi trên trang này, bỏ qua các nút chọn, và bị ẩn khi không có bản ghi nào là trận thắng Đại sảnh. Như mọi bản ghi, nó là những gì chủ phòng của mỗi trận báo lại, và không có gì kiểm tra nó.
 
 ## Xếp hạng

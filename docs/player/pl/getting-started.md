@@ -85,14 +85,15 @@ Gdy wygrasz, następny mecz przychodzi sam. Zwycięska drużyna zostaje razem i 
 
 Każdy mecz kończy się na swoich wynikach, z kolejki, hostowany czy w lobby, a
 obok nich dwa wykresy opowiadają przebieg meczu w czasie; ekran kolejki
-pokazuje je ponownie po meczu z kolejki. **Ty** rysuje
-zadane obrażenia, otrzymane obrażenia, leczenie i Energię; **Drużyny** rysuje
-pulę zdrowia każdej drużyny nad jej łącznymi obrażeniami. Znaczniki pod osią
-czasu pokazują zabójstwa, śmierci, przerwania, przejęcia i wskrzeszenia: wskaż
-jeden lub przejdź do niego klawiszem Tab, aby przeczytać, co się stało.
-Naciśnij pozycję legendy, aby ukryć lub pokazać jej linię. Na telefonie wykresy
-są pod wynikami, które pokazują ciebie i dwie inne osoby, dopóki nie wybierzesz
-**Pokaż wszystko**.
+pokazuje je ponownie po meczu z kolejki. **Obejrzyj**, nad wynikami, opuszcza
+mecz i odtwarza go ponownie; później znajdziesz go też na stronie **Mecze**.
+**Ty** rysuje zadane obrażenia, otrzymane obrażenia, leczenie i Energię;
+**Drużyny** rysuje pulę zdrowia każdej drużyny nad jej łącznymi obrażeniami.
+Znaczniki pod osią czasu pokazują zabójstwa, śmierci, przerwania, przejęcia i
+wskrzeszenia: wskaż jeden lub przejdź do niego klawiszem Tab, aby przeczytać,
+co się stało. Naciśnij pozycję legendy, aby ukryć lub pokazać jej linię. Na
+telefonie wykresy są pod wynikami, które pokazują ciebie i dwie inne osoby,
+dopóki nie wybierzesz **Pokaż wszystko**.
 
 **Moje mecze** na stronie [Mecze](modes.md#zapisy-meczów) pokazuje twoich ostatnich 50 meczów, od najnowszego: otwórz jeden, by zobaczyć jego buildy, a w **Statystyki** i **Wykres** znów jego wyniki i wykresy. Są przechowywane tylko w tej przeglądarce, dla twojego obecnego klucza gracza.
 

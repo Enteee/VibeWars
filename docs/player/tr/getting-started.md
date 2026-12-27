@@ -92,14 +92,15 @@ Kazandığında sonraki maç kendiliğinden gelir. Kazanan takım birlikte kalı
 
 Her maç, sıradan, kurulmuş ya da bir lobide, skorlarıyla biter ve onların
 yanında iki grafik maçı zaman içinde anlatır; sıra ekranı sıradan gelen bir
-maçtan sonra onları yeniden gösterir. **Sen** verdiğin
-hasarı, aldığın hasarı, iyileştirmeyi ve Enerjiyi çizer; **Takımlar** her
-takımın can havuzunu toplam hasarının üstünde çizer. Zaman ekseninin altındaki
-işaretler öldürmeleri, ölümleri, kesintileri, ele geçirmeleri ve dirilişleri
-gösterir: ne olduğunu okumak için birinin üzerine gel ya da Tab ile ona git.
-Çizgisini gizlemek ya da göstermek için bir gösterge girdisine bas. Telefonda
-grafikler skorların altında durur; skorlar **Tümünü göster** basılana kadar
-seni ve iki kişiyi daha gösterir.
+maçtan sonra onları yeniden gösterir. Skorların üstündeki **İzle** maçtan
+çıkar ve onu yeniden oynatır; daha sonra **Maçlar** sayfasında da bulursun.
+**Sen** verdiğin hasarı, aldığın hasarı, iyileştirmeyi ve Enerjiyi çizer;
+**Takımlar** her takımın can havuzunu toplam hasarının üstünde çizer. Zaman
+ekseninin altındaki işaretler öldürmeleri, ölümleri, kesintileri, ele
+geçirmeleri ve dirilişleri gösterir: ne olduğunu okumak için birinin üzerine
+gel ya da Tab ile ona git. Çizgisini gizlemek ya da göstermek için bir
+gösterge girdisine bas. Telefonda grafikler skorların altında durur; skorlar
+**Tümünü göster** basılana kadar seni ve iki kişiyi daha gösterir.
 
 [Maçlar](modes.md#maç-kayıtları) sayfasındaki **Maçlarım** son 50 maçını en yenisi önce olmak üzere listeler: buildlerini görmek, **İstatistikler** ve **Diyagram** altında da skorlarını ve grafiklerini yeniden görmek için birini aç. Yalnızca bu tarayıcıda, mevcut oyuncu anahtarın için saklanırlar.
 
