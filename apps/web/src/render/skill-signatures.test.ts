@@ -1096,6 +1096,8 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "dervish.mystic-healing": { hits: [hit({ healed: 1 })] },
   "dervish.mystic-vigor": { hits: [hit({ healed: 1 })] },
   "dervish.natural-healing": { hits: [hit({ healed: 1 })] },
+  "dervish.pious-fury": { casterRemoved: ["dust-cloak"] },
+  "dervish.pious-haste": { casterRemoved: ["dust-cloak"] },
   "dervish.pious-renewal": { energy: true },
   "dervish.pious-restoration": { hits: [hit({ healed: 1 })] },
   "dervish.rending-aura": { casterApplied: ["rending-aura"] },
