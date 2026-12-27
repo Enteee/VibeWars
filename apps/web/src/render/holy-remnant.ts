@@ -113,7 +113,6 @@ export const EMPATHIC_REMOVAL: SkillSignature = {
   cast: HOLY_CAST,
   impact: {
     ...cleanse({ smudges: conditionsUpTo(1), panes: hexesUpTo(1) }),
-    removalHits: true,
     hitBounds: bodyBox,
   },
 };

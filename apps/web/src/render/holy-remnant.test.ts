@@ -148,6 +148,33 @@ describe("the six cleanses with no attribute (Monk A) (#6112)", () => {
     expect(panesIn("monk.empathic-removal", 1, 1)).toBe(1);
   });
 
+  // Every cleanse a Monk can cast on themselves, Protection's and Blessed Light too.
+  it.each([
+    "monk.remove-hex",
+    "monk.purge-conditions",
+    "monk.signet-of-removal",
+    "monk.purge-signet",
+    "monk.mend-ailment",
+    "monk.dismiss-condition",
+    "monk.mending-touch",
+    "monk.divert-hexes",
+    "monk.blessed-light",
+  ])("%s: shows on the Monk who cast it on themselves (Monk A)", (id) => {
+    const sent = strikeSent(id, [
+      { kind: "skill-used", casterId: "me", skillId: id, targetId: "me" },
+      { kind: "status-removed", targetId: "me", statusId: "bleeding" },
+      { kind: "status-removed", targetId: "me", statusId: "backfire" },
+    ]);
+    expect(sent?.hits.map((body) => [body.id, body.removed, body.removedHexes])).toEqual([
+      ["me", 2, 1],
+    ]);
+    const art = signatureOf(id)?.impact;
+    const shown = marks((painter) => {
+      art?.paintAir(painter, land(MID, [lost(1, 1, { at: MONK.casterFeet })]));
+    });
+    expect(shown.length).toBeGreaterThan(0);
+  });
+
   describe("Purge Signet's mote (Monk A)", () => {
     /** The motes and hearts within 8 px of the Monk's hand. */
     const atHand = (age: number, casterLost: boolean): Mark[] =>

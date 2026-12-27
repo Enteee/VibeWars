@@ -1601,6 +1601,7 @@ describe("signature strikes (#5279)", () => {
       const cure = heal("monk.cure-hex", [
         used("monk.cure-hex", "ally"),
         { kind: "status-removed", targetId: "ally", statusId: "scourge-healing" },
+        { kind: "status-removed", targetId: "other", statusId: "empathy" },
         { kind: "heal", targetId: "ally", amount: 86 },
       ]);
       expect(signatureStrikeOf(cure)?.hits).toMatchObject([
@@ -1615,7 +1616,6 @@ describe("signature strikes (#5279)", () => {
         { kind: "status-removed", targetId: "ally", statusId: "empathy" },
         { kind: "status-removed", targetId: "ally", statusId: "bleeding" },
         { kind: "status-removed", targetId: "ally", statusId: "crippled" },
-        { kind: "status-removed", targetId: "other", statusId: "empathy" },
         { kind: "heal", targetId: "ally", amount: 126 },
       ]);
       expect(signatureStrikeOf(divert)?.hits).toMatchObject([

@@ -278,11 +278,12 @@ function cleanseHit(
   }
 }
 
-/** A single-target cleanse's impact: the wipe and the pour on its target, the target landed when stripped only. */
+/** A single-target cleanse's impact: the wipe and the pour on its target, the target landed when stripped only: the Monk too, who is no `emptyTarget` (#6112). */
 export function cleanse(look: Cleanse): ImpactArt {
   return {
     life: () => WIPE_SECONDS,
     emptyTarget: true,
+    removalHits: true,
     paintGround(painter, frame) {
       if (frame.age >= WIPE_SECONDS) {
         return;
