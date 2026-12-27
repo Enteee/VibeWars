@@ -87,12 +87,12 @@ function formedOf(frame: OnBodyFrame): number {
 }
 
 /** The end beat's frame: the look's own time held, its status still worn. */
-function lastOf(frame: OnBodyFrame): OnBodyFrame {
+export function lastOf(frame: OnBodyFrame): OnBodyFrame {
   return { ...frame, endsAt: null };
 }
 
 /** A gold line on its warm edge, with a white heart when `heart`. */
-function goldLine(
+export function goldLine(
   painter: SignaturePainter,
   points: readonly Point[],
   closed: boolean,
@@ -111,7 +111,11 @@ function goldLine(
 }
 
 /** A flat gold shape on its warm edge. */
-function goldShape(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
+export function goldShape(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  alpha: number,
+): void {
   painter.fillStyle(HOLY_EDGE, 0.8 * alpha);
   painter.fillPoints(
     points.map((point) => ({ x: point.x, y: point.y + 0.7 })),
@@ -125,7 +129,7 @@ function goldShape(painter: SignaturePainter, points: readonly Point[], alpha: n
  * A timed mark: `paint` draws it `formed` 0..1 and at `alpha`; its end beat
  * fades it while `motes` gold motes leave upward off `from`.
  */
-function timed(
+export function timed(
   under: (painter: SignaturePainter, frame: OnBodyFrame, formed: number, alpha: number) => void,
   over: (painter: SignaturePainter, frame: OnBodyFrame, formed: number, alpha: number) => void,
   bounds: OnBodyArt["bounds"],
@@ -185,10 +189,10 @@ function kept(
 // --- The judgement beat ---------------------------------------------------
 
 /** How long a judgement beat plays, s. */
-const JUDGE_SECONDS = 0.5;
+export const JUDGE_SECONDS = 0.5;
 /** The thin ray of a reaction, and the height it falls from, px. */
-const JUDGE_WIDTH = 3.5;
-const JUDGE_HEIGHT = 60;
+export const JUDGE_WIDTH = 3.5;
+export const JUDGE_HEIGHT = 60;
 
 /** The bodies a beat judges: those it hurt or knocked down. A cast's own `marked` hit is neither. */
 function judged(frame: ImpactFrame): ImpactHit[] {
@@ -196,7 +200,7 @@ function judged(frame: ImpactFrame): ImpactHit[] {
 }
 
 /** How a beat's ground flash fades: full as its ray lands, gone by its end. */
-function beatFade(frame: ImpactFrame): number {
+export function beatFade(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : 1 - clamp01(frame.age / JUDGE_SECONDS);
 }
 
@@ -205,7 +209,7 @@ function beatFade(frame: ImpactFrame): number {
  * mark judged, a small flash ring at its feet, `edge` its outer step; and
  * `extra` over each. Never from `frame.caster`, which is not the wearer.
  */
-function judgement(
+export function judgement(
   width: number,
   ring: number,
   edge = HOLY_EDGE,
@@ -320,17 +324,17 @@ export const SMITE_CONDITION: SkillSignature = capped({
 /** The stain under a hexed body's feet: its half-width, radii. */
 const STAIN = 0.9;
 /** A brand's half-size, radii: its glyph is 0.6 r across. */
-const BRAND = 0.3;
+export const BRAND = 0.3;
 /** How many motes leave a brand at its end. */
-const BRAND_MOTES = 6;
+export const BRAND_MOTES = 6;
 
 /** The brand's place: the right shoulder slot, the hex's since Mark of Rodgort. */
-function brandAt(frame: OnBodyFrame): Point {
+export function brandAt(frame: OnBodyFrame): Point {
   return shoulder(frame.at, frame.radius, frame.tall, 1);
 }
 
 /** The faint stain the brand stands over, grown `formed` of the way. */
-function paintStain(
+export function paintStain(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   formed: number,
@@ -693,7 +697,7 @@ export const SHIELD_OF_JUDGMENT: SkillSignature = capped({
 // --- Reversal of Damage: a mirror pane before the chest ---------------------
 
 /** The pane's height up the body, and its half-width and half-height, radii. */
-const MIRROR_UP = 0.5;
+export const MIRROR_UP = 0.5;
 const MIRROR_WIDE = 0.45;
 const MIRROR_TALL = 0.25;
 /** How long its glint takes to cross, s. */
@@ -702,11 +706,9 @@ const MIRROR_GLINT_SECONDS = 2.5;
 const SPLINTERS = 5;
 const SPLINTER_REACH = 0.9;
 
-/** The rhombus of the pane, `formed` of its size. */
-function mirrorOf(frame: OnBodyFrame, formed: number): Point[] {
+/** The rhombus of a pane at the chest, `w` and `h` px half across and half tall. */
+export function paneOf(frame: OnBodyFrame, w: number, h: number): Point[] {
   const c = upBody(frame, MIRROR_UP);
-  const w = frame.radius * MIRROR_WIDE * formed;
-  const h = frame.radius * MIRROR_TALL * formed;
   return [
     { x: c.x - w, y: c.y },
     { x: c.x, y: c.y - h },
@@ -715,44 +717,56 @@ function mirrorOf(frame: OnBodyFrame, formed: number): Point[] {
   ];
 }
 
+/** A pane of gold glass at the chest, `w` and `h` px half across and half tall, a white glint line crossing it. */
+export function paintPane(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  w: number,
+  h: number,
+  formed: number,
+  alpha: number,
+): void {
+  const pane = paneOf(frame, w, h);
+  painter.fillStyle(HOLY_LIGHT, 0.3 * alpha);
+  painter.fillPoints(pane, true);
+  goldLine(painter, pane, true, 0.8, alpha);
+  const c = upBody(frame, MIRROR_UP);
+  const across = frame.reducedMotion
+    ? 0.35
+    : (elapsed(frame) / MIRROR_GLINT_SECONDS + noise(frame.seed, 2310)) % 1;
+  const x = c.x - w + 2 * w * across;
+  const half = h * (1 - Math.abs(2 * across - 1)) * 0.8;
+  painter.lineStyle(0.7, HOLY_CORE, 0.9 * alpha * formed);
+  painter.lineBetween(x - half * 0.4, c.y + half, x + half * 0.4, c.y - half);
+}
+
+/** A pane spent: splinters flying out of the chest and fading, `t` 0..1; at rest under reduced motion. */
+export function paintSplinters(painter: SignaturePainter, frame: OnBodyFrame, t: number): void {
+  const c = upBody(frame, MIRROR_UP);
+  const out = frame.reducedMotion ? 0.3 : easeOut(t);
+  for (let splinter = 0; splinter < SPLINTERS; splinter += 1) {
+    const angle = TURN * ((splinter + noise(frame.seed, 2320 + splinter) * 0.5) / SPLINTERS);
+    const at = {
+      x: c.x + Math.cos(angle) * frame.radius * SPLINTER_REACH * out,
+      y: c.y + Math.sin(angle) * frame.radius * SPLINTER_REACH * out * 0.7,
+    };
+    const tip = { x: at.x + Math.cos(angle) * 2.5, y: at.y + Math.sin(angle) * 1.8 };
+    goldLine(painter, [at, tip], false, 0.8, 1 - t);
+  }
+}
+
 /** Reversal of Damage (#5352): the source of the hit it turns takes the ray. Spent, it splinters. */
 export const REVERSAL_OF_DAMAGE: SkillSignature = capped({
   onBody: timed(
     none,
     (painter, frame, formed, alpha) => {
-      const pane = mirrorOf(frame, formed);
-      painter.fillStyle(HOLY_LIGHT, 0.3 * alpha);
-      painter.fillPoints(pane, true);
-      goldLine(painter, pane, true, 0.8, alpha);
-      // One white glint line crossing the glass.
-      const c = upBody(frame, MIRROR_UP);
-      const w = frame.radius * MIRROR_WIDE * formed;
-      const h = frame.radius * MIRROR_TALL * formed;
-      const across = frame.reducedMotion
-        ? 0.35
-        : (elapsed(frame) / MIRROR_GLINT_SECONDS + noise(frame.seed, 2310)) % 1;
-      const x = c.x - w + 2 * w * across;
-      const half = h * (1 - Math.abs(2 * across - 1)) * 0.8;
-      painter.lineStyle(0.7, HOLY_CORE, 0.9 * alpha * formed);
-      painter.lineBetween(x - half * 0.4, c.y + half, x + half * 0.4, c.y - half);
+      const size = frame.radius * formed;
+      paintPane(painter, frame, size * MIRROR_WIDE, size * MIRROR_TALL, formed, alpha);
     },
     bodyBounds(0.6, 4),
     0,
     (frame) => upBody(frame, MIRROR_UP),
-    (painter, frame, t) => {
-      // Spent: the pane bursts into splinters flying out and fading; at rest under reduced motion.
-      const c = upBody(frame, MIRROR_UP);
-      const out = frame.reducedMotion ? 0.3 : easeOut(t);
-      for (let splinter = 0; splinter < SPLINTERS; splinter += 1) {
-        const angle = TURN * ((splinter + noise(frame.seed, 2320 + splinter) * 0.5) / SPLINTERS);
-        const at = {
-          x: c.x + Math.cos(angle) * frame.radius * SPLINTER_REACH * out,
-          y: c.y + Math.sin(angle) * frame.radius * SPLINTER_REACH * out * 0.7,
-        };
-        const tip = { x: at.x + Math.cos(angle) * 2.5, y: at.y + Math.sin(angle) * 1.8 };
-        goldLine(painter, [at, tip], false, 0.8, 1 - t);
-      }
-    },
+    paintSplinters,
   ),
   impact: judgement(JUDGE_WIDTH, 9),
 });
@@ -811,23 +825,26 @@ export const ZEALOTS_FIRE: SkillSignature = capped({
 
 const THORNS = 8;
 /** The rim's height up the body; how far the thorns stand from and to, radii and px past the rim. */
-const RIM_UP = 0.45;
+export const RIM_UP = 0.45;
 const THORN_FROM = 1.04;
-const THORN_PAST = 5;
+export const THORN_PAST = 5;
 /** How deep the rim lies: the thorns' ring seen from above. */
 const RIM_DEEP = 0.55;
 
-/** The thorns behind (`front` false) or before the body, risen `formed` from the rim. */
-function paintThorns(
+/** `count` thorns, `spread` rad half across, behind (`front` false) or before the body, risen `formed` from the rim. */
+export function paintThorns(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   formed: number,
   front: boolean,
+  alpha = 1,
+  count = THORNS,
+  spread = 0.12,
 ): void {
   const c = upBody(frame, RIM_UP);
   const r = frame.radius;
-  for (let thorn = 0; thorn < THORNS; thorn += 1) {
-    const angle = (TURN * (thorn + 0.5)) / THORNS;
+  for (let thorn = 0; thorn < count; thorn += 1) {
+    const angle = (TURN * (thorn + 0.5)) / count;
     if (Math.sin(angle) >= 0 !== front) {
       continue;
     }
@@ -837,9 +854,9 @@ function paintThorns(
     });
     const base = r * THORN_FROM;
     const tip = at(base + THORN_PAST * formed);
-    const shape = [at(base, -0.12), tip, at(base, 0.12)];
-    goldShape(painter, shape, 1);
-    painter.fillStyle(HOLY_CORE, 0.95);
+    const shape = [at(base, -spread), tip, at(base, spread)];
+    goldShape(painter, shape, alpha);
+    painter.fillStyle(HOLY_CORE, 0.95 * alpha);
     painter.fillCircle(tip.x, tip.y, 0.6);
   }
 }
@@ -862,10 +879,20 @@ export const RETRIBUTION: SkillSignature = capped({
 
 /** The weapon hand: a share of the height up, radii out to the right. */
 export const HAND_UP = 0.5;
-const HAND_SIDE = 0.95;
+export const HAND_SIDE = 0.95;
 /** The disc's radius, radii; its motes' lap, s. */
-const DISC = 0.3;
+export const DISC = 0.3;
 const HONOR_MOTE_SECONDS = 1.6;
+
+/** A gold disc of light at `at`, `size` px round, on its warm edge. */
+export function goldDisc(painter: SignaturePainter, at: Point, size: number, alpha: number): void {
+  painter.fillStyle(HOLY_EDGE, 0.85 * alpha);
+  painter.fillCircle(at.x, at.y + 0.5, size + 0.7);
+  painter.fillStyle(HOLY_GOLD, alpha);
+  painter.fillCircle(at.x, at.y, size);
+  painter.fillStyle(HOLY_CORE, 0.9 * alpha);
+  painter.fillCircle(at.x - size * 0.25, at.y - size * 0.25, size * 0.35);
+}
 
 /**
  * Strength of Honor (#5352, maintained): its bonus lands inside the wearer's
@@ -876,13 +903,7 @@ export const STRENGTH_OF_HONOR: SkillSignature = {
     none,
     (painter, frame, formed) => {
       const hand = upBody(frame, HAND_UP, HAND_SIDE);
-      const size = frame.radius * DISC * formed;
-      painter.fillStyle(HOLY_EDGE, 0.85);
-      painter.fillCircle(hand.x, hand.y + 0.5, size + 0.7);
-      painter.fillStyle(HOLY_GOLD, 1);
-      painter.fillCircle(hand.x, hand.y, size);
-      painter.fillStyle(HOLY_CORE, 0.9);
-      painter.fillCircle(hand.x - size * 0.25, hand.y - size * 0.25, size * 0.35);
+      goldDisc(painter, hand, frame.radius * DISC * formed, 1);
       // Three motes rising off it, no higher than the shoulder.
       // Maintained, it has no start: the motes run on the match clock.
       const k = frame.reducedMotion ? 0.4 : (frame.clock / HONOR_MOTE_SECONDS) % 1;

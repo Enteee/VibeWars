@@ -964,6 +964,7 @@ const HEALS: readonly string[] = [
   "monk.vengeance",
   "monk.resurrect",
   "monk.light-of-dwayna",
+  "monk.defenders-zeal",
   "monk.amity",
   "monk.rebirth",
   "monk.signet-of-devotion",
