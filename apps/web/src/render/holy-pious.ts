@@ -8,14 +8,39 @@
  * Slicer's when that cracked armor. Banishing Strike has no weapon damage, so
  * its crescent is light alone, and on a minion or a spirit the judgement ray
  * lands at the feet as well.
+ *
+ * The two touches: Rending Touch has the scythe's grains off her with no
+ * swing under them, then the light a foe lost going up off its far rim. Imbue
+ * Health lights a wash in her that leaves as motes for the ally's chest, where
+ * the Monk's answer blooms.
  */
 
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { Box } from "./graphics-cull.js";
-import { holyRay, RAY_HEIGHT, rayBeat } from "./holy-strikes.js";
-import { capped, STILL_FLASH } from "./signature-kit.js";
-import type { ImpactArt, ImpactFrame, Point, SignatureTable } from "./skill-signatures.js";
+import { bloom } from "./holy-mend.js";
+import {
+  HOLY_CORE,
+  HOLY_EDGE,
+  HOLY_LIGHT,
+  holyRay,
+  mote,
+  RAY_HEIGHT,
+  rayBeat,
+} from "./holy-strikes.js";
+import { answerBloom } from "./holy-worn.js";
+import { paintWash } from "./holy-zeals.js";
+import { boundsAround, capped, clamp01, none, STILL_FLASH } from "./signature-kit.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
+  Point,
+  SignaturePainter,
+  SignatureTable,
+} from "./skill-signatures.js";
 import { struck } from "./steel-blows.js";
-import { reapImpact } from "./steel-scythes.js";
+import { bodiesOf, paintRelease, reapImpact, RELEASE_OUT, releaseTravel } from "./steel-scythes.js";
+import { CASTER_TALL, chestAt, lerpPoint, stroke } from "./steel-vocab.js";
 
 // Holy, the pious: the attacks (G1).
 
@@ -53,9 +78,157 @@ function banishingImpact(): ImpactArt {
   };
 }
 
+// Holy, the pious: the touches (G2).
+
+/** How far round the Dervish's hand the grains, the wash and a mote's first steps reach, px. */
+const HAND_REACH = 4 * ACTOR_RADIUS;
+
+function handBounds(hand: Point): Box {
+  return {
+    left: hand.x - HAND_REACH,
+    top: hand.y - HAND_REACH,
+    right: hand.x + HAND_REACH,
+    bottom: hand.y + HAND_REACH,
+  };
+}
+
+/** The share of the release the grains are whole for, as no reap outlasts them. */
+const GRAINS_WHOLE = 0.7;
+
+/** The scythe's release with no swing under it: her grains alone, when the skill took an enchantment off her. */
+export const GRAINS_ALONE: ImpactArt = {
+  takes: (strike) => strike.casterRemoved.length > 0,
+  life: () => RELEASE_OUT,
+  paintGround: none,
+  paintAir(painter, frame) {
+    if (frame.casterRemoved.length === 0 || frame.casterFeet === undefined) {
+      return;
+    }
+    const travel = releaseTravel(frame.age, frame.reducedMotion);
+    const alpha = frame.reducedMotion ? 1 : clamp01((1 - travel) / (1 - GRAINS_WHOLE));
+    paintRelease(painter, frame.casterFeet, bodiesOf(frame), travel, alpha);
+  },
+  bounds: boundsAround,
+  casterBounds: handBounds,
+  casterRemovedOnly: true,
+};
+
+/** The taken light: when it starts and is gone, s, after her own loss; its points, its half-span, rad, and its lift, radii. */
+const TAKEN_FROM = 0.1;
+const TAKEN_UNTIL = 0.3;
+const TAKEN_POINTS = 13;
+const TAKEN_HALF = 0.7;
+const TAKEN_LIFT = 0.35;
+
+/** The light `hit` lost, going up off its rim on the side away from the Dervish. */
+function takenLight(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const still = frame.reducedMotion;
+  if (!still && (frame.age < TAKEN_FROM || frame.age >= TAKEN_UNTIL)) {
+    return;
+  }
+  const k = still ? 0 : (frame.age - TAKEN_FROM) / (TAKEN_UNTIL - TAKEN_FROM);
+  const alpha = still ? 1 - clamp01(frame.age / STILL_FLASH) : 1;
+  const chest = chestAt(hit.at, hit.tall);
+  const feet = frame.casterFeet;
+  // With her unseen it goes off the top.
+  const away = feet === undefined ? -Math.PI / 2 : Math.atan2(hit.at.y - feet.y, hit.at.x - feet.x);
+  const arc = Array.from({ length: TAKEN_POINTS }, (_, index) => {
+    const angle = away + TAKEN_HALF * ((2 * index) / (TAKEN_POINTS - 1) - 1);
+    return {
+      x: chest.x + Math.cos(angle) * (ACTOR_RADIUS - 1),
+      y: chest.y + Math.sin(angle) * (ACTOR_RADIUS - 1) - TAKEN_LIFT * ACTOR_RADIUS * k,
+    };
+  });
+  stroke(painter, arc, 3.4, HOLY_EDGE, 0.6 * (1 - k) * alpha);
+  stroke(painter, arc, 2.2, HOLY_LIGHT, 0.95 * (1 - 0.7 * k) * alpha);
+  stroke(painter, arc, 0.8, HOLY_CORE, (1 - 0.7 * k) * alpha);
+}
+
+/** Rending Touch's: her grains, then the light of each foe that lost an enchantment with her. */
+const RENDING_IMPACT: ImpactArt = {
+  ...GRAINS_ALONE,
+  paintAir(painter, frame) {
+    GRAINS_ALONE.paintAir(painter, frame);
+    for (const hit of frame.hits) {
+      if (hit.removedEnchantments > 0) {
+        takenLight(painter, frame, hit);
+      }
+    }
+  },
+};
+
+/** The gift's motes: how many, how far each is behind the one before, a share of the way, and their radii. */
+const GIFT_MOTES = 7;
+const GIFT_BEHIND = 0.09;
+const GIFT_MOTE = 1.7;
+const GIFT_THIN = 0.12;
+/** How far the way across bows up, px. */
+const GIFT_LIFT = 5;
+/** When the first mote leaves her and reaches the ally, s; the last leaves `GIFT_LEFT` later than the first. */
+const GIFT_FROM = 0.1;
+const GIFT_TO = 0.55;
+const GIFT_LEFT = (GIFT_MOTES - 1) * GIFT_BEHIND * (GIFT_TO - GIFT_FROM);
+/** When the bloom opens at the ally, and when the gift is over, s. */
+const BLOOM_AT = 0.45;
+const GIFT_SECONDS = 1;
+
+/** The wash lit in her: grown in from the rim as the first mote leaves, out with the last. */
+function wash(painter: SignaturePainter, frame: ImpactFrame, feet: Point): void {
+  const left = clamp01((frame.age - GIFT_FROM) / GIFT_LEFT);
+  const [grown, lit] = frame.reducedMotion ? [1, 1] : [clamp01(frame.age / GIFT_FROM), 1 - left];
+  if (lit > 0) {
+    paintWash(painter, { at: feet, radius: ACTOR_RADIUS }, grown, lit);
+  }
+}
+
+/** The seven motes from her chest to the ally's, in a file on a low arc; one that arrives goes into the bloom. */
+function giftMotes(painter: SignaturePainter, age: number, from: Point, to: Point): void {
+  const head = (age - GIFT_FROM) / (GIFT_TO - GIFT_FROM);
+  for (let index = 0; index < GIFT_MOTES; index += 1) {
+    const k = head - index * GIFT_BEHIND;
+    if (k < 0 || k > 1) continue;
+    const p = lerpPoint(from, to, k);
+    const at = { x: p.x, y: p.y - GIFT_LIFT * Math.sin(Math.PI * k) };
+    mote(painter, at, GIFT_MOTE - GIFT_THIN * index, 1);
+  }
+}
+
+/**
+ * Imbue Health's: the light out of her body into the ally's. Not `capped`: it
+ * crosses from one body to another, and lies over neither for `AIR_CAP`.
+ */
+const IMBUE_IMPACT: ImpactArt = {
+  life: () => GIFT_SECONDS,
+  paintGround: none,
+  paintAir(painter, frame) {
+    const still = frame.reducedMotion;
+    if (still && frame.age >= STILL_FLASH) {
+      return;
+    }
+    const feet = frame.casterFeet;
+    if (feet !== undefined) {
+      wash(painter, frame, feet);
+    }
+    const beat = still ? 1 : 2 * clamp01((frame.age - BLOOM_AT) / (GIFT_SECONDS - BLOOM_AT));
+    for (const hit of frame.hits) {
+      const chest = chestAt(hit.at, hit.tall);
+      bloom(painter, chest, beat, 1, answerBloom(hit.healedFor));
+      if (feet !== undefined && !still) {
+        giftMotes(painter, frame.age, chestAt(feet, CASTER_TALL), chest);
+      }
+    }
+  },
+  bounds: boundsAround,
+  casterBounds: handBounds,
+  emptyTarget: true,
+};
+
 export const HOLY_PIOUS_SIGNATURES: SignatureTable = {
   // Mysticism, the attacks (G1).
   "dervish.mystic-sweep": capped({ impact: reapImpact({ lit: enchanted }) }),
   "dervish.banishing-strike": capped({ impact: banishingImpact() }),
   "dervish.aura-slicer": capped({ impact: reapImpact({ lit: cracked }) }),
+  // Mysticism, the touches (G2).
+  "dervish.rending-touch": capped({ impact: RENDING_IMPACT }),
+  "dervish.imbue-health": { impact: IMBUE_IMPACT },
 };

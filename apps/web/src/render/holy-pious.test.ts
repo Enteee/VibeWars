@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { HOLY_CORE, HOLY_EDGE, HOLY_GOLD, HOLY_LIGHT, RAY_HEIGHT } from "./holy-strikes.js";
-import { STILL_FLASH } from "./signature-kit.js";
 import {
   type ImpactArt,
   type ImpactFrame,
@@ -10,10 +8,37 @@ import {
   type Point,
   signatureOf,
 } from "./skill-signatures.js";
-import { hit, type Mark, marks, seen, strike } from "./signatures/test-support.js";
-import { SAND_GRAIN } from "./steel-scythes.js";
+import { GRAINS_ALONE } from "./holy-pious.js";
+import {
+  HOLY_CORE,
+  HOLY_EDGE,
+  HOLY_GOLD,
+  HOLY_LIGHT,
+  HOLY_MOTE,
+  RAY_HEIGHT,
+} from "./holy-strikes.js";
+import { answerBloom } from "./holy-worn.js";
+import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
+import {
+  blowOn,
+  hit,
+  type Mark,
+  marks,
+  nearCaster,
+  seen,
+  strike,
+  strikeSent,
+} from "./signatures/test-support.js";
+import {
+  bodiesOf,
+  GRAINS,
+  RELEASE_OUT,
+  releaseGrains,
+  RING_TO,
+  SAND_GRAIN,
+} from "./steel-scythes.js";
 import { MOTION } from "./steel-swords.js";
-import { IRON_DARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
+import { chestAt, IRON_DARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
 
 const SWEEP = "dervish.mystic-sweep";
 const BANISHING = "dervish.banishing-strike";
@@ -129,5 +154,162 @@ describe("the attacks (G1) (#6035)", () => {
     expect(ground(BANISHING, still(STILL_FLASH - 0.001))).toEqual(ray);
     expect(air(BANISHING, still(STILL_FLASH))).toEqual([]);
     expect(ground(BANISHING, still(STILL_FLASH))).toEqual([]);
+  });
+});
+
+const RENDING = "dervish.rending-touch";
+const IMBUE = "dervish.imbue-health";
+const HER: Point = { x: 262, y: 300 };
+/** Where the foe or the ally's chest is. */
+const CHEST = chestAt(PRIMARY, hit().tall);
+
+/** The middle of a mark. */
+const middle = ({ points }: Mark): Point => ({
+  x: (Math.min(...points.map((p) => p.x)) + Math.max(...points.map((p) => p.x))) / 2,
+  y: (Math.min(...points.map((p) => p.y)) + Math.max(...points.map((p) => p.y))) / 2,
+});
+const inked = (drawn: readonly Mark[], name: string, colour: number): Mark[] =>
+  drawn.filter((mark) => mark.name === name && mark.colour === colour);
+
+describe("the touches (G2) (#6036)", () => {
+  const spent = { casterRemoved: ["mystic-vigor"] };
+  const took = [{ removedEnchantments: 1 }];
+  const grains = (drawn: readonly Mark[]): Mark[] => inked(drawn, "fillCircle", SAND_GRAIN);
+  const taken = (drawn: readonly Mark[]): Mark[] => inked(drawn, "strokePoints", HOLY_LIGHT);
+
+  it("let the grains go with no swing, and only when she lost an enchantment", () => {
+    const frame = reap(0.1, [{}], spent);
+    const drawn = marks((painter) => {
+      GRAINS_ALONE.paintAir(painter, frame);
+    });
+    expect(grains(drawn)).toHaveLength(
+      releaseGrains(HER, bodiesOf(frame), 0.1 / RELEASE_OUT).length,
+    );
+    expect(new Set(drawn.map((mark) => mark.colour)).has(STEEL)).toBe(false);
+    expect(air(RENDING, reap(0.1))).toEqual([]);
+    expect(GRAINS_ALONE.casterRemovedOnly).toBe(true);
+  });
+
+  it("decline Rending Touch when she wore nothing, and take it when she did", () => {
+    const lost = (targetId: string) =>
+      ({ kind: "status-removed", targetId, statusId: "mystic-vigor" }) as const;
+    expect(strikeSent(RENDING, [blowOn("foe")])).toBeUndefined();
+    const sent = strikeSent(RENDING, [blowOn("foe"), lost("me"), lost("foe")]);
+    expect(sent?.casterRemoved).toEqual(["mystic-vigor"]);
+    expect(sent?.hits).toMatchObject([{ id: "foe", removedEnchantments: 1 }]);
+  });
+
+  it("rest the grains where they end under reduced motion", () => {
+    const at = { ...spent, reducedMotion: true };
+    const reach = (age: number): number =>
+      Math.max(
+        ...grains(air(RENDING, reap(age, [{}], at)))
+          .map(middle)
+          .map((p) => Math.hypot(p.x - HER.x, p.y - HER.y)),
+      );
+    expect(reach(0)).toBeCloseTo(ACTOR_RADIUS + RING_TO, 5);
+    expect(reach(STILL_FLASH - 0.01)).toBeCloseTo(ACTOR_RADIUS + RING_TO, 5);
+    expect(grains(air(RENDING, reap(0, [{}], at))).length).toBeLessThanOrEqual(GRAINS);
+  });
+
+  it("send the light of each foe that lost an enchantment up off its far rim, from 0.1 to 0.3 s", () => {
+    const arcs = (age: number, foes: readonly Partial<ImpactHit>[]): Mark[] =>
+      taken(air(RENDING, reap(age, foes, spent)));
+    expect(arcs(0.15, [{}])).toEqual([]);
+    expect(arcs(0.15, [...took, { at: CLEAVED }])).toHaveLength(1);
+    expect(arcs(0.15, [...took, { at: CLEAVED, removedEnchantments: 2 }])).toHaveLength(2);
+    expect(arcs(0.099, took)).toEqual([]);
+    expect(arcs(0.301, took)).toEqual([]);
+    const [first] = arcs(0.1, took);
+    expect(first?.points).toHaveLength(13);
+    for (const p of first?.points ?? []) {
+      expect(Math.hypot(p.x - CHEST.x, p.y - CHEST.y)).toBeCloseTo(ACTOR_RADIUS - 1, 5);
+      expect(p.x).toBeGreaterThan(CHEST.x);
+    }
+    const [late] = arcs(0.29, took);
+    expect(late?.points[6]?.y).toBeLessThan((first?.points[6]?.y ?? 0) - 4);
+    expect(late?.alpha).toBeLessThan(first?.alpha ?? 0);
+  });
+
+  it("keep the taken light on the rim and fading under reduced motion", () => {
+    const still = (age: number): Mark | undefined =>
+      taken(air(RENDING, reap(age, took, { ...spent, reducedMotion: true })))[0];
+    expect(still(0.1)?.points).toEqual(still(0)?.points);
+    expect(still(0.1)?.alpha).toBeLessThan(still(0)?.alpha ?? 0);
+    expect(still(STILL_FLASH)).toBeUndefined();
+  });
+
+  const gift = (age: number, at: Partial<ImpactFrame> = {}, healedFor = 180): Mark[] =>
+    air(IMBUE, reap(age, [{ damage: 0, healed: 1, healedFor }], at));
+  const washed = (drawn: readonly Mark[]): Mark[] => inked(drawn, "strokeCircle", HOLY_LIGHT);
+  const motes = (drawn: readonly Mark[]): Mark[] => inked(drawn, "fillCircle", HOLY_MOTE);
+  const blooms = (drawn: readonly Mark[]): Mark[] => inked(drawn, "fillCircle", HOLY_CORE);
+
+  it("light the wash in her alone, inside her rim, and put it out as the motes leave", () => {
+    const drawn = washed(gift(0.1));
+    expect(drawn).not.toEqual([]);
+    for (const ring of drawn) {
+      expect(middle(ring).x).toBeCloseTo(HER.x, 5);
+      expect(middle(ring).y).toBeCloseTo(HER.y, 5);
+      expect(Math.max(...ring.points.map((p) => p.x)) - HER.x).toBeLessThanOrEqual(ACTOR_RADIUS);
+    }
+    expect(washed(gift(0.35))).toEqual([]);
+  });
+
+  it("carry seven motes from her chest to the ally's, thinning to the last", () => {
+    const from = chestAt(HER, 2 * ACTOR_RADIUS);
+    expect(motes(gift(0.09))).toEqual([]);
+    const drawn = motes(gift(0.4));
+    expect(drawn).toHaveLength(7);
+    for (const p of drawn.map(middle)) {
+      expect(p.x).toBeGreaterThan(from.x);
+      expect(p.x).toBeLessThan(CHEST.x);
+      expect(p.y).toBeLessThan(Math.max(from.y, CHEST.y));
+    }
+    const widths = drawn.map((mark) => mark.width);
+    expect(widths).toEqual([...widths].sort((a, b) => b - a));
+    expect(motes(gift(0.8))).toEqual([]);
+  });
+
+  it("open the bloom at the ally's chest, sized by the heal, past the cap a strike is held to", () => {
+    // Its heart at full size, as reduced motion holds it.
+    for (const healedFor of [0, 180]) {
+      const [heart] = blooms(gift(0, { reducedMotion: true }, healedFor));
+      expect(heart?.width).toBeCloseTo(answerBloom(healedFor) * 0.55, 5);
+      expect(heart && middle(heart)).toEqual(CHEST);
+    }
+    expect(blooms(gift(0.44))).toEqual([]);
+    expect(blooms(gift(AIR_CAP + 0.1))).toHaveLength(1);
+    expect(blooms(gift(1))).toEqual([]);
+  });
+
+  it("play on an ally already full, and give the bloom alone with her unseen", () => {
+    const used = { kind: "skill-used", casterId: "me", targetId: "ally", skillId: IMBUE } as const;
+    expect(strikeSent(IMBUE, [used])?.hits).toMatchObject([{ id: "ally", healedFor: 0 }]);
+    const unseen = { casterFeet: undefined, caster: undefined };
+    expect(gift(0.3, unseen)).toEqual([]);
+    const drawn = gift(0.7, unseen);
+    expect(blooms(drawn)).toHaveLength(1);
+    expect([...washed(drawn), ...motes(drawn)]).toEqual([]);
+  });
+
+  it("hold what they paint round her inside casterBounds", () => {
+    for (const [id, age] of [
+      [RENDING, 0.29],
+      [IMBUE, 0.15],
+    ] as const) {
+      const { near, outside } = nearCaster(artOf(id), reap(age, took, spent), 36);
+      expect(near).toBeGreaterThan(0);
+      expect(outside).toEqual([]);
+    }
+  });
+
+  it("show Imbue Health's wash and bloom together under reduced motion, with no motes", () => {
+    const still = gift(0, { reducedMotion: true });
+    expect(washed(still)).not.toEqual([]);
+    expect(blooms(still)).toHaveLength(1);
+    expect(motes(still)).toEqual([]);
+    expect(gift(STILL_FLASH - 0.001, { reducedMotion: true })).toEqual(still);
+    expect(gift(STILL_FLASH, { reducedMotion: true })).toEqual([]);
   });
 });
