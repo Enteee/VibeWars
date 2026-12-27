@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getSkill } from "../../packages/game-core/src/index.ts";
 import {
+  actInFight,
   castOne,
   damageSkill,
   healHurt,
@@ -93,11 +94,15 @@ describe("waitEvent (#4365)", () => {
  * @param {string[]} slots
  * @param {{ id: string, self: boolean, health: number }[]} members
  * @param {string[]} [far]
+ * @param {(object | null)[]} [targets]  what `__captureState` shows as targeted, read by read; the last stays
+ * @param {number} [castFrames]  how long a pressed slot shows casting
  */
-function hud(slots, members, far = []) {
+function hud(slots, members, far = [], targets = [null], castFrames = 2 * FPS) {
   /** @type {string[]} */
   const done = [];
   let casting = -1;
+  let stepped = 0;
+  let read = 0;
   let castLeft = 0;
   const page = {
     /** @param {string} selector */
@@ -118,14 +123,14 @@ function hud(slots, members, far = []) {
         ),
       dispatchEvent: () => Promise.resolve(void done.push(`click ${selector}`)),
     }),
-    evaluate: () => Promise.resolve(undefined),
+    evaluate: () => Promise.resolve({ target: targets[Math.min(read++, targets.length - 1)] }),
     keyboard: {
       /** @param {string} key */
       press: (key) => {
         done.push(key);
         if (key.startsWith("Digit")) {
           casting = Number(key.slice(5)) - 1;
-          castLeft = 2 * FPS;
+          castLeft = castFrames;
         }
         return Promise.resolve();
       },
@@ -135,6 +140,7 @@ function hud(slots, members, far = []) {
     seconds: () => 0,
     /** @param {number} count */
     steps: (count) => {
+      stepped += count;
       castLeft -= count;
       if (castLeft <= 0) {
         casting = -1;
@@ -142,7 +148,7 @@ function hud(slots, members, far = []) {
       return Promise.resolve();
     },
   };
-  return { page: /** @type {never} */ (page), stepper, done };
+  return { page: /** @type {never} */ (page), stepper, done, stepped: () => stepped };
 }
 /** Every skill casts in a second. */
 const oneSecond = () => 1;
@@ -242,6 +248,61 @@ describe("castOne (#4646)", () => {
     const { page, stepper, done } = hud(["ward", ""], []);
     expect(await castOne(page, stepper, damages, oneSecond, true)).toBe("no damage skill ready");
     expect(done).toEqual(["Tab"]);
+  });
+});
+
+describe("actInFight (#6118)", () => {
+  const me = [{ id: "me", self: true, health: 100 }];
+  const foe = { alive: true, foe: true, distance: 40 };
+  /** @param {(object | null)[]} targets */
+  const beat = async (targets, far = /** @type {string[]} */ ([])) => {
+    const fake = hud(["bolt"], me, far, targets);
+    const did = await actInFight(
+      fake.page,
+      fake.stepper,
+      () => undefined,
+      (id) => id === "bolt",
+      oneSecond,
+    );
+    return { did, done: fake.done, stepped: fake.stepped() };
+  };
+
+  it("holds a living foe in range: no KeyC", async () => {
+    expect((await beat([foe])).done).toEqual(["Digit1"]);
+  });
+
+  it.each([
+    ["no target", null],
+    ["a dead one", { ...foe, alive: false }],
+    ["an ally", { ...foe, foe: false }],
+    ["one past 420", { ...foe, distance: 421 }],
+  ])("takes the closest foe with %s", async (_name, target) => {
+    expect((await beat([target, foe])).done).toEqual(["KeyC", "Digit1"]);
+  });
+
+  it("presses nothing more with no foe to take", async () => {
+    const { did, done } = await beat([null]);
+    expect([did, done]).toEqual(["no foe", ["KeyC"]]);
+  });
+
+  it("attacks rather than walk to a skill out of range, in 250 ms", async () => {
+    const { did, done, stepped } = await beat([foe], ["bolt"]);
+    expect([did, done, stepped]).toEqual(["attacked", ["Space"], FPS / 4]);
+  });
+});
+
+describe("a cast cut off (#6118)", () => {
+  it("is not waited out, and gets no aftercast", async () => {
+    const fake = hud(["bolt"], [], [], [null], FPS / 2);
+    await castOne(
+      fake.page,
+      fake.stepper,
+      () => true,
+      () => 3,
+      false,
+      null,
+    );
+    expect(fake.stepped()).toBe(FPS / 2);
   });
 });
 

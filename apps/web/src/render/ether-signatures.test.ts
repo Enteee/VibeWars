@@ -52,6 +52,10 @@ const SASH_BEATS = [
   ["ether-renewal", BEATS.renewal],
   ["master-of-magic", BEATS.master],
   ["elemental-attunement", BEATS.attunement],
+  ["fire-attunement", BEATS.element],
+  ["water-attunement", BEATS.element],
+  ["air-attunement", BEATS.element],
+  ["earth-attunement", BEATS.element],
 ] as const;
 
 describe("the Ether beats (#5386)", () => {
@@ -100,6 +104,7 @@ describe("the Ether beats (#5386)", () => {
     }
     expect(healed("master-of-magic", 54)).toBe(0);
     expect(healed("elemental-attunement", 54)).toBe(0);
+    expect(healed("fire-attunement", 54)).toBe(0);
   });
 
   it("flashes Glyph of Restoration's feet ring for a heal, and only then", () => {
@@ -135,6 +140,38 @@ describe("the Ether beats (#5386)", () => {
       }
     },
   );
+});
+
+describe("Second Wind's beat (Ether B)", () => {
+  const art = impactOf("second-wind");
+  const healed = [hit({ ...wearer, damage: 0, healed: 1, healedFor: 54 })];
+  const blooms = (shapes: readonly Mark[]): number =>
+    shapes.filter((mark) => mark.name === "strokeCircle").length;
+
+  it("drops four beads for the Energy, and blooms only for a heal", () => {
+    expect(art.energyOnly).toBe(true);
+    const full = drawn(art, strike(0.2, { at: wearer.at, hits: [], energy: true }));
+    expect([beads(full), blooms(full)]).toEqual([4, 0]);
+    const hurt = drawn(art, strike(0.2, { hits: healed, energy: true }));
+    expect([beads(hurt), blooms(hurt)]).toEqual([4, 1]);
+    const drained = drawn(art, strike(0.2, { hits: healed }));
+    expect([beads(drained), blooms(drained)]).toEqual([0, 1]);
+  });
+
+  it("paints nothing with neither, and no run along the leaving sash", () => {
+    const landing = strike(0.1, { hits: [hit({ ...wearer, damage: 0, marked: true })] });
+    expect(drawn(art, landing)).toEqual([]);
+    const beat = drawn(art, strike(0.1, { hits: healed, energy: true }));
+    expect(beat.filter((mark) => mark.name === "strokePoints")).toEqual([]);
+  });
+
+  it("is a still for its 0.9 s under reduced motion", () => {
+    const at = (age: number): Mark[] =>
+      drawn(art, strike(age, { hits: healed, energy: true, reducedMotion: true }));
+    expect(at(0.05).length).toBeGreaterThan(0);
+    expect(at(0.05)).toEqual(at(0.85));
+    expect(at(BEAT_SECONDS)).toEqual([]);
+  });
 });
 
 describe("Energy Boon's land (#5386)", () => {

@@ -1,14 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
-import { COLUMN_RISE, ETHER_DEEP, ETHER_PUDDLE, ETHER_SILVER, GLYPH_OUTER } from "./ether-vocab.js";
+import {
+  COLUMN_RISE,
+  ETHER_AIR,
+  ETHER_CORE,
+  ETHER_DEEP,
+  ETHER_EARTH,
+  ETHER_FIRE,
+  ETHER_HARM,
+  ETHER_HEM,
+  ETHER_PUDDLE,
+  ETHER_SILVER,
+  ETHER_WATER,
+  ETHER_WATER_CORE,
+  GLYPH_OUTER,
+  sashLine,
+} from "./ether-vocab.js";
 import {
   ARC_SECONDS,
+  FLARE_SECONDS,
   GLYPH_END_SECONDS,
   NOTCH,
   PRODIGY_BEADS,
   SEALED_BAND,
   TICKS,
+  SASH_END_SECONDS,
   SASH_IDS,
+  SASH_LIFT,
   sashOwner,
   strungBeads,
   type SashId,
@@ -43,11 +61,11 @@ function ribbons(drawn: readonly Mark[]): Mark[] {
 }
 
 describe("the Ether sash (#5386)", () => {
-  it.each([1, 2, 3, 4, 5, 6])("draws one ribbon for %i sash statuses", (count) => {
-    const worn = SASH_IDS.filter((id) => id !== "master-of-magic").slice(0, Math.min(count, 5));
-    const withMaster = count === 6 ? [...worn, "master-of-magic" as const] : worn;
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("draws one ribbon for %i sash statuses", (count) => {
+    const worn = SASH_IDS.filter((id) => id !== "master-of-magic").slice(0, Math.min(count, 9));
+    const withMaster = count === 10 ? [...worn, "master-of-magic" as const] : worn;
     // Master's cross is its feature, a second ribbon on purpose.
-    expect(ribbons(body(withMaster))).toHaveLength(count === 6 ? 2 : 1);
+    expect(ribbons(body(withMaster))).toHaveLength(count === 10 ? 2 : 1);
   });
 
   it("is Energy Boon's broad 3.4 px with it on, 2.2 px without", () => {
@@ -90,12 +108,12 @@ describe("the Ether sash (#5386)", () => {
     expect(strungBeads(onBody(12, { worn: many }))).toBe(8);
   });
 
-  it("stays inside r+6 with all five features on, the column apart", () => {
+  it("stays inside r+6 with all nine other sashes on, their lights flaring", () => {
     const worn = [...SASH_IDS].filter((id) => id !== "ether-prodigy");
     for (const radius of [14, 14 * FORM_SCALE]) {
       for (const tall of [radius, 3 * radius]) {
         const at = { x: 200, y: 300 };
-        for (const mark of body(worn, { radius, tall })) {
+        for (const mark of body(worn, { radius, tall, firedAt: 12 })) {
           for (const point of mark.points) {
             expect(Math.abs(point.x - at.x)).toBeLessThanOrEqual(radius + 6);
             expect(point.y).toBeGreaterThanOrEqual(at.y - tall - radius - 6);
@@ -338,5 +356,137 @@ describe("the glyphs by their rings (Ether A)", () => {
     expect(reach(still(0))).toBeCloseTo(16, 5);
     expect(still(0)).toEqual(still(0.24));
     expect(still(0.26)).toEqual([]);
+  });
+});
+
+describe("the elements' attunements and the sash's ends (Ether B)", () => {
+  const TINTS = [
+    ["fire-attunement", ETHER_FIRE],
+    ["water-attunement", ETHER_WATER],
+    ["air-attunement", ETHER_AIR],
+    ["earth-attunement", ETHER_EARTH],
+  ] as const;
+  const OTHERS = SASH_IDS.filter((id) => id !== "ether-prodigy");
+  const RELEASE = { releasedBy: skillOf("second-wind") };
+  const over = (id: SashId, clock: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) =>
+      bodyArt(skillOf(id)).paintOver(painter, onBody(clock, { worn: [id], ...at })),
+    );
+  const light = (id: SashId, tint: number, clock: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    over(id, clock, at).filter((mark) => mark.colour === tint);
+  const end = (id: SashId, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+    marks((painter) =>
+      bodyArt(skillOf(id)).end?.paint(painter, onBody(15, { worn: [id], ...at }), t),
+    );
+  const flatEnd = (id: SashId, t: number, worn: readonly SashId[], at = {}): Mark[] =>
+    ribbons(end(id, t, { worn, ...at }));
+
+  it("lists the sashes as the scene paints them, sorted", () => {
+    expect([...SASH_IDS].sort()).toEqual([...SASH_IDS]);
+  });
+
+  it.each(TINTS)("%s travels the sash in its own colour, the ribbon silver", (id, tint) => {
+    const [halo, run] = light(id, tint, 12.5);
+    expect(halo?.width).toBeCloseTo(2.2 * 1.7, 5);
+    expect(run?.width).toBeCloseTo(2.2 * 1.15, 5);
+    const silver = over(id, 12.5).filter((mark) => mark.colour === ETHER_SILVER);
+    expect(silver.map((mark) => mark.width)).toEqual([2.2]);
+    for (const [, other] of TINTS.filter(([each]) => each !== id)) {
+      expect(light(id, other, 12.5)).toEqual([]);
+    }
+    expect(light(id, tint, 11)[0]?.points).not.toEqual(run?.points);
+    const held = light(id, tint, 12.5, { reducedMotion: true });
+    expect(held[0]?.points).toEqual(sashLine(onBody(12.5), 0, 0.2));
+  });
+
+  it("gives water's light alone a pale core", () => {
+    for (const [id] of TINTS) {
+      expect(light(id, ETHER_WATER_CORE, 12.5), id).toHaveLength(id === "water-attunement" ? 1 : 0);
+    }
+  });
+
+  it("keeps Elemental Attunement's light white, flare or none", () => {
+    const drawn = over("elemental-attunement", 11);
+    expect(drawn).toHaveLength(5);
+    expect(drawn[4]).toMatchObject({ name: "strokePoints", colour: ETHER_CORE, alpha: 0.95 });
+    expect(drawn[4]?.width).toBeCloseTo(2.2 * 1.05, 5);
+    expect(drawn[4]?.points).toEqual(sashLine(onBody(11), 0.4, 0.4 + 0.2));
+    expect(over("elemental-attunement", 11, { firedAt: 10.95 })).toEqual(drawn);
+  });
+
+  it.each(TINTS)("%s flares wide for 300 ms after its beat", (id, tint) => {
+    const width = (firedAt: number | null, reducedMotion = false): number =>
+      light(id, tint, 12.5, { firedAt, reducedMotion })[0]?.width ?? 0;
+    const plain = width(null);
+    expect(width(12.5)).toBeCloseTo(plain * 1.6, 5);
+    expect(width(12.4)).toBeGreaterThan(plain);
+    expect(width(12.5 - FLARE_SECONDS - 0.01)).toBe(plain);
+    expect(width(12.4, true)).toBe(width(12.3, true));
+  });
+
+  it.each(OTHERS)("%s ends over 0.4 s, its ribbon fading only when worn alone", (id) => {
+    expect(bodyArt(skillOf(id)).end?.seconds).toBe(SASH_END_SECONDS);
+    const cross = id === "master-of-magic" ? 1 : 0;
+    expect(flatEnd(id, 0.5, [id])).toHaveLength(1 + cross);
+    const other = id === "energy-boon" ? "aura-of-restoration" : "energy-boon";
+    expect(flatEnd(id, 0.5, [id, other])).toHaveLength(cross);
+    // What it fades beside a live sash is its own feature, and Aura and Boon have none.
+    const bare = id === "aura-of-restoration" || id === "energy-boon";
+    expect(end(id, 0.5, { worn: [id, other] }).length === 0).toBe(bare);
+    const peak = (t: number): number => Math.max(...end(id, t).map((mark) => mark.alpha));
+    expect(peak(0.75)).toBeLessThan(peak(0.25));
+    expect(end(id, 1)).toEqual([]);
+  });
+
+  it("lifts one ribbon for all the sashes released together, gold-hemmed", () => {
+    const drawn = OTHERS.map((id) => [id, flatEnd(id, 0.5, SASH_IDS, RELEASE).length] as const);
+    // The first draws it; Master's one is its cross.
+    expect(drawn.filter(([, count]) => count > 0)).toEqual([
+      ["air-attunement", 1],
+      ["master-of-magic", 1],
+    ]);
+    for (const id of OTHERS) {
+      const all = [0, 0.3, 0.8].flatMap((t) => end(id, t, RELEASE));
+      expect(all.filter((mark) => mark.colour === ETHER_HARM)).toEqual([]);
+      expect(all.some((mark) => mark.colour === ETHER_HEM)).toBe(true);
+    }
+    const [rest] = sashLine(onBody(15));
+    const rise = (t: number): number =>
+      (rest?.y ?? 0) -
+      (flatEnd("fire-attunement", t, ["fire-attunement"], RELEASE)[0]?.points[0]?.y ?? 0);
+    expect(rise(0)).toBeCloseTo(0, 5);
+    expect(rise(0.3)).toBeGreaterThan(0);
+    expect(rise(0.99)).toBeGreaterThan(rise(0.3));
+    expect(rise(0.99)).toBeLessThanOrEqual(SASH_LIFT);
+  });
+
+  it("carries the light up with its ribbon, inside its bounds", () => {
+    for (const id of OTHERS) {
+      const box = bodyArt(skillOf(id)).bounds(200, 300, 14, 14);
+      for (const point of [0.3, 0.99]
+        .flatMap((t) => end(id, t, { ...RELEASE, firedAt: 15 }))
+        .flatMap((mark) => mark.points)) {
+        expect(point.y, id).toBeGreaterThanOrEqual(box.top);
+        expect(point.x, id).toBeGreaterThanOrEqual(box.left);
+        expect(point.x, id).toBeLessThanOrEqual(box.right);
+      }
+    }
+  });
+
+  it("lets Prodigy fall red when released, the lift going to the next sash", () => {
+    for (const t of [0, 0.4, 0.9]) {
+      expect(end("ether-prodigy", t, RELEASE)).toEqual(end("ether-prodigy", t));
+    }
+    const pair = ["ether-prodigy", "fire-attunement"] as const;
+    expect(flatEnd("fire-attunement", 0.5, pair, RELEASE)).toHaveLength(1);
+    expect(flatEnd("fire-attunement", 0.5, pair)).toEqual([]);
+  });
+
+  it.each(OTHERS)("%s released is one still under reduced motion, 3 px off the chest", (id) => {
+    const still = (t: number): Mark[] => end(id, t, { ...RELEASE, reducedMotion: true });
+    expect(still(0.1)).toEqual(still(0.9));
+    expect(still(1)).toEqual([]);
+    const [rest] = sashLine(onBody(15));
+    expect(still(0.1)[0]?.points[0]?.y).toBeCloseTo((rest?.y ?? 0) - 3, 5);
   });
 });

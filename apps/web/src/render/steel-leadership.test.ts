@@ -28,6 +28,7 @@ import {
   ANSWER,
   CLASP,
   CLASP_DOWN,
+  ELITE_CLASP,
   EMBERS_SECONDS,
   FEATHERS,
   GATHERED,
@@ -94,7 +95,7 @@ const inside = (box: Box, painted: readonly Mark[]): boolean =>
 /** The spear's tip, up and off to the side. */
 const TIP = { x: FEET.x + 14, y: FEET.y - 30 };
 
-function cast(beat: CastBeat, reducedMotion = false): Mark[] {
+function cast(beat: CastBeat, reducedMotion = false, art = CLASP): Mark[] {
   const frame = {
     hand: TIP,
     feet: FEET,
@@ -106,8 +107,8 @@ function cast(beat: CastBeat, reducedMotion = false): Mark[] {
     seed: 1,
   };
   return marks((painter) => {
-    CLASP.paintGround(painter, frame);
-    CLASP.paintAir(painter, frame);
+    art.paintGround(painter, frame);
+    art.paintAir(painter, frame);
   });
 }
 const casting = (progress: number): CastBeat => ({
@@ -219,6 +220,29 @@ describe("the clasp (1F2) (#5933)", () => {
     for (const progress of [0, 0.5, 0.9]) {
       expect(cast(casting(progress), true)).toEqual(cast(casting(1)));
     }
+  });
+
+  it("is painted as it was before it took a look (Res Signet) (#6117)", () => {
+    const text = (painted: readonly Mark[]): string[] =>
+      painted.map(({ name, width, colour, alpha, points }) => {
+        const at = points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+        return `${name} ${String(width)} ${colour.toString(16)} ${String(alpha)}: ${at}`;
+      });
+    const ring =
+      "strokeCircle 1 c4ccd6 0.7: 204.04,276.34 218.04,276.34 211.04,269.34 211.04,283.34";
+    const iron = "strokePoints 5 4a4e58 1: 209.60,279.42 212.48,273.26";
+    const steel = "strokePoints 3 c4ccd6 1: 209.89,278.81 212.19,273.88";
+    const hair = "strokePoints 0.7 d4a72c 1: 211.76,279.99 214.30,274.56";
+    const half = "strokePoints 1.4 f0c850 1: 210.54,277.42 211.54,275.26";
+    const whole = "strokePoints 1.4 f0c850 1: 210.03,278.50 212.05,274.19";
+    const lit =
+      "fillPoints 0 fff6d6 0.95: 211.04,270.34 212.65,274.73 217.04,276.34 212.65,277.96 " +
+      "211.04,282.34 209.43,277.96 205.04,276.34 209.43,274.73";
+    const released: CastBeat = { phase: "released", skillId: RETURN, since: 0 };
+    expect(text(cast(casting(0.5)))).toEqual([ring, iron, steel, half]);
+    expect(text(cast(released))).toEqual([iron, steel, whole, lit]);
+    expect(text(cast(casting(0.5), false, ELITE_CLASP))).toEqual([ring, iron, steel, half, hair]);
+    expect(text(cast(released, false, ELITE_CLASP))).toEqual([iron, steel, whole, hair, lit]);
   });
 });
 

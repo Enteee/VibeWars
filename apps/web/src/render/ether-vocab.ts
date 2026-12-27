@@ -24,6 +24,16 @@ export const ETHER_HARM = 0xff7b72;
 /** Ether Prodigy's puddle, and the brass ring it breaks. */
 export const ETHER_PUDDLE = 0x98a4b2;
 export const ETHER_BRASS = 0xe8c27a;
+/**
+ * The elements' tints (#6121), an attunement's travelling light: fire's ember,
+ * water's teal, darker than the ribbon and so with a pale core, air's violet
+ * and earth's ochre.
+ */
+export const ETHER_FIRE = 0xff8a3d;
+export const ETHER_WATER = 0x3f8a94;
+export const ETHER_WATER_CORE = 0xc4e3e6;
+export const ETHER_AIR = 0xa77bff;
+export const ETHER_EARTH = 0xc98d3c;
 
 /** How high the body's centre stands, of its height: the sash is measured from it. */
 const CENTRE_UP = 0.4;

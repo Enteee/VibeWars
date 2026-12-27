@@ -11,7 +11,10 @@ export interface CaptureEvent {
   readonly kind: string;
   /** The skill that caused it, `""` for a weapon or the world. */
   readonly skillId: string;
-  /** Whether the local seat caused it: the trailer shoots its own player, not any bot. */
+  /**
+   * Whether the local seat caused it: the trailer shoots its own player, not
+   * any bot. Damage the seat takes never counts, see `ownEvent`.
+   */
   readonly own: boolean;
   /** The layer the local seat stood on then; `null` when it had no position. */
   readonly layer: number | null;
@@ -21,6 +24,48 @@ export interface CaptureEvent {
    * player, its own hits included. `null` with neither known.
    */
   readonly range: number | null;
+}
+
+/**
+ * The wire names a condition's victim as the caster of its damage, so a
+ * burn on the local player would read as them acting.
+ */
+export function ownEvent(
+  selfId: string,
+  casterId: string,
+  event: { readonly kind: string; readonly targetId: string },
+): boolean {
+  return casterId === selfId && !(event.kind === "damage" && event.targetId === selfId);
+}
+
+/** What the local player has targeted, for the capture script to hold on to. */
+export interface CaptureTarget {
+  readonly alive: boolean;
+  readonly foe: boolean;
+  readonly distance: number;
+}
+
+interface Targeting {
+  readonly sessionId: string;
+  readonly targetSessionId?: string | undefined;
+  readonly team: number;
+  readonly dead: boolean;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** `null` with no seat or no target. */
+export function captureTarget(players: readonly Targeting[], selfId: string): CaptureTarget | null {
+  const self = players.find((p) => p.sessionId === selfId);
+  const target = players.find((p) => p.sessionId === self?.targetSessionId);
+  if (self === undefined || target === undefined) {
+    return null;
+  }
+  return {
+    alive: !target.dead,
+    foe: target.team !== self.team,
+    distance: Math.hypot(target.x - self.x, target.y - self.y),
+  };
 }
 
 /** Whether the page asked to record its events: `?capture`. */
@@ -50,6 +95,7 @@ export interface CaptureState {
   readonly layer: number | null;
   /** The match's gates in map order. */
   readonly gatesOpen: readonly boolean[];
+  readonly target: CaptureTarget | null;
 }
 
 /**

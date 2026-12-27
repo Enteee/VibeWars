@@ -795,7 +795,7 @@ export const INFUSE_HEALTH: SkillSignature = {
 // --- Signet of Rejuvenation ---------------------------------------------------------------
 
 /** The sign: a soft 4 u circle over the weapon hand, drawn clockwise as the cast fills, in place of the glow. */
-const SIGN_CAST: CastArt = {
+export const SIGN_CAST: CastArt = {
   paintGround: none,
   paintAir(painter, frame) {
     const { beat } = frame;

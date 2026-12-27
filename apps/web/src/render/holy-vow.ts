@@ -92,6 +92,10 @@ export const HAND_SLOT = { x: -0.82, y: 0.1 };
 /** The pay: how many motes, and the thread's bow, px. */
 export const PAY_MOTES = 3;
 export const PAY_BOW = 2.5;
+/** The hand mote (#6112): its size and how far over the hand it is born or gone, px; how long it plays, s. */
+const HAND_MOTE = 2.2;
+export const HAND_MOTE_RISE = 3;
+export const HAND_MOTE_SECONDS = 0.3;
 /** The gather: how many motes, their bow, px, and the brass ring they leave, px past a body's radius. */
 export const GATHER_MOTES = 5;
 export const GATHER_BOW = 6;
@@ -299,6 +303,29 @@ export function pay(
   seed: number,
 ): void {
   moteThread(painter, brow, hand, PAY_MOTES, PAY_BOW, k, still, seed);
+}
+
+/**
+ * The hand mote (#6112): one Energy mote at `hand`, `k` 0..1 through its
+ * beat. It drops the last 3 px into the hand, or, `lost`, lifts 3 px off it
+ * and fades; `still`, it stands at the hand until the beat is over.
+ */
+export function handMote(
+  painter: SignaturePainter,
+  hand: Point,
+  k: number,
+  lost: boolean,
+  still: boolean,
+): void {
+  if (k < 0 || k >= 1) {
+    return;
+  }
+  const over = still ? 0 : HAND_MOTE_RISE * (lost ? k : 1 - k);
+  const lit = lost && !still ? 1 - k : 1;
+  const at = { x: hand.x, y: hand.y - over };
+  mote(painter, at, HAND_MOTE, lit);
+  painter.fillStyle(HOLY_CORE, 0.9 * lit);
+  painter.fillCircle(at.x, at.y, HAND_MOTE * 0.45);
 }
 
 /** The veil's cap over the body at `centre`: its outline, the hem its last edge. */
@@ -522,7 +549,7 @@ const VEIL_LAND: ImpactArt = {
 };
 
 /** What the pay at the caster paints round its hand: its brow, the bowed thread, the toll. */
-function casterVowBounds(hand: Point): Box {
+export function casterVowBounds(hand: Point): Box {
   const across = ACTOR_RADIUS * 1.6 + 4;
   return { left: hand.x - across, top: hand.y - 40, right: hand.x + across, bottom: hand.y + 6 };
 }
