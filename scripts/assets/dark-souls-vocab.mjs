@@ -156,15 +156,18 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
 
   /**
    * Icy Veins' death: the soul bursts from the corpse and runs low along the
-   * ground into each splashed foe, `k` 0..1. @param {Pt} corpse @param {Pt[]} foes
+   * ground to the feet of each splashed foe, `k` 0..1. @param {Pt} corpse @param {Pt[]} foes
    */
   const soulBurst = (corpse, foes, k = 1, a = 1) => {
-    let s = K.ellipse(corpse, u(20) * k, u(10) * k, DARK.deep, 0.55 * a);
-    s += ring(corpse, u(20) * k, u(10) * k, PALE, u(1.4), 0.75 * a);
+    const low = /** @type {Pt} */ ([corpse[0], corpse[1] + u(6)]);
+    let s = K.ellipse(low, u(25) * k, u(14) * k, DARK.deep, 0.55 * a);
+    s += ring(low, u(25) * k, u(14) * k, PALE, u(1.4), 0.75 * a);
     for (const foe of foes) {
-      const end = lerp(corpse, poolAt(foe), k);
-      s += tendril([corpse, end], 2.6, 0.9 * a, rimOn.value);
-      s += wisp(end, dir(corpse, end), 0.9, a);
+      const d = dir(low, poolAt(foe));
+      const end = lerp(low, step(poolAt(foe), d, -(R + u(3))), k);
+      s +=
+        tendril([low, end], 2.6, 0.9 * a, rimOn.value) + line([low, end], PALE, u(0.7), 0.55 * a);
+      s += wisp(end, d, 1, a);
     }
     return s;
   };
@@ -187,7 +190,7 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
       inner.push([b[0] + Math.cos(an) * R * (0.9 - w), b[1] + Math.sin(an) * R * (0.9 - w)]);
     }
     return (
-      poly([...outer, ...[...inner].reverse()], DARK.smoke, 0.95 * a) +
+      poly([...outer, ...[...inner].reverse()], LIT, 0.6 * a) +
       line(outer, DARK.deep, u(1.2), 0.9 * a) +
       line(inner, PALE, u(1.3), 0.95 * a)
     );
