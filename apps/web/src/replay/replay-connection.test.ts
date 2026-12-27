@@ -23,7 +23,13 @@ const COMBAT = {
   doubleStrike: false,
 };
 
-function replayOf(ticks: number, overrunBy: string | null = null, startTick = 0): MatchReplay {
+/** `countdownAt` is the tick its countdown began at, for one that had any. */
+function replayOf(
+  ticks: number,
+  overrunBy: string | null = null,
+  startTick = 0,
+  countdownAt?: number,
+): MatchReplay {
   const build = STARTER_TEAMS[0]?.members[0]?.build;
   if (build === undefined) {
     throw new Error("no starter build");
@@ -40,7 +46,9 @@ function replayOf(ticks: number, overrunBy: string | null = null, startTick = 0)
     inputs: [
       [0, "add", { ...seat, id: "me", team: 0 }],
       [0, "add", { ...seat, id: "foe", team: 1 }],
-      ...(startTick > 0 ? ([[0, "countdown", startTick]] as const) : []),
+      ...(countdownAt === undefined
+        ? []
+        : ([[countdownAt, "countdown", startTick - countdownAt]] as const)),
       [startTick, "start"],
     ],
   };
@@ -54,6 +62,7 @@ function connect(replay: MatchReplay, chart: WireMatchChart | null = null) {
   }
   const sent: string[] = [];
   let beat: (() => void) | undefined;
+  let now = 0;
   let terminated = false;
   let player: ReturnType<typeof createReplayPlayer> | undefined;
   const worker: ReplayWorker = {
@@ -68,11 +77,12 @@ function connect(replay: MatchReplay, chart: WireMatchChart | null = null) {
         };
         player = createReplayPlayer(
           () => createReplayRun(heard.replay, heard.map, heard.matchRules, heard.names),
-          heard.startTick,
+          heard.openTick,
           heard.replay.overrunBy !== null,
           post,
           {
-            now: () => 0,
+            // Asked twice a tick sought, so some 30 ticks go to a yield.
+            now: () => (now += 0.5),
             after: (_, then) => {
               beat = then;
               return () => {
@@ -169,18 +179,33 @@ describe("connectReplay (#6133)", () => {
     expect(sent).toEqual(["load"]);
   });
 
-  it("opens at the match's start, the wait before it neither shown nor counted (#6134)", () => {
-    const { connection, step } = connect(replayOf(100, null, 59));
+  it("opens at the countdown, the wait before it neither shown nor counted (#6134)", () => {
+    const { connection, step } = connect(replayOf(200, null, 159, 59));
     const landed = vi.fn();
     connection.onLanded(landed);
-    expect(connection.totalSeconds).toBe(2);
+    expect(connection.openTick).toBe(60);
+    expect(connection.startTick).toBe(159);
+    expect(connection.totalSeconds).toBe(7);
     step(1);
     expect(connection.getSnapshot()).toBeUndefined();
-    step(1);
+    step(3);
     expect(landed).toHaveBeenCalledOnce();
     expect(connection.elapsedSeconds()).toBe(0);
-    expect(connection.getSnapshot()?.phase).toBe("active");
+    expect(connection.getSnapshot()?.preMatch?.secondsLeft).toBe(5);
+    connection.play();
+    step(100);
     expect(connection.getSnapshot()?.preMatch).toBeNull();
+  });
+
+  it("opens at the start of a match without a countdown, and at 0 of one without either (#6134)", () => {
+    expect(connect(replayOf(100, null, 59)).connection.openTick).toBe(60);
+    const held = replayOf(100);
+    const { connection } = connect({
+      ...held,
+      inputs: held.inputs.filter((input) => input[1] !== "start"),
+    });
+    expect(connection.openTick).toBe(0);
+    expect(connection.totalSeconds).toBe(5);
   });
 
   it("holds what is shown until a seek lands, and tells how far it is (#6134)", () => {
@@ -196,10 +221,10 @@ describe("connectReplay (#6133)", () => {
     step(1);
     expect(connection.getSnapshot()).toBe(held);
     expect(progress).toEqual([0]);
-    step(2);
+    step(5);
     expect(connection.elapsedSeconds()).toBe(6);
     connection.seek(9999);
-    step(10);
+    step(20);
     expect(connection.elapsedSeconds()).toBe(connection.totalSeconds);
     expect(connection.getSnapshot()?.summary).toBeDefined();
     connection.seek(-5);
@@ -226,7 +251,7 @@ describe("connectReplay (#6133)", () => {
   });
 
   it("knows the deaths of the chart, and marks one played that it lacks (#6134)", () => {
-    const { connection, worker, step } = connect(replayOf(400, null, 19), {
+    const { connection, worker, step } = connect(replayOf(400, null, 119, 19), {
       period: 1,
       players: [],
       events: [
@@ -235,8 +260,9 @@ describe("connectReplay (#6133)", () => {
       ],
       dropped: 0,
     });
-    step(1);
-    expect(connection.deaths).toEqual([{ tick: 80, id: "foe" }]);
+    step(2);
+    // From the start, not the opening.
+    expect(connection.deaths).toEqual([{ tick: 179, id: "foe" }]);
     expect(connection.seats.get("me")).toEqual({ name: "Ann", team: 0 });
     /** A tick as the worker posts it, with a death in its combat. */
     const deathAt = (tick: number, targetId: string): void => {
@@ -249,18 +275,18 @@ describe("connectReplay (#6133)", () => {
         } as unknown as MessageEvent<ReplayMessage>);
       };
       connection.seek(tick);
-      step(8);
+      step(20);
       worker.onmessage = post;
     };
     // The chart's own, told to the tick; then one it dropped, twice; then no player's.
-    deathAt(93, "foe");
+    deathAt(192, "foe");
     expect(connection.deaths).toHaveLength(1);
-    deathAt(200, "me");
-    deathAt(200, "me");
-    deathAt(220, "a-minion");
+    deathAt(300, "me");
+    deathAt(300, "me");
+    deathAt(320, "a-minion");
     expect(connection.deaths).toEqual([
-      { tick: 80, id: "foe" },
-      { tick: 200, id: "me" },
+      { tick: 179, id: "foe" },
+      { tick: 300, id: "me" },
     ]);
   });
 

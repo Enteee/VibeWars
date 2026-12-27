@@ -22,10 +22,10 @@ const post = (message: ReplayMessage): void => {
 function obey(command: ReplayCommand): void {
   switch (command.kind) {
     case "load": {
-      const { replay, map, matchRules, names, startTick } = command;
+      const { replay, map, matchRules, names, openTick } = command;
       player = createReplayPlayer(
         () => createReplayRun(replay, map, matchRules, names),
-        startTick,
+        openTick,
         replay.overrunBy !== null,
         post,
         {

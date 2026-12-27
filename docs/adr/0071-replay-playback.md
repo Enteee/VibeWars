@@ -30,10 +30,10 @@ runs the match again.**
 - The page hands the worker the built map and rules, not a map id: a map
   file is loaded on the page, and the worker needs no loader of its own.
 - **A seek is a rerun too.** Forward steps on without posting; back starts
-  a fresh run from tick 0. The worker yields every 50 ticks, so a later
+  a fresh run from tick 0. The worker yields every 30 ms, so a later
   seek replaces the one under way, and the page only waits: it holds the
   last frame, still, and shows how far the seek is. A replay opens with
-  such a seek, past the wait before the match.
+  such a seek, past the wait for players to its countdown.
 - **A seek's landing is a match's first frame.** The view keeps clocks,
   locks, effects and memories of the last snapshot that only go forward,
   so on landing it forgets them all (`ArenaScene.reset` and its like),

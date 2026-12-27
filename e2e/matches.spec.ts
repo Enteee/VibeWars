@@ -295,8 +295,8 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await host.keyboard.press("Home");
     await expect(bar.locator(".replay-seeking")).toBeEmpty({ timeout: 60_000 });
     await expect(time).toHaveText(`0:00 / ${total}`);
-    // The match, not the wait before it.
-    await expect(host.locator(".hud-pre-match")).toBeHidden();
+    // The countdown, not the wait for players nor the match.
+    await expect(host.locator(".hud-pre-match")).toContainText(/\d/);
     await host.keyboard.press("Space");
     await expect(bar.locator(".replay-play")).toHaveText(en["replay.pause"]);
     await leaveMatch(host);

@@ -1097,7 +1097,7 @@ export async function startMatchView(
           onSeek: (seconds) => {
             replaySeeking = true;
             paceReplay();
-            replay.seek(replay.startTick + Math.round(seconds * RULESET.tickRateHz));
+            replay.seek(replay.openTick + Math.round(seconds * RULESET.tickRateHz));
           },
         });
   if (replayBar !== undefined) {
@@ -1131,7 +1131,7 @@ export async function startMatchView(
       deathsMarked.map(({ tick, id }) => {
         const seat = replay.seats.get(id);
         return {
-          seconds: (tick - replay.startTick) / RULESET.tickRateHz,
+          seconds: (tick - replay.openTick) / RULESET.tickRateHz,
           name: seat?.name ?? id,
           own: seat !== undefined && seat.team === ownTeam,
         };
@@ -1643,11 +1643,11 @@ export async function startMatchView(
     // Combat is shown on a match that was drawn, and this one was not yet.
     latestMatch = undefined;
     matchSounds.reset();
-    const elapsed = replay?.elapsedSeconds() ?? 0;
-    const passed = elapsed * RULESET.tickRateHz;
+    const at =
+      replay === undefined ? 0 : replay.openTick + replay.elapsedSeconds() * RULESET.tickRateHz;
     matchMusic.reset({
-      start: elapsed > 0,
-      firstBlood: replay?.deaths.some(({ tick }) => tick - replay.startTick <= passed) === true,
+      start: replay !== undefined && at > replay.startTick,
+      firstBlood: replay?.deaths.some(({ tick }) => tick <= at) === true,
     });
     finished = false;
     summary?.panel.remove();

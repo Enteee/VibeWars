@@ -21,11 +21,11 @@ const TICK_MS = 1000 / RULESET.tickRateHz;
 export const REPLAY_SPEEDS = [0.5, 1, 2, 4] as const;
 export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
 
-/** The seek a player opens with (#6134), to the tick its match started at. */
+/** The seek a player opens with (#6134), to its opening tick. */
 export const OPENING_SEEK = 0;
 
-/** A seek lets the worker hear its messages this often, in ticks. */
-const SEEK_YIELD_TICKS = 50;
+/** A seek lets the worker hear its messages this often, ms. */
+const SEEK_YIELD_MS = 30;
 /** And says how far it is this often, ms. */
 const SEEK_PROGRESS_MS = 100;
 
@@ -37,7 +37,7 @@ export type ReplayCommand =
       readonly map: HostMap;
       readonly matchRules: MatchRules;
       readonly names: readonly ReplaySeatName[];
-      readonly startTick: number;
+      readonly openTick: number;
     }
   | { readonly kind: "play" }
   | { readonly kind: "pause" }
@@ -82,14 +82,14 @@ export interface ReplayPlayer {
 }
 
 /**
- * Plays a run over `post`, paused until told: it seeks `startTick`, and
+ * Plays a run over `post`, paused until told: it seeks `openTick`, and
  * then posts each tick as it is stepped. Every tick is stepped, so when one
  * costs more than its slot the playback runs late, and never skips. A run
  * cannot step back, so a seek behind it starts a new one.
  */
 export function createReplayPlayer(
   startRun: () => ReplayRun,
-  startTick: number,
+  openTick: number,
   cutShort: boolean,
   post: (message: ReplayMessage) => void,
   timer: ReplayTimer,
@@ -138,7 +138,8 @@ export function createReplayPlayer(
       return;
     }
     const { target, seek } = seeking;
-    for (let step = 0; step < SEEK_YIELD_TICKS && run.tick < target && !run.done; step += 1) {
+    const yieldAt = timer.now() + SEEK_YIELD_MS;
+    while (run.tick < target && !run.done && timer.now() < yieldAt) {
       run.stepTick();
       if (timer.now() - toldAt >= SEEK_PROGRESS_MS) {
         tell();
@@ -159,7 +160,7 @@ export function createReplayPlayer(
     tell();
     wait();
   };
-  seekTo(startTick, OPENING_SEEK);
+  seekTo(openTick, OPENING_SEEK);
   return {
     play() {
       if (playing) {

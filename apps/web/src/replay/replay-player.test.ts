@@ -40,7 +40,7 @@ function fakeTimer(): ReplayTimer & { advance(ms: number): void; spend(ms: numbe
   };
 }
 
-function play(ticks: number, { cutShort = false, tickCost = 0, startTick = 0 } = {}) {
+function play(ticks: number, { cutShort = false, tickCost = 0, openTick = 0 } = {}) {
   const timer = fakeTimer();
   const posted: ReplayMessage[] = [];
   /** The ticks stepped by each run started. */
@@ -67,7 +67,7 @@ function play(ticks: number, { cutShort = false, tickCost = 0, startTick = 0 } =
   };
   const player = createReplayPlayer(
     startRun,
-    startTick,
+    openTick,
     cutShort,
     (message) => posted.push(message),
     timer,
@@ -144,8 +144,8 @@ describe("createReplayPlayer (#6133)", () => {
 });
 
 describe("createReplayPlayer's seek (#6134)", () => {
-  it("opens at the tick its match started, the ticks before it stepped and not shown", () => {
-    const { timer, shown, landings, runs } = play(500, { startTick: 130 });
+  it("opens at its opening tick, the ticks before it stepped and not shown", () => {
+    const { timer, shown, landings, runs } = play(500, { openTick: 130 });
     timer.advance(1000);
     expect(shown()).toEqual([130]);
     expect(landings()).toEqual([[OPENING_SEEK, 130]]);
@@ -187,10 +187,11 @@ describe("createReplayPlayer's seek (#6134)", () => {
     expect(posted.filter(({ kind }) => kind === "ended")).toHaveLength(2);
   });
 
-  it("lets another seek in every 50 ticks, which replaces it", () => {
+  it("lets another seek in every 30 ms, which replaces it", () => {
     const steps: (() => void)[] = [];
     const landed: (number | undefined)[] = [];
     let tick = 0;
+    let now = 0;
     const run = {
       get tick() {
         return tick;
@@ -198,6 +199,7 @@ describe("createReplayPlayer's seek (#6134)", () => {
       done: false,
       stepTick() {
         tick += 1;
+        now += 2;
         return [];
       },
       frame: () => ({ roster: [], snapshot: {} }),
@@ -212,7 +214,7 @@ describe("createReplayPlayer's seek (#6134)", () => {
         }
       },
       {
-        now: () => 0,
+        now: () => now,
         after: (_, then) => {
           steps.push(then);
           return () => {
@@ -224,11 +226,11 @@ describe("createReplayPlayer's seek (#6134)", () => {
     steps.shift()?.();
     player.seek(5000, 1);
     steps.shift()?.();
-    expect(tick).toBe(50);
-    player.seek(80, 2);
+    expect(tick).toBe(15);
+    player.seek(25, 2);
     expect(steps).toHaveLength(1);
     steps.shift()?.();
-    expect(tick).toBe(80);
+    expect(tick).toBe(25);
     expect(landed).toEqual([OPENING_SEEK, 2]);
   });
 

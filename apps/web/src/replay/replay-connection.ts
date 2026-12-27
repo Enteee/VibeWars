@@ -44,9 +44,11 @@ export interface ReplayDeath {
 }
 
 export interface ReplayConnection extends ObserverConnection {
-  /** The match's first tick past its start: the wait before it is not played (#6134). */
+  /** Its countdown's first tick, where it opens: the wait before it is not played (#6134). */
+  readonly openTick: number;
+  /** The tick the match started at, its countdown over: its clock counts from here. */
   readonly startTick: number;
-  /** The recording's length from its start, s. */
+  /** The recording's length from its opening, s. */
   readonly totalSeconds: number;
   /** The recording stops before its match did (`overrunBy`). */
   readonly cutShort: boolean;
@@ -57,7 +59,7 @@ export interface ReplayConnection extends ObserverConnection {
   readonly deaths: readonly ReplayDeath[];
   /** Who ever sat in it, by id. */
   readonly seats: ReadonlyMap<string, { readonly name: string; readonly team: number }>;
-  /** How far past its start it is, s. */
+  /** How far past its opening it is, s. */
   elapsedSeconds(): number;
   /** It starts paused: whoever watches says when it can be seen. */
   play(): void;
@@ -100,9 +102,14 @@ export function connectReplay(
   const overHandlers: (() => void)[] = [];
   const progressHandlers: ((done: number) => void)[] = [];
   const landedHandlers: (() => void)[] = [];
-  // The wait is told up to the tick the start came at (#3818).
-  const start = replay.inputs.find((input) => input[1] === "start")?.[0] ?? 0;
-  const startTick = start === 0 ? 0 : start + 1;
+  const start = replay.inputs.find((input) => input[1] === "start")?.[0];
+  const countdown = replay.inputs.find(
+    (input) => input[1] === "countdown" && input[0] <= (start ?? replay.ticks),
+  )?.[0];
+  // An input is applied by the step after its tick, so the one after shows it.
+  const openTick =
+    countdown !== undefined ? countdown + 1 : start === undefined || start === 0 ? 0 : start + 1;
+  const startTick = start ?? openTick;
   const named = new Map(names.map(({ id, name }) => [id, name]));
   const seats = new Map(
     replay.inputs.flatMap((input) =>
@@ -125,7 +132,7 @@ export function connectReplay(
     }
   };
   let latest: ObservedSnapshot | undefined;
-  let tick = startTick;
+  let tick = openTick;
   /** The last seek asked for, and while it is under way the tick it set out from. */
   let seek = OPENING_SEEK;
   let seeking: { from: number | undefined } | undefined = { from: undefined };
@@ -215,20 +222,21 @@ export function connectReplay(
         return;
     }
   };
-  worker.postMessage({ kind: "load", replay, map, matchRules, names, startTick });
+  worker.postMessage({ kind: "load", replay, map, matchRules, names, openTick });
 
   return {
     map: map.descriptor,
     timeLimitSeconds: matchRules.timeLimitSeconds,
     delaySeconds: 0,
+    openTick,
     startTick,
-    totalSeconds: (replay.ticks - startTick) / RULESET.tickRateHz,
+    totalSeconds: (replay.ticks - openTick) / RULESET.tickRateHz,
     cutShort: replay.overrunBy !== null,
     get deaths() {
       return deaths;
     },
     seats,
-    elapsedSeconds: () => (tick - startTick) / RULESET.tickRateHz,
+    elapsedSeconds: () => (tick - openTick) / RULESET.tickRateHz,
     getSnapshot: () =>
       latest === undefined || summary === undefined ? latest : { ...latest, summary },
     play() {
@@ -243,7 +251,7 @@ export function connectReplay(
     seek(to) {
       seek += 1;
       seeking = { from: undefined };
-      const target = Math.max(startTick, Math.min(replay.ticks, Math.round(to)));
+      const target = Math.max(openTick, Math.min(replay.ticks, Math.round(to)));
       worker.postMessage({ kind: "seek", tick: target, seek });
     },
     onProgress(handler) {
