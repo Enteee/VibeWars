@@ -887,6 +887,8 @@ const FLOURISHES: readonly string[] = [
  * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
  * Imbue Health (#6036) crosses from the Dervish to the ally before the Monk's
  * bloom opens there, and is over at 1 s; holy-pious.test.ts tests it.
+ * The Resurrection Signet (#6117) seams only a body raised, and stands 0.3 s
+ * under reduced motion; common-signet.test.ts tests it.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -988,6 +990,7 @@ const HEALS: readonly string[] = [
   "assassin.shadow-refuge",
   "assassin.deaths-retreat",
   "dervish.imbue-health",
+  "common.resurrection-signet",
 ];
 
 /** Swung at arm's length (#5932): the one shot that draws nothing of its flight. */
