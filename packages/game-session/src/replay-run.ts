@@ -15,7 +15,14 @@ import type {
   WireSummaryRow,
 } from "@vibewars/game-protocol";
 
-import { heldSpawns, summaryRows, wireRoster, wireSnapshot, type PreStart } from "./match-frame.js";
+import {
+  forgetEarliestGone,
+  heldSpawns,
+  summaryRows,
+  wireRoster,
+  wireSnapshot,
+  type PreStart,
+} from "./match-frame.js";
 import type { HostMap } from "./match-host.js";
 import { createMatchSimulation, participantSpec, type SeatSetup } from "./match-setup.js";
 import type { MatchReplay, ReplayInput } from "./replay.js";
@@ -83,7 +90,7 @@ export function createReplayRun(
     ),
   ).size;
   const named = new Map(names.map((seat) => [seat.id, seat]));
-  /** Who sits now, and who ever sat: one gone keeps its line in the summary. */
+  /** Who sits now, and who ever sat, as far back as the host remembers: one gone keeps its line in the summary. */
   const seats = new Map<string, SeatIdentity>();
   const everSeated = new Map<string, SeatIdentity>();
   /** Every body's team as the tick began, a creature's too, as the host tallies it. */
@@ -107,6 +114,7 @@ export function createReplayRun(
     };
     seats.set(setup.id, identity);
     everSeated.set(setup.id, identity);
+    forgetEarliestGone(everSeated, seats);
   };
   const apply = (input: ReplayInput): void => {
     switch (input[1]) {

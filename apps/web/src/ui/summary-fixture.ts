@@ -34,11 +34,12 @@ export function mountSummaryFixture(parent: HTMLElement, outcome: "win" | "loss"
   // Lost, its countdown can be stopped (#3847), as main.ts does it; won, not.
   const setEndLine = endLineSetter(hud.end);
   const counting = teamEndLine("lobby", 9, null, null, won);
+  const watch = { button: t("replay.watch"), onPress: noop };
   setEndLine({
     text: counting.text,
     button: counting.button,
     onPress: noop,
-    watch: { button: t("replay.watch"), onPress: noop },
+    watch,
     stop:
       counting.stop === undefined
         ? undefined
@@ -49,7 +50,7 @@ export function mountSummaryFixture(parent: HTMLElement, outcome: "win" | "loss"
                 ...stoppedEndLine("lobby"),
                 onPress: noop,
                 stop: undefined,
-                watch: undefined,
+                watch,
               });
             },
           },

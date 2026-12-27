@@ -167,20 +167,20 @@ for (const [width, height] of [
   });
 }
 
-test("a lost match's countdown stops: the line says so, and its one button goes back (#3847)", async ({
+test("a lost match's countdown stops: the line says so, and its button goes back (#3847)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("./?summary-fixture");
   const line = page.locator(".hud-end-line");
   await expect(line).toContainText("Back to lobby in 9 s");
-  // Tab order: the button that goes now, then Stop.
+  // Tab order: the button that goes now, then Stop, then Watch (#6133).
   const buttons = line.getByRole("button");
-  await expect(buttons).toHaveText(["Now", "Stop"]);
+  await expect(buttons).toHaveText(["Now", "Stop", "Watch"]);
 
   await line.getByRole("button", { name: "Stop" }).click();
   await expect(line).toContainText("Countdown stopped");
-  await expect(buttons).toHaveText(["Back to lobby"]);
+  await expect(buttons).toHaveText(["Back to lobby", "Watch"]);
   await expect(line.getByRole("button", { name: "Stop" })).toHaveCount(0);
 });
 

@@ -212,7 +212,7 @@ function parseInput(value: unknown, teamCount: WireTeamCount): ReplayInput | und
  * one: a field missing or wrong, an input out of tick order or past the
  * end, or more than `MAX_REPLAY_INPUTS` of them. Whoever watches it runs it
  * (#6133), so also for one past `MAX_REPLAY_TICKS`, one that seats more
- * players than a match has, or one that seats a player twice at once.
+ * players at once than a match has, or one that seats a player twice at once.
  */
 export function parseReplay(value: unknown): MatchReplay | undefined {
   const raw = fields(value);
@@ -235,7 +235,6 @@ export function parseReplay(value: unknown): MatchReplay | undefined {
   const ticks = raw.ticks;
   const inputs: ReplayInput[] = [];
   const seated = new Set<string>();
-  const everSeated = new Set<string>();
   for (const item of raw.inputs as unknown[]) {
     const input = parseInput(item, teamCount);
     const previous = inputs.at(-1)?.[0] ?? 0;
@@ -244,7 +243,7 @@ export function parseReplay(value: unknown): MatchReplay | undefined {
     }
     if (input[1] === "add") {
       const { id } = input[2];
-      if (seated.has(id) || everSeated.add(id).size > MAX_LOBBY_PLAYERS) {
+      if (seated.has(id) || seated.size >= MAX_LOBBY_PLAYERS) {
         return undefined;
       }
       seated.add(id);

@@ -348,8 +348,10 @@ What it defends against:
   all and takes no more.
 - **A replay that hangs or breaks whoever watches it** (#6133). Watch runs
   a replay the match's host sent, so `parseReplay` caps what a run may
-  cost: `MAX_REPLAY_TICKS` (an hour), and `MAX_LOBBY_PLAYERS` seats over
-  the whole match. It refuses a seat added twice. The run is in a worker:
+  cost: `MAX_REPLAY_TICKS` (an hour), and `MAX_LOBBY_PLAYERS` seated at
+  once. Seats over the whole match are not capped: a player who leaves and
+  returns takes a new one each time, so a cap would let one player void
+  everybody's replay. It refuses a seat added twice. The run is in a worker:
   anything it throws ends the viewer with a notice, and leaving terminates
   the worker, even one stuck inside a tick.
 

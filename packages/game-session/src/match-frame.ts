@@ -8,6 +8,7 @@ import {
   type Participant,
 } from "@vibewars/game-core";
 import {
+  MAX_LOBBY_PLAYERS,
   MAX_WIRE_GROUND_EFFECTS,
   MAX_WIRE_PROJECTILES,
   type WirePlayer,
@@ -201,7 +202,25 @@ export function wireSnapshot(
   };
 }
 
-/** One whole-number line per seat the match ever had. */
+/**
+ * Keeps `everSeated` to the `MAX_LOBBY_PLAYERS` lines `ended` carries, as
+ * a seat is added: past it, the earliest one no longer in `seats` goes.
+ */
+export function forgetEarliestGone(
+  everSeated: Map<string, unknown>,
+  seats: ReadonlyMap<string, unknown>,
+): void {
+  for (const id of everSeated.keys()) {
+    if (everSeated.size <= MAX_LOBBY_PLAYERS) {
+      break;
+    }
+    if (!seats.has(id)) {
+      everSeated.delete(id);
+    }
+  }
+}
+
+/** One whole-number line per seat in `seated`, in its order. */
 export function summaryRows(
   seated: ReadonlyMap<string, SummarySeat>,
   tally: MatchTally,

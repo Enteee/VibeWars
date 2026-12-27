@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   ARENA,
   TICK_SECONDS,
+  hello,
+  settle,
   starterBuild,
   startMatch,
   until,
@@ -175,11 +177,52 @@ describe("a match's replay (#3572)", () => {
     const full = Array.from({ length: MAX_LOBBY_PLAYERS }, (_, index) => add(String(index)));
     expect(parsed({ inputs: full })).toBeDefined();
     expect(parsed({ inputs: [...full, add("one more")] })).toBeUndefined();
-    // One who left still has its line in the summary.
-    expect(parsed({ inputs: [...full, [0, "remove", "0"], add("one more")] })).toBeUndefined();
+    // At once, not in all: who leaves and returns takes a new seat.
+    expect(parsed({ inputs: [...full, [0, "remove", "0"], add("one more")] })).toBeDefined();
     // Back in its own seat is fine; in it twice is not.
     expect(parsed({ inputs: [add("a"), [0, "remove", "a"], add("a")] })).toBeDefined();
     expect(parsed({ inputs: [add("a"), add("a")] })).toBeUndefined();
+  });
+
+  it("is kept however often a player leaves and returns, and sums up as the host did (#6133)", async () => {
+    const kept: RecordedReplay[] = [];
+    const match = startMatch({
+      matchRules: RULES,
+      recordReplay: RECORDING,
+      replays: { sha256, keep: (recorded) => kept.push(recorded) },
+    });
+    const local = await match.joinLocal();
+    const { transport: foe } = await match.join();
+    for (let visit = 0; visit < MAX_LOBBY_PLAYERS + 5; visit += 1) {
+      const raw = match.network.join("returner");
+      await settle();
+      raw.send("hello", hello(), "host");
+      await settle();
+      await match.step(TICK_SECONDS);
+      raw.send("bye", {}, "host");
+      await raw.leave();
+      await settle();
+    }
+    // The other team empties, which ends it.
+    foe.send("bye", {}, "host");
+    await settle();
+    await match.step(TICK_SECONDS);
+    expect(match.host.phase).toBe("finished");
+    await until(() => kept.length > 0);
+    const replay = kept[0]?.replay;
+    if (replay === undefined) {
+      throw new Error("no replay");
+    }
+    expect(replay.inputs.filter((input) => input[1] === "add").length).toBeGreaterThan(
+      MAX_LOBBY_PLAYERS,
+    );
+    const { summary } = local.getSnapshot();
+    expect(summary).toHaveLength(MAX_LOBBY_PLAYERS);
+    const run = createReplayRun(replay, ARENA, RULES, summary ?? []);
+    while (!run.done) {
+      run.stepTick();
+    }
+    expect(run.summary()).toEqual(summary);
   });
 
   it.each([

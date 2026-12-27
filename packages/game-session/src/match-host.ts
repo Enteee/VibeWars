@@ -22,7 +22,6 @@ import {
 import {
   MAX_WIRE_COMBATS,
   MAX_REPLAY_PARTS,
-  MAX_LOBBY_PLAYERS,
   MAX_WIRE_ACTORS,
   MAX_WIRE_GROUND_EFFECTS,
   PROTOCOL_VERSION,
@@ -72,7 +71,13 @@ import {
 
 import { TEAMS, createCallBoard, type Team } from "./calls.js";
 import { packCombat, packMatchChart } from "./combat-batches.js";
-import { heldSpawns, summaryRows, wireRoster, wireSnapshot } from "./match-frame.js";
+import {
+  forgetEarliestGone,
+  heldSpawns,
+  summaryRows,
+  wireRoster,
+  wireSnapshot,
+} from "./match-frame.js";
 import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budget.js";
 import { MATCH_RECORD_VERSION, recordTemplate, type MatchRecord } from "./match-record.js";
 import { NO_GUILD, sanitizeGuild, sanitizeName, type Guild } from "./names.js";
@@ -662,7 +667,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
    * The seats the match had, in seat order: whoever left still has a line
    * in the summary (#1057), under the name they joined with. At most
    * `MAX_LOBBY_PLAYERS`, all `ended` carries: past it, the earliest seat
-   * no longer held goes (`seatNew`). Each with the build it played, for
+   * no longer held goes (`forgetEarliestGone`). Each with the build it played, for
    * the match record (#2528).
    */
   const everSeated = new Map<
@@ -1200,14 +1205,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       signet,
       build,
     });
-    for (const id of everSeated.keys()) {
-      if (everSeated.size <= MAX_LOBBY_PLAYERS) {
-        break;
-      }
-      if (!seats.has(id)) {
-        everSeated.delete(id);
-      }
-    }
+    forgetEarliestGone(everSeated, seats);
     return seat;
   };
 
