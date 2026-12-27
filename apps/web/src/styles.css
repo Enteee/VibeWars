@@ -6263,8 +6263,20 @@ body:has(> .splash) #menu-background::after {
   color: var(--ink);
 }
 
+.replay-play,
+.replay-speed {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
 .replay-play {
   min-width: 5.5rem;
+}
+
+.replay-play:disabled,
+.replay-speed:disabled {
+  opacity: 0.5;
 }
 
 .replay-speeds {
@@ -6274,7 +6286,6 @@ body:has(> .splash) #menu-background::after {
 
 .replay-speed {
   padding-inline: 0.6rem;
-  color: var(--ink-dim);
 }
 
 .replay-speed[aria-pressed="true"] {

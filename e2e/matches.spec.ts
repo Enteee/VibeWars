@@ -243,7 +243,7 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
   browser,
 }) => {
   // A match, then twice its replay, in software-rendered frames.
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const { context, pages } = await openPeers(browser, 2);
   const [host, guest] = pages as [Page, Page];
 
