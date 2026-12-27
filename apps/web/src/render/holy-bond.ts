@@ -595,6 +595,19 @@ export const LIFE_BOND = bond(
     paintKnot(painter, frame, lit, 0, true);
   }),
 );
+/**
+ * The kept knot (#6122): the knot with no leash for a maintained enchantment
+ * with no attribute, worn while it is kept and gone with it, no end beat.
+ */
+export const KEPT_KNOT: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    if (holds(frame)) {
+      paintKnot(painter, frame, 1, 0, false);
+    }
+  },
+  bounds: GUARD_BOUNDS,
+};
 /** Life Barrier (elite, maintained): the armor band closed all round. */
 export const LIFE_BARRIER = bond(
   worn((painter, frame, lit) => {

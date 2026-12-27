@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DRAFT_HIGH,
   DRAFT_LOW,
+  KEPT_KNOT,
   KNOT_FLARE,
   KNOT_HALF,
   paintHook,
@@ -291,6 +292,13 @@ describe("Holy bond (#5394)", () => {
     for (const mark of leash) {
       expect(centreOf(mark).x).toBeLessThan(FEET.x);
     }
+  });
+
+  it("keeps Spirit Bond's knot for a maintained bond, with no leash and no end (Monk B) (#6122)", () => {
+    const kept = at(400, { startedAt: null, endsAt: null });
+    expect(worn(KEPT_KNOT, kept)).toEqual(worn(bodyArt("monk.spirit-bond"), kept));
+    expect(worn(bodyArt("monk.life-bond"), kept).length - worn(KEPT_KNOT, kept).length).toBe(3);
+    expect(KEPT_KNOT.end).toBeUndefined();
   });
 
   describe("the impacts", () => {

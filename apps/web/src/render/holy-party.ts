@@ -122,7 +122,7 @@ const SKY_UP = 40;
 const CHANT_POUR = 10;
 /** The vigil's motes at the end of the cast, and its pool's radius then, px. */
 const VIGIL_MOTES = 8;
-const VIGIL_POOL = 12;
+export const VIGIL_POOL = 12;
 
 // --- Beats -----------------------------------------------------------------------
 

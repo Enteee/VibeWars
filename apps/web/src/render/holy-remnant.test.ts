@@ -1,12 +1,15 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { SMUDGE, smudgeSlot } from "./holy-bond.js";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { playsAtCaster } from "./combat-feedback.js";
+import { KEPT_KNOT, SMUDGE, smudgeSlot } from "./holy-bond.js";
 import { SMUDGE_MOST } from "./holy-cleanse.js";
-import { SIGN_CAST } from "./holy-party.js";
-import { HOLY_REMNANT_SIGNATURES } from "./holy-remnant.js";
+import { SIGN_CAST, VIGIL_CAST, VIGIL_POOL } from "./holy-party.js";
+import { HOLY_REMNANT_SIGNATURES, POOL_RIM } from "./holy-remnant.js";
 import { HOLY_CAST } from "./holy-statuses.js";
-import { HOLY_CORE, HOLY_MOTE } from "./holy-strikes.js";
+import { HOLY_CORE, HOLY_EDGE, HOLY_MOTE } from "./holy-strikes.js";
 import {
+  onBodyOf,
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
@@ -14,10 +17,13 @@ import {
   type SignaturePainter,
 } from "./skill-signatures.js";
 import {
+  bodyArt,
   hit,
   marks,
   nearCaster,
+  onBody,
   seen,
+  statusOf,
   strike,
   strikeSent,
   type Mark,
@@ -31,7 +37,9 @@ const SLICE = [
   "monk.empathic-removal",
   "monk.martyr",
 ] as const;
-type Id = (typeof SLICE)[number];
+const BONDS = ["monk.holy-veil", "monk.essence-bond", "monk.succor"] as const;
+const RAISES = ["monk.vengeance", "monk.resurrect", "monk.light-of-dwayna"] as const;
+type Id = (typeof SLICE)[number] | (typeof BONDS)[number] | (typeof RAISES)[number];
 const SIGNETS: readonly Id[] = ["monk.signet-of-removal", "monk.purge-signet"];
 
 /** The Monk beside the target: hand and feet. */
@@ -102,8 +110,10 @@ const threads = (shapes: readonly Mark[]): Mark[] =>
   shapes.filter((mark) => mark.name === "strokePoints" && mark.colour === SMUDGE);
 
 describe("the six cleanses with no attribute (Monk A) (#6112)", () => {
-  it("are the slice's table, each a real skill with a cast and an impact", () => {
-    expect(Object.keys(HOLY_REMNANT_SIGNATURES).sort()).toEqual([...SLICE].sort());
+  it("are in the table, each a real skill with a cast and an impact", () => {
+    expect(Object.keys(HOLY_REMNANT_SIGNATURES).sort()).toEqual(
+      [...SLICE, ...BONDS, ...RAISES].sort(),
+    );
     for (const id of SLICE) {
       expect(getSkill(id), id).toBeDefined();
       expect(signatureOf(id), id).toBe(HOLY_REMNANT_SIGNATURES[id]);
@@ -314,6 +324,160 @@ describe("the six cleanses with no attribute (Monk A) (#6112)", () => {
       const { near: count, outside } = nearCaster(art, land(0.46, [near], given), 40);
       expect(count).toBeGreaterThan(0);
       expect(outside).toEqual([]);
+    });
+  });
+});
+
+describe("the kept bonds and the resurrections (Monk B) (#6122)", () => {
+  it.each([...BONDS, ...RAISES])("%s: is a real skill, drawn from the remnant's table", (id) => {
+    expect(getSkill(id)).toBeDefined();
+    expect(signatureOf(id)).toBe(HOLY_REMNANT_SIGNATURES[id]);
+  });
+
+  it.each(BONDS)("%s: is the Holy cast and the kept knot on its own status", (id) => {
+    expect(signatureOf(id)?.cast).toBe(HOLY_CAST);
+    expect(signatureOf(id)?.onBody).toBe(KEPT_KNOT);
+    expect(onBodyOf(statusOf(id))?.art).toBe(KEPT_KNOT);
+  });
+
+  describe("Holy Veil's end (Monk B)", () => {
+    it("lifts Remove Hex's one pane off the bearer that lost a hex, and nothing at its cast", () => {
+      const frame = land(MID, [lost(0, 1)]);
+      expect(painted("monk.holy-veil", frame)).toEqual(painted("monk.remove-hex", frame));
+      expect(smudgesIn("monk.holy-veil", frame)).toBe(0);
+      expect(painted("monk.holy-veil", land(MID, [lost(0, 0, { marked: true })]))).toEqual([]);
+    });
+
+    it("makes the bearer a hit of the one hex, never of the veil's own expiry", () => {
+      const sent = strikeSent("monk.holy-veil", [
+        { kind: "status-removed", targetId: "them", statusId: "backfire" },
+      ]);
+      expect(
+        sent?.hits.map(({ id, removed, removedHexes }) => [id, removed, removedHexes]),
+      ).toEqual([["them", 1, 1]]);
+    });
+  });
+
+  describe.each([
+    ["monk.essence-bond", { energy: true }, false],
+    ["monk.succor", { casterLost: true }, true],
+  ] as const)("%s's hand mote (Monk B)", (id, moved, leaves) => {
+    const over = (age: number, at: Partial<ImpactFrame> = {}): number[] =>
+      painted(id, land(age, [], { ...moved, ...at })).map((mark) => MONK.caster.y - middle(mark).y);
+
+    it("moves within 3 px over the hand, the right way, for 0.3 s", () => {
+      const early = over(0.03);
+      const late = over(0.27);
+      expect(early.length).toBeGreaterThan(0);
+      for (const up of [...early, ...late]) {
+        expect(up).toBeGreaterThanOrEqual(-0.001);
+        expect(up).toBeLessThanOrEqual(3.001);
+      }
+      expect(Math.max(...late) > Math.max(...early)).toBe(leaves);
+      expect(over(0.3)).toEqual([]);
+    });
+
+    it("draws none for its own cast, with no Energy moved, or with the Monk out of view", () => {
+      expect(painted(id, land(0.1, [lost(0, 0, { marked: true })], moved))).toEqual([]);
+      expect(painted(id, land(0.1, []))).toEqual([]);
+      expect(over(0.1, GONE)).toEqual([]);
+    });
+
+    it("stands at the hand under reduced motion", () => {
+      const still = over(0.03, { reducedMotion: true });
+      expect(still.length).toBeGreaterThan(0);
+      expect(still.every((up) => Math.abs(up) < 0.001)).toBe(true);
+      expect(over(0.27, { reducedMotion: true })).toEqual(still);
+    });
+
+    it("plays at the Monk on its trigger's message, inside the hand's box", () => {
+      const sent = strikeSent(id, [
+        { kind: leaves ? "energy-loss" : "energy-gain", targetId: "me", amount: 1 },
+      ]);
+      expect(sent !== undefined && playsAtCaster(sent, impactOf(id))).toBe(true);
+      const { near, outside } = nearCaster(impactOf(id), land(0.1, [], moved), 10);
+      expect(near).toBeGreaterThan(0);
+      expect(outside).toEqual([]);
+    });
+  });
+
+  it.each(RAISES)("%s: is the vigil, then Restore Life's rise on a raised body only", (id) => {
+    expect(signatureOf(id)?.cast).toBe(VIGIL_CAST);
+    const up = land(0.5, [hit({ damage: 0, raised: true })]);
+    const restore = signatureOf("monk.restore-life")?.impact;
+    expect(painted(id, up).length).toBeGreaterThan(0);
+    expect(painted(id, up)).toEqual(
+      marks((painter) => {
+        restore?.paintGround(painter, up);
+        restore?.paintAir(painter, up);
+      }).filter((mark) => mark.alpha > 0.001),
+    );
+    expect(painted(id, land(0.5, [hit({ damage: 0 })]))).toEqual([]);
+  });
+
+  it("boxes Light of Dwayna's rise on a body a screen away (Monk B)", () => {
+    const far = { x: 1600, y: 900 };
+    const box = impactOf("monk.light-of-dwayna").hitBounds?.(far);
+    const points = painted(
+      "monk.light-of-dwayna",
+      land(0.5, [hit({ damage: 0, raised: true, at: far })]),
+    ).flatMap((mark) => mark.points);
+    expect(points.length).toBeGreaterThan(0);
+    for (const { x, y } of points) {
+      expect(x).toBeGreaterThanOrEqual(box?.left ?? Infinity);
+      expect(x).toBeLessThanOrEqual(box?.right ?? -Infinity);
+      expect(y).toBeGreaterThanOrEqual(box?.top ?? Infinity);
+      expect(y).toBeLessThanOrEqual(box?.bottom ?? -Infinity);
+    }
+  });
+
+  describe("Vengeance's pool (Monk B)", () => {
+    const art = bodyArt("monk.vengeance");
+    const poolAt = (clock: number, at: Parameters<typeof onBody>[1] = {}): Mark[] =>
+      marks((painter) => {
+        art.paintUnder(painter, onBody(clock, { startedAt: 10, endsAt: 40, ...at }));
+        art.paintOver(painter, onBody(clock, { startedAt: 10, endsAt: 40, ...at }));
+      });
+    const edgeAt = (clock: number): Mark => {
+      const [edge, ...more] = poolAt(clock).filter((mark) => mark.colour === HOLY_EDGE);
+      expect(more).toEqual([]);
+      if (edge === undefined) {
+        throw new Error("the pool has no edge");
+      }
+      return edge;
+    };
+    const across = (mark: Mark): number => {
+      const xs = mark.points.map((point) => point.x);
+      return (Math.max(...xs) - Math.min(...xs)) / 2;
+    };
+
+    it("runs dry by its width, its light and its edge as strong to the end", () => {
+      expect(across(edgeAt(10))).toBeCloseTo(POOL_RIM + VIGIL_POOL, 1);
+      expect(across(edgeAt(25))).toBeCloseTo(POOL_RIM + VIGIL_POOL / 2, 1);
+      const alphas = (clock: number): number[] => poolAt(clock).map((mark) => mark.alpha);
+      expect(alphas(25)).toEqual(alphas(10));
+      expect(alphas(39)).toEqual(alphas(10));
+    });
+
+    it("keeps the whole pool in its box", () => {
+      const box = art.bounds(0, 0, 0, ACTOR_RADIUS);
+      for (const point of poolAt(10, { at: { x: 0, y: 0 } }).flatMap((mark) => mark.points)) {
+        expect(point.x).toBeGreaterThanOrEqual(box.left);
+        expect(point.x).toBeLessThanOrEqual(box.right);
+        expect(point.y).toBeGreaterThanOrEqual(box.top);
+        expect(point.y).toBeLessThanOrEqual(box.bottom);
+      }
+    });
+
+    it("is gone at its end, with no end beat, and never there without a time to run", () => {
+      expect(poolAt(40)).toEqual([]);
+      expect(poolAt(20, { endsAt: null })).toEqual([]);
+      expect(poolAt(20, { startedAt: null })).toEqual([]);
+      expect(art.end).toBeUndefined();
+    });
+
+    it("keeps draining under reduced motion", () => {
+      expect(poolAt(25, { reducedMotion: true })).toEqual(poolAt(25));
     });
   });
 });

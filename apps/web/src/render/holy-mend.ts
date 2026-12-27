@@ -232,13 +232,23 @@ export function pool(
   if (alpha <= 0) {
     return;
   }
-  const across = width * 1.3 + radius * 0.4;
+  layPool(painter, hit.at, width * 1.3 + radius * 0.4, FLAT, alpha);
+}
+
+/** The pool's three ellipses on the ground at `at`, the middle one `across` px in radius and `flat` as deep (#6122 keeps one). */
+export function layPool(
+  painter: SignaturePainter,
+  at: Point,
+  across: number,
+  flat: number,
+  alpha: number,
+): void {
   painter.fillStyle(HOLY_GLOW, 0.18 * alpha);
-  painter.fillPoints(ellipse(hit.at, across * 1.25, FLAT), true);
+  painter.fillPoints(ellipse(at, across * 1.25, flat), true);
   painter.fillStyle(HOLY_GLOW, 0.3 * alpha);
-  painter.fillPoints(ellipse(hit.at, across, FLAT), true);
+  painter.fillPoints(ellipse(at, across, flat), true);
   painter.fillStyle(HOLY_LIGHT, 0.35 * alpha);
-  painter.fillPoints(ellipse(hit.at, across * 0.55, FLAT), true);
+  painter.fillPoints(ellipse(at, across * 0.55, flat), true);
 }
 
 /** The settle: `count` gold motes rising along the skin, `k` 0..1 through their rise. Never under reduced motion. */
