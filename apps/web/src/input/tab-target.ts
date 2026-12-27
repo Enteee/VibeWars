@@ -119,9 +119,9 @@ export interface Following {
 }
 
 /**
- * Follows `openOn`, a replay's own player (#6133), from when they are
- * seated, which may be after others, unless Tab picked someone first; until
- * then, and with none, team 0's first seat.
+ * Follows `openOn`, a replay's own player (#6133), whenever they are
+ * seated: that may be after others, and again after a rejoin. While they are
+ * not, and with none, team 0's first seat. Once Tab picks, it is the pick.
  */
 export function createFollowing(openOn?: string): Following {
   let wanted = openOn;
@@ -133,7 +133,6 @@ export function createFollowing(openOn?: string): Following {
     settle(players) {
       if (seated(players, wanted)) {
         current = wanted;
-        wanted = undefined;
       } else if (!seated(players, current)) {
         current = firstFollowed(players);
       }

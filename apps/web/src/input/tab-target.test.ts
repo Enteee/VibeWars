@@ -269,6 +269,15 @@ describe("createFollowing", () => {
     expect(following.id()).toBe("me");
   });
 
+  it("comes back to the own player after a leave and rejoin", () => {
+    const following = createFollowing("me");
+    following.settle([BOT, FOE, ME]);
+    following.settle([BOT, FOE]);
+    expect(following.id()).toBe("bot");
+    following.settle([BOT, FOE, ME]);
+    expect(following.id()).toBe("me");
+  });
+
   it("keeps whom Tab picked before the own player was seated", () => {
     const following = createFollowing("me");
     following.settle([BOT, FOE]);
