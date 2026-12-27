@@ -211,6 +211,32 @@ export function exploitedBy(
   return nearest?.at;
 }
 
+/** What `diedWearing` reads off a body: who it is, whether it stands, and what it wears. */
+export interface MortalBody {
+  readonly id: string;
+  readonly dead: boolean;
+  readonly statuses: readonly { readonly id: string }[];
+}
+
+/**
+ * The one body that wore `statusId` alive in `before` and is dead in
+ * `after` (#6116), by id; `undefined` for none, and for two, since a status
+ * drawn names no caster to tell them apart.
+ */
+export function diedWearing(
+  statusId: string,
+  before: readonly MortalBody[],
+  after: readonly MortalBody[],
+): string | undefined {
+  const wore = new Set(
+    before
+      .filter((body) => !body.dead && body.statuses.some(({ id }) => id === statusId))
+      .map((body) => body.id),
+  );
+  const died = after.filter((body) => body.dead && wore.has(body.id));
+  return died.length === 1 ? died[0]?.id : undefined;
+}
+
 /**
  * A shadow step (#5411): from `previousFeet` to `feet` when a body of
  * `radius` moved further than a walk can, the cape's rule; `undefined`
@@ -577,6 +603,13 @@ export interface ImpactArt {
    * and fed as the frame's `source`. Ancestors' Rage's pulse names no bearer.
    */
   readonly bearerStatus?: string;
+  /**
+   * The status whose bearer's death it pays for (#6116): the one body that
+   * wore it alive in the snapshot before and is dead now, fed as the frame's
+   * `source`. A death ends the status before its message, so `bearerStatus`
+   * finds nobody. Reaper's Mark's payoff names no corpse.
+   */
+  readonly diedBearer?: string;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */

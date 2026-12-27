@@ -625,7 +625,7 @@ describe("the signature registry (#5272)", () => {
  * So are the elements' attunements and Second Wind (#6121): the beads only with
  * `energy`, Second Wind's bloom only on a hit healed, each a still for its
  * 0.9 s under reduced motion: ether-signatures.test.ts tests them.
- * So are the dark souls' takes (#6115): a flight and its arrival outlast a
+ * So are the dark souls' takes (#6115) and payoffs (#6116): a flight and its arrival outlast a
  * flourish, each a still for 0.3 s under reduced motion: dark-souls.test.ts
  * tests them.
  * So are the conjures' blows (#6124): only on a hit damaged, each a still for
@@ -657,6 +657,10 @@ const FLOURISHES: readonly string[] = [
   "necromancer.angorodons-gaze",
   "necromancer.grenths-balance",
   "necromancer.foul-feast",
+  "necromancer.reapers-mark",
+  "necromancer.icy-veins",
+  "necromancer.masochism",
+  "necromancer.blood-renewal-lite",
   "necromancer.blood-bond",
   "necromancer.offering-of-blood",
   "mesmer.shame",

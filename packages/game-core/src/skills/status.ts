@@ -2454,7 +2454,7 @@ export interface StatusTrigger {
   /**
    * Its first splash round the bearer is logged as its strike's area
    * (#5412), so the renderer plays it at the bearer's feet at the
-   * splash's size: Death Nova's, Putrid Bile's, Dark Aura's flare.
+   * splash's size: Death Nova's, Putrid Bile's, Icy Veins', Dark Aura's flare.
    * Absent: the strike plays at the first creature it hit.
    */
   readonly logsArea?: true;

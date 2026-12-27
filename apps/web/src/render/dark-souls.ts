@@ -1,8 +1,9 @@
 /**
- * The Necromancer's takes (#6115, ADR-0070), slice 1 of the dark souls study
- * (#6105, docs/art/5273-dark-souls-study.md): Signet of Sorrow, Signet of
- * Lost Souls, Gaze of Contempt, Angorodon's Gaze, Grenth's Balance and Foul
- * Feast. Blood goes to the hand (`lifeThread`, #5332); a soul goes to the
+ * The Necromancer's souls (ADR-0070), the dark souls study (#6105,
+ * docs/art/5273-dark-souls-study.md): the takes (#6115), Signet of Sorrow,
+ * Signet of Lost Souls, Gaze of Contempt, Angorodon's Gaze, Grenth's Balance
+ * and Foul Feast; and the worn (#6116), Reaper's Mark, Icy Veins, Wail of
+ * Doom, Masochism, Hexer's Vigor and Vital Transfer. Blood goes to the hand (`lifeThread`, #5332); a soul goes to the
  * **eyes**. The **wisp** is a pale head on a tapering tail over its smoke,
  * torn from a chest where it leaves a **hollow** ring, and the **arrival**
  * lights both the Necromancer's eyes. It flies only on a real gain; a target
@@ -13,11 +14,16 @@
  * reduced motion each look is one still for 0.3 s: the wisp half way with
  * the eyes lit, the pour whole, the tears at full length, the motes on the
  * ground, the clots on the Necromancer.
+ *
+ * The three hexes wear the curses' leech under a second mark of their own,
+ * told apart by where it sits: the **sickle** down one side, the **veins**
+ * over the whole body, the **mouth** in the middle. What two of them pay at
+ * their bearer's death rides the trigger's message, never the hex's end.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { EYES_AT, GATHER } from "./dark-gifts.js";
-import { DARK_CAST, RING_BRASS } from "./dark-statuses.js";
+import { EYES_AT, GATHER, priced, worn } from "./dark-gifts.js";
+import { DARK_CAST, eliteEdge, hex, RING_BRASS } from "./dark-statuses.js";
 import { gazeBeam } from "./dark-steals.js";
 import {
   across,
@@ -38,20 +44,33 @@ import {
   towards,
 } from "./dark-strikes.js";
 import type { Box } from "./graphics-cull.js";
-import { boundsAround, CASTER_HAND, chestOf, clamp01, easeOut, none } from "./signature-kit.js";
+import {
+  AIR_CAP,
+  boundsAround,
+  CASTER_HAND,
+  chestOf,
+  clamp01,
+  easeOut,
+  none,
+  upBody,
+} from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
+import { ellipse } from "./water-strikes.js";
 
 /** A soul's light core, inside its `DARK_PULSE` head. */
 export const SOUL_CORE = 0xf1eaff;
+/** Inside Wail of Doom's mouth: the darkest thing a hex puts on a body. */
+const MOUTH_BLACK = 0x07050a;
 
 /** How long a wisp flies, its arrival shows and any still stands, s. */
 export const FLIGHT_SECONDS = 0.35;
@@ -619,7 +638,355 @@ export const FOUL_FEAST: SkillSignature = {
   ),
 };
 
-/** The dark souls' first slice (#6115), by skill id; `signatures/necromancer.ts` spreads it. */
+// --- The worn: on a standing body ----------------------------------------------------------------
+
+/** A point off the middle of a worn body: `x` radii aside, `y` half heights down. */
+function offMiddle(frame: OnBodyFrame, x: number, y: number): Point {
+  const middle = upBody(frame, 0.5, x);
+  return { x: middle.x, y: middle.y + (y * frame.tall) / 2 };
+}
+
+/** A pale line over its dark casing, `wide` px within `cased`. */
+function paleLine(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  cased: number,
+  wide: number,
+  alpha: number,
+): void {
+  painter.lineStyle(cased, DARK_DEEP, 0.85 * alpha);
+  painter.strokePoints(points, false);
+  painter.lineStyle(wide, DARK_PULSE, 0.9 * alpha);
+  painter.strokePoints(points, false);
+}
+
+/** A mark that only pays on its trigger's own message: never on the cast that put it on. */
+function pays(frame: ImpactFrame): boolean {
+  return frame.energy && !frame.hits.some((hit) => hit.marked);
+}
+
+// --- Reaper's Mark: the sickle ---------------------------------------------------------------------
+
+/** The blade: how far out it lies, radii, how thick at its belly, and its turn from the crown down the left. */
+const BLADE_OUT = 0.9;
+const BLADE_THICK = 0.36;
+const BLADE_FROM = -Math.PI * 0.4;
+const BLADE_TURN = -Math.PI * 0.92;
+const BLADE_POINTS = 14;
+/** How far over the ground a soul leaves a corpse, px. */
+const CORPSE_LIFT = 6;
+
+/** The sickle: a crescent from the crown down the left side to the hip, pale on its cutting edge. */
+export function paintSickle(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  const edge = (thick: number): Point[] =>
+    Array.from({ length: BLADE_POINTS + 1 }, (_, index) => {
+      const t = index / BLADE_POINTS;
+      const angle = BLADE_FROM + BLADE_TURN * t * formed;
+      const out = BLADE_OUT - thick * Math.sin(t * Math.PI);
+      return offMiddle(frame, Math.cos(angle) * out, Math.sin(angle) * out);
+    });
+  const back = edge(0);
+  const cutting = edge(BLADE_THICK);
+  painter.fillStyle(DARK_RIM, 0.65 * alpha);
+  painter.fillPoints([...back, ...[...cutting].reverse()], true);
+  painter.lineStyle(1.2, DARK_DEEP, 0.9 * alpha);
+  painter.strokePoints(back, false);
+  painter.lineStyle(1.3, DARK_PULSE, 0.95 * alpha);
+  painter.strokePoints(cutting, false);
+}
+
+/** Reaper's Mark (#6116): the leech and the sickle; its bearer's death sends the soul from the corpse to the eyes. */
+export const REAPERS_MARK: SkillSignature = {
+  cast: DARK_CAST,
+  onBody: hex(paintSickle, { under: eliteEdge }),
+  impact: taking(
+    FLIGHT_SECONDS + ARRIVAL_SECONDS,
+    (painter, frame) => {
+      const eyes = casterEyes(frame);
+      if (!pays(frame) || eyes === undefined) {
+        return;
+      }
+      if (frame.source !== undefined) {
+        take(painter, frame, { x: frame.source.x, y: frame.source.y - CORPSE_LIFT }, 0, BOW);
+      } else {
+        // Whose death it was cannot be told: no soul out of empty ground.
+        arrival(painter, eyes, left(frame, 0.12, ARRIVAL_SECONDS - 0.12));
+      }
+    },
+    { energyOnly: true, diedBearer: "reapers-mark", sourceBounds: bodyBox },
+  ),
+};
+
+// --- Icy Veins: the veins and the burst ---------------------------------------------------------------
+
+/** The veins: how many trunks, the first's angle, and how far out they run, radii. */
+const TRUNKS = 5;
+const TRUNK_FROM = -Math.PI / 2 + 0.25;
+const TRUNK_OUT = 0.9;
+/** The burst: how long its ring opens and its souls run, then the pulse on each foe, s. */
+export const BURST_SECONDS = 0.3;
+const STRUCK_SECONDS = 0.25;
+const BURST_FLAT = 0.42;
+const STRUCK_PULSE = 6;
+
+/** The veins: five pale trunks from the heart to the rim, each forked once. No frost: that is the chills'. */
+export function paintVeins(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  const heart = offMiddle(frame, 0, -0.1);
+  for (let index = 0; index < TRUNKS; index += 1) {
+    const angle = TRUNK_FROM + (index / TRUNKS) * Math.PI * 2;
+    const on = (out: number, turn: number): Point =>
+      between(
+        heart,
+        offMiddle(
+          frame,
+          Math.cos(angle + turn) * TRUNK_OUT * out,
+          Math.sin(angle + turn) * TRUNK_OUT * out,
+        ),
+        formed,
+      );
+    const fork = on(0.5, 0.22);
+    paleLine(painter, [heart, fork, on(1, -0.05)], 2.6, 1.1, alpha);
+    paleLine(painter, [fork, on(0.95, 0.5)], 2.6, 1.1, alpha);
+  }
+  painter.fillStyle(DARK_PULSE, 0.95 * alpha);
+  painter.fillCircle(heart.x, heart.y, 2);
+}
+
+/** Whether a frame is the burst at a bearer's death, not the cast: that has a target, veins put on or not. */
+function bursts(frame: ImpactFrame): boolean {
+  return !frame.hits.some((hit) => hit.marked || hit.targeted);
+}
+
+/**
+ * Icy Veins (#6116): the leech and the veins; at its bearer's death a pale
+ * ring opens round the corpse and a soul runs low to each foe it hurt, with
+ * one dark pulse there. Nothing goes to the Necromancer.
+ */
+export const ICY_VEINS: SkillSignature = {
+  cast: DARK_CAST,
+  onBody: hex(paintVeins, { under: eliteEdge }),
+  impact: taking(
+    BURST_SECONDS + STRUCK_SECONDS,
+    (painter, frame) => {
+      if (!bursts(frame)) {
+        return;
+      }
+      const run = through(frame, 0, BURST_SECONDS);
+      const landed = frame.reducedMotion || run >= 1;
+      const pulse = landed ? left(frame, BURST_SECONDS, STRUCK_SECONDS) : 0;
+      for (const hit of frame.hits.filter(({ damage }) => damage >= 1)) {
+        if (!landed || frame.reducedMotion) {
+          const course = bowed(frame.at, hit.at, 0);
+          const q = run * run;
+          soul(painter, course(q), heading(course, q), 0.85, 1);
+        }
+        darkPulse(painter, chestOf(hit), STRUCK_PULSE, pulse);
+      }
+    },
+    {
+      paintGround(painter, frame) {
+        if (!bursts(frame)) {
+          return;
+        }
+        const out = frame.radius * easeOut(through(frame, 0, BURST_SECONDS));
+        const alpha = left(frame, BURST_SECONDS, STRUCK_SECONDS);
+        paleLine(painter, closed(ellipse(frame.at, out, BURST_FLAT)), 3.6, 1.6, alpha);
+        for (const hit of frame.hits.filter(({ damage }) => damage >= 1)) {
+          const reached = between(frame.at, hit.at, through(frame, 0, BURST_SECONDS) ** 2);
+          tendril(painter, [frame.at, reached], 1.6, 0.8 * alpha);
+        }
+      },
+    },
+  ),
+};
+
+/** `points` with the first again at the end: a loop for an open stroke. */
+function closed(points: readonly Point[]): Point[] {
+  return [...points, ...points.slice(0, 1)];
+}
+
+// --- Wail of Doom: the mouth -------------------------------------------------------------------------
+
+/** The mouth: how wide, radii, how tall, half heights, and how far over the middle. */
+const MOUTH_WIDE = 0.42;
+const MOUTH_TALL = 0.54;
+const MOUTH_UP = -0.1;
+/** How far down the three wails hang, half heights: the middle one's, the outer ones'. */
+const WAIL_MIDDLE = 0.85;
+const WAIL_SIDE = 0.7;
+
+/** The mouth: a black hole in the chest with a lit lip, three wails hanging from it. */
+export function paintMouth(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  for (const side of [-1, 0, 1]) {
+    const down = MOUTH_UP + (side === 0 ? WAIL_MIDDLE : WAIL_SIDE) * formed;
+    const wail = [offMiddle(frame, side * 0.3, 0.2), offMiddle(frame, side * 0.4, down)];
+    painter.lineStyle(2.8, DARK_DEEP, 0.9 * alpha);
+    painter.strokePoints(wail, false);
+    painter.lineStyle(0.9, DARK_RIM, 0.8 * alpha);
+    painter.strokePoints(wail, false);
+  }
+  const lip = Array.from({ length: 20 }, (_, index) => {
+    const angle = (index / 20) * Math.PI * 2;
+    return offMiddle(
+      frame,
+      Math.cos(angle) * MOUTH_WIDE * formed,
+      MOUTH_UP + Math.sin(angle) * MOUTH_TALL * formed,
+    );
+  });
+  painter.fillStyle(MOUTH_BLACK, 0.98 * alpha);
+  painter.fillPoints(lip, true);
+  painter.lineStyle(1.5, DARK_RIM, 0.95 * alpha);
+  painter.strokePoints(lip, true);
+}
+
+/** Wail of Doom (#6116): the price before the smoke; the leech, and the mouth over any other mark. */
+export const WAIL_OF_DOOM: SkillSignature = {
+  cast: priced(2, DARK_CAST),
+  onBody: hex(paintMouth, { under: eliteEdge }),
+};
+
+// --- Masochism: the coil ------------------------------------------------------------------------------
+
+/** The coil: its turns, from how far out to how far in, radii. */
+const COIL_TURNS = 1.5;
+const COIL_OUT = 0.62;
+const COIL_IN = 0.2;
+const COIL_POINTS = 24;
+/** How long its soul takes from the heart to the eyes, s, and its bow, px. */
+export const LIFT_SECONDS = 0.25;
+const LIFT_BOW = 3;
+
+/** The coil: a pale soul wound a turn and a half round the heart. */
+export function paintCoil(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  const points = Array.from({ length: COIL_POINTS + 1 }, (_, index) => {
+    const t = index / COIL_POINTS;
+    const angle = Math.PI * 0.6 + t * Math.PI * 2 * COIL_TURNS * formed;
+    const out = COIL_OUT + (COIL_IN - COIL_OUT) * t;
+    return offMiddle(frame, Math.cos(angle) * out, Math.sin(angle) * out);
+  });
+  paleLine(painter, points, 3.2, 1.4, alpha);
+  const head = points[COIL_POINTS] ?? frame.at;
+  painter.fillStyle(DARK_PULSE, alpha);
+  painter.fillCircle(head.x, head.y, 2.6);
+  painter.fillStyle(SOUL_CORE, alpha);
+  painter.fillCircle(head.x, head.y, 1.2);
+}
+
+/** Masochism (#6116): the coil round the heart; each sacrifice lifts a soul from it to the eyes. */
+export const MASOCHISM: SkillSignature = {
+  cast: DARK_CAST,
+  onBody: worn(paintCoil),
+  impact: taking(
+    LIFT_SECONDS + ARRIVAL_SECONDS,
+    (painter, frame) => {
+      const body = casterBody(frame);
+      const eyes = casterEyes(frame);
+      if (!pays(frame) || body === undefined || eyes === undefined) {
+        return;
+      }
+      const heart = { x: body.feet.x, y: body.feet.y - body.tall * 0.5 };
+      const k = through(frame, 0, LIFT_SECONDS);
+      wisp(painter, heart, eyes, k, LIFT_BOW, frame.reducedMotion);
+      if (k >= 1) {
+        arrival(painter, eyes, left(frame, LIFT_SECONDS + 0.12, ARRIVAL_SECONDS - 0.12));
+      }
+    },
+    { energyOnly: true },
+  ),
+};
+
+// --- Hexer's Vigor: the hip souls ------------------------------------------------------------------------
+
+/** Where the two souls sit: aside, radii, down, half heights, and their size. */
+const HIP_OUT = 0.86;
+const HIP_DOWN = 0.5;
+const HIP_SOUL = 0.85;
+/** Torn off: how far out and down, px, and for how much of the end beat, 300 ms of its 600. */
+const FLUNG_OUT = 12;
+const FLUNG_DOWN = 6;
+const FLUNG_SHARE = 0.5;
+
+/** The two souls at the hips, tails up the flanks, `flung` 0..1 of the way off. */
+function hipSouls(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  flung: number,
+  alpha: number,
+): void {
+  for (const side of [-1, 1]) {
+    const hip = offMiddle(frame, side * HIP_OUT, HIP_DOWN);
+    const at = { x: hip.x + side * FLUNG_OUT * flung, y: hip.y + FLUNG_DOWN * flung };
+    const aside = side * (flung - 0.25);
+    const long = Math.hypot(aside, 1);
+    soul(painter, at, { x: aside / long, y: 1 / long }, HIP_SOUL, alpha);
+  }
+}
+
+/** The hip souls as worn, coming up out of nothing as they form. */
+export function paintHipSouls(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  hipSouls(painter, frame, 0, formed * alpha);
+}
+
+/** Hexer's Vigor (#6116): a soul at each hip; a non-hex skill tears both off outward, else they fade in place. */
+export const HEXERS_VIGOR: SkillSignature = {
+  cast: DARK_CAST,
+  onBody: worn(paintHipSouls, {
+    end(painter, frame, t) {
+      if (frame.spentBy === null || frame.reducedMotion) {
+        hipSouls(painter, frame, 0, 1 - t);
+      } else if (t < FLUNG_SHARE) {
+        const k = t / FLUNG_SHARE;
+        hipSouls(painter, frame, easeOut(k), 1 - 0.5 * k);
+      }
+    },
+  }),
+};
+
+// --- Vital Transfer: Blood's gift ----------------------------------------------------------------------------
+
+/** Vital Transfer (#6116): the price before the smoke; Blood's thread from the hand to an ally it healed. */
+export const VITAL_TRANSFER: SkillSignature = {
+  cast: priced(2, DARK_CAST),
+  impact: taking(AIR_CAP, (painter, frame) => {
+    const hand = frame.caster;
+    if (hand === undefined) {
+      return;
+    }
+    const beat = threadBeat(frame, 0, THREAD_SECONDS);
+    for (const hit of frame.hits.filter(({ healed }) => healed > 0)) {
+      const chest = chestOf(hit);
+      lifeThread(painter, hand, chest, hitSeed(frame, 0), beat);
+      darkPulse(painter, chest, HAND_PULSE, beat.pulse);
+    }
+  }),
+};
+
+/** The dark souls, the takes (#6115) and the worn (#6116), by skill id; `signatures/necromancer.ts` spreads it. */
 export const DARK_SOULS_SIGNATURES: SignatureTable = {
   "necromancer.signet-of-sorrow": SIGNET_OF_SORROW,
   "necromancer.signet-of-lost-souls": SIGNET_OF_LOST_SOULS,
@@ -627,4 +994,10 @@ export const DARK_SOULS_SIGNATURES: SignatureTable = {
   "necromancer.angorodons-gaze": ANGORODONS_GAZE,
   "necromancer.grenths-balance": GRENTHS_BALANCE,
   "necromancer.foul-feast": FOUL_FEAST,
+  "necromancer.reapers-mark": REAPERS_MARK,
+  "necromancer.icy-veins": ICY_VEINS,
+  "necromancer.wail-of-doom": WAIL_OF_DOOM,
+  "necromancer.masochism": MASOCHISM,
+  "necromancer.hexers-vigor": HEXERS_VIGOR,
+  "necromancer.blood-renewal-lite": VITAL_TRANSFER,
 };

@@ -3,12 +3,17 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { EYES_AT } from "./dark-gifts.js";
 import {
   arrival,
+  BURST_SECONDS,
   casterEyes,
   DARK_SOULS_SIGNATURES,
   FLIGHT_SECONDS,
   handToward,
   hitEyes,
   hollow,
+  LIFT_SECONDS,
+  paintMouth,
+  paintSickle,
+  paintVeins,
   POUR_SECONDS,
   shutPuff,
   SOUL_CORE,
@@ -19,13 +24,17 @@ import { RING_BRASS } from "./dark-statuses.js";
 import { DARK_PULSE, MAROON } from "./dark-strikes.js";
 import { chestOf } from "./signature-kit.js";
 import {
+  diedWearing,
   SKILL_SIGNATURES,
+  type CastFrame,
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyArt,
+  type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import { hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 
 const SORROW = "necromancer.signet-of-sorrow";
 const LOST_SOULS = "necromancer.signet-of-lost-souls";
@@ -33,6 +42,14 @@ const CONTEMPT = "necromancer.gaze-of-contempt";
 const ANGORODON = "necromancer.angorodons-gaze";
 const GRENTH = "necromancer.grenths-balance";
 const FEAST = "necromancer.foul-feast";
+/** The second slice (#6116). */
+const REAPER = "necromancer.reapers-mark";
+const ICY = "necromancer.icy-veins";
+const WAIL = "necromancer.wail-of-doom";
+const MASOCHISM = "necromancer.masochism";
+const HEXER = "necromancer.hexers-vigor";
+const VITAL = "necromancer.blood-renewal-lite";
+const WORN = [REAPER, ICY, WAIL, MASOCHISM, HEXER];
 const SLICE = [SORROW, LOST_SOULS, CONTEMPT, ANGORODON, GRENTH, FEAST];
 
 /** The caster 28 u tall, its hand at three quarters of that; the foe stands 100 px east. */
@@ -96,7 +113,7 @@ function near(at: Point | undefined, to: Point, within = 0.01): void {
 
 describe("the takes (Dark souls 1) (#6115)", () => {
   it("draws the six from the necromancer's table, each with a cast and an impact", () => {
-    expect(Object.keys(DARK_SOULS_SIGNATURES).sort()).toEqual([...SLICE].sort());
+    expect(Object.keys(DARK_SOULS_SIGNATURES).sort()).toEqual([...SLICE, ...WORN, VITAL].sort());
     for (const id of SLICE) {
       expect(SKILL_SIGNATURES[id], id).toBe(DARK_SOULS_SIGNATURES[id]);
       expect(SKILL_SIGNATURES[id]?.cast, id).toBeDefined();
@@ -422,5 +439,247 @@ describe("every take (Dark souls 1) (#6115)", () => {
       }
     }
     expect(checked).toBeGreaterThan(0);
+  });
+});
+
+/** A worn mark's body: a figure 28 px tall, its mark formed. */
+const wearing = (at: Partial<OnBodyFrame> = {}): OnBodyFrame => onBody(12, { tall: 28, ...at });
+const MIDDLE = { x: 200, y: 286 };
+
+function wornArt(id: string): OnBodyArt {
+  const art = DARK_SOULS_SIGNATURES[id]?.onBody;
+  if (art === undefined) {
+    throw new Error(`${id} wears nothing`);
+  }
+  return art;
+}
+
+const over = (id: string, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    wornArt(id).paintOver(painter, wearing(at));
+  });
+
+/** One hex's own mark, formed, without the leech under it. */
+const paintedBy = (paint: typeof paintMouth): Mark[] =>
+  marks((painter) => {
+    paint(painter, wearing(), 1, 1);
+  });
+
+const ending = (id: string, t: number, at: Partial<OnBodyFrame> = {}): Mark[] =>
+  marks((painter) => {
+    wornArt(id).end?.paint(painter, wearing(at), t);
+  });
+
+const xs = (list: readonly Mark[]): number[] =>
+  list.flatMap(({ points }) => points).map(({ x }) => x);
+
+/** The light cores of the hip souls, 0.85 the size of a flying one. */
+const hipHeads = (list: readonly Mark[]): Point[] =>
+  list.filter((mark) => mark.name === "fillCircle" && mark.colour === SOUL_CORE).map(middle);
+
+describe("the worn (Dark souls 2) (#6116)", () => {
+  it("each hooks what the study gives it", () => {
+    const hooks = (id: string): string[] => Object.keys(DARK_SOULS_SIGNATURES[id] ?? {}).sort();
+    expect(hooks(REAPER)).toEqual(["cast", "impact", "onBody"]);
+    expect(hooks(ICY)).toEqual(["cast", "impact", "onBody"]);
+    expect(hooks(WAIL)).toEqual(["cast", "onBody"]);
+    expect(hooks(MASOCHISM)).toEqual(["cast", "impact", "onBody"]);
+    expect(hooks(HEXER)).toEqual(["cast", "onBody"]);
+    expect(hooks(VITAL)).toEqual(["cast", "impact"]);
+    for (const id of [...WORN, VITAL]) {
+      expect(SKILL_SIGNATURES[id], id).toBe(DARK_SOULS_SIGNATURES[id]);
+    }
+  });
+
+  it("the three hexes lay their mark over one leech, on the left, over the whole body, in the middle", () => {
+    const paints = [
+      [REAPER, paintSickle],
+      [ICY, paintVeins],
+      [WAIL, paintMouth],
+    ] as const;
+    const own = paints.map(([id, paint]) => {
+      const mark = paintedBy(paint);
+      const all = over(id);
+      expect(all.slice(-mark.length), id).toEqual(mark);
+      return { mark, leech: all.slice(0, -mark.length) };
+    });
+    const [sickle, veins, mouth] = own;
+    expect(sickle?.leech.length).toBeGreaterThan(0);
+    expect(veins?.leech).toEqual(sickle?.leech);
+    expect(mouth?.leech).toEqual(sickle?.leech);
+    const side = xs(sickle?.mark ?? []);
+    expect(side.filter((x) => x < MIDDLE.x).length).toBeGreaterThan(side.length * 0.75);
+    expect(Math.min(...xs(veins?.mark ?? []))).toBeLessThan(MIDDLE.x - 8);
+    expect(Math.max(...xs(veins?.mark ?? []))).toBeGreaterThan(MIDDLE.x + 8);
+    expect(Math.max(...xs(mouth?.mark ?? []).map((x) => Math.abs(x - MIDDLE.x)))).toBeLessThan(7);
+  });
+
+  it.each(WORN)("%s: stays inside r+6 of the body's middle", (id) => {
+    // Under a hex's own mark lies the curses' leech, which hangs a little past it.
+    const leech = over(WAIL).length - paintedBy(paintMouth).length;
+    for (const { points } of over(id).slice([REAPER, ICY, WAIL].includes(id) ? leech : 0)) {
+      for (const point of points) {
+        expect(Math.hypot(point.x - MIDDLE.x, point.y - MIDDLE.y)).toBeLessThanOrEqual(
+          ACTOR_RADIUS + 6,
+        );
+      }
+    }
+  });
+
+  it.each(WORN)("%s: under reduced motion stands still, whole from the start", (id) => {
+    const still = over(id, { reducedMotion: true });
+    expect(still.length).toBeGreaterThan(0);
+    expect(over(id, { reducedMotion: true, clock: 10 })).toEqual(still);
+    expect(over(id, { reducedMotion: true, clock: 14.3 })).toEqual(still);
+  });
+
+  it("Hexer's Vigor spent tears both souls outward and down; run out they fade where they were", () => {
+    const [left, right] = hipHeads(over(HEXER));
+    const [flungLeft, flungRight] = hipHeads(
+      ending(HEXER, 0.45, { spentBy: "necromancer.masochism" }),
+    );
+    expect(flungLeft?.x).toBeLessThan((left?.x ?? 0) - 9);
+    expect(flungRight?.x).toBeGreaterThan((right?.x ?? 0) + 9);
+    expect(flungLeft?.y).toBeGreaterThan((left?.y ?? 0) + 4);
+    expect(ending(HEXER, 0.5, { spentBy: "necromancer.masochism" })).toEqual([]);
+    for (const at of [{}, { spentBy: "necromancer.masochism", reducedMotion: true }]) {
+      const fading = ending(HEXER, 0.45, at);
+      expect(hipHeads(fading)).toEqual([left, right]);
+      expect(Math.max(...fading.map(({ alpha }) => alpha))).toBeLessThan(0.6);
+    }
+  });
+});
+
+describe("the death payoffs (Dark souls 2) (#6116)", () => {
+  const cast = hit({ marked: true, damage: 40 });
+
+  it("Reaper's Mark sends a soul from the corpse to the eyes, and lights only the eyes with no corpse known", () => {
+    expect(artOf(REAPER).energyOnly).toBe(true);
+    expect(artOf(REAPER).diedBearer).toBe("reapers-mark");
+    const source = { x: 300, y: 300 };
+    const half = drawn(REAPER, frameOf(FLIGHT_SECONDS / 2, [], { energy: true, source }));
+    expect(heads(half)).toHaveLength(1);
+    expect(offLine(heads(half)[0] ?? EYES, { x: 300, y: 294 }, EYES)).toBeCloseTo(8);
+    expect(lit(half)).toEqual([]);
+    const at = { energy: true, source };
+    expect(lit(drawn(REAPER, frameOf(FLIGHT_SECONDS + 0.02, [], at)))).toHaveLength(2);
+    const unknown = AGES.flatMap((age) => drawn(REAPER, frameOf(age, [], { energy: true })));
+    expect(heads(unknown)).toEqual([]);
+    expect(hollows(unknown)).toEqual([]);
+    expect(lit(unknown).length).toBeGreaterThan(0);
+    expect(drawn(REAPER, frameOf(0.1, [cast], { source }))).toEqual([]);
+  });
+
+  it("finds the one body that died wearing the mark, and none on a tie or with no death", () => {
+    const body = (id: string, dead: boolean, ...worn: string[]) => ({
+      id,
+      dead,
+      statuses: worn.map((status) => ({ id: status })),
+    });
+    const before = [
+      body("a", false, "reapers-mark"),
+      body("b", false, "reapers-mark"),
+      body("c", false),
+    ];
+    const died = (...ids: string[]) =>
+      diedWearing(
+        "reapers-mark",
+        before,
+        before.map(({ id }) => body(id, ids.includes(id))),
+      );
+    expect(died("a")).toBe("a");
+    expect(died("b", "c")).toBe("b");
+    expect(died("c")).toBeUndefined();
+    expect(died("a", "b")).toBeUndefined();
+    expect(died()).toBeUndefined();
+    // Dead already: this death is not the one paid for.
+    const corpse = [body("a", true, "reapers-mark")];
+    expect(diedWearing("reapers-mark", corpse, corpse)).toBeUndefined();
+  });
+
+  it("Icy Veins opens a ring at the corpse and runs a soul to each foe, one pulse on each", () => {
+    const at = { x: 250, y: 300 };
+    const foes = [hit({ damage: 50 }), hit({ damage: 50, at: { x: 260, y: 350 } })];
+    const area = { at, radius: 80 };
+    const half = drawn(ICY, frameOf(BURST_SECONDS / 2, foes, area));
+    const souls = half.filter((mark) => mark.name === "fillCircle" && mark.colour === SOUL_CORE);
+    expect(souls).toHaveLength(2);
+    const landed = drawn(ICY, frameOf(BURST_SECONDS + 0.01, foes, area));
+    const ring = landed.find(
+      ({ name, colour }) => name === "strokePoints" && colour === DARK_PULSE,
+    );
+    expect(Math.max(...xs(ring === undefined ? [] : [ring]))).toBeCloseTo(at.x + 80);
+    const pulses = landed.filter(({ name }) => name === "strokeCircle").map(middle);
+    expect(pulses).toHaveLength(2);
+    near(pulses[0], chestOf(foes[0] ?? cast));
+    expect(lit(landed)).toEqual([]);
+    expect(drawn(ICY, frameOf(0.1, [cast], area))).toEqual([]);
+  });
+
+  it("Icy Veins bursts nothing when its own cast killed the target, unmarked", () => {
+    const killed = hit({ damage: 50, targeted: true });
+    for (const age of [0.1, BURST_SECONDS + 0.01]) {
+      expect(drawn(ICY, frameOf(age, [killed]))).toEqual([]);
+    }
+  });
+
+  it("Icy Veins under reduced motion is open at once, a soul at each foe, for 0.3 s", () => {
+    const at = { at: { x: 250, y: 300 }, radius: 80, reducedMotion: true };
+    const still = (age: number): Mark[] => drawn(ICY, frameOf(age, [hit({ damage: 50 })], at));
+    expect(xs(still(0)).some((x) => Math.abs(x - 330) < 0.01)).toBe(true);
+    const [core] = still(0).filter(({ colour }) => colour === SOUL_CORE);
+    near(core === undefined ? undefined : middle(core), { x: 300, y: 300 });
+    expect(still(0.29)).toEqual(still(0));
+    expect(still(STILL_SECONDS)).toEqual([]);
+  });
+});
+
+/** `since` s into a two-second cast. */
+const castAt = (since: number): CastFrame => ({
+  hand: CASTER.caster,
+  feet: FEET,
+  beat: { phase: "casting", skillId: "x", progress: since / 2, seconds: 2 },
+  corpses: [],
+  facing: { x: 1, y: 0 },
+  clock: since,
+  reducedMotion: false,
+  seed: 3,
+});
+
+describe("Masochism and Vital Transfer (Dark souls 2) (#6116)", () => {
+  it("lifts a soul from the heart to the eyes, then lights them, within the body", () => {
+    expect(artOf(MASOCHISM).energyOnly).toBe(true);
+    const at = { energy: true };
+    const early = heads(drawn(MASOCHISM, frameOf(0.03, [], at)))[0];
+    near(early, { x: 200, y: 286 }, 1.5);
+    const late = heads(drawn(MASOCHISM, frameOf(LIFT_SECONDS - 0.02, [], at)))[0];
+    near(late, EYES, 1.5);
+    const landed = drawn(MASOCHISM, frameOf(LIFT_SECONDS + 0.01, [], at));
+    expect(heads(landed)).toEqual([]);
+    expect(lit(landed)).toHaveLength(2);
+    const all = AGES.flatMap((age) => drawn(MASOCHISM, frameOf(age, [], at)));
+    expect(all.some(({ colour }) => colour === MAROON)).toBe(false);
+    expect(Math.max(...xs(all).map((x) => Math.abs(x - 200)))).toBeLessThan(ACTOR_RADIUS);
+    expect(drawn(MASOCHISM, frameOf(0.1, []))).toEqual([]);
+  });
+
+  it("runs Blood's thread from the hand to the healed ally, and nothing on a full one", () => {
+    const ally = hit({ damage: 0, healed: 120 });
+    const arrived = drawn(VITAL, frameOf(0.3, [ally]));
+    expect(arrived.some(({ colour }) => colour === MAROON)).toBe(true);
+    expect(Math.min(...xs(arrived))).toBeLessThan(205);
+    expect(Math.max(...xs(arrived))).toBeGreaterThan(299);
+    expect(drawn(VITAL, frameOf(0.3, []))).toEqual([]);
+    expect(drawn(VITAL, frameOf(0.3, [hit({ damage: 0 })]))).toEqual([]);
+    // The price is the cast's alone.
+    expect(drawn(VITAL, frameOf(0.3, [ally], { casterPaid: 80 }))).toEqual(arrived);
+  });
+
+  it("Wail of Doom and Vital Transfer drop the price in the cast, the others none", () => {
+    const drops = (id: string): boolean =>
+      marks((painter) => {
+        DARK_SOULS_SIGNATURES[id]?.cast?.paintAir(painter, castAt(0.05));
+      }).some(({ colour }) => colour === MAROON);
+    expect([...WORN, VITAL].filter(drops)).toEqual([WAIL, VITAL]);
   });
 });

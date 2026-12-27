@@ -197,6 +197,14 @@ describe("a death burst round the bearer, logged as an area (#5412)", () => {
     ]);
   });
 
+  it("Icy Veins' burst is round the corpse, at its radius (#6116)", () => {
+    const sim = arena();
+    put(sim, "f", "icy-veins");
+    expect(areas(kill(sim, "f"), "necromancer.icy-veins")).toEqual([
+      { x: 300, y: 0, radius: AREA_NEARBY },
+    ]);
+  });
+
   it("Death Nova's burst is round the ally that died, at its radius", () => {
     const sim = arena();
     get(sim, "a").position = vec2(300, AREA_ADJACENT / 2);
@@ -214,10 +222,10 @@ describe("a death burst round the bearer, logged as an area (#5412)", () => {
     expect(areas(kill(sim, "f"), "necromancer.reapers-mark")).toEqual([undefined]);
   });
 
-  it("a burst round the bearer that does not log its area logs none: Icy Veins'", () => {
+  it("a burst round the bearer that does not log its area logs none: Incendiary Bonds'", () => {
     const sim = arena();
-    put(sim, "f", "icy-veins");
-    expect(areas(kill(sim, "f"), "necromancer.icy-veins")).toEqual([undefined]);
+    put(sim, "f", "incendiary-bonds");
+    expect(areas(kill(sim, "f"), "elementalist.incendiary-bonds")).toEqual([undefined]);
   });
 });
 
