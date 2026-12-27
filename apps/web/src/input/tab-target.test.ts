@@ -3,6 +3,7 @@ import type { PlayerSnapshot } from "@vibewars/game-session";
 
 import {
   closestTarget,
+  createFollowing,
   firstFollowed,
   nextFollowed,
   nextTabTarget,
@@ -250,5 +251,38 @@ describe("nextFollowed (#480)", () => {
     const allDead = SEATS.map((seat) => ({ ...seat, dead: true }));
     expect(nextFollowed(allDead, "a1", 1)).toBeUndefined();
     expect(nextFollowed([], undefined, 1)).toBeUndefined();
+  });
+});
+
+describe("createFollowing", () => {
+  const BOT = player("bot", { team: 0, bot: true });
+  const FOE = player("foe", { team: 1, bot: true });
+  const ME = player("me", { team: 1 });
+
+  it("opens a replay on its own player, though others were seated first (#6133)", () => {
+    const following = createFollowing("me");
+    following.settle([]);
+    expect(following.id()).toBeUndefined();
+    following.settle([BOT, FOE]);
+    expect(following.id()).toBe("bot");
+    following.settle([BOT, FOE, ME]);
+    expect(following.id()).toBe("me");
+  });
+
+  it("keeps whom Tab picked before the own player was seated", () => {
+    const following = createFollowing("me");
+    following.settle([BOT, FOE]);
+    following.next([BOT, FOE], 1);
+    following.settle([BOT, FOE, ME]);
+    expect(following.id()).toBe("foe");
+  });
+
+  it("starts over at the first seat when the followed player is gone", () => {
+    const following = createFollowing();
+    following.settle([BOT, FOE]);
+    following.next([BOT, FOE], 1);
+    expect(following.id()).toBe("foe");
+    following.settle([BOT]);
+    expect(following.id()).toBe("bot");
   });
 });

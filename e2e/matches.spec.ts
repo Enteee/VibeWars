@@ -270,6 +270,8 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     const bar = host.locator(".replay-bar");
     await expect(bar).toBeVisible();
     await expect(host.locator(".hud-watching")).toHaveText(en["replay.title"]);
+    // It opens on whoever kept it.
+    await expect(host.locator(".hud-target")).toContainText("Host");
     // Space pauses and plays.
     await expect(bar.locator(".replay-time")).not.toHaveText(/^0:00 /);
     await host.keyboard.press("Space");

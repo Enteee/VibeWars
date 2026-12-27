@@ -57,8 +57,7 @@ import {
 import { attachNameReveal } from "./input/name-reveal.js";
 import {
   closestTarget,
-  firstFollowed,
-  nextFollowed,
+  createFollowing,
   nextTabTarget,
   selfTargetIntent,
 } from "./input/tab-target.js";
@@ -1094,7 +1093,7 @@ export async function startMatchView(
     paceReplay();
   });
   /** Whom a watcher's camera and target frame follow (#480). */
-  let followedId = options.kind === "replay" ? options.selfId : undefined;
+  const following = createFollowing(options.kind === "replay" ? options.selfId : undefined);
   // The arena's edge stops below the target frame and above the bars, not
   // under them (#440, #1042). From the bars, as the lines above them come
   // and go; to the frame's bottom, as its effects row grows.
@@ -1295,9 +1294,7 @@ export async function startMatchView(
       return;
     }
     if (action === "target-next") {
-      const players = viewed.getSnapshot()?.players ?? [];
-      followedId =
-        nextFollowed(players, followedId, isShiftedPlain(keymap, event) ? -1 : 1) ?? followedId;
+      following.next(viewed.getSnapshot()?.players ?? [], isShiftedPlain(keymap, event) ? -1 : 1);
     } else if (action === "mute") {
       toggleMute();
     }
@@ -1563,7 +1560,11 @@ export async function startMatchView(
     // So does the target's, in the target frame (#484): a watcher's is
     // whom it follows.
     const self = latestMatch.players.find((p) => p.sessionId === viewed.selfSessionId);
-    flashTargetCast(hud, message.events, seat === undefined ? followedId : self?.targetSessionId);
+    flashTargetCast(
+      hud,
+      message.events,
+      seat === undefined ? following.id() : self?.targetSessionId,
+    );
   });
   // A key that does nothing reads as a broken game; say why (issue #51).
   seat?.onCastRefused((message) => {
@@ -1590,6 +1591,18 @@ export async function startMatchView(
     | undefined;
   const stats = frameTiming();
   const cadence = stats === undefined ? undefined : snapshotCadence(stats, () => now());
+  const showWaiting = (notice: HTMLElement): void => {
+    waiting = notice;
+    parent.appendChild(notice);
+    hud.top.hidden = true;
+  };
+  const hideWaiting = (): void => {
+    if (waiting !== undefined) {
+      waiting.remove();
+      waiting = undefined;
+      hud.top.hidden = false;
+    }
+  };
   const onFrame = (deltaSeconds: number): void => {
     if (!groundIn) {
       return;
@@ -1597,10 +1610,9 @@ export async function startMatchView(
     const match = viewed.getSnapshot();
     if (match === undefined) {
       if (waiting === undefined) {
-        waiting =
-          replay === undefined ? watchingNotice(viewed.delaySeconds) : replayLoadingNotice();
-        parent.appendChild(waiting);
-        hud.top.hidden = true;
+        showWaiting(
+          replay === undefined ? watchingNotice(viewed.delaySeconds) : replayLoadingNotice(),
+        );
         // Its lighting, decor and shaders build now, while the delay
         // fills, not after it: ~10 s on software GL (#4462). In steps, as
         // the menu fight's (#4318), so the page answers meanwhile.
@@ -1617,13 +1629,16 @@ export async function startMatchView(
       }
       return;
     }
-    if (waiting !== undefined) {
-      waiting.remove();
-      waiting = undefined;
-      hud.top.hidden = false;
+    if (waiting !== undefined && lastMatch === undefined) {
       // The bodies bake at once, as a player's do (#4400), and what is
       // left of the arena with them.
       viewport?.scene.setWarmup("now");
+    }
+    if (replay === undefined) {
+      hideWaiting();
+    } else if (!replaySeen && waiting === undefined) {
+      // A replay stands still until it is drawn: it loads until then (#6133).
+      showWaiting(replayLoadingNotice());
     }
     // Before the host's first, a seat's snapshot is an empty stand-in.
     if (
@@ -1641,7 +1656,7 @@ export async function startMatchView(
     // A watcher hears casts from the player it follows (#3298).
     matchSounds.snapshot(
       match,
-      seat === undefined ? match.players.find((p) => p.sessionId === followedId) : undefined,
+      seat === undefined ? match.players.find((p) => p.sessionId === following.id()) : undefined,
     );
     matchMusic.snapshot(match);
     // A watcher leaving costs nobody anything.
@@ -1715,15 +1730,10 @@ export async function startMatchView(
     }
     // A watcher follows one player (#480), the first seat until it picks
     // another, and keeps to a body that died. One gone, it starts over.
-    // Before a replay's first tick nobody is in yet: whom it opens on is kept (#6133).
-    if (
-      seat === undefined &&
-      match.players.length > 0 &&
-      !match.players.some((p) => p.sessionId === followedId)
-    ) {
-      followedId = firstFollowed(match.players);
+    if (seat === undefined) {
+      following.settle(match.players);
     }
-    const followed = match.players.find((p) => p.sessionId === followedId);
+    const followed = match.players.find((p) => p.sessionId === following.id());
     camera?.frame(deltaSeconds, seat === undefined ? followed : self);
     // Hover is hit-tested every frame, through the camera as it is now, so
     // a body that walks under a still cursor, or a camera that moves under
@@ -1772,6 +1782,7 @@ export async function startMatchView(
       if (sceneFrames === 2) {
         seat?.sceneReady();
         replaySeen = true;
+        hideWaiting();
         if (replayPlaying) {
           replay?.play();
         }
