@@ -186,6 +186,20 @@ export function frameClock(): (timeMs: number) => number {
   };
 }
 
+/**
+ * Frame timestamps, ms, as a scene that runs at `pace()` times real time
+ * sees them (#6133): 0 holds it still. At 1 throughout, the timestamps
+ * themselves.
+ */
+export function pacedTime(pace: () => number): (timeMs: number) => number {
+  let last: { readonly real: number; readonly paced: number } | undefined;
+  return (timeMs) => {
+    const paced = last === undefined ? timeMs : last.paced + (timeMs - last.real) * pace();
+    last = { real: timeMs, paced };
+    return paced;
+  };
+}
+
 export function stepCamera(
   rig: CameraRig,
   input: CameraInput,

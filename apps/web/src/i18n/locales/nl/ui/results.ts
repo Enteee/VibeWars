@@ -90,6 +90,22 @@ export default {
   "matches.winners": "Winnaars",
   "matches.won": "Gewonnen",
 
+  "replay.backToMatches": "Naar matches",
+  "replay.cutShort": "Deze opname stopt voortijdig: een speler stuurde meer dan erin past.",
+  "replay.error": "Deze replay kon niet worden afgespeeld.",
+  "replay.inQueue": "Verlaat de wachtrij om een replay te bekijken.",
+  "replay.loading": "Replay laden…",
+  "replay.notWatchable":
+    "Opgenomen op spelversie {version}: op deze versie kun je hem niet bekijken.",
+  "replay.over": "Einde van de replay",
+  "replay.pause": "Pauze",
+  "replay.play": "Afspelen",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Snelheid",
+  "replay.title": "Replay",
+  "replay.watch": "Bekijken",
+  "replay.watchAgain": "Opnieuw bekijken",
+
   "summary.damage": "Schade",
   "summary.deaths": "Doden",
   "summary.healing": "Genezing",

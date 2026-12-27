@@ -90,6 +90,23 @@ export default {
   "matches.winners": "Νικητές",
   "matches.won": "Νίκη",
 
+  "replay.backToMatches": "Πίσω στους αγώνες",
+  "replay.cutShort":
+    "Αυτή η εγγραφή σταματά νωρίτερα: ένας παίκτης έστειλε περισσότερα από όσα χωράει.",
+  "replay.error": "Δεν ήταν δυνατή η αναπαραγωγή αυτού του ριπλέι.",
+  "replay.inQueue": "Βγες από την ουρά για να δεις ένα ριπλέι.",
+  "replay.loading": "Φόρτωση του ριπλέι…",
+  "replay.notWatchable":
+    "Γράφτηκε στην έκδοση {version} του παιχνιδιού: δεν μπορείς να το δεις σε αυτήν.",
+  "replay.over": "Τέλος του ριπλέι",
+  "replay.pause": "Παύση",
+  "replay.play": "Αναπαραγωγή",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Ταχύτητα",
+  "replay.title": "Ριπλέι",
+  "replay.watch": "Προβολή",
+  "replay.watchAgain": "Προβολή ξανά",
+
   "summary.damage": "Ζημιά",
   "summary.deaths": "Θάνατοι",
   "summary.healing": "Θεραπεία",

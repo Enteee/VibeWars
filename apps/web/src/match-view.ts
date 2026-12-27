@@ -148,7 +148,12 @@ import {
   renderableShrines,
 } from "./render/flag-objects.js";
 import { compassReach, createCompass } from "./ui/compass.js";
-import { groundFailedNotice, noWebGlNotice, watchingNotice } from "./ui/arena-notice.js";
+import {
+  groundFailedNotice,
+  noWebGlNotice,
+  replayLoadingNotice,
+  watchingNotice,
+} from "./ui/arena-notice.js";
 import { attachFullscreenButton, fullscreenTarget } from "./ui/fullscreen.js";
 import { attachHelpWindow, isHelpOpen } from "./ui/help-screen.js";
 import { attachJukeboxPopover } from "./ui/jukebox.js";
@@ -163,6 +168,9 @@ import {
 import { chartRoster, chartUsable, renderMatchCharts } from "./ui/match-charts.js";
 import { renderSummary, summaryTables, type SummaryTable } from "./ui/match-summary.js";
 import { flashSlot, slotFlashes } from "./ui/skill-slot-state.js";
+import { createReplayBar } from "./ui/replay-bar.js";
+import type { ReplayConnection } from "./replay/replay-connection.js";
+import type { ReplaySpeed } from "./replay/replay-player.js";
 import { endLineSetter, type EndLine } from "./ui/end-line.js";
 import { captureEvents, captureTarget, exposeCaptureState, ownEvent } from "./capture-events.js";
 import { captureClock, now } from "./capture-clock.js";
@@ -252,6 +260,12 @@ export type MatchViewOptions =
       readonly kind: "observe";
       readonly selfSessionId: string;
       readonly connect: () => Promise<ObserverConnection>;
+    }
+  | {
+      /** A kept replay (#6133), watched as a match is, from the body of who kept it. */
+      readonly kind: "replay";
+      readonly selfId: string;
+      readonly connect: () => Promise<ReplayConnection>;
     };
 
 /**
@@ -265,6 +279,8 @@ interface ViewedMatch {
   readonly timeLimitSeconds: number | null;
   readonly selfSessionId: string;
   readonly seat: MatchConnection | undefined;
+  /** A replay's playback (#6133); `undefined` for a match that is running. */
+  readonly replay: ReplayConnection | undefined;
   /** How far behind the match this is, s: 0 for a seat. */
   readonly delaySeconds: number;
   getSnapshot(): MatchSnapshot | undefined;
@@ -282,6 +298,7 @@ async function viewedMatch(options: MatchViewOptions): Promise<ViewedMatch> {
       timeLimitSeconds: seat.timeLimitSeconds,
       selfSessionId: seat.selfSessionId,
       seat,
+      replay: undefined,
       delaySeconds: 0,
       getSnapshot: () => seat.getSnapshot(),
       onCombat: (handler) => {
@@ -293,13 +310,19 @@ async function viewedMatch(options: MatchViewOptions): Promise<ViewedMatch> {
       disconnect: () => seat.disconnect(),
     };
   }
-  const { selfSessionId } = options;
-  const watched = await options.connect();
+  const replay = options.kind === "replay" ? await options.connect() : undefined;
+  const watched = options.kind === "observe" ? await options.connect() : replay;
+  if (watched === undefined) {
+    throw new Error("nothing to watch");
+  }
+  // No body in the match has it: a replay's own player is only whom it follows first.
+  const selfSessionId = options.kind === "observe" ? options.selfSessionId : "";
   return {
     map: watched.map,
     timeLimitSeconds: watched.timeLimitSeconds,
     selfSessionId,
     seat: undefined,
+    replay,
     delaySeconds: watched.delaySeconds,
     getSnapshot: () => {
       const snapshot = watched.getSnapshot();
@@ -911,7 +934,7 @@ export async function startMatchView(
     throw error;
   }
   // A watcher has none (#480): nothing below sends an intent without it.
-  const { seat } = viewed;
+  const { seat, replay } = viewed;
   const {
     structure,
     wallLayers,
@@ -1022,11 +1045,56 @@ export async function startMatchView(
   if (seat === undefined) {
     const watching = document.createElement("div");
     watching.className = "hud-watching";
-    watching.textContent = t("matchView.watching", { seconds: viewed.delaySeconds });
+    watching.textContent =
+      replay === undefined
+        ? t("matchView.watching", { seconds: viewed.delaySeconds })
+        : t("replay.title");
     hud.top.insertBefore(watching, hud.carriers);
   }
+  /** A replay's speed as it plays, and as its clocks and scene run (#6133): 0 while it is paused. */
+  let replaySpeed: ReplaySpeed = 1;
+  let replayPlaying = true;
+  /** It plays once it can be seen: not before the map and the bodies are in. */
+  let replaySeen = false;
+  const paceReplay = (): void => {
+    const pace = replayPlaying ? replaySpeed : 0;
+    hud.clock.pace = pace;
+    viewport?.scene.setPace(pace);
+  };
+  const replayBar =
+    replay === undefined
+      ? undefined
+      : createReplayBar({
+          totalSeconds: replay.totalSeconds,
+          cutShort: replay.cutShort,
+          onPlaying: (playing) => {
+            replayPlaying = playing;
+            paceReplay();
+            if (!playing) {
+              replay.pause();
+            } else if (replaySeen) {
+              replay.play();
+            }
+          },
+          onSpeed: (speed) => {
+            replaySpeed = speed;
+            paceReplay();
+            replay.setSpeed(speed);
+          },
+        });
+  if (replayBar !== undefined) {
+    parent.appendChild(replayBar.element);
+    parent.classList.add("is-replay");
+  }
+  replay?.onOver(() => {
+    replayBar?.over();
+    // A match that ended runs out as a live one does; one cut short is held.
+    replayPlaying = !replay.cutShort;
+    replaySpeed = 1;
+    paceReplay();
+  });
   /** Whom a watcher's camera and target frame follow (#480). */
-  let followedId: string | undefined;
+  let followedId = options.kind === "replay" ? options.selfId : undefined;
   // The arena's edge stops below the target frame and above the bars, not
   // under them (#440, #1042). From the bars, as the lines above them come
   // and go; to the frame's bottom, as its effects row grows.
@@ -1192,7 +1260,8 @@ export async function startMatchView(
 
   /**
    * A watcher's keys (#480): Tab and Shift+Tab follow the next living
-   * player, Esc leaves, and the mute key mutes. Nothing else is theirs.
+   * player, Esc leaves, and the mute key mutes; Space plays or pauses a
+   * replay (#6133). Nothing else is theirs.
    */
   const handleWatcherKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
@@ -1202,6 +1271,17 @@ export async function startMatchView(
       return;
     }
     if (isTyping(event.target)) {
+      return;
+    }
+    if (replayBar !== undefined && event.code === "Space") {
+      // A button in focus is pressed by it, as anywhere.
+      if (event.target instanceof HTMLButtonElement) {
+        return;
+      }
+      event.preventDefault();
+      if (!event.repeat) {
+        replayBar.toggle();
+      }
       return;
     }
     const action = actionForEvent(keymap, event);
@@ -1517,7 +1597,8 @@ export async function startMatchView(
     const match = viewed.getSnapshot();
     if (match === undefined) {
       if (waiting === undefined) {
-        waiting = watchingNotice(viewed.delaySeconds);
+        waiting =
+          replay === undefined ? watchingNotice(viewed.delaySeconds) : replayLoadingNotice();
         parent.appendChild(waiting);
         hud.top.hidden = true;
         // Its lighting, decor and shaders build now, while the delay
@@ -1685,6 +1766,10 @@ export async function startMatchView(
       sceneFrames += 1;
       if (sceneFrames === 2) {
         seat?.sceneReady();
+        replaySeen = true;
+        if (replayPlaying) {
+          replay?.play();
+        }
       }
     }
     if (props !== undefined) {
@@ -1712,6 +1797,7 @@ export async function startMatchView(
       parent.toggleAttribute("data-spawn-bubble", bubble);
     }
 
+    replayBar?.update(replay?.elapsedSeconds() ?? 0);
     if (seat === undefined) {
       // No self: the scoreboard, clock and result alone, and the target
       // frame shows the followed player.
@@ -1923,6 +2009,8 @@ export async function startMatchView(
       parent.style.removeProperty("--chat-room");
       parent.style.removeProperty("--chat-left-of-party-width");
       parent.classList.remove("is-chat-above-hud");
+      parent.classList.remove("is-replay");
+      replayBar?.element.remove();
       nameReveal.detach();
       window.removeEventListener("keydown", handleKeyDown);
       detachMovement?.();

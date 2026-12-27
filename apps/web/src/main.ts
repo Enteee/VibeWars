@@ -7,6 +7,7 @@ import {
   type LobbySnapshot,
   type MatchStarting,
   type RecordedReplay,
+  type ReplaySeatName,
   type QueueState,
 } from "@vibewars/game-session";
 
@@ -23,6 +24,8 @@ import {
   HALL_OF_HEROES_MAPS,
   LOBBY_MODE_MATCH_MODES,
   ascentRoundOf,
+  fileMap,
+  hostMap,
   loadFileMap,
   modeMapIds,
 } from "./net/maps.js";
@@ -93,7 +96,10 @@ import { readQueueEntry, seatQueued } from "./queue-entry.js";
 import { mapName } from "./i18n/game-names.js";
 import { locale, t } from "./i18n/index.js";
 import { loadLocale } from "./i18n/load-locale.js";
+import { mapMatchRules } from "@vibewars/game-maps/match-fields";
+import type { EndLine } from "./ui/end-line.js";
 import { startMatchView, type MatchView } from "./match-view.js";
+import { connectReplay, type ReplayConnection } from "./replay/replay-connection.js";
 import { beatEdits } from "./music/beat-edits.js";
 import { music } from "./music/play-music.js";
 import { sharedTracks } from "./music/shared-tracks.js";
@@ -426,6 +432,29 @@ const RELOADED_FOR_KEY = `${STORAGE_NAMESPACE}.reloaded-for`;
 /** How long the splash waits for the own lobby's choice before it fights on the first (#3119). */
 const SPLASH_CHOICE_WAIT_MS = 1500;
 
+/** The match this page has a seat in (#6133): its replay may be kept before its record is, or after. */
+interface PlayedMatch {
+  /** The hash its replay is kept under; `null` until it is. */
+  replayHash: string | null;
+  /** Its record's id in Match history, once that is written. */
+  recordId: string | undefined;
+  /** Called as its replay is kept. */
+  onReplay: (() => void) | undefined;
+}
+
+/** A replay to watch (#6133): whose eyes it opens on, and the names it does not record. */
+interface KeptReplay {
+  readonly hash: string;
+  readonly selfId: string;
+  readonly names: readonly ReplaySeatName[];
+}
+
+/** A replay's view on its way to the screen or on it (#6133); `undefined` if it could not start. */
+interface ReplayRunning {
+  readonly view: Promise<MatchView | undefined>;
+  dropping: Promise<void> | undefined;
+}
+
 /** A Team Lobby's saved Team Builds, read once as it begins, and the one proposed (#1460). */
 interface TeamPicks {
   teams: readonly StoredTeam[];
@@ -588,16 +617,24 @@ async function main(): Promise<void> {
       }
     },
   };
-  // The last matches' replays (#3572), for a dispute later; nothing shows them yet.
+  // The last matches' replays (#3572), for a dispute later, and to watch (#6133).
   const replays = new ReplayStore(store);
-  const keepReplay = (recorded: RecordedReplay): void => {
-    replays.keep(recorded).catch((error: unknown) => {
-      console.warn("[web] could not keep the match replay", error);
-    });
-  };
   const teams = new TeamRepository(store);
   // The last ended matches (#3848), for the bar's Match history.
   const matchHistory = new MatchHistoryStore(store);
+  /** Keeps the replay `of` a match, and names it on that match's record, if that was first (#6133). */
+  const keepReplay = async (recorded: RecordedReplay, of: PlayedMatch): Promise<void> => {
+    try {
+      await replays.keep(recorded);
+      of.replayHash = recorded.hash;
+      of.onReplay?.();
+      if (of.recordId !== undefined) {
+        await matchHistory.linkReplay(of.recordId, recorded.hash);
+      }
+    } catch (error) {
+      console.warn("[web] could not keep the match replay", error);
+    }
+  };
   // The first start plays a rolled starter character (#853). Not into
   // memory: it would be gone next start, with the key saying it was rolled.
   if (persistent) {
@@ -705,6 +742,10 @@ async function main(): Promise<void> {
   let match: MatchView | undefined;
   /** The mode of the lobby `match` was entered from (#3848), for its Match history line. */
   let matchMode: LobbyMode | undefined;
+  /** The match `match` has a seat in, as its record and its replay find each other (#6133). */
+  let played: PlayedMatch | undefined;
+  /** The replay on the screen (#6133), or on its way there: `match` is its view, and no match. */
+  let replay: ReplayRunning | undefined;
   /** `match` is a queued party's warmup (#3899): kept nowhere, its end no news. */
   let matchWarmup = false;
   /**
@@ -1246,6 +1287,11 @@ async function main(): Promise<void> {
   };
 
   const showMenu = (): void => {
+    if (replay !== undefined) {
+      // Whatever sends the player to the menu takes the replay down first (#6133).
+      void exitMatch();
+      return;
+    }
     const turn = leaveScreen();
     menuCape = JSON.stringify(playerGuild().guildCape);
     // Every way back to the menu passes through here, so the status bar
@@ -1307,6 +1353,13 @@ async function main(): Promise<void> {
           void (record.players.length === 1 ? cloneMatchCharacter(record) : cloneMatchTeam(record));
         },
         history: () => matchHistory.list(),
+        replayOf: async ({ replayHash }) =>
+          replayHash === null ? undefined : replays.get(replayHash),
+        onWatch: ({ replayHash, selfId, ended }) => {
+          if (replayHash !== null) {
+            void watchReplay({ hash: replayHash, selfId, names: ended.summary });
+          }
+        },
         pubkey: playerKey.pubkey,
       });
       return;
@@ -1634,8 +1687,7 @@ async function main(): Promise<void> {
     queue !== undefined ||
     joiningQueue ||
     stay !== undefined ||
-    match !== undefined ||
-    enteringMatch;
+    (replay === undefined && (match !== undefined || enteringMatch));
 
   /**
    * Follow this tab's host to the lobby it moved to (#1553). The tab has
@@ -2870,6 +2922,9 @@ async function main(): Promise<void> {
           if (match !== undefined && matchWarmup) {
             void dropWarmupView();
           }
+          if (replay !== undefined) {
+            void exitMatch();
+          }
           current.parked = { hosted, entrant, name, look };
           lobby = undefined;
           publishRelayStatus();
@@ -3017,6 +3072,11 @@ async function main(): Promise<void> {
    * are sequenced.
    */
   const lobbyChanged = (): void => {
+    if (replay !== undefined && (inAnyQueue() || lobby?.getSnapshot().phase === "team-lobby")) {
+      // The party plays on (#6133): its screen, not the replay's.
+      void exitMatch();
+      return;
+    }
     if (match !== undefined || enteringMatch) {
       return;
     }
@@ -3560,6 +3620,11 @@ async function main(): Promise<void> {
       }
       syncParty(undefined);
       const notice = lobbyClosedNotice(reason);
+      if (replay !== undefined) {
+        // Said once the replay is left (#6133), which plays on without a lobby.
+        menuNotice = notice;
+        return;
+      }
       if (match !== undefined) {
         void exitMatch(notice);
         return;
@@ -3590,16 +3655,27 @@ async function main(): Promise<void> {
   const keepInHistory = (leaving: MatchView): void => {
     const record = leaving.record();
     const mode = historyModeOf(matchMode, matchWarmup);
-    if (record === undefined || mode === undefined) {
+    const of = played;
+    if (record === undefined || mode === undefined || of === undefined) {
       return;
     }
+    const id = crypto.randomUUID();
+    const { replayHash } = of;
     matchHistory
       .add({
-        id: crypto.randomUUID(),
+        id,
         endedAt: Date.now(),
         pubkey: playerKey.pubkey,
         mode,
         ...record,
+        replayHash,
+      })
+      .then(async () => {
+        of.recordId = id;
+        // Kept while the record was being written (#6133).
+        if (of.replayHash !== null && replayHash === null) {
+          await matchHistory.linkReplay(id, of.replayHash);
+        }
       })
       .catch((error: unknown) => {
         console.warn("[web] could not keep the match in its history", error);
@@ -3686,6 +3762,19 @@ async function main(): Promise<void> {
    * lost connection racing a leave click exits once.
    */
   const exitMatch = async (notice?: string): Promise<void> => {
+    if (replay !== undefined) {
+      // No seat, no lobby and no history of its own (#6133): back to the page it is watched from.
+      const leaving = replay;
+      await dropReplay(leaving);
+      // Left twice, or for a match, which has the screen.
+      if (replay === leaving) {
+        replay = undefined;
+        enteringMatch = false;
+        shownEntry = "matches";
+        showMenu();
+      }
+      return;
+    }
     if (match === undefined) {
       return;
     }
@@ -3786,6 +3875,7 @@ async function main(): Promise<void> {
         void exitMatch();
       },
       stop: undefined,
+      watch: undefined,
     });
   };
 
@@ -3844,6 +3934,7 @@ async function main(): Promise<void> {
       onPress: () => {
         void exitMatch();
       },
+      watch: watchPlayed(),
       stop:
         line.stop === undefined || action === "requeue"
           ? undefined
@@ -3863,13 +3954,48 @@ async function main(): Promise<void> {
       return;
     }
     clearTeamEnd();
-    match?.setEndLine({
-      ...stoppedEndLine(action),
+    const ended = match;
+    const paint = (): void => {
+      ended?.setEndLine({
+        ...stoppedEndLine(action),
+        onPress: () => {
+          void endTeamMatch(current);
+        },
+        stop: undefined,
+        watch: watchPlayed(),
+      });
+    };
+    paint();
+    // No tick repaints it any more, for a replay that is still to come (#6133).
+    if (played !== undefined) {
+      played.onReplay = () => {
+        if (match === ended) {
+          paint();
+        }
+      };
+    }
+  };
+
+  /** Watch (#6133) on the end line of the match just played, once its replay is kept. */
+  const watchPlayed = (): EndLine["watch"] => {
+    const hash = played?.replayHash ?? null;
+    if (hash === null) {
+      return undefined;
+    }
+    return {
+      button: t("replay.watch"),
       onPress: () => {
-        void endTeamMatch(current);
+        const record = match?.record();
+        if (record === undefined) {
+          return;
+        }
+        void (async () => {
+          shownEntry = "matches";
+          await exitMatch();
+          await watchReplay({ hash, selfId: record.selfId, names: record.ended.summary });
+        })();
       },
-      stop: undefined,
-    });
+    };
   };
 
   /** `ending`'s countdown is over (#1997): out of the match, and a winning host queues again. */
@@ -3946,6 +4072,126 @@ async function main(): Promise<void> {
     }
   };
 
+  /**
+   * Watch a kept replay (#6133, ADR-0071): a watcher's view of a match a
+   * worker plays again. It writes nothing, and its party's next match,
+   * queue or Team Lobby takes the screen from it.
+   */
+  const watchReplay = async (kept: KeptReplay): Promise<void> => {
+    if (match !== undefined || enteringMatch) {
+      return;
+    }
+    if (inAnyQueue()) {
+      toast(t("replay.inQueue"));
+      return;
+    }
+    enteringMatch = true;
+    matchFinished = false;
+    matchMode = undefined;
+    matchWarmup = false;
+    played = undefined;
+    stopShare();
+    menuNotice = undefined;
+    showViewport(true);
+    const failed = async (): Promise<void> => {
+      if (replay !== current) {
+        return;
+      }
+      await exitMatch();
+      // After the menu is up: leaving a screen takes its toast along.
+      if (!inMatch()) {
+        toast(t("replay.error"));
+      }
+    };
+    let connection: ReplayConnection | undefined;
+    const view = startMatchView(
+      viewport,
+      {
+        onConnectionChange: (state) => {
+          if (state === "lost") {
+            void failed();
+          }
+        },
+        onLeave: () => {
+          void exitMatch();
+        },
+        onFinished: () => {
+          matchFinished = true;
+        },
+      },
+      {
+        kind: "replay",
+        selfId: kept.selfId,
+        connect: async () => {
+          connection = await openReplay(kept);
+          return connection;
+        },
+      },
+      ownOptions,
+    );
+    const current: ReplayRunning = {
+      view: view.catch((error: unknown) => {
+        console.error("[web] could not play the replay", error);
+        reportLostChunk(error);
+        return undefined;
+      }),
+      dropping: undefined,
+    };
+    replay = current;
+    const started = await current.view;
+    const left = (): boolean => current.dropping !== undefined;
+    if (left()) {
+      return;
+    }
+    if (started === undefined) {
+      await failed();
+      return;
+    }
+    match = started;
+    hallWatch.pause();
+    connection?.onOver(() => {
+      started.setEndLine({
+        text: t(connection?.cutShort === true ? "replay.cutShort" : "replay.over"),
+        button: t("replay.backToMatches"),
+        onPress: () => {
+          void exitMatch();
+        },
+        stop: undefined,
+        // A fresh view: this one's scene can't run back (ADR-0071).
+        watch: {
+          button: t("replay.watchAgain"),
+          onPress: () => {
+            void exitMatch().then(() => watchReplay(kept));
+          },
+        },
+      });
+    });
+  };
+
+  const openReplay = async ({ hash, names }: KeptReplay): Promise<ReplayConnection> => {
+    const recorded = await replays.get(hash);
+    if (recorded === undefined) {
+      throw new Error("the replay is no longer kept");
+    }
+    await loadFileMap(recorded.map);
+    const map = hostMap(recorded.map, recorded.teamCount);
+    if (map === undefined) {
+      throw new Error(`no arena named ${JSON.stringify(recorded.map)}`);
+    }
+    const matchRules = mapMatchRules(fileMap(recorded.map), map.mode);
+    return connectReplay({ replay: recorded, map, matchRules, names });
+  };
+
+  /** Takes `leaving`'s view down, once, however far it was; what comes next is the caller's. */
+  const dropReplay = (leaving: ReplayRunning): Promise<void> => {
+    leaving.dropping ??= leaving.view.then(async (view) => {
+      match = undefined;
+      hallWatch.resume();
+      await view?.dispose();
+    });
+    return leaving.dropping;
+  };
+
   /** Whether a match is entered, or being entered: read after an await. */
   const inMatch = (): boolean => match !== undefined || enteringMatch;
 
@@ -3979,6 +4225,19 @@ async function main(): Promise<void> {
       return;
     }
     enteringMatch = true;
+    // The party's match takes the screen from a replay (#6133).
+    const watched = replay;
+    if (watched !== undefined) {
+      replay = undefined;
+      await dropReplay(watched);
+      if (lobby !== from) {
+        enteringMatch = false;
+        showMenu();
+        return;
+      }
+    }
+    const seat: PlayedMatch = { replayHash: null, recordId: undefined, onReplay: undefined };
+    played = seat;
     // The next warmup (#4749): the finished one's view, still over its
     // result, goes first. Entering all along, so nothing lands meanwhile.
     const finishedWarmup = matchWarmup ? match : undefined;
@@ -4122,7 +4381,9 @@ async function main(): Promise<void> {
               name,
               entrant.guild,
               entrant.build,
-              keepReplay,
+              (recorded) => {
+                void keepReplay(recorded, seat);
+              },
               rejoin,
             );
           },

@@ -109,6 +109,22 @@ export default {
   "matches.winners": "Zwycięzcy",
   "matches.won": "Wygrana",
 
+  "replay.backToMatches": "Wróć do meczów",
+  "replay.cutShort":
+    "To nagranie urywa się przed końcem: jeden z graczy wysłał więcej, niż się w nim mieści.",
+  "replay.error": "Nie udało się odtworzyć tej powtórki.",
+  "replay.inQueue": "Opuść kolejkę, aby obejrzeć powtórkę.",
+  "replay.loading": "Wczytywanie powtórki…",
+  "replay.notWatchable": "Nagrano w wersji gry {version}: w tej nie da się jej obejrzeć.",
+  "replay.over": "Koniec powtórki",
+  "replay.pause": "Pauza",
+  "replay.play": "Odtwórz",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Prędkość",
+  "replay.title": "Powtórka",
+  "replay.watch": "Obejrzyj",
+  "replay.watchAgain": "Obejrzyj ponownie",
+
   "summary.damage": "Obrażenia",
   "summary.deaths": "Zgony",
   "summary.healing": "Leczenie",

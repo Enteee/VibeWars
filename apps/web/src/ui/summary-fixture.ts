@@ -6,6 +6,7 @@ import { createHud, describeOutcome, placeEnd } from "./hud.js";
 import { chartRoster, renderMatchCharts } from "./match-charts.js";
 import { renderSummary, summaryTables } from "./match-summary.js";
 import { createPartyWindow } from "./party-window.js";
+import { t } from "../i18n/index.js";
 import { mountQueueScreen, stoppedEndLine, teamEndLine } from "./queue-screen.js";
 
 /**
@@ -37,13 +38,19 @@ export function mountSummaryFixture(parent: HTMLElement, outcome: "win" | "loss"
     text: counting.text,
     button: counting.button,
     onPress: noop,
+    watch: { button: t("replay.watch"), onPress: noop },
     stop:
       counting.stop === undefined
         ? undefined
         : {
             button: counting.stop,
             onPress: () => {
-              setEndLine({ ...stoppedEndLine("lobby"), onPress: noop, stop: undefined });
+              setEndLine({
+                ...stoppedEndLine("lobby"),
+                onPress: noop,
+                stop: undefined,
+                watch: undefined,
+              });
             },
           },
   });

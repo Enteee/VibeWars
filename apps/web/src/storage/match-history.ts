@@ -36,10 +36,15 @@ export interface MatchRecord {
   /** The host's `ended`: its teams (#3903) are the builds the Matches page shows. */
   readonly ended: WireEnded;
   readonly chart: WireMatchChart | null;
+  /** The hash its replay is kept under (#6133), in `ReplayStore`; `null` when none came. */
+  readonly replayHash: string | null;
 }
 
 /** What a finished match's view holds of its record (#3848): the rest is the leaving's. */
-export type MatchRecordFields = Omit<MatchRecord, "id" | "endedAt" | "pubkey" | "mode">;
+export type MatchRecordFields = Omit<
+  MatchRecord,
+  "id" | "endedAt" | "pubkey" | "mode" | "replayHash"
+>;
 
 function isString(value: unknown): value is string {
   return typeof value === "string";
@@ -70,7 +75,8 @@ export function parseMatchRecord(value: unknown): MatchRecord | undefined {
     !Number.isInteger(raw.durationSeconds) ||
     raw.durationSeconds < 0 ||
     !Array.isArray(raw.bots) ||
-    !raw.bots.every(isString)
+    !raw.bots.every(isString) ||
+    (raw.replayHash !== null && !isString(raw.replayHash))
   ) {
     return undefined;
   }
@@ -96,6 +102,7 @@ export function parseMatchRecord(value: unknown): MatchRecord | undefined {
         bots: raw.bots,
         ended,
         chart,
+        replayHash: raw.replayHash,
       };
 }
 
@@ -115,6 +122,14 @@ export class MatchHistoryStore {
   async add(record: MatchRecord): Promise<void> {
     await this.#store.put(MATCH_HISTORY_STORE, record.id, record);
     await this.list();
+  }
+
+  /** Names the replay of the match kept as `id` (#6133), one that came after its record was. */
+  async linkReplay(id: string, hash: string): Promise<void> {
+    const record = parseMatchRecord(await this.#store.get(MATCH_HISTORY_STORE, id));
+    if (record !== undefined) {
+      await this.#store.put(MATCH_HISTORY_STORE, id, { ...record, replayHash: hash });
+    }
   }
 
   /** Every kept match, newest first; any that is not one is deleted, and so is any past the newest `KEPT_MATCHES`. */

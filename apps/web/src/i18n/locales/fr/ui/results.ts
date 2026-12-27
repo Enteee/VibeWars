@@ -105,6 +105,23 @@ export default {
   "matches.winners": "Gagnants",
   "matches.won": "Gagné",
 
+  "replay.backToMatches": "Retour aux matchs",
+  "replay.cutShort":
+    "Cet enregistrement s'arrête avant la fin : un joueur a envoyé plus qu'il ne peut contenir.",
+  "replay.error": "Ce replay n'a pas pu être lu.",
+  "replay.inQueue": "Quitte la file pour regarder un replay.",
+  "replay.loading": "Chargement du replay…",
+  "replay.notWatchable":
+    "Enregistré sur la version {version} du jeu : impossible de le regarder sur celle-ci.",
+  "replay.over": "Fin du replay",
+  "replay.pause": "Pause",
+  "replay.play": "Lecture",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Vitesse",
+  "replay.title": "Replay",
+  "replay.watch": "Regarder",
+  "replay.watchAgain": "Regarder à nouveau",
+
   "summary.damage": "Dégâts",
   "summary.deaths": "Morts",
   "summary.healing": "Soins",

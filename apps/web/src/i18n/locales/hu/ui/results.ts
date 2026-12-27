@@ -89,6 +89,22 @@ export default {
   "matches.winners": "Győztesek",
   "matches.won": "Győzelem",
 
+  "replay.backToMatches": "Vissza a meccsekhez",
+  "replay.cutShort":
+    "Ez a felvétel idő előtt véget ér: egy játékos többet küldött, mint amennyi belefér.",
+  "replay.error": "Ezt a visszajátszást nem sikerült lejátszani.",
+  "replay.inQueue": "Visszajátszás nézéséhez lépj ki a sorból.",
+  "replay.loading": "Visszajátszás betöltése…",
+  "replay.notWatchable": "A játék {version} verzióján készült: ezen nem nézhető meg.",
+  "replay.over": "A visszajátszás vége",
+  "replay.pause": "Szünet",
+  "replay.play": "Lejátszás",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Sebesség",
+  "replay.title": "Visszajátszás",
+  "replay.watch": "Megnézem",
+  "replay.watchAgain": "Megnézem újra",
+
   "summary.damage": "Sebzés",
   "summary.deaths": "Halálok",
   "summary.healing": "Gyógyítás",

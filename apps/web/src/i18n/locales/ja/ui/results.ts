@@ -89,6 +89,22 @@ export default {
   "matches.winners": "勝者",
   "matches.won": "勝利",
 
+  "replay.backToMatches": "マッチへ戻る",
+  "replay.cutShort": "この記録は途中で終わります：プレイヤーの送信量が上限を超えました。",
+  "replay.error": "このリプレイを再生できませんでした。",
+  "replay.inQueue": "リプレイを見るにはキューから抜けてください。",
+  "replay.loading": "リプレイを読み込み中…",
+  "replay.notWatchable":
+    "ゲームバージョン{version}で記録されたため、このバージョンでは見られません。",
+  "replay.over": "リプレイ終了",
+  "replay.pause": "一時停止",
+  "replay.play": "再生",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "速度",
+  "replay.title": "リプレイ",
+  "replay.watch": "見る",
+  "replay.watchAgain": "もう一度見る",
+
   "summary.damage": "ダメージ",
   "summary.deaths": "デス",
   "summary.healing": "回復",

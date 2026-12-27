@@ -138,6 +138,9 @@ export {
   groundEffectSnapshot,
   respawnIn,
   wireStatuses,
+  combatMessage,
+  observedSnapshot,
+  playerSnapshots,
   wireWeaponSets,
 } from "./wire.js";
 export {

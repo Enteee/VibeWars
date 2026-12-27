@@ -89,6 +89,22 @@ export default {
   "matches.winners": "Kazananlar",
   "matches.won": "Kazandı",
 
+  "replay.backToMatches": "Maçlara dön",
+  "replay.cutShort":
+    "Bu kayıt erken bitiyor: bir oyuncu, kaydın alabileceğinden fazlasını gönderdi.",
+  "replay.error": "Bu tekrar oynatılamadı.",
+  "replay.inQueue": "Tekrar izlemek için sıradan çık.",
+  "replay.loading": "Tekrar yükleniyor…",
+  "replay.notWatchable": "Oyunun {version} sürümünde kaydedildi: bu sürümde izlenemez.",
+  "replay.over": "Tekrarın sonu",
+  "replay.pause": "Duraklat",
+  "replay.play": "Oynat",
+  "replay.speed": "{speed}x",
+  "replay.speedLabel": "Hız",
+  "replay.title": "Tekrar",
+  "replay.watch": "İzle",
+  "replay.watchAgain": "Yeniden izle",
+
   "summary.damage": "Hasar",
   "summary.deaths": "Ölüm",
   "summary.healing": "Şifa",
