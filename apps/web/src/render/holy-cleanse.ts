@@ -539,8 +539,8 @@ export const DRAW_CONDITIONS: SkillSignature = {
 
 // --- The pacts -----------------------------------------------------------------------
 
-/** A foe's weapon hand: where the statuses board's honor disc sits, a little in and down. */
-function weaponHand(frame: OnBodyFrame): Point {
+/** A body's weapon hand: where the statuses board's honor disc sits, a little in and down. */
+export function weaponHand(frame: OnBodyFrame): Point {
   return {
     x: frame.at.x + frame.radius * HAND_OUT,
     y: frame.at.y - frame.tall * HAND_UP + frame.radius * HAND_DOWN,
