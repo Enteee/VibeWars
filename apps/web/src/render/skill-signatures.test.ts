@@ -622,6 +622,9 @@ describe("the signature registry (#5272)", () => {
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
  * So is Way of the Lotus (#6039): the glint only on its trigger's own Energy:
  * steel-ways.test.ts tests it.
+ * So are the dark souls' takes (#6115): a flight and its arrival outlast a
+ * flourish, each a still for 0.3 s under reduced motion: dark-souls.test.ts
+ * tests them.
  */
 const FLOURISHES: readonly string[] = [
   "assassin.way-of-the-lotus",
@@ -643,6 +646,12 @@ const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
   "elementalist.gust",
   "elementalist.glimmering-mark",
+  "necromancer.signet-of-sorrow",
+  "necromancer.signet-of-lost-souls",
+  "necromancer.gaze-of-contempt",
+  "necromancer.angorodons-gaze",
+  "necromancer.grenths-balance",
+  "necromancer.foul-feast",
   "necromancer.blood-bond",
   "necromancer.offering-of-blood",
   "mesmer.shame",
