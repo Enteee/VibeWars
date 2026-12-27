@@ -343,6 +343,11 @@ export interface ImpactHit {
    * Discord's right half takes its cue.
    */
   readonly firstCondition: string | undefined;
+  /**
+   * Whether it is a minion or a spirit (#6035), read from the snapshot once,
+   * as `enchantments` is: Banishing Strike's ray lands on it.
+   */
+  readonly summoned: boolean;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -395,6 +400,12 @@ export interface ImpactFrame {
   readonly casterApplied: readonly string[];
   /** The status ids it took off its own caster, in event order (#5757): a Dervish attack's spent enchantment. */
   readonly casterRemoved: readonly string[];
+  /**
+   * How many enchantments its caster wore as the strike reached the client
+   * (#6035), read from the snapshot once, as a hit's are; 0 with the caster
+   * unseen. Mystic Sweep's lit edge.
+   */
+  readonly casterEnchantments: number;
   /**
    * Where the minion or binding spirit its message destroyed last stood
    * (#5408, #5681), as Feast for the Dead spends one and Rupture Soul

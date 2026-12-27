@@ -390,6 +390,7 @@ import {
   creatureTick,
   dashes,
   isSpiritLook,
+  isSummonedLook,
   spiritBob,
   spiritWisp,
   type OrnamentColour,
@@ -1454,6 +1455,10 @@ export class ArenaScene extends Phaser.Scene {
     readonly enchantments: ReadonlyMap<string, number>;
     /** Each struck body's first condition as the strike was added (#5413). */
     readonly conditions: ReadonlyMap<string, string | undefined>;
+    /** The struck bodies that are minions or spirits, found as it was added (#6035). */
+    readonly summoned: ReadonlySet<string>;
+    /** Its caster's enchantments as the strike was added (#6035). */
+    readonly casterEnchantments: number;
     /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
     readonly sourceId: string | undefined;
     readonly seen: Map<
@@ -2429,6 +2434,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.strikeSeed += 1;
+    const caster = this.snapshot.actors.find((actor) => actor.id === strike.casterId);
     this.queueEffect(this.signatureStrikes, {
       strike,
       art,
@@ -2446,6 +2452,13 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
         }),
       ),
+      summoned: new Set(
+        strike.hits.flatMap(({ id }) => {
+          const body = this.snapshot.actors.find((actor) => actor.id === id);
+          return isSummonedLook(body?.creatureLook) ? [id] : [];
+        }),
+      ),
+      casterEnchantments: caster === undefined ? 0 : enchantmentsOf(caster.statuses),
       sourceId: this.sourceOf(strike, art),
       seen: new Map(),
       spent: undefined,
@@ -5556,6 +5569,7 @@ export class ArenaScene extends Phaser.Scene {
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
           firstCondition: live.conditions.get(hit.id),
+          summoned: live.summoned.has(hit.id),
         });
       }
     }
@@ -5597,6 +5611,7 @@ export class ArenaScene extends Phaser.Scene {
       casterLost: strike.casterLost,
       casterApplied: strike.casterApplied,
       casterRemoved: strike.casterRemoved,
+      casterEnchantments: live.casterEnchantments,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
