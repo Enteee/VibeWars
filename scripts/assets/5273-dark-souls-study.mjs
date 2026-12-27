@@ -5,8 +5,8 @@
 // Row 0 is the family language: Blood takes the blood, a maroon thread to
 // the hand; Soul Reaping takes the soul, a pale wisp to the eyes, and only
 // on a real gain. Then twelve skills, four beats each. Then the kit on four
-// floors, the marks read apart at 2.4x, and the stack, a 4v4 and reduced
-// motion.
+// floors, the marks read apart at 2.4x, the stack, a 4v4 and reduced motion,
+// and the eyes on a standing figure.
 //
 // Bodies are the renderer's: 14 u, 1.4 px per unit, the health bar at
 // r+8..r+12, the brass enchantment ring at r+3.25, the violet hex halo over
@@ -199,7 +199,7 @@ const rows = [];
       "Blood, for contrast: the maroon thread with droplets, from the foe's chest to the hand (#5332). Angorodon's Gaze and nobody else on this board draws it",
       "the soul: a pale wisp torn from the chest, a hollow ring where it was, its smoke behind it. Pale is energy on every Dark board; it is never maroon and never Ether's blue",
       "the arrival: both eyes light pale under the brow, 300 ms. It plays only on `energy` or the Necromancer's own `healed`; nothing gained, nothing flies",
-      "the places (2.4x): the eyes at 0.58 r above the centre, the hollow at the chest. The dashed ring is r+6, the dashed line r+8, where the bar starts: the arrival stays under both",
+      "the places (2.4x): the eyes and the hollow on the flat disc this board uses. The dashed ring is r+6, the dashed line r+8, where the bar starts. In play the eyes go by height, not radius: row 16",
     ],
   });
 }
@@ -468,7 +468,7 @@ const rows = [];
       scene({ actors: [me(0.7), wear(plain(FOE), K.sink(FOE, 0.5), over(K.hollow(FOE, 1, 0.4)))] }),
     ],
     captions: [
-      "the price, two droplets off the hand (`casterPaid`), then the smoke: a 1/4 s cast",
+      "the price, two droplets off the hand, then the smoke: a 1/4 s cast. Both are the cast's (`priced`), so the price is paid before the hex lands",
       "the mouth opens on the chest, 200 ms: this hex lasts five seconds, so it is there at once, under the elite's gold edge",
       "worn: a black mouth with a lit lip, three wails hanging from it. The largest dark thing any hex puts on a body, since it is the worst one",
       "the end: the leech sinks and the mouth fades with it, 300 ms. That every attribute is 0 is on no field: the mark is the whole tell",
@@ -564,7 +564,7 @@ const rows = [];
       scene({ actors: [me(0.7), plain(ALLY, C.friend, 0.6)] }),
     ],
     captions: [
-      "the price, two droplets for a tenth (`casterPaid`), then the smoke, 1 s",
+      "the price, two droplets for a tenth, then the smoke, 1 s: the cast's own (`priced`), so it plays whether or not the ally can be healed",
       "the gift thread, maroon droplets on it, from the hand to the ally, 300 ms",
       "it lands with one pulse at the chest. Blood, so to the chest and never the eyes",
       "nothing is worn and nothing stays",
@@ -637,7 +637,7 @@ const GAP = 12;
 const CAPTION_LINES = 7; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 3;
+const EXTRA_ROWS = 4;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 46; // 46: two footer lines
 const HEADS = [
   "the cast",
@@ -813,6 +813,98 @@ extraRow(
       STUDY,
     ],
   ]);
+}
+
+// 16 The eyes on a standing figure -------------------------------------------------------
+{
+  const was = K2.rimOn.value;
+  K2.rimOn.value = false; // the pale floors have no rim
+  const rnd = prng(501);
+  const Z = 2.4;
+  const L = /** @type {Pt} */ ([62, 172]),
+    F = /** @type {Pt} */ ([188, 172]);
+  /** The renderer's figure from its point: shadow, team ring, a sprite stand-in `TALL` high, its bar at tall+8. @param {Pt} b */
+  const standing = (
+    b,
+    team = C.foe,
+    o = /** @type {{ health?: number, brass?: boolean }} */ ({}),
+  ) => {
+    const r = BODY * Z;
+    const [x, y] = b;
+    const w = 0.9 * r,
+      top = y - K2.TALL;
+    const barTop = top - 12 * Z,
+      bw = 34 * Z;
+    return (
+      `<ellipse cx="${f(x + 0.24 * r)}" cy="${f(y + 0.21 * r)}" rx="${f(0.95 * r)}" ry="${f(0.7 * r)}" fill="#000000" fill-opacity="0.5"/>` +
+      `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 1.5 * Z)}" fill="none" stroke="${team}" stroke-width="${f(2 * Z)}"/>` +
+      (o.brass
+        ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 3.25 * Z)}" fill="none" stroke="${BRASS}" stroke-width="${f(1.5 * Z)}"/>`
+        : "") +
+      `<rect x="${f(x - w / 2)}" y="${f(top)}" width="${f(w)}" height="${f(K2.TALL + 0.35 * r)}" rx="${f(w / 2)}" fill="#3b3f47" stroke="#08080a" stroke-width="${f(Z)}"/>` +
+      `<rect x="${f(x - bw / 2)}" y="${f(barTop)}" width="${f(bw)}" height="${f(4 * Z)}" fill="${BAR_BG}"/>` +
+      `<rect x="${f(x - bw / 2)}" y="${f(barTop)}" width="${f(bw * (o.health ?? 0.7))}" height="${f(4 * Z)}" fill="${BAR_FILL}"/>`
+    );
+  };
+  const eyesOn = (/** @type {Pt} */ b, k = 1) => K2.soulEyes(b, k, K2.standBrow(b));
+  const heart = (/** @type {Pt} */ b) => K2.upBody(b, 0.5);
+  const tearsOn = (/** @type {Pt} */ b, /** @type {number} */ k) =>
+    K2.tears(b, k, 1, K2.standBrow(b), K2.TALL * 0.7);
+  // The hand held out toward the foe, a radius from the body's middle line.
+  const palm = /** @type {Pt} */ ([L[0] + K2.R, L[1] - K2.TALL * 0.5]);
+
+  const arrival =
+    standing(L, C.friend) +
+    standing(F, C.foe, { health: 0.35 }) +
+    K2.torn(F, 1, heart(F)) +
+    eyesOn(L) +
+    K2.flight(heart(F), K2.standBrow(L), 0.5);
+  const weeping =
+    standing(L, C.foe, { health: 0.6 }) +
+    standing(F, C.foe, { health: 0.5 }) +
+    tearsOn(L, 0.4) +
+    tearsOn(F, 1);
+  const lift =
+    standing(L, C.friend, { brass: true }) +
+    standing(F, C.friend, { brass: true }) +
+    K2.coil(L, 1, 0.5, heart(L)) +
+    K2.wisp(K2.lerp(heart(L), K2.standBrow(L), 0.5), [0, -1], 0.9) +
+    K2.coil(F, 1, 1, heart(F)) +
+    eyesOn(F);
+  const both =
+    standing(L, C.friend, { health: 0.5 }) +
+    standing(F, C.foe, { health: 0.6 }) +
+    K2.gazeBeam(K2.standBrow(L), heart(F), 2.2, 0.35) +
+    K2.lifeThread(heart(F), palm, rnd) +
+    K2.torn(F, 1, heart(F)) +
+    K2.flight(heart(F), K2.standBrow(L), 0.62, 22);
+  extraRow(
+    rows.length + 3,
+    "The eyes on a standing figure, 2.4x on heavenly ground: 0.8 of its height, never by its radius",
+    [
+      [
+        arrival,
+        "the arrival: the eyes at 0.8 of the height, the hollow at half of it. The smoke round the eyes tops out about 1 u over the head; the bar starts 8 u over it",
+        HEAVENLY,
+      ],
+      [
+        weeping,
+        "Sorrow's tears start at the same 0.8 of the foe's height and run down seven tenths of it, to the feet: left, 150 ms in; right, whole",
+        HEAVENLY,
+      ],
+      [
+        lift,
+        "Masochism: the coil at half the height; left, the soul lifts; right, it has reached the eyes, 250 ms",
+        HEAVENLY,
+      ],
+      [
+        both,
+        "Angorodon's Gaze: the beam starts where the wisp lands. The blood goes to the hand held out toward the foe: the frame's own hand is 1.4 u under the eyes and would run the two together",
+        HEAVENLY,
+      ],
+    ],
+  );
+  K2.rimOn.value = was;
 }
 
 if (longCaptions.length > 0) {

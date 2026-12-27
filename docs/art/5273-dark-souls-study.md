@@ -41,7 +41,10 @@ Row 0.
 - **The wisp.** A pale head 3.4 u in radius with a light core, a 12 u tail, over
   a smoke shadow 1 u wider. It leaves a hollow ring at the chest it came from.
   350 ms, bowed 8 u.
-- **The arrival.** Both eyes lit pale, 300 ms, inside r+4.
+- **The arrival.** Both eyes lit pale, 300 ms. The eyes are at 0.8 of the
+  body's height over its feet. The board's flat discs show them at 0.58 r, as a
+  face seen from above; a figure in play stands, and row 16 is the one to build
+  from.
 - **Only on a real gain**: `energy`, or the Necromancer's own `healed`. One wisp
   for both together. Nothing gained, nothing flies: where the skill had a
   target, a shut puff of smoke on its chest, with no pale in it.
@@ -135,9 +138,17 @@ mouth drawn last, over the veins, since it is the shortest and the worst.
 Necromancers reaping one corpse are two wisps to two pairs of eyes. A burst has
 one soul per foe hit.
 
-**The bar line (#5883).** The eyes' smoke tops out at r+1, the bar starts at
-r+8. A flight ends at the brow and may pass over a bar on its way to it for some
-of its 350 ms, as the life thread does; none stays there.
+**The bar line (#5883).** In play the bar starts at `tall` + 8 over the feet
+(`lineY`, `steel-vocab.ts:246`). The eyes sit at 0.8 of `tall` with 7 u of smoke
+round them, so on a 28 u figure they top out at `tall` + 1.4. A flight ends at
+the brow and may pass over a bar on its way to it for some of its 350 ms, as the
+life thread does; none stays there.
+
+## On a standing figure
+
+Row 16, on heavenly ground, a figure 2 r tall: the arrival with its flight,
+Sorrow's tears, Masochism's lift and Angorodon's two flights. Everything on the
+face is placed by height; by the radius it would sit at the waist.
 
 ## Floors
 
@@ -164,7 +175,10 @@ None of the twelve has a signature.
   the puff. Contempt, `emptyTarget`: the gaze always, the motes on
   `removedEnchantments`, else the puff. Angorodon's: `lifeThread` and
   `gazeBeam` from `dark-steals.ts`, the wisp on `energy`, bowed 22 u over the
-  thread. Foul Feast, `removalHits`: the clots on `removedIds`.
+  thread. Its thread ends at a hand held out toward the foe, a body's radius
+  from the middle line at half the height: `caster` is at 0.75 of the height,
+  1.4 u under the eyes, and would run blood and soul together. Foul Feast,
+  `removalHits`: the clots on `removedIds`.
 - **Grenth's Balance: `impact`**, from the `healthLost` hit to the `healed` one.
 - **The hexes: `onBody`** on the foe, the curses' leech with the second mark.
   End: the curses' fade, 300 ms. The cast's hit is `marked` (Icy Veins' with
@@ -173,22 +187,45 @@ None of the twelve has a signature.
   with `energyOnly`. Icy Veins' on a strike with `damage` and no `marked`.
 - **Masochism, Hexer's Vigor: `onBody`** on the Necromancer; Masochism's
   `impact` with `energyOnly`; Hexer's Vigor's end reads `spentBy`.
-- **Vital Transfer: `impact`** on the ally's `healed`, with `casterPaid` for the
-  price; a full ally has no hit and only the price plays.
-- **Bounds.** `casterBounds` for the eyes, from `casterFeet` and the body's
-  radius, since `caster` is a hand; `hitBounds` for the burst's foes.
+- **The price: `cast`.** Wail of Doom and Vital Transfer cast with
+  `priced(2, DARK_CAST)` (`dark-gifts.ts:329`), a fixed count, droplets first and
+  the smoke after. Neither impact reads `casterPaid`: that comes with the landing
+  message, after the smoke, and would play the price twice.
+- **Vital Transfer: `impact`** on the ally's `healed`, the gift thread alone. A
+  full ally has no hit, so no impact plays; the price was the cast's and has
+  already been seen.
+- **The eyes: 0.8 of the height, everywhere.** `EYES_AT` (`dark-gifts.ts:477`),
+  to be exported.
+  - On a hit, where the tears start: `hit.at` raised `EYES_AT` of `hit.tall`.
+  - The arrival, every flight's end and both gazes' beams: `casterFeet` raised
+    `EYES_AT` of the caster's height. The frame has no height, but the hand
+    gives it: `casterFeet.y - caster.y` over `CASTER_HAND`, as `bearerTall`
+    does (`spirit-riders.ts:226`). One helper, one point, so Angorodon's beam
+    starts where its wisp lands. Not `eyesOf(caster)`, 8 px over the hand: on a
+    28 u figure that is 1 u over the head.
+  - Masochism's lift ends at that same point. It is an `impact`, so it takes
+    `upBody` with `casterFeet` and that height, from 0.5 to `EYES_AT`; its
+    coil is worn and takes `upBody(frame, 0.5)`.
+- **Bounds.** `casterBounds` round the hand it is given, tall enough for the
+  eyes and their smoke just over it; `hitBounds` for the burst's foes.
 - **No caster in view**: no flight and no arrival; the body's side alone.
 
 ### Gaps, named
 
-1. **The corpse behind a death payoff.** Recommended: renderer only. The scene
-   already keeps the bodies of the snapshot before (`previousBodies`, handed to
-   a strike as `before`, `arena-scene.ts:2466`). The one body that was alive
-   and wearing the hex there and is dead now is fed as the frame's `source`.
-   `ActorStatus` carries no caster, so two such bodies are a tie: no source,
-   and Reaper's plays the arrival alone. Icy Veins without one plays the pulse
-   on each hit, with no ring. This reads one status id and a death, not a
-   timing. It ships in slice 2.
+1. **The corpse behind a death payoff.** Two ways, one each, both in slice 2.
+   - **Icy Veins: one line in game-core, for the architect to sign.** Its
+     `bearer-dies` trigger (`statuses/necromancer.ts:521`) takes
+     `logsArea: true` (#5412), as Putrid Bile's has. The strike then plays where
+     it burst: the frame's `at` is the corpse and `radius` the splash's, as
+     `PUTRID_BILE` reads them (`dark-verata.ts:512`). It is exact with two
+     bearers dying at once, and changes no number.
+   - **Reaper's Mark: renderer only.** It has no splash, so no area. The scene
+     already keeps the bodies of the snapshot before (`previousBodies`, handed
+     to a strike as `before`, `arena-scene.ts:2466`). The one body that was
+     alive and wearing the hex there and is dead now is fed as the frame's
+     `source`. `ActorStatus` carries no caster, so two such bodies are a tie: no
+     source, and the arrival plays alone. This reads one status id and a death,
+     not a timing.
 2. **Full bars hide a gain** (Checked first). Accepted: the look says what came,
    not what was tried.
 3. **Contempt that finds nothing**: no enchantment and under half look the
@@ -201,10 +238,12 @@ Lane `area:render-3`, serial, two slices as the card proposed:
 - **Slice 1, the takes (6)**, rows 1 to 6: the wisp, the eyes, the hollow, the
   puff, the tears, the motes, the pour and the clots.
 - **Slice 2, the worn (6)**, rows 7 to 12: the sickle, the veins, the mouth, the
-  coil, the hip souls, the burst and gap 1. It needs slice 1's wisp.
+  coil, the hip souls, the burst and both halves of gap 1. It needs slice
+  1's wisp.
 
 ## Out of scope
 
 Any `.ts` under `apps/web/src/render`; any catalogue, status or wire change (a
-corpse-near flag, a damage type on a hit, a Health fraction); the Soul Reaping
+corpse-near flag, a damage type on a hit, a Health fraction) but the one line of
+gap 1; the Soul Reaping
 passive, which is an attribute; sound; the status icons.

@@ -8,7 +8,9 @@
 // caster's own `healed`); a skill that found nothing leaves the bare puff.
 // The wisp is body scale, a 3.4 u head on a 12 u tail, since 2-3 px shapes
 // collapse at game zoom. Worn marks stay inside r+6, the eyes' light
-// inside r+4, so the bar at r+8 is never touched.
+// inside r+4, so the bar at r+8 is never touched. The disc is a body seen
+// flat; a figure in play stands `TALL` up from the same point, and its eyes
+// are placed by that height (`standBrow`), never by the radius.
 
 import { disc, f, line, poly } from "./skill-signature-study-lib.mjs";
 import { darkVocab } from "./dark-study-vocab.mjs";
@@ -24,8 +26,15 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
   const { R, LIT, BRASS, PALE, rimOn, ring, chest, poolAt, lerp } = K;
   const CORE = "#f1eaff";
 
-  /** Between the eyes, where every wisp arrives. @param {Pt} b */
+  /** Between the eyes of a flat disc, where every wisp arrives. @param {Pt} b */
   const brow = (b) => /** @type {Pt} */ ([b[0], b[1] - R * 0.58]);
+  /** A standing figure's height over its point: two radii (`STACK_HEIGHT`). */
+  const TALL = 2 * R;
+  /** A point `share` of a standing figure's height up. @param {Pt} b */
+  const upBody = (b, /** @type {number} */ share) =>
+    /** @type {Pt} */ ([b[0], b[1] - TALL * share]);
+  /** Between the eyes of a standing figure: `EYES_AT`, 0.8 of its height. @param {Pt} b */
+  const standBrow = (b) => upBody(b, 0.8);
 
   // ---- the wisp ------------------------------------------------------------------
 
@@ -74,9 +83,8 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
     );
   };
 
-  /** The arrival: both eyes lit pale under a pale brow, `k` 0..1 how bright. @param {Pt} b */
-  const soulEyes = (b, k = 1) => {
-    const c = brow(b);
+  /** The arrival: both eyes lit pale round `c`, `k` 0..1 how bright. @param {Pt} b */
+  const soulEyes = (b, k = 1, c = brow(b)) => {
     let s = disc(c[0], c[1], u(7), DARK.deep, 0.45 * k);
     for (const side of [-1, 1]) {
       const p = /** @type {Pt} */ ([c[0] + side * R * 0.32, c[1]]);
@@ -85,9 +93,8 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
     return s;
   };
 
-  /** Where a soul was torn out: a hollow ring at the chest. @param {Pt} b */
-  const torn = (b, a = 1) => {
-    const c = chest(b);
+  /** Where a soul was torn out: a hollow ring at the chest `c`. @param {Pt} b */
+  const torn = (b, a = 1, c = chest(b)) => {
     return disc(c[0], c[1], u(6), DARK.deep, 0.8 * a) + ring(c, u(6), u(6), PALE, u(1.4), 0.8 * a);
   };
 
@@ -103,13 +110,12 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
 
   // ---- the takes -------------------------------------------------------------------
 
-  /** Signet of Sorrow: two pale tears run from the foe's eyes down the body, `k` 0..1. @param {Pt} b */
-  const tears = (b, k = 1, a = 1) => {
-    const c = brow(b);
+  /** Signet of Sorrow: two pale tears run from the foe's eyes `c` down the body for `run`, `k` 0..1. @param {Pt} b */
+  const tears = (b, k = 1, a = 1, c = brow(b), run = R * 1.35) => {
     let s = "";
     for (const side of [-1, 1]) {
       const p = /** @type {Pt} */ ([c[0] + side * R * 0.36, c[1]]);
-      const q = /** @type {Pt} */ ([p[0], p[1] + R * 1.35 * k]);
+      const q = /** @type {Pt} */ ([p[0], p[1] + run * k]);
       s += line([p, q], DARK.deep, u(3.6), 0.85 * a) + line([p, q], PALE, u(1.4), 0.8 * a);
       s += disc(q[0], q[1], u(2.4), PALE, 0.95 * a) + disc(q[0], q[1], u(1.1), CORE, a);
     }
@@ -242,8 +248,7 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
    * Masochism: a soul coiled round the heart, one turn and a half, waiting
    * for the next price. @param {Pt} b
    */
-  const coil = (b, k = 1, a = 1) => {
-    const c = chest(b);
+  const coil = (b, k = 1, a = 1, c = chest(b)) => {
     const pts = /** @type {Pt[]} */ ([]);
     for (let i = 0; i <= 24; i++) {
       const t = i / 24;
@@ -287,6 +292,9 @@ export const darkSoulsVocab = (/** @type {number} */ S) => {
     ...K,
     CORE,
     brow,
+    TALL,
+    upBody,
+    standBrow,
     wisp,
     flight,
     soulEyes,
