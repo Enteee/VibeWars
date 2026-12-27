@@ -1339,6 +1339,50 @@ describe("where a spent body stood (#5681)", () => {
   });
 });
 
+describe("whether a struck body is a summoned one (#6035)", () => {
+  /** What Banishing Strike's one hit reads, its `look` drawn still or `gone` with the last change. */
+  function summoned(look: string | undefined, gone: boolean): object[] | undefined {
+    const body = {
+      id: "foe",
+      creatureLook: look,
+      position: { x: 40, y: 60 },
+      radius: 12,
+      facing: 0,
+      layer: 0,
+      dead: false,
+      statuses: [],
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { actors: gone ? [] : [body] },
+      drawnActors: gone ? [] : [body],
+      risenGone: new Map(gone ? [["foe", body]] : []),
+    }) as unknown as {
+      signatureStrikes: object[];
+      addSignatureStrike(strike: object): void;
+      strikeFrame(live: object | undefined): { readonly hits: object[] } | undefined;
+    };
+    scene.addSignatureStrike({
+      skillId: "dervish.banishing-strike",
+      casterId: "me",
+      hits: [{ id: "foe", applied: [] }],
+      fallen: [],
+    });
+    return scene.strikeFrame(scene.signatureStrikes[0])?.hits;
+  }
+
+  it("is so for a bone minion drawn, and for one the strike killed that has left", () => {
+    expect(summoned("bone-minion", false)).toMatchObject([{ summoned: true, dead: false }]);
+    expect(summoned("bone-minion", true)).toMatchObject([
+      { summoned: true, dead: true, at: { x: 40, y: 60 } },
+    ]);
+  });
+
+  it("is not so for a player or a beast", () => {
+    expect(summoned(undefined, false)).toMatchObject([{ summoned: false }]);
+    expect(summoned("beast", true)).toMatchObject([{ summoned: false }]);
+  });
+});
+
 describe("whether a signet's caster had a word for it (#5990)", () => {
   const SIGNET = "paragon.signet-of-aggression";
   /** A caster wearing `worn`, whose use of `skillId` ended `ended` at `at`, asked at 10 s. */

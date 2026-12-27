@@ -344,8 +344,8 @@ export interface ImpactHit {
    */
   readonly firstCondition: string | undefined;
   /**
-   * Whether it is a minion or a spirit (#6035), read from the snapshot once,
-   * as `enchantments` is: Banishing Strike's ray lands on it.
+   * Whether it is a minion or a spirit (#6035), read from the body it is drawn
+   * on, so one the strike killed counts: Banishing Strike's ray lands on it.
    */
   readonly summoned: boolean;
   /** Whether this strike knocked it down. */

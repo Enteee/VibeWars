@@ -1455,15 +1455,22 @@ export class ArenaScene extends Phaser.Scene {
     readonly enchantments: ReadonlyMap<string, number>;
     /** Each struck body's first condition as the strike was added (#5413). */
     readonly conditions: ReadonlyMap<string, string | undefined>;
-    /** The struck bodies that are minions or spirits, found as it was added (#6035). */
-    readonly summoned: ReadonlySet<string>;
     /** Its caster's enchantments as the strike was added (#6035). */
     readonly casterEnchantments: number;
     /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
     readonly sourceId: string | undefined;
     readonly seen: Map<
       string,
-      { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
+      {
+        at: Point;
+        tall: number;
+        facing: Point;
+        /** Whether it is a minion's or a spirit's body (#6035). */
+        summoned: boolean;
+        lift: number;
+        layer: number;
+        dead: boolean;
+      }
     >;
     /** Where the minion it destroyed last stood (#5408), once found. */
     spent: Point | undefined;
@@ -2450,12 +2457,6 @@ export class ArenaScene extends Phaser.Scene {
         strike.hits.map(({ id }) => {
           const body = this.snapshot.actors.find((actor) => actor.id === id);
           return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
-        }),
-      ),
-      summoned: new Set(
-        strike.hits.flatMap(({ id }) => {
-          const body = this.snapshot.actors.find((actor) => actor.id === id);
-          return isSummonedLook(body?.creatureLook) ? [id] : [];
         }),
       ),
       casterEnchantments: caster === undefined ? 0 : enchantmentsOf(caster.statuses),
@@ -5553,6 +5554,7 @@ export class ArenaScene extends Phaser.Scene {
           at: actor.position,
           tall: bodyTall(actor),
           facing: facingOf(actor),
+          summoned: isSummonedLook(actor.creatureLook),
           lift,
           layer: actor.layer,
         });
@@ -5569,7 +5571,7 @@ export class ArenaScene extends Phaser.Scene {
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
           firstCondition: live.conditions.get(hit.id),
-          summoned: live.summoned.has(hit.id),
+          summoned: body.summoned,
         });
       }
     }
