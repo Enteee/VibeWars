@@ -319,12 +319,13 @@ export function parseClientIntent(value: unknown): ClientIntent | undefined {
   }
   const record = value as Record<string, unknown>;
 
-  if (record.kind === "stop") {
+  if (record.kind === "stop" && hasOnlyKeys(record, ["kind"])) {
     return { kind: "stop" };
   }
 
   if (
     record.kind === "move" &&
+    hasOnlyKeys(record, ["kind", "dirX", "dirY"]) &&
     typeof record.dirX === "number" &&
     typeof record.dirY === "number" &&
     Number.isFinite(record.dirX) &&
@@ -335,29 +336,27 @@ export function parseClientIntent(value: unknown): ClientIntent | undefined {
 
   if (
     record.kind === "target" &&
-    (record.targetSessionId === null || typeof record.targetSessionId === "string")
+    hasOnlyKeys(record, ["kind", "targetSessionId"]) &&
+    (record.targetSessionId === null || isIntentId(record.targetSessionId))
   ) {
     return { kind: "target", targetSessionId: record.targetSessionId };
   }
 
   if (
     record.kind === "use-skill" &&
+    hasOnlyKeys(record, ["kind", "slot"]) &&
     typeof record.slot === "number" &&
     Number.isInteger(record.slot) &&
-    record.slot >= 0
+    record.slot >= 0 &&
+    record.slot < MAX_INTENT_SLOTS
   ) {
-    // An out-of-bounds-but-non-negative slot is accepted here and
-    // rejected by the room against the caster's actual bar length —
-    // parsing validates shape, the simulation validates meaning.
     return { kind: "use-skill", slot: record.slot };
   }
 
-  // Newer than the rest, and strict: nothing but the fields they name.
   if (
     record.kind === "attack" &&
     hasOnlyKeys(record, ["kind", "targetId"]) &&
-    typeof record.targetId === "string" &&
-    record.targetId !== ""
+    isIntentId(record.targetId)
   ) {
     return { kind: "attack", targetId: record.targetId };
   }
@@ -415,6 +414,12 @@ export function parseClientIntent(value: unknown): ClientIntent | undefined {
 
 /** The longest id an intent may name: as long as any string on the wire (`MAX_WIRE_STRING`). */
 const MAX_INTENT_ID = 64;
+
+/**
+ * A bar's slots: `MAX_WIRE_SLOTS` (p2p.ts) and `SKILL_BAR_SLOTS`
+ * (game-core's build.ts), not imported: p2p.ts imports this file.
+ */
+const MAX_INTENT_SLOTS = 8;
 
 function isIntentId(value: unknown): value is string {
   return typeof value === "string" && value !== "" && value.length <= MAX_INTENT_ID;

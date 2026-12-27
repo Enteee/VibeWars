@@ -46,6 +46,7 @@ import {
   isStackedFigure,
   wearsFigureBadge,
   ACTOR_RADIUS,
+  type ActorStatus,
   bodyTall,
   figureTall,
   overheadRise,
@@ -65,6 +66,8 @@ import {
   lyingMiddle,
   recordBody,
   selfLayer,
+  TARGET_RING_OFFSET,
+  TARGET_RING_WIDTH,
 } from "./arena-snapshot.js";
 import {
   CHARACTER_BANDS,
@@ -355,6 +358,7 @@ import {
   curseMarkCorner,
   invulnerableAlpha,
   invulnerableRing,
+  isWord,
   stanceStreak,
   type Mote,
   type RingArc,
@@ -386,6 +390,7 @@ import {
   creatureTick,
   dashes,
   isSpiritLook,
+  isSummonedLook,
   spiritBob,
   spiritWisp,
   type OrnamentColour,
@@ -538,7 +543,7 @@ import {
   risenChanges,
   rotDrips,
   type RisenArt,
-  risenLeft,
+  summonedLeft,
   struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
@@ -557,7 +562,16 @@ import {
 } from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { BackfireBeats, GuardBeats, SpentEnds, TurnBeats } from "./guard-beats.js";
+import {
+  BackfireBeats,
+  FiredBeats,
+  GuardBeats,
+  ReleasedEnds,
+  SpentEnds,
+  SwingHits,
+  StoppedKnockdowns,
+  TurnBeats,
+} from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -927,12 +941,6 @@ const TARGET_RING = 0xffd866;
 const NATURE_LOOK: CreatureLook = "nature-spirit";
 /** The `condition` orange: your team's called foe wears its chevron (#443). */
 const CALL_CHEVRON = 0xffa657;
-/**
- * The target ring's radius past the body's edge (operator Q26): its 2 px
- * stroke spans r + 8 … r + 10, clear of the weapon mark (r + 7.5) and the
- * off-hand mark (inside r + 7).
- */
-const TARGET_RING_OFFSET = 9;
 /** A body that moved this recently still streaks in its stance (#3226): snapshots do not move it every frame. */
 const MOVING_SECONDS = 0.15;
 
@@ -1447,11 +1455,22 @@ export class ArenaScene extends Phaser.Scene {
     readonly enchantments: ReadonlyMap<string, number>;
     /** Each struck body's first condition as the strike was added (#5413). */
     readonly conditions: ReadonlyMap<string, string | undefined>;
+    /** Its caster's enchantments as the strike was added (#6035). */
+    readonly casterEnchantments: number;
     /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
     readonly sourceId: string | undefined;
     readonly seen: Map<
       string,
-      { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
+      {
+        at: Point;
+        tall: number;
+        facing: Point;
+        /** Whether it is a minion's or a spirit's body (#6035). */
+        summoned: boolean;
+        lift: number;
+        layer: number;
+        dead: boolean;
+      }
     >;
     /** Where the minion it destroyed last stood (#5408), once found. */
     spent: Point | undefined;
@@ -1463,6 +1482,8 @@ export class ArenaScene extends Phaser.Scene {
     /** Where its caster shouted from and faced (#5503), pinned on its first frame with a caster. */
     shoutedFrom:
       { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+    /** Whether its caster had a shout or a chant for it (#5990), pinned on its first frame with a caster. */
+    casterWordSpent: boolean | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -1706,6 +1727,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly attackClocks = new Map<string, AttackClock>();
   /** Each caster's cast beat last frame, to tell how far its cast ran since (#4660). */
   private readonly lastCastBeats = new Map<string, CastBeat | undefined>();
+  /** Each standing body's weapon tip as drawn and the hand that grips it (#5990), by id; none for one holding nothing. */
+  private readonly weaponsDrawn = new Map<string, { readonly tip: Vec2; readonly grip: Vec2 }>();
   /** Each caster's call (#5407): the corpses its cast picked as it began, held for the whole cast. */
   private readonly castCalls = new Map<
     string,
@@ -1713,15 +1736,15 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
-  /** The bodies the last snapshot change drew (#5408): what `risenGone` is read against. */
+  /** The bodies the last snapshot change drew (#5408): what `summonedGone` is read against. */
   private risenBodies: readonly RenderableActor[] = [];
   /** The bodies the snapshot change before the last drew (#5411): what a strike's corpse and step are read against. */
   private previousBodies: readonly RenderableActor[] = [];
   /**
-   * The minions that left at the last snapshot change (#5408), by id, as they
-   * last stood: a spent one, or one a strike killed.
+   * The minions (#5408) and spirits (#6035) that left at the last snapshot
+   * change, by id, as they last stood: a spent one, or one a strike killed.
    */
-  private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
+  private summonedGone: ReadonlyMap<string, RenderableActor> = new Map();
   /**
    * The creatures whose eye stayed open on their last turn (#5412), by id, to
    * the owner that keeps them: the client's memory, which a late spectator lacks.
@@ -1881,8 +1904,14 @@ export class ArenaScene extends Phaser.Scene {
   /** Each body's latest reversal turn (#5394): a hook worn or just spent opens. */
   private readonly turnBeats = new TurnBeats();
   private readonly backfires = new BackfireBeats();
+  private readonly fired = new FiredBeats();
   /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
   private readonly spentEnds = new SpentEnds();
+  /** The bodies each body's last swing struck (#6018). */
+  private readonly swingHits = new SwingHits();
+  private readonly releasedEnds = new ReleasedEnds();
+  /** Which statuses went stopping a knockdown (#6017): Fleeting Stability's sole breaks in two. */
+  private readonly stoppedKnockdowns = new StoppedKnockdowns();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1981,7 +2010,11 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.clear();
     this.turnBeats.clear();
     this.backfires.clear();
+    this.fired.clear();
     this.spentEnds.clear();
+    this.swingHits.clear();
+    this.releasedEnds.clear();
+    this.stoppedKnockdowns.clear();
     this.favorDrops = [];
     this.minionBlows = [];
     this.diseaseWalks = [];
@@ -2408,6 +2441,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.strikeSeed += 1;
+    const caster = this.snapshot.actors.find((actor) => actor.id === strike.casterId);
     this.queueEffect(this.signatureStrikes, {
       strike,
       art,
@@ -2425,13 +2459,15 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
         }),
       ),
-      sourceId: this.sourceOf(strike),
+      casterEnchantments: caster === undefined ? 0 : enchantmentsOf(caster.statuses),
+      sourceId: this.sourceOf(strike, art),
       seen: new Map(),
       spent: undefined,
       before: this.previousBodies,
       exploited: undefined,
       step: undefined,
       shoutedFrom: undefined,
+      casterWordSpent: undefined,
       shaken: false,
     });
   }
@@ -2439,9 +2475,14 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The body a strike came from (#5414), where its art draws from there:
    * its bearer when the strike names one (#5647), Ancestors' Rage's; for
-   * Tainted Flesh, the bearer its first hit, the attacker, struck.
+   * Tainted Flesh, the bearer its first hit, the attacker, struck; for an
+   * art `fromSwing`, the foe its caster's swing did (#6018).
    */
-  private sourceOf(strike: SignatureStrike): string | undefined {
+  private sourceOf(strike: SignatureStrike, art: ImpactArt): string | undefined {
+    if (art.fromSwing === true) {
+      const others = strike.hits.map(({ id }) => id);
+      return this.swingHits.struckBeside(strike.casterId, others, this.clock.read(this.now));
+    }
     return strikeSourceId(strike, this.snapshot.actors);
   }
 
@@ -2458,6 +2499,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A message ended statuses by a skill use (#5476): each end stands now on the match clock. */
   public addSpentEnds(message: CombatMessage): void {
     this.spentEnds.add(message, this.clock.read(this.now));
+  }
+
+  /** A message did damage (#6018): the bodies it struck, if a swing's, stand now on the match clock. */
+  public addSwingHits(message: CombatMessage): void {
+    this.swingHits.add(message, this.clock.read(this.now));
   }
 
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
@@ -2668,7 +2714,7 @@ export class ArenaScene extends Phaser.Scene {
       const body =
         this.drawnActors.find((actor) => actor.id === id) ??
         this.spiritWinds.find((wind) => wind.seen.id === id)?.body ??
-        this.risenGone.get(id);
+        this.summonedGone.get(id);
       if (body !== undefined) {
         this.queueEffect(this.signetCollars, {
           body: {
@@ -2695,6 +2741,14 @@ export class ArenaScene extends Phaser.Scene {
 
   public addBackfires(message: CombatMessage): void {
     this.backfires.add(message, this.clock.read(this.now));
+  }
+
+  /** A skill's message: its firing (#5951), what it took off its own caster (#5994) and the knockdowns it had stopped (#6017), stand now on the match clock. */
+  public addFired(message: CombatMessage): void {
+    const clock = this.clock.read(this.now);
+    this.fired.add(message, clock);
+    this.releasedEnds.add(message, clock);
+    this.stoppedKnockdowns.add(message, clock);
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -2864,6 +2918,7 @@ export class ArenaScene extends Phaser.Scene {
         1,
         this.now,
         this.reducedMotion,
+        this.mapShown(),
       );
     }
     const inView = this.mapInView();
@@ -4010,6 +4065,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         this.attackClocks.delete(id);
         this.lastCastBeats.delete(id);
+        this.weaponsDrawn.delete(id);
         this.castCalls.delete(id);
       }
     }
@@ -4425,6 +4481,13 @@ export class ArenaScene extends Phaser.Scene {
     };
   }
 
+  /** Where the figure's weapon hand is, standing at `heading` in `pose` (#5990). */
+  private weaponGrip(actor: RenderableActor, heading: number, pose: StackPose): Vec2 {
+    const definition = bodyDefinition(this.characterDefinitions, actor.profession);
+    const { dx, dy } = characterGrip(definition, heading, pose, "r");
+    return { x: actor.position.x + dx * actor.radius, y: actor.position.y + dy * actor.radius };
+  }
+
   /**
    * Whether `actor`'s weapon is baked into its figure (#4920): its look is
    * drawn by its character definition and it holds that figure's weapon
@@ -4524,7 +4587,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const turn of turns) {
       this.eyeBeats.push({ id: turn.id, ownerId: turn.ownerId, startedAt: this.now });
     }
-    this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
+    this.summonedGone = summonedLeft(this.risenBodies, this.drawnActors);
     this.previousBodies = this.risenBodies;
     this.risenBodies = this.drawnActors;
     this.risenSeen = seen;
@@ -5479,9 +5542,9 @@ export class ArenaScene extends Phaser.Scene {
     const hits: ImpactHit[] = [];
     const ids = strike.hits.length === 0 ? [strike.casterId] : strike.hits.map(({ id }) => id);
     for (const id of ids) {
-      // A minion the strike killed may leave before its message is read:
-      // Taste of Death's (#5408) lands where it last stood, dead.
-      const struck = struckBody(id, this.drawnActors, this.risenGone, seen.has(id));
+      // A minion or a spirit the strike killed may leave before its message is
+      // read: Taste of Death's (#5408) lands where it last stood, dead.
+      const struck = struckBody(id, this.drawnActors, this.summonedGone, seen.has(id));
       if (struck !== undefined) {
         const { body: actor, gone } = struck;
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
@@ -5491,6 +5554,7 @@ export class ArenaScene extends Phaser.Scene {
           at: actor.position,
           tall: bodyTall(actor),
           facing: facingOf(actor),
+          summoned: isSummonedLook(actor.creatureLook),
           lift,
           layer: actor.layer,
         });
@@ -5507,6 +5571,7 @@ export class ArenaScene extends Phaser.Scene {
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
           firstCondition: live.conditions.get(hit.id),
+          summoned: body.summoned,
         });
       }
     }
@@ -5527,6 +5592,8 @@ export class ArenaScene extends Phaser.Scene {
       caster === undefined
         ? undefined
         : { at: caster.position, facing: facingOf(caster), radius: caster.radius };
+    live.casterWordSpent ??=
+      caster === undefined ? undefined : this.hadWord(caster, strike.skillId);
     if (caster !== undefined && this.now - live.startedAt <= STRIKE_RESOLVE) {
       this.resolveStrike(live, caster);
     }
@@ -5546,10 +5613,13 @@ export class ArenaScene extends Phaser.Scene {
       casterLost: strike.casterLost,
       casterApplied: strike.casterApplied,
       casterRemoved: strike.casterRemoved,
+      casterEnchantments: live.casterEnchantments,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
       shoutedFrom: live.shoutedFrom,
+      casterWordSpent: live.casterWordSpent ?? false,
+      casterWeapon: caster === undefined ? undefined : this.weaponsDrawn.get(caster.id),
       casterDown: strike.casterDown,
       fallen: strike.fallen.flatMap((id) => {
         // A corpse raised or gone drops its thread (#5503).
@@ -5564,6 +5634,15 @@ export class ArenaScene extends Phaser.Scene {
       reducedMotion: this.reducedMotion,
       seed: live.seed,
     };
+  }
+
+  /**
+   * Whether `caster` wears a shout or a chant, or its use of `skillId` just
+   * ended one (#5990): the end is logged after the skill's own message.
+   */
+  private hadWord(caster: RenderableActor, skillId: string): boolean {
+    const ended = this.spentEnds.endedBy(caster.id, skillId, this.clock.read(this.now));
+    return [...caster.statuses.map(({ id }) => id), ...ended].some(isWord);
   }
 
   /**
@@ -5607,7 +5686,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     return (
       this.drawnActors.find((drawn) => drawn.id === id)?.position ??
-      this.risenGone.get(id)?.position ??
+      this.summonedGone.get(id)?.position ??
       this.spiritGone.get(id)?.position ??
       this.spiritWinds.find((wind) => wind.seen.id === id)?.seen.position
     );
@@ -5869,7 +5948,7 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       // A signature shot (#5279) is painted each frame in place of a sprite.
-      const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
+      const art = bareShotArt(shot);
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
         if (trails !== undefined && this.seesShot(frame, view, art)) {
@@ -6055,7 +6134,7 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       // A signature shot (#5279) casts its own shadow.
-      const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
+      const art = bareShotArt(shot);
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
         if (this.seesShot(frame, view, art)) {
@@ -6231,6 +6310,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawActor(band: (typeof this.bands)[number], actor: RenderableActor): void {
     const { body: g, marks, bar } = band;
     const { x, y } = actor.position;
+    this.weaponsDrawn.delete(actor.id);
 
     if (actor.dead) {
       this.bodyMotion.delete(actor.id);
@@ -6322,6 +6402,9 @@ export class ArenaScene extends Phaser.Scene {
           : this.figureTip(actor, figure, dip)
         : this.weaponTip(actor, frame, held, heading, pose);
       this.drawCastGlow(marks, actor, tip);
+      if (tip !== undefined) {
+        this.weaponsDrawn.set(actor.id, { tip, grip: this.weaponGrip(actor, heading, pose) });
+      }
       cueFacing = bucketFacing(heading);
       cueTip = tip;
     }
@@ -6486,7 +6569,7 @@ export class ArenaScene extends Phaser.Scene {
   private drawTargetRing(marks: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     if (actor.id === this.snapshot.targetId) {
       const { x, y } = actor.position;
-      marks.lineStyle(2, TARGET_RING, 1);
+      marks.lineStyle(TARGET_RING_WIDTH, TARGET_RING, 1);
       marks.strokeCircle(x, y, actor.radius + TARGET_RING_OFFSET);
     }
   }
@@ -6511,7 +6594,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const worn = actor.statuses.flatMap((status) => {
       const found = onBodyOf(status.id);
-      return found === undefined ? [] : [{ status, art: found.art }];
+      return found === undefined ? [] : [{ status, ...found }];
     });
     worn.sort((a, b) => (a.status.id < b.status.id ? -1 : a.status.id > b.status.id ? 1 : 0));
     const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
@@ -6527,6 +6610,7 @@ export class ArenaScene extends Phaser.Scene {
     const turnBeat = this.turnBeats.beatOf(actor.id, clock);
     const wornIds = actor.statuses.map((status) => status.id).sort();
     const facing = facingOf(actor);
+    const health = healthFraction(actor);
     const castProgress = actor.castProgress ?? null;
     const castType = actor.castType ?? null;
     const castSkillId = actor.castSkillId ?? null;
@@ -6536,8 +6620,14 @@ export class ArenaScene extends Phaser.Scene {
       worn.map(({ status }) => status),
       clock,
     );
-    const looks = worn.map(({ status, art }) => {
-      const { endsAt, durationSeconds } = status;
+    const wornStartedAt = new Map(
+      actor.statuses.map((status) => [
+        status.id,
+        (renewed.get(status.id) ?? null) === null ? startOf(status) : null,
+      ]),
+    );
+    const looks = worn.map(({ status, art, skillId }) => {
+      const { endsAt } = status;
       const frame: OnBodyFrame = {
         statusId: status.id,
         at: actor.position,
@@ -6546,19 +6636,24 @@ export class ArenaScene extends Phaser.Scene {
         moving,
         facing,
         clock,
-        startedAt: endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds,
+        startedAt: startOf(status),
         endsAt,
         reducedMotion: this.reducedMotion,
         guardBeat,
         turnBeat,
         worn: wornIds,
+        wornStartedAt,
         castProgress,
         castType,
         castSkillId,
         backfiredAt,
+        firedAt: this.fired.firedAt(actor.id, skillId),
         renewedAt: renewed.get(status.id) ?? null,
         spentBy: this.spentEnds.of(actor.id, status.id, clock),
         endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),
+        health,
+        releasedBy: this.releasedEnds.of(actor.id, status.id, clock),
+        stoppedKnockdown: this.stoppedKnockdowns.of(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:
           art.wantsMinion === true
@@ -6582,8 +6677,8 @@ export class ArenaScene extends Phaser.Scene {
     // Looks that just left it play their end beat where the body is now. Its beat is read
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
     // and a reversal's turn before or after its hook did (#5394), so it is the current one; a
-    // use that spent a charm likewise (#5476), and a swing
-    // that spent a stance (#5485).
+    // use that spent a charm likewise (#5476), a swing
+    // that spent a stance (#5485), a release (#5994) and a stopped knockdown (#6017).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       // The blade where it is now (#5502): a signet's break leaves from it.
       const last = {
@@ -6601,6 +6696,8 @@ export class ArenaScene extends Phaser.Scene {
           turnBeat,
           spentBy: this.spentEnds.of(actor.id, frame.statusId, frame.clock),
           endedBySwing: this.spentEnds.bySwing(actor.id, frame.statusId, frame.clock),
+          releasedBy: this.releasedEnds.of(actor.id, frame.statusId, frame.clock),
+          stoppedKnockdown: this.stoppedKnockdowns.of(actor.id, frame.statusId, frame.clock),
         },
         t,
       );
@@ -9825,6 +9922,19 @@ export function outsideTriangles(
   return triangles;
 }
 
+/**
+ * The art painted in place of `shot`'s sprite and shadow: a signature
+ * spell's (#5279), or an attack skill's that flies without one (#5932).
+ */
+function bareShotArt(shot: RenderableProjectile): ProjectileArt | undefined {
+  if (shot.skillId !== undefined) {
+    return signatureOf(shot.skillId)?.projectile;
+  }
+  const attack =
+    shot.attackSkillId === undefined ? undefined : signatureOf(shot.attackSkillId)?.projectile;
+  return attack?.noSprite === true ? attack : undefined;
+}
+
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
 
@@ -9946,6 +10056,14 @@ function strikeAnchor(strike: SignatureStrike): string {
 /** The way `actor` faces, a unit vector (#5374): kept while it stands, as `facing` is. */
 function facingOf(actor: RenderableActor): Point {
   return { x: Math.cos(actor.facing), y: Math.sin(actor.facing) };
+}
+
+/** When `status` was applied, match clock s; `null` for one with no end. */
+function startOf({
+  endsAt,
+  durationSeconds,
+}: Pick<ActorStatus, "endsAt" | "durationSeconds">): number | null {
+  return endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds;
 }
 
 /** What of `box` is in `within`, or `undefined` when none of it is. */

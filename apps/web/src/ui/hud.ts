@@ -2197,13 +2197,19 @@ export function updateHud(
     setText(hud.dropBundle, t(DROP_LABELS[bundle]));
   }
   // Counted to the ceiling overcast leaves, the rest of the bar greyed (#461).
-  const energyText = t("hud.energy", {
-    energy: energyLabel(self.energy, self.maxEnergy, self.overcast),
-  });
-  setBar(hud.energyFill, hud.energyText, self.energy, self.maxEnergy, energyText);
-  renderOvercastBand(hud.energyOvercast, self.overcast, self.maxEnergy);
+  const { energy, maxEnergy, overcast, energyPips } = self;
+  if (
+    energy !== undefined &&
+    maxEnergy !== undefined &&
+    overcast !== undefined &&
+    energyPips !== undefined
+  ) {
+    const energyText = t("hud.energy", { energy: energyLabel(energy, maxEnergy, overcast) });
+    setBar(hud.energyFill, hud.energyText, energy, maxEnergy, energyText);
+    renderOvercastBand(hud.energyOvercast, overcast, maxEnergy);
+    renderPips(hud.energyPips, energyPips);
+  }
   renderPips(hud.healthPips, self.healthPips);
-  renderPips(hud.energyPips, self.energyPips);
   // Armor and weapon: both are numbers that change what a fight does, so
   // hiding them would be the HUD lying by omission. Adrenaline is each
   // slot's own (#463).

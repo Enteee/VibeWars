@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import { MINIMAL_GW_INSPIRED_PVP_V1 } from "@vibewars/game-core";
+
 import { MAX_CATCH_UP_SECONDS, startHostClock } from "./host-clock.js";
-import type { WorkerLike } from "./host-clock.js";
+import type { ClockStart, WorkerLike } from "./host-clock.js";
 
 /** A Worker that beats only when the test says so. */
-function fakeWorker(): WorkerLike & { beat(data: unknown): void; terminated: boolean } {
+function fakeWorker(): WorkerLike & {
+  beat(data: unknown): void;
+  terminated: boolean;
+  posted: ClockStart[];
+} {
   const worker = {
     onmessage: null as WorkerLike["onmessage"],
     terminated: false,
+    posted: [] as ClockStart[],
+    postMessage(message: ClockStart) {
+      worker.posted.push(message);
+    },
     terminate() {
       worker.terminated = true;
     },
@@ -19,6 +29,12 @@ function fakeWorker(): WorkerLike & { beat(data: unknown): void; terminated: boo
 }
 
 describe("the host clock (#392)", () => {
+  it("starts the Worker once, at the ruleset's tick (#5799)", () => {
+    const worker = fakeWorker();
+    startHostClock(() => undefined, { createWorker: () => worker });
+    expect(worker.posted).toEqual([{ tickSeconds: 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz }]);
+  });
+
   it("passes each beat's elapsed seconds on", () => {
     const worker = fakeWorker();
     const ticks: number[] = [];

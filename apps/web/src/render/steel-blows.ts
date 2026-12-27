@@ -466,15 +466,25 @@ export function paintGlint(painter: SignaturePainter, frame: ImpactFrame): void 
   if (!frame.energy || hand === undefined || feet === undefined) {
     return;
   }
+  const alpha = glintAlpha(frame);
+  if (alpha > 0) {
+    paintGlintAt(painter, hand, chestAt(feet, CASTER_TALL), alpha);
+  }
+}
+
+/** The glint's strength at the frame's age: none before `GLINT_AT`, then the blow's; whole under reduced motion. */
+export function glintAlpha(frame: ImpactFrame): number {
   const age = frame.reducedMotion ? 0 : frame.age - GLINT_AT;
-  if (age < 0) {
-    return;
-  }
-  const alpha = blowAlpha(age, frame.reducedMotion);
-  if (alpha <= 0) {
-    return;
-  }
-  const chest = chestAt(feet, CASTER_TALL);
+  return age < 0 ? 0 : blowAlpha(age, frame.reducedMotion);
+}
+
+/** The glint's star at `hand` and its two motes toward `chest`, on whichever body got the Energy. */
+export function paintGlintAt(
+  painter: SignaturePainter,
+  hand: Point,
+  chest: Point,
+  alpha: number,
+): void {
   const near = lerpPoint(hand, chest, 0.45);
   const far = lerpPoint(hand, chest, 0.75);
   star(painter, hand, 5, ENERGY, 0.95 * alpha);

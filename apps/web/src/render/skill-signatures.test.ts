@@ -315,6 +315,17 @@ describe("the signature registry (#5272)", () => {
     },
   );
 
+  it("follows a hex's caster status only for a skill that declares its look (#5993)", () => {
+    expect(onBodyOf("siphon-speed-haste")).toEqual({
+      skillId: "assassin.siphon-speed",
+      art: signatureOf("assassin.siphon-speed")?.onBodyCaster,
+    });
+    for (const id of ["life-siphon", "life-transfer"]) {
+      expect(onBodyOf(id)?.skillId).toBe(`necromancer.${id}`);
+      expect(onBodyOf(`${id}-regen`)).toBeUndefined();
+    }
+  });
+
   it("resolves Channeling's ashes and the offering to their hooks (#5661)", () => {
     for (const id of [
       "ritualist.grasping-was-kuurong",
@@ -442,6 +453,24 @@ describe("the signature registry (#5272)", () => {
     const skill = getSkill(METEOR);
     expect(skill).toBeDefined();
     expect(skill === undefined ? [] : pulseTimes(skill, 10)).toEqual([10, 13, 16]);
+  });
+
+  it("finds pulses inside an `if` for Mystic Sandstorm alone (#5995)", () => {
+    const changed = [...SKILLS_BY_ID.values()].filter((skill) => {
+      const top = skill.effects.find(
+        (effect) => effect.kind === "create-ground-effect" && effect.act.kind === "pulse",
+      );
+      const pulse =
+        top?.kind === "create-ground-effect" && top.act.kind === "pulse"
+          ? top.act.pulse
+          : undefined;
+      const times = Array.from(
+        { length: pulse?.count ?? 0 },
+        (_, k) => 10 + (pulse?.delaySeconds ?? 0) + k * (pulse?.everySeconds ?? 0),
+      );
+      return JSON.stringify(pulseTimes(skill, 10)) !== JSON.stringify(times);
+    });
+    expect(changed.map(({ id }) => id)).toEqual(["dervish.mystic-sandstorm"]);
   });
 
   it("names the strikes since the last frame, once each", () => {
@@ -591,8 +620,11 @@ describe("the signature registry (#5272)", () => {
  * spirit-channel.test.ts and spirit-strikes.test.ts test them.
  * So are the last ashes (#5679): 7D1's urn pays only at a body its drop hit, and Lee
  * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
+ * So is Way of the Lotus (#6039): the glint only on its trigger's own Energy:
+ * steel-ways.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "assassin.way-of-the-lotus",
   "warrior.shield-bash",
   "warrior.bulls-charge",
   "warrior.dwarven-battle-stance",
@@ -850,6 +882,11 @@ const FLOURISHES: readonly string[] = [
  * spirit or a cleared body.
  * The Ranger's heals and raises (#5682) tend only a body a heal reached and
  * rouse only one raised; steel-companions.test.ts tests them.
+ * The Assassin's healing steps (#6023) sew only a caster a heal reached, and the
+ * stitches stand for their own 0.4 s; shadow-arts.test.ts tests them, and
+ * steel-ways.test.ts Shadow Refuge's (#6039), sewn by its end alone.
+ * Imbue Health (#6036) crosses from the Dervish to the ally before the Monk's
+ * bloom opens there, and is over at 1 s; holy-pious.test.ts tests it.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -938,12 +975,23 @@ const HEALS: readonly string[] = [
   "ritualist.flesh-of-my-flesh",
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
-  "paragon.cautery-signet",
+  "paragon.signet-of-return",
+  "paragon.leaders-comfort",
+  "paragon.signet-of-synergy",
+  "paragon.angelic-bond",
   "ranger.comfort-animal",
   "ranger.revive-animal",
   "ranger.companionship",
   "ranger.heal-as-one",
+  "assassin.deaths-charge",
+  "assassin.heart-of-shadow",
+  "assassin.shadow-refuge",
+  "assassin.deaths-retreat",
+  "dervish.imbue-health",
 ];
+
+/** Swung at arm's length (#5932): the one shot that draws nothing of its flight. */
+const SWUNG = "paragon.spear-swipe";
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
 const STRIKE_SKILLS = Object.keys(SKILL_SIGNATURES).filter(
@@ -965,14 +1013,127 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
   };
 }
 
-/** Strikes that draw only from a caster beside the body: Flashing Blades' counter thrusts no further than its reach. */
-const BESIDE: Readonly<Record<string, Partial<ImpactFrame>>> = {
+/** A caster that shadow stepped to the strike's body. */
+const STEPPED: Partial<ImpactFrame> = {
+  step: { from: { x: 200, y: 200 }, to: { x: 272, y: 300 } },
+};
+
+/**
+ * What a strike needs to draw at all: Flashing Blades' counter thrusts no
+ * further than its reach, so its caster stands beside the body; Anthem of
+ * Guidance, Anthem of Fury and the Motivation chants sing only when they put
+ * their status on the singer (#5923, #5937, #5974, #5975, #5976); Seeping
+ * Wound's seep is drawn only as the hex lands, not on its pulse (#5952); Deadly Arts' palms and chain readers draw on the body they were used
+ * on (#5964); the jaws of Awe and Glowing Signet close only on the body the
+ * skill was used on (#5933); steel's step is drawn only when its caster stepped
+ * (#6008); Sadist's gain is drawn only on her own heal (#6009); Leader's Zeal
+ * gathers only where Energy came (#5984); the no-attribute signets draw only
+ * what was gained or lost (#5990); Smoke Powder Defense smears only the bodies
+ * it blinded (#6038); Shadow Form's cut is red only for the Health its end took
+ * (#6040); Harrier's and Grenth's Grasp close only on a foe left Crippled, and
+ * Guiding Hands draws only the Blind it cured (#6005); Attacker's Insight and
+ * Lyssa's Haste end only on a foe left Weak or interrupted, and Enchanted Haste
+ * draws only the condition it cured (#6006); steel's strips and Signet of Malice
+ * cut only what was lost (#6044); Vital Boon's lip sinks only under its heal,
+ * and Conviction's brow drops only on a cure (#6017); Mark of Instability's fault
+ * opens only under a foe knocked down (#6045); Signet of Pious Light gives only
+ * what it spent (#6018); the zeals burst only on their own cast, and Pious
+ * Renewal gives only Energy or Health (#6019), as the engines do (#6020); a
+ * god answers only with what it gave or took (#6032), an intervention only with
+ * what its end healed (#6034).
+ */
+const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
+  "assassin.assault-enchantments": { hits: [hit({ removedEnchantments: 1 })] },
+  "assassin.augury-of-death": STEPPED,
+  "assassin.aura-of-displacement": STEPPED,
+  "assassin.dark-prison": STEPPED,
+  "assassin.entangling-asp": { hits: [hit({ targeted: true })] },
+  "assassin.expunge-enchantments": { hits: [hit({ targeted: true })] },
+  "assassin.impale": { hits: [hit({ targeted: true })] },
+  "assassin.iron-palm": { hits: [hit({ targeted: true, knocked: true })] },
+  "assassin.lift-enchantment": { hits: [hit({ removedEnchantments: 1 })] },
+  "assassin.mantis-touch": { hits: [hit({ targeted: true })] },
+  "assassin.mark-of-instability": { hits: [hit({ knocked: true })] },
+  "assassin.recall": STEPPED,
+  "assassin.sadists-signet": { hits: [hit({ damage: 0, healedFor: 68 })] },
+  "assassin.scorpion-wire": STEPPED,
+  "assassin.seeping-wound": { hits: [hit({ targeted: true, applied: ["seeping-wound"] })] },
+  "assassin.shadow-fang": STEPPED,
+  "assassin.shadow-form": { hits: [hit({ damage: 0, healthLost: 1 })] },
+  "assassin.shadow-meld": STEPPED,
+  "assassin.shadow-of-haste": STEPPED,
+  "assassin.shadow-prison": STEPPED,
+  "assassin.shadow-walk": STEPPED,
+  "assassin.signet-of-malice": { hits: [], casterRemoved: ["bleeding"] },
+  "assassin.signet-of-twilight": { hits: [hit({ removedEnchantments: 1 })] },
+  "assassin.smoke-powder-defense": { hits: [hit({ applied: ["blind"] })] },
+  "assassin.spirit-walk": STEPPED,
+  "assassin.swap": STEPPED,
+  "assassin.vampiric-assault": { hits: [hit({ targeted: true, damage: 4 })] },
+  "assassin.wastrels-collapse": STEPPED,
+  "dervish.arcane-zeal": { energy: true },
+  "dervish.attackers-insight": { hits: [hit({ applied: ["weakness"] })] },
+  "dervish.avatar-of-balthazar": { hits: [hit({ applied: ["burning"] })] },
+  "dervish.avatar-of-dwayna": { casterApplied: ["avatar-of-dwayna"] },
+  "dervish.avatar-of-grenth": { hits: [hit({ applied: ["disease"] })] },
+  "dervish.avatar-of-lyssa": { hits: [hit({ energyLost: 1 })] },
+  "dervish.avatar-of-melandru": { casterApplied: ["avatar-of-melandru"] },
+  "dervish.balthazars-rage": { casterApplied: ["balthazars-rage"] },
+  "dervish.conviction": { hits: [hit({ removedIds: ["blind"] })] },
+  "dervish.enchanted-haste": { casterRemoved: ["poison"] },
+  "dervish.dwaynas-touch": { hits: [hit({ healed: 1 })] },
+  "dervish.eremites-zeal": { energy: true },
+  "dervish.faithful-intervention": { hits: [hit({ healed: 1, at: { x: 200, y: 281 } })] },
+  "dervish.grenths-fingers": { casterApplied: ["grenths-fingers"] },
+  "dervish.grenths-grasp": { hits: [hit({ applied: ["crippled"] })] },
+  "dervish.guiding-hands": { casterRemoved: ["blind"] },
+  "dervish.harriers-grasp": { hits: [hit({ applied: ["crippled"] })] },
+  "dervish.heart-of-holy-flame": { casterApplied: ["heart-of-holy-flame"] },
+  "dervish.lyssas-haste": { hits: [hit({ interrupted: true })] },
+  "dervish.meditation": { energy: true },
+  "dervish.mystic-corruption": { casterApplied: ["mystic-corruption"] },
+  "dervish.mystic-healing": { hits: [hit({ healed: 1 })] },
+  "dervish.mystic-vigor": { hits: [hit({ healed: 1 })] },
+  "dervish.natural-healing": { hits: [hit({ healed: 1 })] },
+  "dervish.pious-fury": { casterRemoved: ["dust-cloak"] },
+  "dervish.pious-haste": { casterRemoved: ["dust-cloak"] },
+  "dervish.pious-renewal": { energy: true },
+  "dervish.pious-restoration": { hits: [hit({ healed: 1 })] },
+  "dervish.rending-aura": { casterApplied: ["rending-aura"] },
+  "dervish.rending-touch": { casterRemoved: ["dust-cloak"] },
+  "dervish.signet-of-pious-light": { casterRemoved: ["dust-cloak"] },
+  "dervish.signet-of-pious-restraint": { hits: [hit({ applied: ["crippled"] })] },
+  "dervish.vital-boon": { hits: [hit({ healed: 1 })] },
+  "dervish.watchful-intervention": { hits: [hit({ healed: 1 })] },
+  "dervish.zealous-renewal": { casterApplied: ["zealous-renewal"] },
+  "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
+  "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },
+  "paragon.aria-of-restoration": { casterApplied: ["aria-of-restoration"] },
+  "paragon.aria-of-zeal": { casterApplied: ["aria-of-zeal"] },
+  "paragon.awe": { hits: [hit({ targeted: true, applied: ["dazed"] })] },
+  "paragon.ballad-of-restoration": { casterApplied: ["ballad-of-restoration"] },
+  "paragon.burning-shield": { hits: [hit({ applied: ["burning"] })] },
+  "paragon.cautery-signet": { casterApplied: ["burning"] },
+  "paragon.chorus-of-restoration": { casterApplied: ["chorus-of-restoration"] },
+  "paragon.energizing-chorus": { casterApplied: ["energizing-chorus"] },
+  "paragon.glowing-signet": { hits: [hit({ targeted: true })] },
+  "paragon.hexbreaker-aria": { casterApplied: ["hexbreaker-aria"] },
+  "paragon.leaders-zeal": { energy: true },
+  "paragon.lyric-of-purification": { casterApplied: ["lyric-of-purification"] },
+  "paragon.lyric-of-zeal": { casterApplied: ["lyric-of-zeal"] },
+  "paragon.remedy-signet": { hits: [hit({ damage: 0, removed: 1 })] },
+  "paragon.signet-of-aggression": { casterWordSpent: true },
+  "paragon.song-of-concentration": { casterApplied: ["song-of-concentration"] },
+  "paragon.song-of-power": { casterApplied: ["song-of-power"] },
+  "paragon.song-of-purification": { casterApplied: ["song-of-purification"] },
+  "paragon.song-of-restoration": { casterApplied: ["song-of-restoration"] },
+  "paragon.zealous-anthem": { casterApplied: ["zealous-anthem"] },
 };
 
 /** `id`'s strike whose hit is the body it was used on: some draw only from that one. */
 function used(id: string, age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
-  return strike(age, { hits: [hit({ targeted: true })], ...BESIDE[id], ...at });
+  return strike(age, { hits: [hit({ targeted: true })], ...NEEDS[id], ...at });
 }
 
 describe("every strike (#5279)", () => {
@@ -1012,7 +1173,7 @@ describe("every strike (#5279)", () => {
         { hits: [hit({ knocked: true }), hit({ at: { x: 330, y: 310 } })] },
       ];
       for (const variant of variants) {
-        const at = { ...BESIDE[id], ...variant };
+        const at = { ...NEEDS[id], ...variant };
         for (const age of [AIR_CAP, 0.8, 1.5]) {
           expect(seen(air(strike(age, at))), `${id} at ${String(age)} s`).toEqual([]);
         }
@@ -1048,6 +1209,12 @@ describe("every strike (#5279)", () => {
         art.paintGround(painter, frame);
         art.paintAir(painter, frame);
       };
+      if (id === SWUNG) {
+        expect(art.noSprite).toBe(true);
+        expect(seen(paint(shot(3)))).toEqual([]);
+        return;
+      }
+      expect(art.noSprite).toBeUndefined();
       expect(seen(paint(shot(3))).length).toBeGreaterThan(0);
       expect(seen(paint(shot(3, { reducedMotion: true })))).toEqual(
         seen(paint(shot(3.37, { reducedMotion: true }))),

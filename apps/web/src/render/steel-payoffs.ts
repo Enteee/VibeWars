@@ -71,7 +71,7 @@ const GLINT_CROSS = 3.2;
 /** The glint's white core. */
 const GLINT_CORE = 0xffffff;
 /** The return: the star at the grip, px, and the two motes' starts and ends along the line out. */
-const RETURN_STAR = 3.6;
+export const RETURN_STAR = 3.6;
 const RETURN_MOTES = [
   { near: 6, far: 12, radius: 1.7, alpha: 0.9 },
   { near: 12, far: 20, radius: 1.3, alpha: 0.55 },

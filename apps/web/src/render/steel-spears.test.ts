@@ -972,3 +972,38 @@ describe("the throws under the bar lines (#5756)", () => {
     }
   });
 });
+
+describe("Spear Swipe (1F1) (#5932)", () => {
+  const SWIPE = "paragon.spear-swipe";
+
+  it("draws nothing of its flight, the sprite neither, and names no box for it", () => {
+    expect(projectile(SWIPE).noSprite).toBe(true);
+    for (const t of [0, 0.5, 1]) {
+      expect(flown(SWIPE, flight({ x: 0, y: 0 }, { x: 60, y: 20 }, t))).toEqual([]);
+    }
+    expect(projectile(SWIPE)).not.toHaveProperty("bounds");
+  });
+
+  it("is a plain throw's bite with no standing spear, from every side, moving or still", () => {
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      for (const reducedMotion of [false, true]) {
+        const frame = land(0.1, { applied: ["dazed"] }, { ...from(degrees, 30), reducedMotion });
+        const bite = painted(SWIPE, frame);
+        expect(chips(bite)).toHaveLength(2);
+        expect(dots(bite)).toHaveLength(1);
+        expect(wood(bite)).toEqual([]);
+        const plain = painted(HARRIERS, frame).map((mark) => JSON.stringify(mark));
+        for (const mark of bite) {
+          expect(plain).toContain(JSON.stringify(mark));
+        }
+      }
+    }
+    // The same throw stands one from the south, so its absence here is the swipe's.
+    expect(wood(painted(HARRIERS, land(0.1, {}, from(90)))).length).toBeGreaterThan(0);
+  });
+
+  it("draws nothing where it did not strike", () => {
+    expect(painted(SWIPE, land(0.1, { damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(SWIPE, land(0.1, {}, { hits: [] }))).toEqual([]);
+  });
+});

@@ -34,16 +34,9 @@ import {
 import { MATERIALS, type MaterialId } from "../materials/library.js";
 import type { Material, MaterialFamily } from "../materials/material.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
-import {
-  allowed,
-  anchorsNear,
-  groundOf,
-  materialAt,
-  type Placing,
-  type Site,
-} from "./placement.js";
+import { allowed, anchorsNear, groundOf, type Placing, type Site } from "./placement.js";
 import { composeRandom } from "./seed.js";
-import { pickVariant, regionAt, type VariantRule, type VariationContext } from "./variation.js";
+import { pickVariant, type VariantRule, type VariationContext } from "./variation.js";
 
 /** One kind of detail a biome's floor is scattered with. */
 export interface ScatterRule extends Placing {
@@ -380,7 +373,7 @@ function laid(
   if (rule.grows && random() >= weight(at)) {
     return;
   }
-  const material = materialAt(scene, at);
+  const material = site.materialAt(at);
   if (rule.materials !== "any" && !rule.materials.includes(material)) {
     return;
   }
@@ -430,7 +423,7 @@ function context(
   return {
     biome: scene.biome,
     material,
-    region: regionAt(scene, at),
+    region: site.regionAt(at),
     near: anchorsNear(at, NEAR, site.anchors).map(({ category }) => category),
   };
 }

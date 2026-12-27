@@ -15,6 +15,7 @@ import {
   cutToConvex,
   distanceToOutline,
   grownBox,
+  insideOf,
   insidePolygon,
   joinPaths,
   outlineNear,
@@ -145,6 +146,25 @@ function deckFootAt(scene: EnvironmentScene, prop: DecorPlacement): DeckPlatform
   );
 }
 
+/** The ground's floor of `scene`, which every map has. */
+function groundOf(scene: EnvironmentScene): EnvironmentScene["floors"][number] {
+  const ground = scene.floors.find(({ source }) => source === "ground");
+  if (ground === undefined) {
+    throw new Error(`env2: map ${scene.mapId} has no ground`);
+  }
+  return ground;
+}
+
+/**
+ * The colour the ground's base is filled with, known before anything is
+ * composed. Plates lie on their bed (#5052): the joints between them are
+ * the base showing through.
+ */
+export function groundBedOf(scene: EnvironmentScene): number {
+  const material = MATERIALS[groundOf(scene).material];
+  return material.pattern === "plates" ? material.seam : material.base;
+}
+
 /**
  * `compose` a piece at a time: each step one water body, floor, band,
  * pit, deck, wall, flight or prop, so a map's load spreads it over
@@ -179,13 +199,9 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
   const stairPaints = new Map<number, Placed[]>();
 
   // The ground's base: its material over its outline, its openings cut out.
-  const groundFloor = scene.floors.find(({ source }) => source === "ground");
-  if (groundFloor === undefined) {
-    throw new Error(`env2: map ${scene.mapId} has no ground`);
-  }
+  const groundFloor = groundOf(scene);
   const groundMaterial = MATERIALS[groundFloor.material];
-  // Plates lie on their bed (#5052): the joints between them are the base showing through.
-  const groundBed = groundMaterial.pattern === "plates" ? groundMaterial.seam : groundMaterial.base;
+  const groundBed = groundBedOf(scene);
   const base: Placed[] = [];
   put(
     base,
@@ -563,11 +579,12 @@ function weightOf(
   // Each with the box past which it cannot matter: asked of every point
   // dealt, the weight looks only at what is near (#4932).
   const clear = clearOf.map(({ outline, margin }) => ({
-    outline,
     margin,
     reach: grownBox(boxOfPoints(outline), margin),
+    inside: insideOf(outline),
     near: outlineNear(outline, margin),
   }));
+  const inMap = insideOf(scene.outline);
   const fromEdge = outlineNear(scene.outline, EDGE_REACH);
   const ruins = [
     ...scene.walls.map(({ footprint }) => footprint),
@@ -576,7 +593,7 @@ function weightOf(
       .map(({ footprint }) => footprint),
   ].map((footprint) => ({ footprint, reach: grownBox(boxOfPoints(footprint), RUIN_REACH) }));
   return (at) => {
-    if (!insidePolygon(at, scene.outline)) {
+    if (!inMap(at)) {
       return 0;
     }
     for (const { at: centre, radius } of scene.combat) {
@@ -584,8 +601,8 @@ function weightOf(
         return 0;
       }
     }
-    for (const { outline, margin, reach, near } of clear) {
-      if (inBox(at, reach) && (insidePolygon(at, outline) || near(at) < margin)) {
+    for (const { margin, reach, inside, near } of clear) {
+      if (inBox(at, reach) && (inside(at) || near(at) < margin)) {
         return 0;
       }
     }

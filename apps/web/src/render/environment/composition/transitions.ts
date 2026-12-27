@@ -23,6 +23,7 @@ import {
   boxesMeet,
   boxOfPoints,
   grownBox,
+  insideOf,
   insidePolygon,
   type Box,
   type Point,
@@ -321,39 +322,6 @@ class BlockerGrid {
     return [...found].sort((a, b) => a - b);
   }
 }
-
-/**
- * `insidePolygon(point, outline)`, reading only the sides in the point's
- * row of `CELL`: a side out of it never crosses the ray the test casts.
- */
-function insideOf(outline: readonly Point[]): (point: Point) => boolean {
-  const rows = new Map<number, [Point, Point][]>();
-  outline.forEach((a, i) => {
-    const b = outline[(i + outline.length - 1) % outline.length] ?? a;
-    for (let row = rowOf(Math.min(a.y, b.y)); row <= rowOf(Math.max(a.y, b.y)); row += 1) {
-      const sides = rows.get(row);
-      if (sides === undefined) {
-        rows.set(row, [[a, b]]);
-      } else {
-        sides.push([a, b]);
-      }
-    }
-  });
-  return (point) => {
-    let inside = false;
-    for (const [a, b] of rows.get(rowOf(point.y)) ?? []) {
-      if (
-        a.y > point.y !== b.y > point.y &&
-        point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x
-      ) {
-        inside = !inside;
-      }
-    }
-    return inside;
-  };
-}
-
-const rowOf = (y: number): number => Math.floor(y / CELL);
 
 /** Files `index` in every cell of `cells` that `box` meets. */
 function file(cells: Map<string, number[]>, box: Box, index: number): void {

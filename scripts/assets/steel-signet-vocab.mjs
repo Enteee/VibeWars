@@ -455,6 +455,7 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
     SHOUT,
     TAU,
     arc,
+    frontOf,
     yoke,
     sliver,
     flick,

@@ -3,7 +3,7 @@
  *
  * Delivery is asynchronous, a microtask after `send`, as on a real
  * network, so a test catches a handler that sends while it is handling.
- * Every message is copied with `structuredClone` per receiver, so no two
+ * Every message goes as its JSON text, parsed per receiver, so no two
  * peers ever share an object. `partition` cuts two peers off from each
  * other, as a dropped connection does, and `heal` joins them again;
  * `blip` is a drop only one side notices, `stall` and `wake` one that
@@ -146,15 +146,15 @@ export function createMemoryNetwork(): MemoryNetwork {
           return;
         }
         const targets = to === undefined ? [...peers.keys()] : typeof to === "string" ? [to] : to;
+        const text = JSON.stringify(data);
         for (const target of targets) {
           if (!linked(peerId, target)) {
             continue;
           }
-          const copy = structuredClone(data);
           queueMicrotask(() => {
             // A partition, or the receiver leaving, in between drops it.
             if (delivers(peerId, target)) {
-              fire(peers.get(target)?.handlers.get(channel) ?? [], copy, peerId);
+              fire(peers.get(target)?.handlers.get(channel) ?? [], JSON.parse(text), peerId);
             }
           });
         }

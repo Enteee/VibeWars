@@ -90,10 +90,14 @@ export interface FloatingTextSink {
   addGuardBeats(message: CombatMessage): void;
   /** A message ended statuses by a skill use (#5476): a charm spent by it lights. */
   addSpentEnds(message: CombatMessage): void;
+  /** A message whose damage a swing may have done (#6018). */
+  addSwingHits(message: CombatMessage): void;
   /** A message turned blows into health on these bodies (#5394): a reversal's hook opens. */
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
   addBackfires(message: CombatMessage): void;
+  /** A skill's own message (#5951): a ward whose skill fired it flares. */
+  addFired(message: CombatMessage): void;
   /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
   addFavorDrops(drops: readonly FavorDrop[]): void;
   /** A minion's swing carried a look (#5416): its feed, its Bleeding, its master's price. */
@@ -208,9 +212,21 @@ export interface SignatureStrike {
    * caster, which is a hit only when the caster is one for another reason.
    */
   readonly casterRemoved: readonly string[];
+  /**
+   * The status ids of its own caster that ended by use in it (#6018), in event
+   * order, as a block ends Shield of Force: a `status-expired` on the caster,
+   * which is never a hit.
+   */
+  readonly casterExpired: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
-  /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
+  /**
+   * Whether it shadow stepped its caster (#5411), as Consume Corpse does: its
+   * `shadow-stepped` event on the caster, `shadow-stepped-back` (#6008) as
+   * Shadow Fang returns her, `shadow-stepped-away` (#6023) as Heart of
+   * Shadow takes her off, or `shadow-swapped` (#6043) as Swap does, though
+   * she may not have moved.
+   */
   readonly stepped: boolean;
   /**
    * Whether its caster was knocked down in the snapshot it arrived with
@@ -237,7 +253,10 @@ export interface SignatureStrike {
  * that (#5386), an Ether sash's beat, only lengthened its recharge (#5502),
  * Rage of the Ntouka's flick, or only took Energy from it (#5517), Marksman's
  * Wager lost, or only took a status off it, for an art that draws that
- * (#5757): a Dervish attack that missed but spent its enchantment.
+ * (#5757): a Dervish attack that missed but spent its enchantment, or Ebon
+ * Dust Aura's cure (#5995), Guiding Hands' (#6005) or Enchanted Haste's
+ * (#6006), or only ended a status of it by use (#6018): Shield of Force
+ * catching a shot, or only stepped it (#6008): Shadow Fang's return.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
@@ -246,7 +265,9 @@ export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean 
       (strike.energy && art.energyOnly === true) ||
       (strike.lengthened && art.lengthenOnly === true) ||
       (strike.casterLost && art.casterLostOnly === true) ||
-      (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true))
+      (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true) ||
+      (strike.casterExpired.length > 0 && art.casterExpiredOnly === true) ||
+      (strike.stepped && art.steppedOnly === true))
   );
 }
 
@@ -341,7 +362,7 @@ export function spiritDeathsOf(
     event.kind === "death" && isSpiritLook(lookOf(event.targetId)) ? [event.targetId] : [],
   );
 }
-/** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
+/** `message` as a signature strike, or `undefined` when its skill has no signature impact, or one that declines it (#5921). */
 export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
   const impact = message.cause === "skill" ? signatureOf(message.skillId)?.impact : undefined;
   if (message.cause !== "skill" || impact === undefined) {
@@ -378,6 +399,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     { all: number; hexes: number; enchantments: number; ids: string[] }
   >();
   const applied = new Map<string, string[]>();
+  const casterExpired: string[] = [];
   const drained = new Map<string, number>();
   const gained = new Set<string>();
   const blocked = new Set<string>();
@@ -425,6 +447,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       lost.enchantments += category === "enchantment" ? 1 : 0;
       lost.ids.push(event.statusId);
       removed.set(event.targetId, lost);
+    } else if (event.kind === "status-expired" && event.targetId === message.casterSessionId) {
+      casterExpired.push(event.statusId);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
@@ -455,7 +479,13 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "sacrifice" && event.targetId === message.casterSessionId) {
       // What the caster paid is the frame's, never a hit on the caster (#5383).
       casterPaid += event.amount;
-    } else if (event.kind === "shadow-stepped" && event.targetId === message.casterSessionId) {
+    } else if (
+      (event.kind === "shadow-stepped" ||
+        event.kind === "shadow-stepped-away" ||
+        event.kind === "shadow-stepped-back" ||
+        event.kind === "shadow-swapped") &&
+      event.targetId === message.casterSessionId
+    ) {
       // The step is read off the caster's feet jumping, its art from where it stood (#5411).
       stepped = true;
     } else if (event.kind === "creature-destroyed") {
@@ -502,9 +532,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     }
   }
   // Energy a body gained counts on a body the strike touched, as a removal
-  // does, and never makes a hit of its own (#5476).
+  // does (#5476), and makes a hit only for an art that asks: Never Give Up!'s
+  // hurt allies (#5890).
   for (const id of gained) {
-    const known = hits.get(id);
+    const known = impact.energyGainHits === true ? hitOf(id) : hits.get(id);
     if (known !== undefined) {
       known.energyGained = true;
     }
@@ -525,7 +556,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       known.applied = given;
     }
   }
-  return {
+  const strike: SignatureStrike = {
     skillId: message.skillId,
     casterId: message.casterSessionId,
     area: message.area,
@@ -540,12 +571,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     casterLost,
     casterApplied: applied.get(message.casterSessionId) ?? [],
     casterRemoved: removed.get(message.casterSessionId)?.ids ?? [],
+    casterExpired,
     spentId,
     stepped,
     casterDown: false,
     fallen: [],
     bearerId: undefined,
   };
+  return impact.takes?.(strike) === false ? undefined : strike;
 }
 
 /**
@@ -790,6 +823,9 @@ export function showCombatFeedback(
   if (message.events.some((event) => event.kind === "status-expired")) {
     scene.addSpentEnds(message);
   }
+  if (message.events.some((event) => event.kind === "damage")) {
+    scene.addSwingHits(message);
+  }
   const turned = turnBeatsOf(
     message,
     (id) => snapshot.players.find((p) => p.sessionId === id)?.team,
@@ -799,6 +835,9 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "attack-backfired")) {
     scene.addBackfires(message);
+  }
+  if (message.cause === "skill") {
+    scene.addFired(message);
   }
   // Disease walks whatever gave it (#5414): a condition's look, not a skill's.
   const runs = diseaseRunsOf(message);

@@ -1,5 +1,7 @@
 import { findStatusDefinition } from "@vibewars/game-core";
 
+import { type FormId, isForm } from "./body-painter.js";
+
 /**
  * The marks a body wears while a skill of a type is on it (#1117, #3226,
  * docs/art/art-direction.md "Player mark", docs/art/3191-skill-visuals.md):
@@ -18,8 +20,8 @@ export interface BodyFlags {
   readonly enchanted: boolean;
   readonly stanced: boolean;
   readonly hexed: boolean;
-  /** In a form (#3229), a Dervish's avatar: a bigger body, an ash cape, a cold aura. */
-  readonly formed: boolean;
+  /** The form it is in (#3229), a Dervish's avatar: a bigger body, that god's ash on its cape, a cold aura. */
+  readonly form: FormId | undefined;
 }
 
 /** Which marks `statuses` call for. A status id the client's catalogue does not know is ignored. */
@@ -27,20 +29,28 @@ export function bodyFlags(statuses: readonly { readonly id: string }[]): BodyFla
   let enchanted = false;
   let stanced = false;
   let hexed = false;
-  let formed = false;
+  let form: FormId | undefined;
   for (const { id } of statuses) {
     const category = findStatusDefinition(id)?.category;
     enchanted ||= category === "enchantment";
     stanced ||= category === "stance";
     hexed ||= category === "hex";
-    formed ||= category === "form";
+    if (isForm(id)) {
+      form = id;
+    }
   }
-  return { enchanted, stanced, hexed, formed };
+  return { enchanted, stanced, hexed, form };
 }
 
 /** How many enchantments `statuses` hold (#5384): Desecrate's count rings. An unknown id is none. */
 export function enchantmentsOf(statuses: readonly { readonly id: string }[]): number {
   return statuses.filter(({ id }) => findStatusDefinition(id)?.category === "enchantment").length;
+}
+
+/** Whether `statusId` is a shout or a chant (#5990): an echo is neither. */
+export function isWord(statusId: string): boolean {
+  const category = findStatusDefinition(statusId)?.category;
+  return category === "chant" || category === "shout";
 }
 
 /** The first condition in `statuses` (#5413), or `undefined` for none. */
@@ -118,7 +128,7 @@ function ringsFor(radius: number): RingsByFlags {
 }
 
 /** The rings at the feet of a body of `radius`, the band first, inside, the ring second; none for neither. */
-export function bodyRings(radius: number, flags: BodyFlags): readonly BodyRing[] {
+export function bodyRings(radius: number, flags: Omit<BodyFlags, "form">): readonly BodyRing[] {
   if (!flags.enchanted && !flags.stanced) {
     return NONE;
   }

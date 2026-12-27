@@ -105,12 +105,13 @@ describe("parseClientIntent fuzzing", () => {
     }
   });
 
-  it("never returns a use-skill intent with a negative or fractional slot", () => {
+  it("never returns a use-skill intent with a negative or fractional slot, or a slot of 8 or more", () => {
     for (const value of hostileValues()) {
       const parsed = parseClientIntent(value);
       if (parsed?.kind === "use-skill") {
         expect(Number.isInteger(parsed.slot)).toBe(true);
         expect(parsed.slot).toBeGreaterThanOrEqual(0);
+        expect(parsed.slot).toBeLessThan(8);
       }
     }
   });

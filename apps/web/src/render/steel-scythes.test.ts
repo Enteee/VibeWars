@@ -6,6 +6,7 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ATTACK_STAR_COLOUR } from "./body-impacts.js";
 import { playsAtCaster, signatureStrikeOf } from "./combat-feedback.js";
 import type { Box } from "./graphics-cull.js";
+import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
 import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   signatureOf,
@@ -1588,5 +1589,53 @@ describe("the release reads apart from A's draw-in at game zoom (#5758)", () => 
     const release = recorder();
     impactOf(WEARYING).paintAir(release, reap(0.2, [], { casterRemoved: SPENT }));
     expect(quadrants(release.shapes, feet)).toEqual(new Set(["en", "es", "wn", "ws"]));
+  });
+});
+
+describe("the lit edge and the crescent of light (#6035)", () => {
+  /** What `reapImpact(payoffs)` draws in the air at 0.1 s, on the same choices for each. */
+  function airOf(payoffs: Parameters<typeof reapImpact>[0], foe: Partial<ImpactHit> = {}): Mark[] {
+    const frame = reap(0.1, [{ ...FOE, ...foe }, SOUTH_CLEAVE]);
+    return marks((painter) => {
+      reapImpact(payoffs).paintAir(painter, frame);
+    });
+  }
+  const strokes = (drawn: readonly Mark[], colour: number, width: number): number =>
+    drawn.filter((m) => m.name === "strokePoints" && m.colour === colour && m.width === width)
+      .length;
+
+  it("lit, trades the steel edge for light over the warm edge, and nothing else", () => {
+    const plain = airOf({});
+    const lit = airOf({ lit: () => true });
+    const edges = outerEdges(plain).length;
+    expect(edges).toBeGreaterThan(0);
+    expect(outerEdges(lit)).toEqual([]);
+    expect(strokes(lit, HOLY_EDGE, 2.4)).toBe(edges);
+    expect(strokes(lit, HOLY_LIGHT, 1.6)).toBe(edges);
+    const rest = (drawn: readonly Mark[]): Mark[] =>
+      drawn.filter(
+        (m) =>
+          m.colour !== HOLY_EDGE &&
+          m.colour !== HOLY_LIGHT &&
+          !(m.colour === STEEL_EDGE && m.width === 1.1),
+      );
+    expect(rest(lit)).toEqual(rest(plain));
+    expect(airOf({ lit: () => false })).toEqual(plain);
+  });
+
+  it("of light, fills the lune with light and leaves the steel, the sand and the slit out", () => {
+    const drawn = airOf({ light: true });
+    const fills = drawn.filter((mark) => mark.name === "fillPoints");
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.every((mark) => mark.colour === HOLY_LIGHT && mark.alpha === 0.6)).toBe(true);
+    expect(strokes(drawn, HOLY_CORE, 1.1)).toBe(fills.length);
+    expect(slits(drawn)).toEqual([]);
+    for (const colour of [STEEL, STEEL_EDGE, IRON, MOTION, SAND_GRAIN, SAND_SHADE]) {
+      expect(drawn.some((mark) => mark.colour === colour)).toBe(false);
+    }
+  });
+
+  it("of light, still flashes a critical hit", () => {
+    expect(critFlashes(airOf({ light: true }, { critical: true })).length).toBeGreaterThan(0);
   });
 });

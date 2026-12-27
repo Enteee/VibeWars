@@ -4,6 +4,7 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Ranked receipts (ADR-0055): their types, canonical encoding, digests and validation. Pure: hashing and signature checks are handed in.",
   "exports": {
     ".": {

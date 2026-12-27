@@ -109,6 +109,7 @@ const FOE_STOP = { x: spawnOf(0).x + 640, y: LANE_Y };
 /** Holds `direction` on `page` for as long as a hero takes to walk `distance`. */
 async function hold(page: Page, direction: KeyAction, distance: number): Promise<void> {
   await page.keyboard.down(key(direction));
+  // hold
   await page.waitForTimeout(
     (1000 * distance) / MINIMAL_GW_INSPIRED_PVP_V1.movement.maxSpeedUnitsPerSecond,
   );
@@ -412,12 +413,15 @@ test("holding a movement key moves the player on screen", async ({ page }) => {
   expect(idleAfter.equals(idleBefore), "the idle arena should not animate").toBe(true);
 
   await page.keyboard.down(key("move-up"));
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(700); // hold
   await page.keyboard.up(key("move-up"));
-  await page.waitForTimeout(300);
 
-  const moved = await arenaShot(page, canvas);
-  expect(moved.equals(idleAfter), "holding the up arrow should have moved the player").toBe(false);
+  await expect
+    .poll(async () => (await arenaShot(page, canvas)).equals(idleAfter), {
+      message: "holding the up arrow should have moved the player",
+      timeout: 15_000,
+    })
+    .toBe(false);
 });
 
 test("a fresh player gets Classic: 1 casts slot 1 (#3134)", async ({ page }) => {
@@ -451,7 +455,7 @@ test("in VibeWars, the arrows move; A, once move-left, casts slot 5 and moves no
   await page.keyboard.up("a");
 
   await page.keyboard.down(key("move-right", KEYMAP_PRESETS.vibewars));
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500); // hold
   await page.keyboard.up(key("move-right", KEYMAP_PRESETS.vibewars));
   expect(await stillCamera(page), "the right arrow should move").not.toBe(held);
 });
@@ -473,10 +477,10 @@ test("releasing the movement key stops the player", async ({ page }) => {
   const canvas = await startSoloMatch(page);
 
   await page.keyboard.down(key("move-right"));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // hold
   await page.keyboard.up(key("move-right"));
-  // Give the stop intent time to reach the server and come back.
-  await page.waitForTimeout(500);
+  // The stop intent reaches the server and comes back.
+  await stillCamera(page);
 
   const stopped = await arenaShot(page, canvas);
   await page.waitForTimeout(700);
@@ -514,7 +518,7 @@ test("a skill the player cannot afford is refused rather than cast", async ({ pa
   for (let i = 0; i < 20; i += 1) {
     await page.keyboard.press(skillKey(i % 8));
   }
-  await page.waitForTimeout(500);
+  await expect(page.locator(".hud-message")).toHaveClass(/is-visible/);
 
   expect(await readEnergy(page)).toBeGreaterThanOrEqual(0);
   await expect(page.locator("#viewport canvas:not(.compass)")).toBeVisible();
@@ -629,10 +633,9 @@ test("clicking the ground walks there, round a wall, and stops (#310)", async ({
   const empty = await spotShot(page, canvas, goal);
 
   await canvas.click({ position: await matchPoint(page, canvas, goal) });
-  // The marker there fades in 0.4 s; the walk round the wall takes about 3 s.
+  // The walk round the wall takes about 3 s.
   // One shot of a page the walk keeps busy has taken ~38 s on a
   // loaded software renderer, so each poll's window outlasts a slow sample (#3866).
-  await page.waitForTimeout(600);
   await expect
     .poll(async () => (await spotShot(page, canvas, goal)).equals(empty), { timeout: 60_000 })
     .toBe(false);
@@ -1236,7 +1239,7 @@ test("a click on the compass pings, and a drag on it draws a line gone by 4 s la
   await page.mouse.down();
   for (let step = 1; step <= 8; step += 1) {
     await page.mouse.move(x - 40 + step * 10, y + step * 3, { steps: 2 });
-    await page.waitForTimeout(40);
+    await page.waitForTimeout(40); // hold
   }
   await page.mouse.up();
   await expect(stage).toHaveAttribute("data-calls", /\/[1-9]\d*$/);

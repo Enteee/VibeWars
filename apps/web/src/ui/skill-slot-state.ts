@@ -139,7 +139,7 @@ export function paintKnockdown(bar: HTMLElement, remaining: number): void {
 export function slotAffordable(slot: SkillSlot, self: PlayerSnapshot, adrenaline: number): boolean {
   return slot.adrenalineCost > 0
     ? adrenaline >= slot.adrenalineCost * ADRENALINE_PER_STRIKE
-    : self.energy >= slot.energyCost;
+    : self.energy !== undefined && self.energy >= slot.energyCost;
 }
 
 /**

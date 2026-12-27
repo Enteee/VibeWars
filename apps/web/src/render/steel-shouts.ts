@@ -36,6 +36,7 @@
  * No amount drives a look.
  */
 
+import { GROUND_ART_LOOK } from "./ground-effect-look.js";
 import { TURN, capped } from "./signature-kit.js";
 import type {
   ImpactArt,
@@ -60,6 +61,7 @@ import {
   RIM_IN,
   RIM_OUT,
   SLIVER_SPAN,
+  type Spine,
   THREAD_SPAN,
   TOP_FREE,
   UP,
@@ -67,6 +69,7 @@ import {
   POLE_HALF,
   wrap,
 } from "./steel-signets.js";
+import { PARAGON_GOLD } from "./steel-spears.js";
 import { FADE_SECONDS, spentOf } from "./steel-stances.js";
 import {
   ELITE_GOLD,
@@ -81,24 +84,75 @@ import {
 
 /**
  * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
- * in and bracket, the two self shouts' capped bar and sawtooth (#5630), and
- * "For Great Justice!"'s crossed blades (#5650).
+ * in and bracket, the two self shouts' capped bar and sawtooth (#5630),
+ * "For Great Justice!"'s crossed blades (#5650), Leadership's crest, and
+ * the cup of a chant that waits for its bearer (#5974, #5989): a filled bowl
+ * open outward with a gold bead in it.
  */
-export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice";
+export type RallyKind =
+  "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice" | "cup" | CrestKind;
+
+/**
+ * Leadership's crest in its three states (#5937, `steel-echoes.ts`): a
+ * filled spearhead, bare, hot-tipped, or walled between two posts.
+ */
+export type CrestKind = "bare" | "hot" | "walled";
 
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
  * each one's shape. Only those with a look: an id here that paints nothing
- * would take the plate from the one that does.
+ * would take the plate from the one that does. The Paragon's Command and
+ * Leadership shouts (#5889, #5932, `steel-commands.ts`), anthems (#5923,
+ * `steel-chants.ts`), Leadership chants (#5937), Motivation chants (#5974,
+ * #5975, #5976, `steel-motivation.ts`) and shouts (#5984, `steel-finales.ts`)
+ * and the two chants of no attribute (#5989, `steel-remedies.ts`) share it, so
+ * a body under both professions wears one plate.
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
+  ["anthem-of-disruption", "fear"],
+  ["anthem-of-envy", "fear"],
+  ["anthem-of-flame", "hot"],
+  ["anthem-of-fury", "bare"],
+  ["anthem-of-guidance", "fear"],
+  ["anthem-of-weariness", "fear"],
+  ["aria-of-restoration", "cup"],
+  ["aria-of-zeal", "cup"],
+  ["ballad-of-restoration", "cup"],
+  ["brace-yourself", "shields"],
+  ["cant-touch-this", "shields"],
   ["charge", "charge"],
+  ["chorus-of-restoration", "cup"],
+  ["crippling-anthem", "fear"],
+  ["defensive-anthem", "walled"],
+  ["energizing-chorus", "cup"],
+  ["fall-back", "charge"],
   ["fear-me", "fear"],
+  ["find-their-weakness", "fear"],
   ["for-great-justice", "justice"],
+  ["go-for-the-eyes", "fear"],
+  ["godspeed", "charge"],
+  ["help", "limit"],
+  ["hexbreaker-aria", "cup"],
+  ["incoming", "charge"],
+  ["its-just-a-flesh-wound", "charge"],
+  ["lead-the-way", "charge"],
+  ["lyric-of-purification", "cup"],
+  ["lyric-of-zeal", "cup"],
+  ["make-haste", "charge"],
+  ["never-surrender", "limit"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["song-of-concentration", "cup"],
+  ["song-of-power", "cup"],
+  ["song-of-purification", "cup"],
+  ["song-of-restoration", "cup"],
+  ["stand-your-ground", "shields"],
+  ["the-power-is-yours", "cup"],
+  ["theyre-on-fire", "shields"],
   ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],
+  ["we-shall-return", "limit"],
+  ["zealous-anthem", "cup"],
 ]);
 
 /** The plate's half-width round the rim, rad. */
@@ -116,18 +170,42 @@ const GLYPH_AT = 2.5;
 const HAIR_AT = 4.0;
 /** How much of the plate's width its lit edge and hairline run. */
 const LIT_SHARE = 0.8;
+/** How far a spine stops short of each end of the plate, or of a broken half, rad. */
+const SPINE_SHORT = 0.03;
+/** A chant's two spines (#5923): how far each runs either side of the plate's middle, and its width, u. */
+export const SUNG_OFF = 0.9;
+export const SUNG_SPINE = 0.9;
 const OUTLINE = 0.8;
 const EDGE = 0.5;
 const ENGRAVE = 0.75;
 const HAIR = 0.5;
 const MOVING_WIDTH = 0.9;
+/** How far each post of the walled crest stands from the spearhead's middle, u. */
+const POST_AT = 1.6;
+/** The hot crest's tip: the fire pool's own colour. */
+const HOT_TIP = GROUND_ART_LOOK.fire.pool;
+/** The cup's bowl, how far its lip stands out from the plate's middle, and the bead in it, u. */
+export const BOWL = 2.1;
+export const LIP = 0.7;
+export const BEAD = 1.4;
+const BEAD_RIM = 0.35;
+/** The bead's lit core, as a share of it. */
+const BEAD_CORE = 0.45;
+/** A swelling bead (#5976): its size at the widest, and how long it takes there and back, s. */
+export const SWELL = 1.5;
+export const SWELL_SECONDS = 2;
+const BOWL_STEPS = 8;
 const ARC_STEPS = 6;
 /** The break's life, s; its first gap and its slide along the rim, rad; how much the halves fade. */
 export const BREAK_SECONDS = 0.25;
 const BREAK_GAP = 0.04;
 export const BREAK_SLIDE = 0.2;
-const BREAK_FADE = 0.8;
+export const BREAK_FADE = 0.8;
 const CRACK = 0.9;
+/** The bead taken: how far behind it its tail reaches, as a share of its run, and the tail's width, u, and alpha. */
+const TAIL = 0.35;
+const TAIL_WIDE = 1.3;
+const TAIL_ALPHA = 0.9;
 
 /** The plate's owner among `worn`: the first rally id in it, as the renderer sorts it. */
 export function rallyOwner(worn: readonly string[]): string | undefined {
@@ -250,18 +328,20 @@ function paintSkin(
   painter.strokePoints(points, true);
 }
 
-/**
- * The engraved shape's strokes on a plate at `a`, in iron: each a run of
- * points `x` along the rim and `y` out from the body, u, round its middle.
- */
-export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[][] {
+/** Places a shape on a plate at `a`: `x` along the rim and `y` out from the body, u, round its middle. */
+function plateSpot(frame: OnBodyFrame, a: number): (x: number, y: number) => Point {
   const mid = on(frame.at, frame.radius - GLYPH_AT, a);
   const out = { x: Math.cos(a), y: Math.sin(a) };
   const along = { x: -Math.sin(a), y: Math.cos(a) };
-  const p = (x: number, y: number): Point => ({
+  return (x, y) => ({
     x: mid.x + along.x * x + out.x * y,
     y: mid.y + along.y * x + out.y * y,
   });
+}
+
+/** The engraved shape's strokes on a plate at `a`, in iron. */
+export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[][] {
+  const p = plateSpot(frame, a);
   if (kind === "watch") {
     const ring: Point[] = [];
     for (let index = 0; index <= 12; index += 1) {
@@ -291,54 +371,149 @@ export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[]
       [p(-1.5, 1.1), p(1.5, -1.1)],
     ];
   }
+  if (kind === "walled") {
+    return [
+      [p(-POST_AT, -1.1), p(-POST_AT, 1.1)],
+      [p(POST_AT, -1.1), p(POST_AT, 1.1)],
+    ];
+  }
+  if (kind === "bare" || kind === "hot" || kind === "cup") {
+    return [];
+  }
   return [[p(-1.8, -0.7), p(-0.9, 0.9), p(0, -0.7), p(0.9, 0.9), p(1.8, -0.7)]];
 }
 
-/** The eye's iron pupil on a plate at `a`. */
-function pupilOf(frame: OnBodyFrame, a: number): Point[] {
-  const mid = on(frame.at, frame.radius - GLYPH_AT, a);
-  const out = { x: Math.cos(a), y: Math.sin(a) };
-  const along = { x: -Math.sin(a), y: Math.cos(a) };
-  return [
-    [-0.35, -0.35],
-    [0.35, -0.35],
-    [0.35, 0.35],
-    [-0.35, 0.35],
-  ].map(([x = 0, y = 0]) => ({
-    x: mid.x + along.x * x + out.x * y,
-    y: mid.y + along.y * x + out.y * y,
-  }));
+/** The shape's filled parts on a plate at `a`: the eye's pupil, the crest's spearhead and its hot tip, the cup's bowl. */
+function fillsOf(
+  kind: RallyKind,
+  frame: OnBodyFrame,
+  a: number,
+): { points: Point[]; colour: number }[] {
+  const p = plateSpot(frame, a);
+  if (kind === "watch") {
+    const pupil = [p(-0.35, -0.35), p(0.35, -0.35), p(0.35, 0.35), p(-0.35, 0.35)];
+    return [{ points: pupil, colour: IRON }];
+  }
+  if (kind === "bare" || kind === "hot" || kind === "walled") {
+    const head = [p(0, 1.3), p(0.8, 0), p(0, -1.3), p(-0.8, 0)];
+    const tip = [p(0, 1.3), p(0.5, 0.5), p(-0.5, 0.5)];
+    return [
+      { points: head, colour: IRON },
+      ...(kind === "hot" ? [{ points: tip, colour: HOT_TIP }] : []),
+    ];
+  }
+  if (kind === "cup") {
+    const bowl = Array.from({ length: BOWL_STEPS + 1 }, (_, index) => {
+      const q = Math.PI * (1 + index / BOWL_STEPS);
+      return p(Math.cos(q) * BOWL, LIP + Math.sin(q) * BOWL);
+    });
+    return [{ points: bowl, colour: IRON }];
+  }
+  return [];
 }
 
-/** Whether `kind`'s plate lights its outer edge while the body moves. */
-function movesLit(kind: RallyKind): boolean {
-  return kind === "charge" || kind === "retreat";
+/** The cup's bead at `p`, `swell` times its size: gold in an iron rim, its core lit. The Motivation echoes' arc wears it too (#5983). */
+export function paintBead(painter: SignaturePainter, p: Point, alpha: number, swell = 1): void {
+  const radius = BEAD * swell;
+  painter.fillStyle(IRON, alpha);
+  painter.fillCircle(p.x, p.y, radius + BEAD_RIM);
+  painter.fillStyle(PARAGON_GOLD, alpha);
+  painter.fillCircle(p.x, p.y, radius);
+  painter.fillStyle(SPARK, alpha);
+  painter.fillCircle(p.x, p.y, radius * BEAD_CORE);
 }
 
-/** One plate of `kind` centred on `a`: the skin, its lit edge, the shape, Charge's hairline and the moving edge. */
+/** How large a swelling bead stands at `frame`: 1 to `SWELL` and back; at rest under reduced motion. */
+export function swellOf({ clock, reducedMotion }: OnBodyFrame): number {
+  const turn = (clock / SWELL_SECONDS) * 2 * Math.PI;
+  return reducedMotion ? 1 : 1 + ((SWELL - 1) * (1 - Math.cos(turn))) / 2;
+}
+
+/** What a plate wears beside its shape, and when its end is the break. */
+export interface RallyLook {
+  /** A's gold hairline along the inner edge: the elites'. */
+  readonly hairline: boolean;
+  /** Whether the outer edge lights while the body moves. */
+  readonly movingEdge: boolean;
+  /** Whether the end `frame` breaks the plate, rather than fading it. */
+  readonly breaks: (frame: OnBodyFrame) => boolean;
+  /** Whether the end `frame` takes the cup's bead to the chest (#5974): what the chant kept, received. */
+  readonly taken?: (frame: OnBodyFrame) => boolean;
+  /** Whether the cup's bead swells while worn (#5976): the chant that pays all the while. */
+  readonly swells?: boolean;
+  /** The line along the plate's middle, under the shape: the Paragon's (#5889). */
+  readonly spine?: Spine;
+  /** Whether the spine is a chant's two lines for one (#5923). */
+  readonly sung?: boolean;
+}
+
+/** The Warrior's look for `kind`: Charge's hairline, Charge's and Retreat's moving edge, Watch Yourself!'s break. */
+function warriorLook(kind: RallyKind): RallyLook {
+  return {
+    hairline: kind === "charge",
+    movingEdge: kind === "charge" || kind === "retreat",
+    breaks: (frame) => kind === "watch" && spentOf(frame),
+  };
+}
+
+/** `look`'s spine along the middle of the steel between `a0` and `a1`; a chant's two, either side of it. */
+function paintSpine(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  { spine, sung = false }: RallyLook,
+  a0: number,
+  a1: number,
+  alpha: number,
+): void {
+  if (spine === undefined) {
+    return;
+  }
+  for (const off of sung ? [-SUNG_OFF, SUNG_OFF] : [0]) {
+    const r = frame.radius - GLYPH_AT + off;
+    stroke(
+      painter,
+      arc(frame.at, r, a0 + SPINE_SHORT, a1 - SPINE_SHORT, ARC_STEPS),
+      sung ? SUNG_SPINE : spine.width,
+      spine.colour,
+      alpha,
+    );
+  }
+}
+
+/**
+ * One plate of `kind` centred on `a`: the skin, its spine, its lit edge, the
+ * shape, the hairline and the moving edge; `emptied`, a cup whose bead has gone.
+ */
 function paintPlate(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   kind: RallyKind,
+  look: RallyLook,
   a: number,
   alpha: number,
+  emptied = false,
 ): void {
   const c = frame.at;
   const r = frame.radius;
   paintSkin(painter, frame, a - PLATE_HALF, a + PLATE_HALF, alpha);
+  paintSpine(painter, frame, look, a - PLATE_HALF, a + PLATE_HALF, alpha);
   const lit = PLATE_HALF * LIT_SHARE;
   stroke(painter, arc(c, r - LIT_AT, a - lit, a + lit, ARC_STEPS), EDGE, STEEL_EDGE, alpha);
   for (const line of glyphOf(kind, frame, a)) {
     stroke(painter, line, ENGRAVE, IRON, alpha);
   }
-  if (kind === "watch") {
-    painter.fillStyle(IRON, alpha);
-    painter.fillPoints(pupilOf(frame, a), true);
+  for (const { points, colour } of fillsOf(kind, frame, a)) {
+    painter.fillStyle(colour, alpha);
+    painter.fillPoints(points, true);
   }
-  if (kind === "charge") {
+  if (kind === "cup" && !emptied) {
+    const swell = look.swells === true ? swellOf(frame) : 1;
+    paintBead(painter, plateSpot(frame, a)(0, LIP), alpha, swell);
+  }
+  if (look.hairline) {
     stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
   }
-  if (frame.moving !== undefined && movesLit(kind)) {
+  if (frame.moving !== undefined && look.movingEdge) {
     stroke(
       painter,
       arc(c, r - MOVING_AT, a - PLATE_HALF, a + PLATE_HALF, ARC_STEPS),
@@ -354,10 +529,11 @@ function paintRally(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   kind: RallyKind,
+  look: RallyLook,
   alpha: number,
 ): void {
   for (const { angle, share } of rallyPlaces(frame.facing)) {
-    paintPlate(painter, frame, kind, angle, alpha * share);
+    paintPlate(painter, frame, kind, look, angle, alpha * share);
   }
 }
 
@@ -373,7 +549,7 @@ function slideOf(a: number, way: number, gap: number): number {
 
 /**
  * The break at `a`, `k` 0..1 through its 250 ms: the plate split across its
- * middle, an iron-dark crack for the first half, the halves sliding apart
+ * middle, `look`'s spine with it, an iron-dark crack for the first half, the halves sliding apart
  * along the rim and fading, never into the rim's top. Nothing thrown off
  * the body.
  */
@@ -383,6 +559,7 @@ function paintBreak(
   a: number,
   k: number,
   alpha: number,
+  look: RallyLook,
 ): void {
   const gap = BREAK_GAP + BREAK_SLIDE * k;
   const fade = alpha * (1 - k * BREAK_FADE);
@@ -390,6 +567,8 @@ function paintBreak(
   const high = slideOf(a, 1, gap);
   paintSkin(painter, frame, a - PLATE_HALF - low, a - low, fade);
   paintSkin(painter, frame, a + high, a + PLATE_HALF + high, fade);
+  paintSpine(painter, frame, look, a - PLATE_HALF - low, a - low, fade);
+  paintSpine(painter, frame, look, a + high, a + PLATE_HALF + high, fade);
   if (k < 0.5) {
     const c = frame.at;
     const r = frame.radius;
@@ -400,6 +579,38 @@ function paintBreak(
     ];
     stroke(painter, crack, CRACK, IRON_DARK, alpha * (1 - k));
   }
+}
+
+/** The bead run in to `at` from `from` u out at angle `a`, `k` 0..1 through its way, its gold tail behind it. */
+export function paintBeadRun(
+  painter: SignaturePainter,
+  at: Point,
+  from: number,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  const run = (share: number): Point => on(at, from * (1 - Math.max(0, share)), a);
+  stroke(painter, [run(k - TAIL), run(k)], TAIL_WIDE, PARAGON_GOLD, TAIL_ALPHA * alpha);
+  paintBead(painter, run(k), alpha);
+}
+
+/**
+ * The bead taken from the plate at `a`, `k` 0..1 through its 250 ms: the
+ * bead runs from the cup to the chest with a gold tail, the empty plate going
+ * out behind it. Nothing snaps.
+ */
+function paintTaken(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  kind: RallyKind,
+  look: RallyLook,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  paintPlate(painter, frame, kind, look, a, alpha * (1 - k * BREAK_FADE), true);
+  paintBeadRun(painter, frame.at, frame.radius - GLYPH_AT + LIP, a, k, alpha);
 }
 
 /** Whether the end frame's `worn` holds a rally id besides its own: the next owner takes the plate. */
@@ -415,35 +626,47 @@ function rallyBounds(x: number, y: number, _tall: number, radius: number) {
 
 /**
  * A party shout's worn look (#5629): `kind`'s plate on the rim while its
- * status owns it, and its end, Watch Yourself!'s break or C2's fade.
+ * status owns it, and its end: the break or the bead taken where `look` says
+ * so, or C2's fade.
  */
-export function rally(kind: RallyKind): OnBodyArt {
+export function rally(kind: RallyKind, look: RallyLook = warriorLook(kind)): OnBodyArt {
   return {
     paintUnder() {
       // The plate is on the rim, over the body.
     },
     paintOver(painter, frame) {
       if (rallyOwner(frame.worn) === frame.statusId) {
-        paintRally(painter, frame, kind, 1);
+        paintRally(painter, frame, kind, look, 1);
       }
     },
     bounds: rallyBounds,
     end: {
       seconds: FADE_SECONDS,
       paint(painter, frame, t) {
-        if (kind === "watch" && spentOf(frame)) {
+        if (look.breaks(frame)) {
           const age = t * FADE_SECONDS;
           if (age > BREAK_SECONDS) {
             return;
           }
           const k = frame.reducedMotion ? 0 : age / BREAK_SECONDS;
           for (const { angle, share } of rallyPlaces(frame.facing)) {
-            paintBreak(painter, frame, angle, k, share);
+            paintBreak(painter, frame, angle, k, share, look);
+          }
+          return;
+        }
+        if (look.taken?.(frame) === true) {
+          const age = t * FADE_SECONDS;
+          if (age > BREAK_SECONDS) {
+            return;
+          }
+          const k = frame.reducedMotion ? 1 : age / BREAK_SECONDS;
+          for (const { angle, share } of rallyPlaces(frame.facing)) {
+            paintTaken(painter, frame, kind, look, angle, k, share);
           }
           return;
         }
         if (!frame.reducedMotion && !othersWorn(frame)) {
-          paintRally(painter, frame, kind, 1 - t);
+          paintRally(painter, frame, kind, look, 1 - t);
         }
       },
     },

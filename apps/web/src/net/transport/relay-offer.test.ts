@@ -218,7 +218,7 @@ afterEach(() => {
 describe("what goes over a lobby's relay topic (#2527)", () => {
   it("opens an ask and a seal under the lobby key they went under", async () => {
     const { pub } = await newJoinerKey();
-    const ask: TopicMessage = { kind: "ask", peerId: JOINER, pub };
+    const ask: TopicMessage = { kind: "ask", peerId: JOINER, pub, at: NOW };
     expect(await openEnvelope(await sealEnvelope(ask, ROOM.key, iv()), ROOM.key)).toEqual(ask);
     const seal: TopicMessage = {
       kind: "seal",
@@ -237,7 +237,11 @@ describe("what goes over a lobby's relay topic (#2527)", () => {
 
   it("does not open under another lobby's key, or with one byte changed", async () => {
     const { pub } = await newJoinerKey();
-    const content = await sealEnvelope({ kind: "ask", peerId: JOINER, pub }, ROOM.key, iv());
+    const content = await sealEnvelope(
+      { kind: "ask", peerId: JOINER, pub, at: NOW },
+      ROOM.key,
+      iv(),
+    );
     expect(await openEnvelope(content, OTHER_KEY)).toBeUndefined();
     const bytes = Uint8Array.from(atob(content), (char) => char.charCodeAt(0));
     bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 1;
@@ -254,10 +258,12 @@ describe("what goes over a lobby's relay topic (#2527)", () => {
     const { pub } = await newJoinerKey();
     const seal = { to: "0".repeat(32), epk: "AAAA", iv: "AAAA", ct: "AAAA" };
     const malformed: unknown[] = [
-      { kind: "ask", peerId: "", pub },
-      { kind: "ask", peerId: "p".repeat(65), pub },
-      { kind: "ask", peerId: JOINER, pub: pub.slice(1) },
-      { kind: "ask", peerId: JOINER, pub: `${pub.slice(1)}+` },
+      { kind: "ask", peerId: "", pub, at: NOW },
+      { kind: "ask", peerId: "p".repeat(65), pub, at: NOW },
+      { kind: "ask", peerId: JOINER, pub: pub.slice(1), at: NOW },
+      { kind: "ask", peerId: JOINER, pub: `${pub.slice(1)}+`, at: NOW },
+      { kind: "ask", peerId: JOINER, pub },
+      { kind: "ask", peerId: JOINER, pub, at: String(NOW) },
       { kind: "seal", seal: { ...seal, to: "z".repeat(32) } },
       { kind: "seal", seal: { ...seal, to: "0".repeat(31) } },
       { kind: "seal", seal: { ...seal, ct: "not base64url!" } },
@@ -268,7 +274,7 @@ describe("what goes over a lobby's relay topic (#2527)", () => {
     ];
     // The well-formed ones open, so it is the shape that is refused.
     expect(
-      await openEnvelope(await sealRaw({ kind: "ask", peerId: JOINER, pub }), ROOM.key),
+      await openEnvelope(await sealRaw({ kind: "ask", peerId: JOINER, pub, at: NOW }), ROOM.key),
     ).toBeDefined();
     expect(await openEnvelope(await sealRaw({ kind: "seal", seal }), ROOM.key)).toBeDefined();
     for (const value of malformed) {
@@ -287,7 +293,7 @@ describe("a lobby host's ear for asks (#2527)", () => {
       (peerId, joinerPub) => heard.push([peerId, joinerPub]),
       deps(relay.openSocket, () => NOW),
     );
-    const ask: TopicMessage = { kind: "ask", peerId: JOINER, pub };
+    const ask: TopicMessage = { kind: "ask", peerId: JOINER, pub, at: NOW };
     relay.publish(await topicEvent(ask));
     await settle();
     expect(heard).toEqual([]);
@@ -295,7 +301,7 @@ describe("a lobby host's ear for asks (#2527)", () => {
     asks.follow(true);
     await settle();
     relay.publish(await topicEvent(ask));
-    relay.publish(await topicEvent({ kind: "ask", peerId: "other", pub }, OTHER_KEY));
+    relay.publish(await topicEvent({ kind: "ask", peerId: "other", pub, at: NOW }, OTHER_KEY));
     relay.publish(
       await topicEvent({
         kind: "seal",
@@ -679,10 +685,10 @@ describe("a joiner's relay offers (#2527)", () => {
     const relay = fakeRelay();
     let now = NOW;
     const key = await newJoinerKey();
-    const heard: [string, string][] = [];
+    const heard: [string, string, number][] = [];
     const asks = watchRelayAsks(
       ROOM,
-      (peerId, pub) => heard.push([peerId, pub]),
+      (peerId, pub, at) => heard.push([peerId, pub, at]),
       deps(relay.openSocket, () => now),
     );
     asks.follow(true);
@@ -695,13 +701,13 @@ describe("a joiner's relay offers (#2527)", () => {
       joiner(key),
     );
     await settle();
-    expect(heard).toEqual([[JOINER, key.pub]]);
+    expect(heard).toEqual([[JOINER, key.pub, NOW]]);
     now += TICKET_HEARTBEAT_MS;
     vi.advanceTimersByTime(TICKET_HEARTBEAT_MS);
     await settle();
     expect(heard).toEqual([
-      [JOINER, key.pub],
-      [JOINER, key.pub],
+      [JOINER, key.pub, NOW],
+      [JOINER, key.pub, NOW + TICKET_HEARTBEAT_MS],
     ]);
 
     offers.listed([]);

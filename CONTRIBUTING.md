@@ -27,6 +27,7 @@ pnpm run ci            # format:check + lint + typecheck + test + build, in orde
 pnpm run bench:ticks   # time MatchSimulation.step on a dense field: p50/p95/max (#542)
                        # BENCH_CROWD=followers: 32 minions walking back round its pillars (#1157)
                        # BENCH_CROWD=casters: 16 bodies using their bars; BENCH_SKILLS=id,... fills them (#1588)
+                       # BENCH_CROWD=bots: 8v8 of bots playing starter builds (#5795)
 pnpm run readme:shots  # retake the README's four screenshots in docs/media/ (#1347)
 node scripts/assets/map-shot.mjs <map-id> <out-dir>  # the whole map as the player sees it, tiled and stitched (#4664); --at x,y for one shot; --zoom close,near,wide|all, --combat for a fight at --tick, --reduced-motion (#4923, docs/art/map-2/)
 pnpm docs:diagrams  # redraw the diagrams in docs/player/img/ with the game's renderer (#3557); rerun after a map changes

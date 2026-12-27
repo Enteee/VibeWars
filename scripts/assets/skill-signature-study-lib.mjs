@@ -65,8 +65,8 @@ export const poly = (pts, fill, a, extra = "") =>
   `<polygon points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="${fill}" fill-opacity="${f(a)}" ${extra}/>`;
 
 /** @param {Array<[number, number]>} pts @param {string} stroke @param {number} w @param {number} a @param {string} [extra] more attributes, e.g. a dash */
-export const line = (pts, stroke, w, a, extra = "") =>
-  `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+export const line = (pts, stroke, w, a, extra = "", cap = "round") =>
+  `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="${cap}" stroke-linejoin="round"${extra}/>`;
 
 /** Every string text() has emitted, by element id, so render() can name the ones that overflow. */
 /** @type {Map<string, string>} */

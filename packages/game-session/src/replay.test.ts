@@ -233,10 +233,11 @@ describe("a match's replay (#3572)", () => {
       const self = (): number =>
         local.getSnapshot().players.find((player) => player.sessionId === local.selfSessionId)?.x ??
         Number.NaN;
-      // Three a tick is the 60 a second the host handles, each as long as
-      // a message goes: far more than one player's share of the replay.
-      const flood: ClientIntent = { kind: "target", targetSessionId: "x".repeat(15_000) };
+      // Three a tick is the 60 a second the host handles, each naming as
+      // long an id as an intent may: far more than one player's share of the replay.
+      const flood: ClientIntent = { kind: "target", targetSessionId: "x".repeat(64) };
       for (let tick = 0; tick < 200; tick += 1) {
+        local.sendIntent(flood);
         local.sendIntent(flood);
         local.sendIntent(flood);
         await match.step(TICK_SECONDS);

@@ -384,9 +384,10 @@ export function stealCasterBounds(hand: Point): Box {
  * holds the foe it stole from and the bearer it healed. Ash runs along the
  * ground from the foe's feet to the bearer's and the mend climbs the
  * bearer, its crescent lit there for the first 0.3 s. A bearer at full
- * Health has no hit: no run.
+ * Health has no hit: no run, and the foe keeps the generic burst (#5935).
  */
 const NIGHTMARE_STEAL: ImpactArt = {
+  takes: (strike) => stealBetween(strike) !== undefined,
   life: (frame) => (stealBetween(frame) === undefined ? 0 : STEAL_SECONDS),
   paintGround(painter, frame) {
     const steal = stealBetween(frame);

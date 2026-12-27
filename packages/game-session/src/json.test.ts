@@ -2,6 +2,7 @@ import type {
   PeerHello,
   PeerWelcome,
   WireCombatBatch,
+  WireRosterPart,
   WireSnapshotPart,
 } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import { createMemoryNetwork } from "./memory-transport.js";
 
 declare const welcome: PeerWelcome;
 declare const hello: PeerHello;
+declare const roster: WireRosterPart;
 declare const snapshot: WireSnapshotPart;
 declare const combat: WireCombatBatch;
 
@@ -24,6 +26,7 @@ describe("Transport.send's JSON check", () => {
     const sendAll = (): void => {
       peer.send("welcome", welcome);
       peer.send("hello", hello);
+      peer.send("roster", roster);
       peer.send("snapshot", snapshot);
       peer.send("combat", combat);
       peer.send("intent", { kind: "move", dirX: 1, dirY: 0 });

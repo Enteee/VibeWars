@@ -882,6 +882,8 @@ export interface SpearLook extends SpearShot {
   /** The payoff over the standing spear and its dot: board B's riders. */
   readonly rider?: SpearPayoff;
   readonly crit: boolean;
+  /** Whether the bite leaves no standing spear: Spear Swipe's, swung at arm's length. */
+  readonly noStand?: true;
   /** Whether an interrupt pins the hand in place of the bite: Disrupting Throw's. */
   readonly pins?: true;
   /** Whether the hit lands low: Maiming Spear's when it set it Crippled. */
@@ -913,7 +915,9 @@ export function paintSpearLand(
     }
     paintChips(painter, land, alpha);
     look.payoff?.(painter, frame, land);
-    paintStanding(painter, land, look.elite, alpha);
+    if (look.noStand !== true) {
+      paintStanding(painter, land, look.elite, alpha);
+    }
     if (look.tear?.(land) === true) {
       paintTear(painter, land, tearAlpha(frame.age, frame.reducedMotion));
     } else {
@@ -1051,6 +1055,25 @@ export const HOLY_SPEAR = capped({
   },
 });
 
+// --- The swipe (#5932) ------------------------------------------------------------------
+
+/** Spear Swipe's shot: a real one, but swung at arm's length, so nothing of it is drawn. */
+const NO_FLIGHT: ProjectileArt = {
+  noSprite: true,
+  paintGround() {
+    // Nothing flies.
+  },
+  paintAir() {
+    // Nothing flies.
+  },
+};
+
+/** Spear Swipe (#5932): the bite with no standing spear; the Dazed cue is the renderer's. */
+export const SPEAR_SWIPE = capped({
+  projectile: NO_FLIGHT,
+  impact: land({ ...PLAIN_SPEAR, noStand: true }),
+});
+
 export const STEEL_SPEARS_SIGNATURES: SignatureTable = {
   // Spear Mastery board A, the wounds (#5734).
   "paragon.barbed-spear": BARBED_SPEAR,
@@ -1073,4 +1096,6 @@ export const STEEL_SPEARS_SIGNATURES: SignatureTable = {
   "paragon.swift-javelin": SWIFT_JAVELIN,
   "paragon.spear-of-redemption": SPEAR_OF_REDEMPTION,
   "paragon.holy-spear": HOLY_SPEAR,
+  // Leadership board F, the swipe (#5932).
+  "paragon.spear-swipe": SPEAR_SWIPE,
 };

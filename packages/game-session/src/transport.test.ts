@@ -1,17 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createMemoryNetwork } from "./memory-transport.js";
-import { MAX_MESSAGE_BYTES, messageBytes, sizeChecked } from "./transport.js";
+import { MAX_MESSAGE_BYTES, messageBytes, oversizedSend, textBytes } from "./transport.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    queueMicrotask(resolve);
+describe("textBytes", () => {
+  it.each([
+    "",
+    "ascii {}",
+    "é ß ж",
+    "€ 剣 \uffff",
+    "😀 a 🗡",
+    "\ud800 x",
+    "x \udc00",
+    "\ud800\ud800",
+  ])("is what TextEncoder says of %j", (text) => {
+    expect(textBytes(text)).toBe(new TextEncoder().encode(text).length);
   });
-}
+});
 
 describe("messageBytes", () => {
   it("counts UTF-8 bytes of the JSON, not characters", () => {
@@ -20,23 +28,15 @@ describe("messageBytes", () => {
   });
 });
 
-describe("sizeChecked (#403)", () => {
-  it("says once per channel when a message is over the limit, and still sends it", async () => {
+describe("oversizedSend (#403)", () => {
+  it("says once per channel when a message is over the limit", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const network = createMemoryNetwork();
-    const host = sizeChecked(network.join());
-    const peer = network.join();
-    const got: unknown[] = [];
-    peer.on("snapshot", (data) => got.push(data));
-
-    const big = "x".repeat(MAX_MESSAGE_BYTES);
-    host.send("snapshot", big);
-    host.send("snapshot", big);
-    host.send("combat", big);
-    host.send("intent", "small");
-    await settle();
-
-    expect(got).toEqual([big, big]);
+    const check = oversizedSend();
+    check("snapshot", MAX_MESSAGE_BYTES);
+    expect(error).not.toHaveBeenCalled();
+    check("snapshot", MAX_MESSAGE_BYTES + 1);
+    check("snapshot", MAX_MESSAGE_BYTES + 1);
+    check("combat", MAX_MESSAGE_BYTES + 1);
     expect(error).toHaveBeenCalledTimes(2);
     expect(error.mock.calls[0]?.[0]).toMatch(/a snapshot message is \d+ bytes/);
     expect(error.mock.calls[1]?.[0]).toMatch(/a combat message is \d+ bytes/);

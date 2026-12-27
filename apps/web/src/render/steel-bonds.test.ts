@@ -9,7 +9,15 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { hit, inkOf, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
+import {
+  hit,
+  inkOf,
+  marks,
+  onBody,
+  strike,
+  strikeSent,
+  type Mark,
+} from "./signatures/test-support.js";
 import { STACK_STEP, creatureSlices, stackLifts } from "./sprite-stack.js";
 import { OVER_HEAD } from "./steel-arrows.js";
 import { CALL_OF, FEED_SECONDS, bandOf, collarPainter, fangOf } from "./steel-bonds.js";
@@ -346,6 +354,37 @@ describe("Strike as One's payoff", () => {
   it("draws nothing on the pet's bleed", () => {
     expect(ground(impactOf(AS_ONE), rider("bleeding", PET))).toEqual([]);
     expect(air(impactOf(AS_ONE), rider("bleeding", PET))).toEqual([]);
+  });
+
+  describe("declines a message it does not draw (#5935)", () => {
+    const given = <S extends string>(targetId: string, statusId: S) =>
+      ({ kind: "status-applied", targetId, statusId, durationSeconds: 10 }) as const;
+
+    it("declines the pet's bleed", () => {
+      expect(strikeSent(AS_ONE, [given("foe", "bleeding")])).toBeUndefined();
+    });
+
+    it("takes the Ranger's crippling hit, which it draws", () => {
+      expect(strikeSent(AS_ONE, [given("foe", "crippled")])).toBeDefined();
+      expect(ground(impactOf(AS_ONE), rider("crippled", RANGER))).not.toEqual([]);
+    });
+
+    it("takes the cast, with a pet and without", () => {
+      const used = {
+        kind: "skill-used",
+        casterId: "me",
+        skillId: AS_ONE,
+        targetId: "foe",
+      } as const;
+      const own = given("me", "strike-as-one");
+      for (const events of [
+        [used, given("pet", "strike-as-one-pet"), own],
+        [used, own],
+      ]) {
+        const cast = strikeSent(AS_ONE, events);
+        expect(cast?.hits.find((struck) => struck.id === "foe")?.targeted).toBe(true);
+      }
+    });
   });
 });
 

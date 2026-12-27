@@ -18,6 +18,13 @@ export const RELAY_ADMIT_WINDOW_MS = 10_000;
 /** An admitted ask that did not seat is not admitted again for this long. */
 export const RELAY_READMIT_MS = 5 * 60 * 1000;
 
+/**
+ * An ask stamped further than this from the host's clock, either way, is
+ * not admitted (#5804): anyone on the Nostr relays can send an old one
+ * again. Twice `RELAY_ADMIT_MS`, with room for a phone's clock a minute off.
+ */
+export const RELAY_ASK_SKEW_MS = 60_000;
+
 /** The host stays in its relay rooms this long after the last admit ends. */
 export const RELAY_ROOMS_LINGER_MS = 60_000;
 
@@ -39,8 +46,11 @@ export interface RelayAdmission {
    * `peerId` asked with `pub` at `nowMs`: the admit to tell every member,
    * or `undefined`. Keyed on the pair, so an invite holder re-asking with
    * a joiner's peer id and its own key never blocks the joiner's.
+   *
+   * @param ageMs how long ago the ask was stamped, by the wall clock, which
+   *   `nowMs` need not be; negative for a joiner's clock ahead of the host's
    */
-  ask(peerId: string, pub: string, nowMs: number): PeerRelayAdmit | undefined;
+  ask(peerId: string, pub: string, ageMs: number, nowMs: number): PeerRelayAdmit | undefined;
   /** `peerId` took a seat: its asks are answered, and it may ask again once it leaves. */
   seated(peerId: string): void;
   /** Member `memberId` holds a relay it shares, or stopped. */
@@ -84,7 +94,10 @@ export function createRelayAdmission(lobby: RelayAdmissionLobby): RelayAdmission
   };
 
   return {
-    ask(peerId, pub, nowMs) {
+    ask(peerId, pub, ageMs, nowMs) {
+      if (Math.abs(ageMs) > RELAY_ASK_SKEW_MS) {
+        return undefined;
+      }
       prune(nowMs);
       const key = `${peerId} ${pub}`;
       if (

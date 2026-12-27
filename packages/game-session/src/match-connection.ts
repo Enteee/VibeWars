@@ -75,10 +75,11 @@ export interface PlayerSnapshot {
   readonly walking: boolean;
   readonly health: number;
   readonly maxHealth: number;
-  readonly energy: number;
-  readonly maxEnergy: number;
+  /** Absent for a foe (#5806), as `maxEnergy`, `overcast` and `energyPips` are: only its own team is told. */
+  readonly energy?: number;
+  readonly maxEnergy?: number;
   /** Maximum energy lost to overcast (#461); energy fills to `maxEnergy − overcast`. */
-  readonly overcast: number;
+  readonly overcast?: number;
   /** Morale in percent (#843): the death penalty below 0, a boost above. */
   readonly morale: number;
   /** Base armor including the off-hand, before statuses. */
@@ -122,7 +123,7 @@ export interface PlayerSnapshot {
   readonly teleportReadyAt: number;
   /** Net health and energy pips as the host applies them (#504): ±10, 0 dead. Drawn, never derived. */
   readonly healthPips: number;
-  readonly energyPips: number;
+  readonly energyPips?: number;
   /** In the order applied, oldest first (#803). */
   readonly statuses: readonly StatusSnapshot[];
   /**

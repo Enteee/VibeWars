@@ -203,17 +203,18 @@ export function filletPoints(brow: Point, radius: number): Point[] {
   return points;
 }
 
-/** A soft line through `points`: a faint glow, `width` px of light, a white heart. */
+/** A soft line through `points`: a faint glow, `width` px of light in `tone`, a white heart. */
 function softBand(
   painter: SignaturePainter,
   points: readonly Point[],
   width: number,
   heart: number,
   lit: number,
+  tone = HOLY_LIGHT,
 ): void {
   painter.lineStyle(width * 2.2, HOLY_GLOW, 0.22 * lit);
   painter.strokePoints(points, false);
-  painter.lineStyle(width, HOLY_LIGHT, 0.9 * lit);
+  painter.lineStyle(width, tone, 0.9 * lit);
   painter.strokePoints(points, false);
   painter.lineStyle(heart, HOLY_CORE, 0.95 * lit);
   painter.strokePoints(points, false);
@@ -312,8 +313,14 @@ export function veilPoints(centre: Point, radius: number): Point[] {
   return points;
 }
 
-/** The veil over the body at `centre`, `lit` 0..1: the pale cap and its lit hem. */
-export function veil(painter: SignaturePainter, centre: Point, radius: number, lit: number): void {
+/** The veil over the body at `centre`, `lit` 0..1: the pale cap and its lit hem, in `hem`. */
+export function veil(
+  painter: SignaturePainter,
+  centre: Point,
+  radius: number,
+  lit: number,
+  hem = HOLY_LIGHT,
+): void {
   if (lit <= 0) {
     return;
   }
@@ -323,7 +330,7 @@ export function veil(painter: SignaturePainter, centre: Point, radius: number, l
   const first = points[0];
   const last = points[points.length - 1];
   if (first !== undefined && last !== undefined) {
-    softBand(painter, [last, first], HEM_WIDTH, FILLET_HEART, lit);
+    softBand(painter, [last, first], HEM_WIDTH, FILLET_HEART, lit, hem);
   }
 }
 
@@ -729,9 +736,9 @@ const RELEASE: ImpactArt = {
 };
 
 /**
- * The toll over `hand`: `count` gold ticks in a row, each paid off in turn
- * over 2 s, `age` s in; standing whole and gone in one step under reduced
- * motion.
+ * The toll over `hand`: `count` ticks in a row, gold unless `tint` says
+ * otherwise, each paid off in turn over 2 s, `age` s in; standing whole and
+ * gone in one step under reduced motion.
  */
 export function toll(
   painter: SignaturePainter,
@@ -739,6 +746,7 @@ export function toll(
   count: number,
   age: number,
   reducedMotion: boolean,
+  tint: { readonly line: number; readonly core: number } = { line: HOLY_GOLD, core: HOLY_CORE },
 ): void {
   const shown = Math.min(count, TOLL_MOST);
   if (shown === 0 || age < 0 || age >= shown * TOLL_SECONDS) {
@@ -753,15 +761,15 @@ export function toll(
       continue;
     }
     const x = hand.x + (index - (shown - 1) / 2) * TOLL_STEP;
-    painter.lineStyle(1, HOLY_GOLD, 0.95 * lit);
+    painter.lineStyle(1, tint.line, 0.95 * lit);
     painter.lineBetween(x, y - TOLL_TICK / 2, x, y + TOLL_TICK / 2);
-    painter.fillStyle(HOLY_CORE, 0.9 * lit);
+    painter.fillStyle(tint.core, 0.9 * lit);
     painter.fillCircle(x, y, 0.4);
   }
 }
 
-/** What the toll paints round the Monk's hand. */
-function tollBounds(hand: Point): Box {
+/** What the toll paints round its caster's hand. */
+export function tollBounds(hand: Point): Box {
   const across = (TOLL_MOST * TOLL_STEP) / 2 + 2;
   return {
     left: hand.x - across,

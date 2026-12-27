@@ -1,7 +1,9 @@
 /** What the signature tests share (#5330): recorders, frames and the helpers that read them. */
 
 import { getSkill } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 import { ACTOR_RADIUS } from "../arena-snapshot.js";
+import { signatureStrikeOf, type SignatureStrike } from "../combat-feedback.js";
 import {
   ownStatusesOf,
   pulseTimes,
@@ -147,6 +149,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     critical: false,
     dead: false,
     firstCondition: undefined,
+    summoned: false,
     ...at,
   };
 }
@@ -165,11 +168,14 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     casterLost: false,
     casterApplied: [],
     casterRemoved: [],
+    casterEnchantments: 0,
     spent: undefined,
     exploited: undefined,
     step: undefined,
     source: undefined,
     shoutedFrom: { at: { x: 200, y: 281 }, facing: { x: 1, y: 0 }, radius: ACTOR_RADIUS },
+    casterWordSpent: false,
+    casterWeapon: { tip: { x: 214, y: 251 }, grip: { x: 208, y: 268 } },
     casterDown: false,
     fallen: [],
     age,
@@ -273,13 +279,18 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    wornStartedAt: new Map(),
     castProgress: null,
     castType: null,
     castSkillId: null,
     backfiredAt: null,
+    firedAt: null,
     renewedAt: null,
     spentBy: null,
     endedBySwing: false,
+    health: 1,
+    releasedBy: null,
+    stoppedKnockdown: false,
     hexed: false,
     minion: undefined,
     bound: 0,
@@ -457,4 +468,25 @@ export function nearCaster(
       point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom,
   );
   return { near: near.length, outside };
+}
+
+/** The strike `skillId` makes of `events`, cast by `me`; `undefined` when its art declines them (#5935). */
+export function strikeSent(
+  skillId: string,
+  events: CombatMessage["events"],
+): SignatureStrike | undefined {
+  return signatureStrikeOf({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+}
+
+/** One event of a blow on `targetId`. */
+export function blowOn(targetId: string): CombatMessage["events"][number] {
+  return { kind: "damage", targetId, amount: 20, unreduced: 20, critical: false };
 }

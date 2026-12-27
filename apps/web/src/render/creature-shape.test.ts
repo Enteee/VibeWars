@@ -10,6 +10,7 @@ import {
   creatureOutline,
   creatureTick,
   dashes,
+  isSummonedLook,
   spiritBob,
   spiritWisp,
   type CreatureOrnament,
@@ -192,5 +193,22 @@ describe("creatureTick (#2047)", () => {
     const [down] = creatureTick(100, 50, 10, Math.PI / 2);
     expect(down.x).toBeCloseTo(100, 9);
     expect(down.y).toBeCloseTo(50 + 13.6, 9);
+  });
+});
+
+describe("isSummonedLook (#6035)", () => {
+  it("is every minion's and spirit's look, and no pet's, guard's or player's", () => {
+    expect(CREATURE_LOOKS.filter(isSummonedLook)).toEqual([
+      "bone-minion",
+      "bone-horror",
+      "bone-fiend",
+      "vampiric-horror",
+      "flesh-golem",
+      "shambling-horror",
+      "jagged-horror",
+      "binding-spirit",
+      "nature-spirit",
+    ]);
+    expect(isSummonedLook(undefined)).toBe(false);
   });
 });

@@ -10,6 +10,7 @@
  * map keeps one per body and the scene clears it on a new arena.
  */
 
+import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
 /** A body's latest block, miss or held interrupt: which, and when on the match clock, s. */
@@ -137,6 +138,38 @@ export class BackfireBeats {
   }
 }
 
+/**
+ * The fired map (#5951): when each body's own message under a skill last
+ * fired, so the ward that skill put on it can flare. The cast's message, and
+ * every recast's, applies a status to its caster and is not one: it puts the
+ * ward on.
+ */
+export class FiredBeats {
+  /** The match clock of each last firing, s, by body and skill. */
+  readonly #byKey = new Map<string, number>();
+
+  /** Forget every firing: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take `message`, if a skill's and no cast on its own caster, as that skill's firing at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (
+      cause === "skill" &&
+      !events.some((event) => event.kind === "status-applied" && event.targetId === casterSessionId)
+    ) {
+      this.#byKey.set(`${casterSessionId}\u0000${skillId}`, clock);
+    }
+  }
+
+  /** When `actorId`'s `skillId` last fired, match clock s; `null` if it never did. */
+  public firedAt(actorId: string, skillId: string): number | null {
+    return this.#byKey.get(`${actorId}\u0000${skillId}`) ?? null;
+  }
+}
+
 /** How long an end by use stands after its message, s: the message and the snapshot's end may land either way round. */
 export const SPENT_END_SECONDS = 0.5;
 
@@ -189,9 +222,210 @@ export class SpentEnds {
     return end?.skillId === null;
   }
 
+  /**
+   * The statuses of `actorId` that `skillId`'s use ended (#5990), as they
+   * stand at `clock`, read as `of` is. One that waited for the next skill
+   * (Lyric of Zeal) counts after any use: the simulation logs its end under
+   * its own skill, not under the one used.
+   */
+  public endedBy(actorId: string, skillId: string, clock: number): readonly string[] {
+    const body = `${actorId}\u0000`;
+    return [...this.#byKey.keys()]
+      .filter((key) => key.startsWith(body))
+      .map((key) => key.slice(body.length))
+      .filter((statusId) => {
+        const ender = this.of(actorId, statusId, clock);
+        return (
+          ender !== null &&
+          (ender === skillId || ender === findStatusDefinition(statusId)?.nextSkill?.skillId)
+        );
+      });
+  }
+
   #standing(actorId: string, statusId: string, clock: number): SpentEnd | undefined {
     const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
     return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end : undefined;
+  }
+}
+
+/** How far apart one tick's messages may arrive, s: well under the quickest swing. */
+export const SAME_TICK_SECONDS = 0.05;
+
+/**
+ * The swing map (#6018): the bodies each body's last swing or attack skill
+ * struck, read from the `damage` events of its messages, so what that swing
+ * set off (Sand Shards) can fly from the foe it struck. The simulation logs a
+ * swing before what it fires, in the same tick.
+ */
+export class SwingHits {
+  readonly #byActor = new Map<string, { readonly struck: Set<string>; readonly at: number }>();
+
+  /** Forget every swing: a new arena. */
+  public clear(): void {
+    this.#byActor.clear();
+  }
+
+  /** Take the bodies `message` struck, if a swing's or an attack skill's, at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "weapon" && !(cause === "skill" && getSkill(skillId)?.type === "attack")) {
+      return;
+    }
+    const last = this.#inTick(casterSessionId, clock);
+    const struck = last?.struck ?? new Set<string>();
+    for (const event of events) {
+      if (event.kind === "damage" && event.targetId !== casterSessionId) {
+        struck.add(event.targetId);
+      }
+    }
+    this.#byActor.set(casterSessionId, { struck, at: last?.at ?? clock });
+  }
+
+  /**
+   * The one body `actorId`'s swing of the tick at `clock` struck that is not
+   * among `others`; `undefined` for no such swing, for none and for several.
+   */
+  public struckBeside(
+    actorId: string,
+    others: readonly string[],
+    clock: number,
+  ): string | undefined {
+    const struck = this.#inTick(actorId, clock)?.struck ?? [];
+    const left = [...struck].filter((id) => !others.includes(id));
+    return left.length === 1 ? left[0] : undefined;
+  }
+
+  #inTick(actorId: string, clock: number) {
+    const last = this.#byActor.get(actorId);
+    return last !== undefined && Math.abs(clock - last.at) < SAME_TICK_SECONDS ? last : undefined;
+  }
+}
+
+/**
+ * The released map (#5994): which of a body's own skills took each status
+ * off it, read from the `status-removed` events a skill's message carries on
+ * its caster, so an enchantment a Dervish releases ends without its own end
+ * beat. A foe's strip is another caster's, and a run-out or a use no removal.
+ */
+export class ReleasedEnds {
+  /** Each release by body and status. */
+  readonly #byKey = new Map<string, { readonly skillId: string; readonly at: number }>();
+
+  /** Forget every release: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take what `message`, if a skill's, took off its own caster as released at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "skill") {
+      return;
+    }
+    for (const event of events) {
+      if (event.kind === "status-removed" && event.targetId === casterSessionId) {
+        this.#byKey.set(`${casterSessionId}\u0000${event.statusId}`, { skillId, at: clock });
+      }
+    }
+  }
+
+  /** The skill by which `actorId` released `statusId`, as it stands at `clock`, read as `SpentEnds.of` is. */
+  public of(actorId: string, statusId: string, clock: number): string | null {
+    const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end.skillId : null;
+  }
+}
+
+/** Whether a skill knocks a body down, and whether its own caster. */
+interface Knocks {
+  readonly caster: boolean;
+  readonly others: boolean;
+}
+const NO_KNOCKDOWN: Knocks = { caster: false, others: false };
+const knocksBySkill = new Map<string, Knocks>();
+
+/**
+ * Whether anything in `node`, a skill or a status of the catalogue, knocks
+ * down, however deep: under a condition, a splash, an attack's hit, or a
+ * status it puts on. `seen` holds the statuses walked already.
+ */
+function knocksIn(node: unknown, seen: Set<string>): Knocks {
+  if (typeof node !== "object" || node === null) {
+    return NO_KNOCKDOWN;
+  }
+  const found: Knocks[] = [];
+  if ("kind" in node && node.kind === "knockdown") {
+    const caster = "on" in node && node.on === "caster";
+    found.push({ caster, others: !caster });
+  }
+  if ("kind" in node && node.kind === "apply-status" && "statusId" in node) {
+    const { statusId } = node;
+    if (typeof statusId === "string" && !seen.has(statusId)) {
+      seen.add(statusId);
+      found.push(knocksIn(findStatusDefinition(statusId), seen));
+    }
+  }
+  found.push(...Object.values(node).map((value) => knocksIn(value, seen)));
+  return {
+    caster: found.some(({ caster }) => caster),
+    others: found.some(({ others }) => others),
+  };
+}
+
+/**
+ * Whom `skillId` knocks down: walked once a skill, for the catalogue never
+ * changes. An id outside it is not kept: the host sends any string it likes.
+ */
+function knocksOf(skillId: string): Knocks {
+  const known = knocksBySkill.get(skillId);
+  if (known !== undefined) {
+    return known;
+  }
+  const skill = getSkill(skillId);
+  if (skill === undefined) {
+    return NO_KNOCKDOWN;
+  }
+  const knocks = knocksIn(skill, new Set());
+  knocksBySkill.set(skillId, knocks);
+  return knocks;
+}
+
+/**
+ * The stopped-knockdown map (#6017): which statuses a skill's message took
+ * off a body that the same skill would have knocked down. No event says a
+ * knockdown was stopped: Fleeting Stability's own removal, in the message of
+ * the skill that tried it, is all there is. A strip by any other skill is not one.
+ */
+export class StoppedKnockdowns {
+  /** When each went, match clock s, by body and status. */
+  readonly #byKey = new Map<string, number>();
+
+  /** Forget every one: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take what `message`, if of a skill that knocks down, took off those it knocks down, at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    const { casterSessionId, cause, events, skillId } = message;
+    if (cause !== "skill") {
+      return;
+    }
+    for (const event of events) {
+      if (event.kind !== "status-removed") {
+        continue;
+      }
+      const knocks = knocksOf(skillId);
+      if (event.targetId === casterSessionId ? knocks.caster : knocks.others) {
+        this.#byKey.set(`${event.targetId}\u0000${event.statusId}`, clock);
+      }
+    }
+  }
+
+  /** Whether `actorId`'s `statusId` went stopping a knockdown, as it stands at `clock`, read as `SpentEnds.of` is. */
+  public of(actorId: string, statusId: string, clock: number): boolean {
+    const at = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return at !== undefined && clock - at < SPENT_END_SECONDS;
   }
 }
 

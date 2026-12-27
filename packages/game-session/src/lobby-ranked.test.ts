@@ -13,6 +13,7 @@ import {
   startHash,
   validateReceipt,
   type RankedReceipt,
+  type ReceiptCrypto,
 } from "@vibewars/ranking";
 import { describe, expect, it } from "vitest";
 
@@ -317,6 +318,8 @@ interface RankedLobbyOptions {
   readonly wrap?: (n: number, transport: Transport) => Transport;
   /** The host's room, wrapped: a lying host's, to its guests. */
   readonly host?: (transport: Transport) => Transport;
+  /** What the host checks with: by default `testReceiptCrypto`. */
+  readonly crypto?: ReceiptCrypto;
   /** Each seat's leaderboards (#3575): by default `PUBLISHED`, so every claim holds. */
   readonly board?: (n: number) => LeaderboardSource;
   /** Seats whose stamp (#3746) is not ready until the test calls their `releaseWork`. */
@@ -448,7 +451,7 @@ async function openRanked(mode: QueueMode, options: RankedLobbyOptions = {}): Pr
     },
     ranked: {
       buildHash: BUILD,
-      crypto: testReceiptCrypto,
+      crypto: options.crypto ?? testReceiptCrypto,
       nowSeconds: () => STARTED_AT,
       onReceipt: (receipt) => receipts.push(receipt),
     },
@@ -714,6 +717,54 @@ describe("a ranked queued match (ADR-0055, #3573)", () => {
     expect(validateReceipt(receipt, testReceiptCrypto)).toEqual({ ok: true, void: false });
     // It is handed the receipt it lost, as everyone.
     expect(ranked.seats[2]?.receipts).toEqual([{ receipt, partial: false }]);
+  });
+
+  it("checks one result signature a seat a round, a bad one too (#5801)", async () => {
+    const checked: string[] = [];
+    const crypto: ReceiptCrypto = {
+      ...testReceiptCrypto,
+      verify(pubkey, digest, sig) {
+        checked.push(pubkey);
+        return testReceiptCrypto.verify(pubkey, digest, sig);
+      },
+    };
+    const ranked = await openRanked("random-arena-2v2", {
+      crypto,
+      // Seat 2 sends two bad signatures before its good one; seat 3 its good one thrice.
+      wrap: (n, transport) => ({
+        ...transport,
+        selfId: transport.selfId,
+        send(channel, data, to) {
+          if (channel === "ranked-result-sig" && n >= 2) {
+            const early = (
+              n === 2 ? { ...(data as object), sig: "0".repeat(128) } : data
+            ) as typeof data;
+            transport.send(channel, early, to);
+            transport.send(channel, early, to);
+          }
+          transport.send(channel, data, to);
+        },
+      }),
+    });
+    await startRanked(ranked);
+    const [, , forger = "", repeater = ""] = pubkeys(ranked);
+    const checksOf = (pubkey: string): number => checked.filter((key) => key === pubkey).length;
+    checked.length = 0;
+    ranked.match.finish(1);
+    await ranked.step(1);
+    await until(() => checksOf(repeater) > 0 && checksOf(forger) > 0);
+    await settle();
+    expect(checksOf(forger)).toBe(1);
+    expect(checksOf(repeater)).toBe(1);
+    expect(ranked.receipts).toEqual([]);
+    await ranked.step(RESULT_WAIT_SECONDS);
+    await until(() => ranked.receipts.length === 1);
+    // The rest signed the new round, each checked once more.
+    expect(checksOf(forger)).toBe(1);
+    expect(checksOf(repeater)).toBe(2);
+    const receipt = receiptOf(ranked);
+    expect(receipt.result.leavers).toEqual([forger]);
+    expect(validateReceipt(receipt, testReceiptCrypto)).toEqual({ ok: true, void: false });
   });
 
   it("confirms a 1v1 in which one seat has no character and signs as a starter (#3680)", async () => {

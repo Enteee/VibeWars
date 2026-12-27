@@ -14,14 +14,7 @@ import { signatureOf } from "./skill-signatures.js";
  * No Phaser here, so the sprite choice and the flight can be tested in Node.
  */
 
-export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger" | "bone-dart";
-
-/** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
-export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
-  "assassin.disrupting-dagger": "thrown-dagger",
-  "assassin.crippling-dagger": "thrown-dagger",
-  "assassin.dancing-daggers": "thrown-dagger",
-};
+export type ProjectileSprite = "arrow" | "spear" | "bolt" | "bone-dart";
 
 /**
  * A creature's own shot (#5416), by its look: every creature wields the
@@ -61,7 +54,7 @@ const SPRITE: Readonly<Record<WeaponId, ProjectileSprite>> = {
 
 /**
  * A shot's sprite, from its shooter's weapon (`undefined` once they have
- * left). A flying spell (#535) is drawn by its skill, a bolt if it has no row;
+ * left). A flying spell (#535) is drawn by its signature, a bolt if it has none;
  * a creature's weapon shot by its `look` (#5416), when it has a row.
  */
 export function projectileSprite(
@@ -70,7 +63,7 @@ export function projectileSprite(
   look: CreatureLook | undefined,
 ): ProjectileSprite {
   if (skillId !== undefined) {
-    return SKILL_SPRITE[skillId] ?? "bolt";
+    return "bolt";
   }
   const own = look === undefined ? undefined : CREATURE_SPRITE[look];
   if (own !== undefined) {
@@ -80,18 +73,17 @@ export function projectileSprite(
 }
 
 /**
- * Whether `skillId` flies as a spell (#5279): it has a sprite row, or a
- * signature shot of its own (ADR-0070), which draws instead of a sprite.
+ * Whether `skillId` flies as a spell (#5279): it has a signature shot of its
+ * own (ADR-0070), which draws instead of a sprite.
  */
 export function isSpellShot(skillId: string): boolean {
-  return SKILL_SPRITE[skillId] !== undefined || signatureOf(skillId)?.projectile !== undefined;
+  return signatureOf(skillId)?.projectile !== undefined;
 }
 
 export const PROJECTILE_SPRITES: readonly ProjectileSprite[] = [
   "arrow",
   "spear",
   "bolt",
-  ...Object.values(SKILL_SPRITE),
   ...Object.values(CREATURE_SPRITE),
 ];
 
@@ -195,7 +187,6 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   arrow: { along: 10, radius: 4 },
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
-  "thrown-dagger": { along: 8, radius: 3 },
   "bone-dart": { along: 12, radius: 2 },
 };
 
@@ -223,7 +214,6 @@ export const SHOT_SHADOW = {
 export const LINE_SHADOW_SPRITES: ReadonlySet<ProjectileSprite> = new Set([
   "arrow",
   "spear",
-  "thrown-dagger",
   "bone-dart",
 ]);
 export const LINE_SHADOW = { half: 10, width: 2 } as const;
@@ -231,13 +221,12 @@ export const LINE_SHADOW = { half: 10, width: 2 } as const;
 /**
  * Each flying spell's glow (#4055): one additive disc of this colour round
  * its head, the element's own. Physical shots
- * (arrow, spear, dagger) have none, and a weapon's bolt is no spell.
+ * (arrow, spear) have none, and a weapon's bolt is no spell.
  */
 export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> = {
   arrow: undefined,
   spear: undefined,
   bolt: 0xb8a0ff,
-  "thrown-dagger": undefined,
   "bone-dart": undefined,
 };
 export const SHOT_GLOW_RADIUS = 16;

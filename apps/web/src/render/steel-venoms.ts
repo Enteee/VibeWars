@@ -751,7 +751,12 @@ function prepared(head: Head, impact: ImpactArt): SkillSignature {
 // --- The rider marks --------------------------------------------------------------
 
 /** The smear at `place`, `k` through: a venom streak running down from the entry to a drip. */
-function paintSmear(painter: SignaturePainter, place: Landing, k: number, alpha: number): void {
+export function paintSmear(
+  painter: SignaturePainter,
+  place: Pick<Landing, "entry" | "top">,
+  k: number,
+  alpha: number,
+): void {
   const e = under(place.entry, place.top + SMEAR.edge / 2);
   const end = step(e, DOWN, SMEAR.from + SMEAR.grow * k);
   painter.lineStyle(SMEAR.edge, VENOM_DARK, alpha);

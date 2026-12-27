@@ -24,7 +24,7 @@
  * The timed buffs set with an iron ring closing onto the rim and fade as
  * they run out. The heavier mark keeps the place it shares: Endure Pain
  * paints only its yoke's ends past Dolyak's, and Warrior's Cunning no
- * sliver under Rage's. No amount drives a look, and no adrenaline is drawn.
+ * sliver under Rage's, nor either under a Paragon's temper. No amount drives a look, and no adrenaline is drawn.
  */
 
 import { AREA_EARSHOT, findStatusDefinition } from "@vibewars/game-core";
@@ -35,6 +35,7 @@ import type {
   CastArt,
   ImpactArt,
   ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   OnBodyEnd,
   OnBodyFrame,
@@ -190,6 +191,16 @@ export type WornSteel = "dolyak" | "endure" | "ntouka" | "cunning";
 
 const DOLYAK = "dolyak-signet";
 const NTOUKA = "rage-of-the-ntouka";
+const CUNNING = "warriors-cunning";
+
+/** The statuses that wear the sliver, the Paragon's tempers (#5933) with the Warrior's, sorted: the first one worn has it. */
+export const SLIVERS: readonly string[] = ["focused-anger", "natural-temper", NTOUKA, CUNNING];
+
+/** Whether `statusId` has the body's one sliver among `worn`. */
+export function ownsSliver(statusId: string, worn: readonly string[]): boolean {
+  const owner = SLIVERS.find((id) => worn.includes(id));
+  return owner === undefined || owner === statusId;
+}
 
 /** Dolyak's heavy yoke on the rim. */
 function paintHeavyYoke(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
@@ -256,7 +267,7 @@ function paintWideYoke(painter: SignaturePainter, frame: OnBodyFrame, alpha: num
 }
 
 /** The sliver on the rim's front; Rage's with the gold hairline and its trailing ticks. */
-function paintSliver(
+export function paintSliver(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   elite: boolean,
@@ -300,10 +311,12 @@ function paintWornOver(
       paintWideYoke(painter, frame, alpha);
       return;
     case "ntouka":
-      paintSliver(painter, frame, true, alpha);
+      if (ownsSliver(NTOUKA, frame.worn)) {
+        paintSliver(painter, frame, true, alpha);
+      }
       return;
     case "cunning":
-      if (!frame.worn.includes(NTOUKA)) {
+      if (ownsSliver(CUNNING, frame.worn)) {
         paintSliver(painter, frame, false, alpha);
       }
       return;
@@ -555,6 +568,8 @@ const BARK_DEEP = 2.2;
 const BARK_LIT = 1.6;
 /** Where an elite bark's gold hairline runs, in from the ring, u (#5629). */
 const BARK_HAIR = 0.9;
+/** How much of the bark's span its spine runs. */
+const SPINE_SHARE = 0.85;
 /** The wedge: its height off the ring's front as it leaves and as it goes, u, and its half-base. */
 const WEDGE_TALL = 10;
 const WEDGE_GROW = 5;
@@ -631,12 +646,19 @@ export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
   return named === undefined ? from.facing : along(from.at, named.at);
 }
 
-/** A bark's colours: its fill, outline and lit leading edge, and an optional gold hairline inside it. */
+/** A line along the middle of a bark and of a rally plate, u wide: the Paragon's gold (#5889). */
+export interface Spine {
+  readonly colour: number;
+  readonly width: number;
+}
+
+/** A bark's colours: its fill, outline and lit leading edge, an optional gold hairline inside it and spine along it. */
 export interface BarkColours {
   readonly fill: number;
   readonly outline: number;
   readonly lit: number;
   readonly inner?: number;
+  readonly spine?: Spine;
 }
 
 /** C2's steel bark, and an elite's (#5629) with A's gold hairline along its inner edge. */
@@ -662,6 +684,16 @@ export function paintBark(
   painter.fillPoints(points, true);
   painter.lineStyle(0.8, colours.outline, alpha);
   painter.strokePoints(points, true);
+  if (colours.spine !== undefined) {
+    const half = span * SPINE_SHARE;
+    stroke(
+      painter,
+      arc(c, r, a - half, a + half),
+      colours.spine.width,
+      colours.spine.colour,
+      alpha,
+    );
+  }
   stroke(painter, arc(c, r + BARK_LIT, a - span * 0.9, a + span * 0.9), 0.9, colours.lit, alpha);
   if (colours.inner !== undefined) {
     stroke(
@@ -757,9 +789,12 @@ function paintThreads(
  * threads to each dead ally; I Meant to Do That from the floor stands the
  * wedge in place of the arc. A Tactics order (#5629) barks along the
  * facing; `elite` ("Charge!") adds A's gold hairline. The take (#5630)
- * barks at the foe it named, without the sight.
+ * barks at the foe it named, without the sight. `spine` lays the Paragon's
+ * line (#5889) along the arc's middle.
  */
-export function bark(shout: Shout, elite = false): ImpactArt {
+export function bark(shout: Shout, elite = false, spine?: Spine): ImpactArt {
+  const steel = elite ? ELITE_BARK : STEEL_BARK;
+  const colours = spine === undefined ? steel : { ...steel, spine };
   const art: ImpactArt = {
     life: (frame) =>
       shout === "die"
@@ -788,15 +823,7 @@ export function bark(shout: Shout, elite = false): ImpactArt {
       }
       const way = barkWay(shout, frame);
       if (way !== undefined) {
-        paintBark(
-          painter,
-          from.at,
-          ring.radius,
-          angleOf(way),
-          ringAge(frame),
-          ring.alpha,
-          elite ? ELITE_BARK : STEEL_BARK,
-        );
+        paintBark(painter, from.at, ring.radius, angleOf(way), ringAge(frame), ring.alpha, colours);
       }
     },
     paintAir(painter, frame) {
@@ -983,6 +1010,21 @@ export function breathOf(c: Point, facing: Point, k: number): { far: Point; near
   }));
 }
 
+/** How far through itself the breath is at `frame`, 0..1; one frame held under reduced motion. */
+export function breathAge(frame: ImpactFrame): number {
+  return frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
+}
+
+/** The breath at one healed body, `k` 0..1 through it. */
+export function paintBreath(painter: SignaturePainter, { at, facing }: ImpactHit, k: number): void {
+  for (const { far, near } of breathOf(at, facing, k)) {
+    stroke(painter, [far, near], 2, IRON, 0.9 - k * 0.4);
+    stroke(painter, [far, near], 0.8, STEEL_EDGE, 1 - k * 0.4);
+  }
+  painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
+  painter.fillCircle(at.x, at.y, 2.5 + 2 * k);
+}
+
 /**
  * Lion's Comfort's breath (#5503): three short steel strokes drawn in to
  * the chest from the shield side and a faint glow there, 300 ms, only when
@@ -995,16 +1037,9 @@ export const BREATH: ImpactArt = {
   },
   paintAir(painter, frame) {
     const healed = frame.hits.find((hit) => hit.healed >= 1);
-    if (healed === undefined) {
-      return;
+    if (healed !== undefined) {
+      paintBreath(painter, healed, breathAge(frame));
     }
-    const k = frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
-    for (const { far, near } of breathOf(healed.at, healed.facing, k)) {
-      stroke(painter, [far, near], 2, IRON, 0.9 - k * 0.4);
-      stroke(painter, [far, near], 0.8, STEEL_EDGE, 1 - k * 0.4);
-    }
-    painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
-    painter.fillCircle(healed.at.x, healed.at.y, 2.5 + 2 * k);
   },
   bounds(x, y, radius) {
     const reach = radius + BREATH_FAR + 2;

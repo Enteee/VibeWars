@@ -39,7 +39,6 @@ import {
   flake,
   SPIRIT_CORE,
   step,
-  unitRing,
 } from "./spirit-vocab.js";
 import { barLine, hemOf, urnLidAt } from "./spirit-weapon-vocab.js";
 import { chestAt } from "./steel-vocab.js";
@@ -336,13 +335,6 @@ export function lidLight(
 
 // --- Board E's second slice (#5619) ----------------------------------------------
 
-/** The sear's smudge on the chest, px: 4.5 by 2.6 at its full. */
-const SEAR_SMUDGE = { x: 4.5, y: 2.6 };
-/** The sear's char ring, px: 9 wide closing to 2.5 on the chest. */
-const SEAR_RING = 9;
-const SEAR_RING_CLOSED = 2.5;
-/** How many char flakes close on the chest. */
-const SEAR_FLAKES = 6;
 /** How many flakes gather at a drawn spirit's feet. */
 const ARRIVAL_FLAKES = 10;
 
@@ -402,38 +394,4 @@ export function standUp(
   alpha = 1,
 ): void {
   ashGather(underBar(painter, at, tall), at, ARRIVAL_FLAKES, clamp01(t * 1.4), rnd, 0.9 * alpha);
-}
-
-/**
- * Cautery Signet's sear on the caster at `at`, `tall` high: dark flakes
- * closing in on its chest and an ash-dark smudge growing under them. The
- * flames are the renderer's Burning. Never sized by how long it burns.
- * `t` 0 the land, 1 closed.
- */
-export function sear(
-  painter: SignaturePainter,
-  at: Point,
-  tall: number,
-  t: number,
-  rnd: Rnd,
-  alpha = 1,
-): void {
-  const held = underBar(painter, at, tall);
-  const chest = chestAt(at, tall);
-  const ring = unitRing(10);
-  const smudge: Point[] = ring.cos.map((cos, index) => ({
-    x: chest.x + cos * SEAR_SMUDGE.x * t,
-    y: chest.y + (ring.sin[index] ?? 0) * SEAR_SMUDGE.y * t,
-  }));
-  held.fillStyle(ASH_DARK, 0.55 * t * alpha);
-  held.fillPoints(smudge, true);
-  const r = SEAR_RING * (1 - t) + SEAR_RING_CLOSED;
-  for (let index = 0; index < SEAR_FLAKES; index += 1) {
-    const angle = (index / SEAR_FLAKES) * Math.PI * 2 + rnd() * 0.5;
-    const size = 1.1 + rnd() * 0.5;
-    held.fillStyle(ASH_DARK, 0.85 * alpha);
-    held.fillCircle(chest.x + Math.cos(angle) * r, chest.y + Math.sin(angle) * r * 0.5, size);
-  }
-  held.fillStyle(ASH_PALE, 0.6 * t * alpha);
-  held.fillCircle(chest.x, chest.y, 1.2);
 }

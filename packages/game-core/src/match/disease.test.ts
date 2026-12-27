@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { CreatureLook } from "../creature-looks.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { describeStatus } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
-import {
-  MatchSimulation,
-  type CreatureKind,
-  type CreatureLook,
-  type ParticipantSpec,
-} from "./simulation.js";
+import { MatchSimulation, type CreatureKind, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 import { combatantOf as get, DT, stepFor } from "../skills/testing.js";

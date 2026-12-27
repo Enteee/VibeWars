@@ -4,6 +4,7 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Declarative map data and loader/validator (ADR-0006).",
   "exports": {
     ".": {
@@ -13,6 +14,10 @@
     "./schema": {
       "types": "./dist/schema.d.ts",
       "default": "./dist/schema.js"
+    },
+    "./biomes": {
+      "types": "./dist/biomes.d.ts",
+      "default": "./dist/biomes.js"
     },
     "./geometry": {
       "types": "./dist/geometry.d.ts",

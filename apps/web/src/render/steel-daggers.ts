@@ -8,7 +8,14 @@
  * B's six duals (#5852), Death Blossom, Horns of the Ox, Trampling Ox,
  * Exhausting Assault, Nine Tail Strike and Blades of Steel
  * (docs/art/5273-steel-duals-study.md, #5690), and its two elites (#5883),
- * Fox's Promise and Flashing Blades.
+ * Fox's Promise and Flashing Blades; then board C's off-hands out of order
+ * (docs/art/5273-steel-offhands-study.md, #5855), the first four (#5884),
+ * Falling Spider, Falling Lotus Strike, Black Spider Strike and Repeating
+ * Strike, and the last three (#5893), Golden Phoenix Strike, Moebius Strike
+ * and Golden Skull Strike; then Critical Strikes' board D, its six dagger
+ * attacks (docs/art/5273-steel-crits-study.md, #5918; D1, #5930), Black Lotus
+ * Strike, Unsuspecting Strike, Malicious Strike, Twisting Fangs, Critical
+ * Strike and Shattering Assault.
  *
  * One idea across the board: a lead reads as an opening, an off-hand as
  * the answer to it. A short straight
@@ -36,12 +43,30 @@
  * on the stance band, J's flare on a block, and its counter is a lead's thrust
  * onto an attacker the blade reaches; past that, nothing of ours.
  *
+ * An off-hand out of order was let in by something other than a lead, so it
+ * lays the bolt: the answer's latch on an uncut rim. An iron eye on the
+ * bolt's up-screen end says the foe's hex let it in. The two Fallings stoop:
+ * the thrust comes down on the lying foe's near side, slid toward the
+ * Assassin clear of the bands, and the bolt lies level on the body. The hit
+ * proves the foe was down, or hexed; nothing here reads its pose or its
+ * statuses. The eye on the down-screen end is her own enchantment's: always
+ * on Golden Phoenix Strike, which throws the spokes too, and on Golden Skull
+ * Strike only when its Daze landed. Moebius Strike follows a dual, so it has
+ * no eye; it and Golden Skull Strike wear the gold.
+ *
+ * Critical Strikes' six are the same leads and duals, and a critical goes all
+ * the way in: the run-through, the blade's shadow come out on the far side of
+ * the foe. A dual's one flag does not say which blade crit, so it has one
+ * sliver between the two; Critical Strike, sure of both, forks. Malicious
+ * Strike has no chain, so it is the thrust on an uncut rim.
+ *
  * The landing is A's chest point turned about the foe until it lies in no
  * bar band, chosen once per strike; when neither way clears, nothing of
  * ours is drawn. The blade swings about the landing to keep its hilt and
  * blur out of the bands, and what still enters one is cut where it would.
  * The payoffs are borrowed: A's glint and fall, K's clamp on it, 1M1's
- * clamped parry, E's crit flash and breaker, and D's opener. Keyed on `skillId` only; no amount drives a look.
+ * clamped parry, E's crit flash and breaker, D's opener, the venoms' smear
+ * and the payoffs' return. Keyed on `skillId` only; no amount drives a look.
  */
 
 import { getSkill } from "@vibewars/game-core";
@@ -64,6 +89,7 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
+import { STRIKE_SECONDS } from "./steel-arrows.js";
 import { paintFlare, PLACES, placeAt } from "./steel-blocks.js";
 import {
   blowAlpha,
@@ -77,10 +103,13 @@ import {
 import { clampedParry } from "./steel-brawl.js";
 import { paintClampedFall } from "./steel-footing.js";
 import { bandsOf } from "./steel-hammers.js";
+import { RETURN_STAR, returned } from "./steel-payoffs.js";
+import { fadeOver, progressOf } from "./steel-preparations.js";
 import { STAR_STEP } from "./steel-scythes.js";
 import { FADE_SECONDS } from "./steel-stances.js";
 import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import { MOTION, OPENER_DROPS, OPENER_REACH } from "./steel-swords.js";
+import { paintSmear } from "./steel-venoms.js";
 import {
   along,
   type BarBody,
@@ -89,6 +118,7 @@ import {
   ELITE_GOLD,
   IRON,
   lerpPoint,
+  lineY,
   overBandAt,
   SPARK,
   star,
@@ -122,7 +152,7 @@ const LANDING_REACH = 1.5;
 const SWING_STEPS = 20;
 const TAIL = 13;
 /** How far round the hilt and the blade, the tail, the blur and the shadow the bands are kept off, u. */
-const HILT_REACH = 1.6;
+export const HILT_REACH = 1.6;
 const TAIL_REACH = 1;
 const BLUR_REACH = 0.6;
 const SHADOW_REACH = 1.4;
@@ -133,7 +163,7 @@ const BLADE_SHOWN = 0.08;
 const GUARD_SHOWN = 0.3;
 /** The guard: half across, its width, and how far in from the hilt, u. */
 const GUARD_HALF = 2.2;
-const GUARD_WIDE = 1.4;
+export const GUARD_WIDE = 1.4;
 const GUARD_IN = 1.4;
 /** The blur's three strokes: side offset, length, u, and share of the blur's alpha. */
 const BLUR = [
@@ -154,13 +184,30 @@ const SHADOW_LEAST = 1.5;
 const NOTCH_OUT = 3;
 const NOTCH_HALF = 2.7;
 const NOTCH_IN = 1.8;
-/** The latch: half its length across the mouth, how far round it the bands are kept off, its least length, u. */
+/** The latch: half its length across the mouth, how far round it the bands are kept off (half its iron), its least length, u. */
 const LATCH_HALF = 4.2;
-const LATCH_REACH = 1;
+const LATCH_REACH = 1.3;
 const LATCH_LEAST = 3;
 /** The latch's lit line, in from its ends, and the elite's gold line, out from it, u. */
 const LATCH_LIT_IN = 0.8;
 const LATCH_GOLD_OUT = 1.1;
+/** The bolt's eye, u: its ring's radius, its iron and lit line, and how far it reaches from its centre. */
+const EYE_RADIUS = 1.4;
+const EYE_IRON = 1.1;
+const EYE_LIT = 0.35;
+const EYE_REACH = 1.95;
+/** Ends whose heights differ by less than this lie level, u. */
+const EYE_LEVEL = 0.01;
+/** The stoop's landing, u: under the lying foe's feet and in toward the Assassin, and its slide's step and most. */
+const STOOP_DOWN = 5;
+const STOOP_IN = 9;
+const STOOP_SLIDE_STEP = 0.2;
+const STOOP_SLIDE_MAX = 4;
+/** How far aside of the hand the return may stand to clear the bands, and its step, u. */
+const RETURN_ASIDE_MAX = 8;
+const RETURN_ASIDE_STEP = 0.5;
+/** How far the venoms' smear reaches either side of its run, u: its drip and the drip's dark rim. */
+const SMEAR_REACH = 2.3;
 /** A spoke: its half width at the foe and at the neighbour, how far round it the bands are kept off, its least length, u. */
 const SPOKE_NEAR = 3;
 const SPOKE_FAR = 1.5;
@@ -170,6 +217,16 @@ const SPOKE_LEAST = 2;
 const STAR_AT = 4.2;
 const STAR_RADIUS = 2.6;
 const STAR_REACH = 1;
+/** The run-through: from and to past the foe's rim, its half width at the foe, the least left worth drawing, u. */
+const RUN_FROM = 1;
+const RUN_TO = 8;
+const RUN_HALF = 2.8;
+const RUN_LEAST = 2.5;
+/** Its rim, wider than the shadow's: on the dark floors the rim is what shows. */
+const RUN_RIM = 0.6;
+const RUN_LIT = 0.95;
+/** How long it takes to come out, s. */
+const RUN_SECONDS = 0.08;
 /** A splashed neighbour's star: in from its rim toward the foe, up, and its radius, u. */
 const SMALL_IN = 2;
 const SMALL_UP = 2;
@@ -214,7 +271,7 @@ export function inBands(p: Point, bodies: readonly BarBody[], reach = 0): boolea
 }
 
 /** The farthest point from `from` toward `to` before a band, sampled; `from` when the first step is in one. */
-function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number): Point {
+export function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number): Point {
   let last = from;
   for (let index = 1; index <= REACH_PIECES; index += 1) {
     const p = index === REACH_PIECES ? to : lerpPoint(from, to, index / REACH_PIECES);
@@ -226,14 +283,15 @@ function reach(from: Point, to: Point, bodies: readonly BarBody[], grown: number
   return last;
 }
 
-/** Where a dagger meets the foe: the point, and its angle about the foe's centre. */
+/** Where a dagger meets the foe: the point, its angle about the foe's centre, and whether its mark lies level there. */
 export interface Landing {
   readonly at: Point;
   readonly angle: number;
+  readonly flat?: boolean;
 }
 
 /** The landing point at `angle` about `centre`. */
-function landingAt(centre: Point, angle: number): Point {
+export function landingAt(centre: Point, angle: number): Point {
   const out = ACTOR_RADIUS - LANDING_IN;
   return { x: centre.x + Math.cos(angle) * out, y: centre.y + Math.sin(angle) * out - LANDING_UP };
 }
@@ -312,6 +370,31 @@ export function landingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefin
   const angle = towardAngle(frame, hit) + chosen;
   const at = landingAt(chestAt(hit.at, hit.tall), angle);
   return inBands(at, bandsOf(frame), LANDING_REACH) ? undefined : { at, angle };
+}
+
+/**
+ * The stoop's landing on a lying `hit`: by its near side, slid on toward the
+ * Assassin until the level bolt's mouth and both its ends clear every band.
+ * None past 4 u of slide, nor with the Assassin gone: there is no way in.
+ */
+export function stoopLandingOf(frame: ImpactFrame, hit: ImpactHit): Landing | undefined {
+  if (frame.casterFeet === undefined) {
+    return undefined;
+  }
+  const bodies = bandsOf(frame);
+  const toward = along(hit.at, frame.casterFeet);
+  const near = step({ x: hit.at.x, y: hit.at.y + STOOP_DOWN }, toward, STOOP_IN);
+  const slides = Math.round(STOOP_SLIDE_MAX / STOOP_SLIDE_STEP);
+  for (let index = 0; index <= slides; index += 1) {
+    const at = step(near, toward, STOOP_SLIDE_STEP * index);
+    const angle = Math.atan2(at.y - hit.at.y, at.x - hit.at.x);
+    const land = { at, angle, flat: true };
+    const { mouth, out, ends } = latchLine(land);
+    if ([mouth, ...ends].every((p) => latchClears(p, out, bodies))) {
+      return land;
+    }
+  }
+  return undefined;
 }
 
 // --- The thrust -------------------------------------------------------------------------
@@ -427,14 +510,14 @@ export function paintThrust(
 }
 
 /** The guard's two ends, across the blade just past its hilt. */
-function guardEnds(hilt: Point, way: Point): Point[] {
+export function guardEnds(hilt: Point, way: Point): Point[] {
   const side = turn(way, Math.PI / 2);
   const guard = step(hilt, way, GUARD_IN);
   return [step(guard, side, GUARD_HALF), step(guard, side, -GUARD_HALF)];
 }
 
 /** The blade itself, `hilt` to `tip`: iron, steel and A's edge line, with its guard and the elite's gold hairline. */
-function paintBlade(
+export function paintBlade(
   painter: SignaturePainter,
   hilt: Point,
   tip: Point,
@@ -489,11 +572,17 @@ export function paintShadow(
   paintCloth(painter, wedge, alpha);
 }
 
-/** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim. */
-function paintCloth(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
+/** A dagger's shadow filled: the cloth's charcoal with A's edge for a rim, `rim` wide, `lit` strong. */
+export function paintCloth(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  alpha: number,
+  rim = 0.45,
+  lit = 0.85,
+): void {
   painter.fillStyle(SHADOW, 0.96 * alpha);
   painter.fillPoints(points, true);
-  painter.lineStyle(0.45, STEEL_EDGE, 0.85 * alpha);
+  painter.lineStyle(rim, STEEL_EDGE, lit * alpha);
   painter.strokePoints(points, true);
 }
 
@@ -537,26 +626,38 @@ export function paintOpening(
 
 // --- The answer -------------------------------------------------------------------------
 
+/** The latch's two ends. */
+type Latch = readonly [Point, Point];
+
+/** The latch's line at `land`, uncut: across the notch's mouth, or level on the screen on a lying foe. */
+function latchLine(land: Landing): {
+  readonly mouth: Point;
+  readonly out: Point;
+  readonly ends: Latch;
+} {
+  const out = { x: Math.cos(land.angle), y: Math.sin(land.angle) };
+  const side = land.flat === true ? { x: 1, y: 0 } : turn(out, Math.PI / 2);
+  const mouth = step(land.at, out, NOTCH_OUT);
+  return { mouth, out, ends: [step(mouth, side, LATCH_HALF), step(mouth, side, -LATCH_HALF)] };
+}
+
+/** Whether the latch at `p`, grown 1 u, and the elite's gold line over it clear the bands. */
+function latchClears(p: Point, out: Point, bodies: readonly BarBody[]): boolean {
+  return (
+    !inBands(p, bodies, LATCH_REACH) && !inBands(step(p, out, LATCH_GOLD_OUT), bodies, LATCH_REACH)
+  );
+}
+
 /**
  * The latch at `land`, its two ends level across the notch's mouth, each
- * brought in until it, grown 1 u, and the elite's gold line over it clear
- * the bands; none under 3 u.
+ * brought in until it clears the bands; none under 3 u.
  */
-export function latchOf(
-  land: Landing,
-  bodies: readonly BarBody[],
-): readonly [Point, Point] | undefined {
-  const out = { x: Math.cos(land.angle), y: Math.sin(land.angle) };
-  const side = turn(out, Math.PI / 2);
-  const mouth = step(land.at, out, NOTCH_OUT);
-  const ends = [step(mouth, side, LATCH_HALF), step(mouth, side, -LATCH_HALF)] as const;
+export function latchOf(land: Landing, bodies: readonly BarBody[]): Latch | undefined {
+  const { out, ends } = latchLine(land);
   const from = (end: Point, other: Point): Point | undefined => {
     for (let index = 0; index <= REACH_PIECES; index += 1) {
       const p = lerpPoint(end, other, index / REACH_PIECES);
-      if (
-        !inBands(p, bodies, LATCH_REACH) &&
-        !inBands(step(p, out, LATCH_GOLD_OUT), bodies, LATCH_REACH)
-      ) {
+      if (latchClears(p, out, bodies)) {
         return p;
       }
     }
@@ -564,24 +665,27 @@ export function latchOf(
   };
   const a = from(ends[0], ends[1]);
   const b = from(ends[1], ends[0]);
-  if (a === undefined || b === undefined || Math.hypot(b.x - a.x, b.y - a.y) < LATCH_LEAST) {
-    return undefined;
-  }
-  return [a, b];
+  return a === undefined || b === undefined ? undefined : longEnough([a, b]);
+}
+
+/** `latch`, unless it was cut under 3 u. */
+function longEnough(latch: Latch): Latch | undefined {
+  const [a, b] = latch;
+  return Math.hypot(b.x - a.x, b.y - a.y) < LATCH_LEAST ? undefined : latch;
 }
 
 /**
  * The latch: iron under steel with the lit line, laid over the notch, which
- * it closes. The elite's gold hairline runs along it, on the outside.
+ * it closes, or on an uncut rim, the bolt. The elite's gold hairline runs
+ * along it, on the outside.
  */
 export function paintLatch(
   painter: SignaturePainter,
   land: Landing,
-  bodies: readonly BarBody[],
+  latch: Latch | undefined,
   alpha: number,
   elite: boolean,
 ): void {
-  const latch = latchOf(land, bodies);
   if (latch === undefined) {
     return;
   }
@@ -596,6 +700,66 @@ export function paintLatch(
     const gold = [step(a, out, LATCH_GOLD_OUT), step(b, out, LATCH_GOLD_OUT)];
     stroke(painter, gold, 0.6, ELITE_GOLD, alpha);
   }
+}
+
+// --- The bolt's eye ---------------------------------------------------------------------
+
+/** What let an off-hand in out of order: the foe's hex, or the Assassin's own enchantment. */
+export type Eye = "hex" | "enchantment";
+
+/**
+ * Which of a bolt's `ends` carries the eye, 0 or 1: the up-screen one for
+ * the hex, by the halo over the head, the other for the enchantment, by the
+ * ring at the feet. On a level bolt the hex takes the end away from the
+ * Assassin and the enchantment the one toward; with the Assassin gone, the
+ * up-screen end.
+ */
+export function eyeEndOf(ends: Latch, casterFeet: Point | undefined, eye: Eye): 0 | 1 {
+  const [a, b] = ends;
+  const up = a.y <= b.y ? 0 : 1;
+  if (Math.abs(a.y - b.y) >= EYE_LEVEL) {
+    return eye === "hex" ? up : up === 0 ? 1 : 0;
+  }
+  if (casterFeet === undefined) {
+    return up;
+  }
+  const from = (p: Point): number => Math.hypot(p.x - casterFeet.x, p.y - casterFeet.y);
+  const far = from(a) >= from(b) ? 0 : 1;
+  return eye === "hex" ? far : far === 0 ? 1 : 0;
+}
+
+/**
+ * The bolt at `land` with its `eye`: the latch, the eye's end drawn on in
+ * toward the other until the ring clears the bands too; none under 3 u.
+ */
+export function eyedLatchOf(
+  land: Landing,
+  bodies: readonly BarBody[],
+  casterFeet: Point | undefined,
+  eye: Eye,
+): { readonly latch: Latch; readonly eye: Point } | undefined {
+  const whole = latchOf(land, bodies);
+  if (whole === undefined) {
+    return undefined;
+  }
+  const end = eyeEndOf(whole, casterFeet, eye);
+  const other = whole[end === 0 ? 1 : 0];
+  for (let index = 0; index < REACH_PIECES; index += 1) {
+    const at = lerpPoint(whole[end], other, index / REACH_PIECES);
+    if (!inBands(at, bodies, EYE_REACH)) {
+      const latch = longEnough(end === 0 ? [at, other] : [other, at]);
+      return latch && { latch, eye: at };
+    }
+  }
+  return undefined;
+}
+
+/** The eye: an iron ring with A's lit line round it, on the bolt's end. */
+function paintEye(painter: SignaturePainter, at: Point, alpha: number): void {
+  painter.lineStyle(EYE_IRON, IRON, alpha);
+  painter.strokeCircle(at.x, at.y, EYE_RADIUS);
+  painter.lineStyle(EYE_LIT, STEEL_EDGE, 0.95 * alpha);
+  painter.strokeCircle(at.x, at.y, EYE_RADIUS);
 }
 
 // --- The spokes -------------------------------------------------------------------------
@@ -720,6 +884,80 @@ function paintSplashStars(
   }
 }
 
+// --- The run-through ----------------------------------------------------------------------
+
+/** Where the line from `from` along `way` leaves the circle of `radius` about `centre`; `from` lies inside it. */
+function exitOf(centre: Point, from: Point, way: Point, radius: number): Point {
+  const x = from.x - centre.x;
+  const y = from.y - centre.y;
+  const on = x * way.x + y * way.y;
+  const off = x * x + y * y - radius * radius;
+  return step(from, way, Math.sqrt(Math.max(0, on * on - off)) - on);
+}
+
+/**
+ * The run-through's sliver behind the foe at `centre` (its chest point, as
+ * the landing's): where the line from the landing along `way` leaves r+1 and
+ * r+8 about it, cut before any band. None with under 2.5 u left.
+ */
+export function runThroughOf(
+  centre: Point,
+  land: Landing,
+  way: Point,
+  bodies: readonly BarBody[],
+): readonly [Point, Point] | undefined {
+  const from = exitOf(centre, land.at, way, ACTOR_RADIUS + RUN_FROM);
+  const full = exitOf(centre, land.at, way, ACTOR_RADIUS + RUN_TO);
+  if (inBands(from, bodies, RUN_HALF + RUN_RIM / 2)) {
+    return undefined;
+  }
+  let to = from;
+  for (let index = 1; index <= REACH_PIECES; index += 1) {
+    const share = index / REACH_PIECES;
+    const p = lerpPoint(from, full, share);
+    if (inBands(p, bodies, RUN_HALF * (1 - share) + RUN_RIM / 2)) {
+      break;
+    }
+    to = p;
+  }
+  return Math.hypot(to.x - from.x, to.y - from.y) < RUN_LEAST ? undefined : [from, to];
+}
+
+/** The way straight in at `land`. */
+function inwardOf(land: Landing): Point {
+  return { x: -Math.cos(land.angle), y: -Math.sin(land.angle) };
+}
+
+/** The run-through along each of `ways`, come out over its first 80 ms, whole at once under reduced motion. */
+function paintRunThrough(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  land: Landing,
+  ways: readonly Point[],
+  alpha: number,
+): void {
+  const out = frame.reducedMotion ? 1 : clamp01(frame.age / RUN_SECONDS);
+  if (out <= 0) {
+    return;
+  }
+  const bodies = bandsOf(frame);
+  for (const way of ways) {
+    const run = runThroughOf(chestAt(hit.at, hit.tall), land, way, bodies);
+    if (run === undefined) {
+      continue;
+    }
+    const [from, to] = run;
+    const side = turn(way, Math.PI / 2);
+    const sliver = [
+      step(from, side, RUN_HALF),
+      lerpPoint(from, to, out),
+      step(from, side, -RUN_HALF),
+    ];
+    paintCloth(painter, sliver, alpha, RUN_RIM, RUN_LIT);
+  }
+}
+
 // --- The payoffs ------------------------------------------------------------------------
 
 /** What a strike adds over its thrusts and its mark, on one struck hit; `thrust` while the Assassin is on the frame. */
@@ -766,7 +1004,7 @@ const opener: ChainPayoff = (painter, frame, hit, land, thrust) => {
   if (alpha <= 0 || !hit.applied.includes("deep-wound")) {
     return;
   }
-  const way = thrust?.way ?? { x: -Math.cos(land.angle), y: -Math.sin(land.angle) };
+  const way = thrust?.way ?? inwardOf(land);
   const back = step(land.at, way, -OPENER_BACK);
   const on = step(land.at, way, OPENER_ON + OPENER_DROPS);
   const bodies = bandsOf(frame);
@@ -775,6 +1013,74 @@ const opener: ChainPayoff = (painter, frame, hit, land, thrust) => {
     return;
   }
   paintOpener(painter, land.at, way, alpha);
+};
+
+/** The venoms' smear run down from the landing, when the strike Poisoned; left out where it would reach a band. */
+const smear: ChainPayoff = (painter, frame, hit, land) => {
+  const alpha = fadeOver(frame, STRIKE_SECONDS);
+  if (
+    alpha <= 0 ||
+    !hit.applied.includes("poison") ||
+    inBands(land.at, bandsOf(frame), SMEAR_REACH)
+  ) {
+    return;
+  }
+  const place = { entry: land.at, top: lineY(hit) };
+  paintSmear(painter, place, progressOf(frame, STRIKE_SECONDS), alpha);
+};
+
+/** `painter`, leaving out each star and each dot that would reach a band. */
+function clearOf(painter: SignaturePainter, bodies: readonly BarBody[]): SignaturePainter {
+  return {
+    fillStyle: (colour, alpha) => painter.fillStyle(colour, alpha),
+    lineStyle: (width, colour, alpha) => painter.lineStyle(width, colour, alpha),
+    lineBetween: (x0, y0, x1, y1) => painter.lineBetween(x0, y0, x1, y1),
+    strokeCircle: (x, y, radius) => painter.strokeCircle(x, y, radius),
+    strokePoints: (points, close) => painter.strokePoints(points, close),
+    fillTriangle: (x0, y0, x1, y1, x2, y2) => painter.fillTriangle(x0, y0, x1, y1, x2, y2),
+    fillCircle: (x, y, radius) => {
+      if (!discInBands({ x, y }, radius, bodies)) {
+        painter.fillCircle(x, y, radius);
+      }
+    },
+    fillPoints: (points, close) => {
+      if (!points.some((p) => inBands(p, bodies))) {
+        painter.fillPoints(points, close);
+      }
+    },
+  };
+}
+
+/**
+ * Where the return stands: at `hand`, or slid aside from the foe at `from`
+ * until its star clears the bands. A lying foe's line is low enough to cover
+ * a hand due west of it. None past 8 u: the hand is behind the foe's bar.
+ */
+export function returnHandOf(
+  hand: Point,
+  from: Point,
+  bodies: readonly BarBody[],
+): Point | undefined {
+  const aside = { x: hand.x < from.x ? -1 : 1, y: 0 };
+  for (let slid = 0; slid <= RETURN_ASIDE_MAX; slid += RETURN_ASIDE_STEP) {
+    const at = step(hand, aside, slid);
+    if (!discInBands(at, RETURN_STAR, bodies)) {
+      return at;
+    }
+  }
+  return undefined;
+}
+
+/** The payoffs' return by the hand the thrust came from, its motes along the blade's line, when it took Energy. */
+const energyReturn: ChainPayoff = (painter, frame, hit, _land, thrust) => {
+  if (thrust === undefined || !frame.energy) {
+    return;
+  }
+  const bodies = bandsOf(frame);
+  const hand = returnHandOf(thrust.hand, hit.at, bodies);
+  if (hand !== undefined) {
+    returned(clearOf(painter, bodies), frame, hand, thrust.way);
+  }
 };
 
 /** How far round the Assassin's hand the glint reaches, u: A's star. */
@@ -795,7 +1101,7 @@ function struckHits(frame: ImpactFrame): ImpactHit[] {
 }
 
 /** The thrust onto `hit` from the hand on `side`, when the Assassin is on the frame and the landing clears. */
-function thrustOn(
+export function thrustOn(
   frame: ImpactFrame,
   hit: ImpactHit,
   land: Landing,
@@ -810,36 +1116,60 @@ function thrustOn(
 
 /** What a strike of the chain draws past its thrusts. */
 interface ChainLook {
-  /** What it leaves at the landing: a lead's opening, an off-hand's answer to one, or a dual's stars alone. */
-  readonly mark: "opening" | "answer" | "dual";
+  /**
+   * What it leaves at the landing: a lead's opening, an off-hand's answer to
+   * one, its bolt when no lead let it in, a dual's stars alone, or nothing
+   * for an attack with no chain.
+   */
+  readonly mark: "opening" | "answer" | "bolt" | "dual" | "chainless";
+  /** What let a bolt in, as the eye on one of its ends. */
+  readonly eye?: Eye;
+  /** The status a hit must have applied to show the `eye`; absent, every hit shows it. */
+  readonly eyeWhen?: string;
+  /** The strike comes down on a lying foe. */
+  readonly stoop?: boolean;
   readonly payoff?: ChainPayoff;
+  /** How many damage events light a dual's second star; absent, 2: one a blow. */
+  readonly bothAt?: number;
   /** A's glint at the hand, when it took Energy. */
   readonly glint?: boolean;
   /** A's gold hairline on the blade and the latch. */
   readonly elite?: boolean;
   /**
    * A spoke to each body splashed: Jungle Strike's when its bonus splashed
-   * (`bonus`), Death Blossom's with every blow (`blow`). Only the body it was
+   * (`bonus`), Death Blossom's and Golden Phoenix Strike's with every blow (`blow`). Only the body it was
    * used on is stabbed.
    */
   readonly spokes?: "bonus" | "blow";
   /** A's fall under a foe the strike knocked down, held under the bars as K's. */
   readonly fall?: boolean;
+  /**
+   * The shadow come out behind a critted foe: one sliver, or a `fork`, one on
+   * each blade's line when both blows landed.
+   */
+  readonly runThrough?: "sliver" | "fork";
 }
 
 /**
  * A strike's impact: on every struck hit whose landing clears, the shadow on
- * the floor, a thrust from each of `hands` and the mark over them, then the
- * crit flash and the skill's own payoff; the glint once at the hand. With the
- * Assassin gone, only what the hit gives: the mark and the payoffs.
+ * the floor and the run-through behind a critted foe, a thrust from each of
+ * `hands` and the mark over them, then the crit flash and the skill's own
+ * payoff; the glint once at the hand. With the Assassin gone, only what the
+ * hit gives: the mark, the run-through straight in and the payoffs.
  */
 function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
   const elite = look.elite === true;
   const { mark, spokes } = look;
-  const targetedOnly = mark === "dual" || spokes !== undefined;
+  const targetedOnly = mark === "dual" || mark === "bolt" || spokes !== undefined;
+  const landOf = look.stoop === true ? stoopLandingOf : landingOf;
   const stabbed = (frame: ImpactFrame): ImpactHit[] =>
     targetedOnly ? struckHits(frame).filter((hit) => hit.targeted) : struckHits(frame);
   const falls = (hit: ImpactHit): boolean => look.fall === true && hit.knocked;
+  /** The lines a critical runs through on: the one blade's, or straight in where the blade that crit is not known. */
+  const waysOf = (hit: ImpactHit, land: Landing, thrusts: readonly Thrust[]): Point[] => {
+    const known = hands.length === 1 || (look.runThrough === "fork" && hit.damage >= 2);
+    return known && thrusts.length > 0 ? thrusts.map((thrust) => thrust.way) : [inwardOf(land)];
+  };
   return {
     life: (frame) => (stabbed(frame).some(falls) ? FALL_SECONDS : AIR_CAP),
     paintGround(painter, frame) {
@@ -853,20 +1183,23 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
         return;
       }
       for (const hit of stabbed(frame)) {
-        const land = landingOf(frame, hit);
+        const land = landOf(frame, hit);
         // Jungle Strike's two damage events, the blow and its bonus: the foe was Crippled, and the strike splashed.
-        // Death Blossom's splash runs from the foe itself, so it needs no landing.
+        // A blow's splash runs from the foe itself, so it needs no landing.
         if (spokes === "blow" || (spokes === "bonus" && land !== undefined && hit.damage >= 2)) {
           paintSpokes(painter, frame, hit, alpha);
         }
         if (land === undefined) {
           continue;
         }
-        for (const side of hands) {
-          const thrust = thrustOn(frame, hit, land, side);
-          if (thrust !== undefined) {
-            paintShadow(painter, thrust, bandsOf(frame), alpha);
-          }
+        const thrusts = hands
+          .map((side) => thrustOn(frame, hit, land, side))
+          .filter((thrust) => thrust !== undefined);
+        for (const thrust of thrusts) {
+          paintShadow(painter, thrust, bandsOf(frame), alpha);
+        }
+        if (look.runThrough !== undefined && hit.critical) {
+          paintRunThrough(painter, frame, hit, land, waysOf(hit, land, thrusts), alpha);
         }
       }
     },
@@ -881,7 +1214,7 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
         if (spokes === "blow") {
           paintSplashStars(painter, frame, hit, alpha);
         }
-        const land = landingOf(frame, hit);
+        const land = landOf(frame, hit);
         if (land === undefined) {
           continue;
         }
@@ -891,14 +1224,21 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
             paintThrust(painter, thrust, bodies, k, alpha, elite);
           }
         }
-        if (mark !== "dual") {
+        if (mark === "opening" || mark === "answer") {
           paintOpening(painter, land, bodies, alpha);
         }
-        if (mark === "answer") {
-          paintLatch(painter, land, bodies, alpha, elite);
+        const seen = look.eyeWhen === undefined || hit.applied.includes(look.eyeWhen);
+        if (look.eye !== undefined && seen) {
+          const eyed = eyedLatchOf(land, bodies, frame.casterFeet, look.eye);
+          paintLatch(painter, land, eyed?.latch, alpha, elite);
+          if (eyed !== undefined) {
+            paintEye(painter, eyed.eye, alpha);
+          }
+        } else if (mark === "answer" || mark === "bolt") {
+          paintLatch(painter, land, latchOf(land, bodies), alpha, elite);
         }
         // Two damage events on a dual, one a blade: both landed.
-        if (mark === "dual" && hit.damage >= 2) {
+        if (mark === "dual" && hit.damage >= (look.bothAt ?? 2)) {
           paintStar(painter, secondStarAt(land), STAR_RADIUS, bodies, alpha);
         }
         critFlash(painter, frame, hit, land, thrusts[0]);
@@ -918,7 +1258,7 @@ function chainImpact(hands: readonly number[], look: ChainLook): ImpactArt {
 // --- The elites' marks ------------------------------------------------------------------
 
 /** How a rest dagger lies along the forearm: this far off the way she faces, rad, the main hand's side positive. */
-const REST_TURN = 2.5;
+export const REST_TURN = 2.5;
 /** The rest shadow's half width at the hilt and at the point, u; the gold thread's stand off its long side. */
 const REST_WIDE = 1.9;
 const REST_POINT = 0.5;
@@ -1060,7 +1400,9 @@ function counterThrusts(frame: ImpactFrame): Thrust[] {
   });
 }
 
+/** The counter; it declines a message that struck nobody (#5935). An attacker past its reach is still taken: a strike has no positions. */
 const COUNTER: ImpactArt = {
+  takes: (strike) => strike.hits.some((hit) => hit.damage > 0),
   life: () => AIR_CAP,
   paintGround(painter, frame) {
     const alpha = shadowAlpha(frame.age, frame.reducedMotion);
@@ -1092,9 +1434,19 @@ function answer(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSigna
   return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "answer" }) });
 }
 
+/** An off-hand's signature when no lead let it in. */
+function offHand(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "bolt" }) });
+}
+
 /** A dual's signature, a thrust from each hand. */
-function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+export function dual(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
   return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "dual" }) });
+}
+
+/** The signature of an attack with no chain, the main hand's. */
+function chainless(skillId: string, look: Omit<ChainLook, "mark"> = {}): SkillSignature {
+  return capped({ impact: chainImpact(handsOf(skillId), { ...look, mark: "chainless" }) });
 }
 
 // --- The seven leads --------------------------------------------------------------------
@@ -1168,6 +1520,74 @@ export const FOXS_PROMISE: SkillSignature = { onBody: PLEDGE };
 /** Flashing Blades (#5883): the blades up, J's flare on a block, and the counter. */
 export const FLASHING_BLADES = capped({ onBody: BLADES_UP, impact: COUNTER });
 
+// --- The off-hands out of order ---------------------------------------------------------
+
+/** Falling Spider (#5884): the stoop, and the venoms' smear when it Poisoned. */
+export const FALLING_SPIDER = offHand("assassin.falling-spider", { stoop: true, payoff: smear });
+
+/** Falling Lotus Strike (#5884): the stoop, and the payoffs' return when it took Energy. */
+export const FALLING_LOTUS_STRIKE = offHand("assassin.falling-lotus-strike", {
+  stoop: true,
+  payoff: energyReturn,
+});
+
+/** Black Spider Strike (#5884): the bolt with the hex's eye, and the smear when it Poisoned. */
+export const BLACK_SPIDER_STRIKE = offHand("assassin.black-spider-strike", {
+  eye: "hex",
+  payoff: smear,
+});
+
+/** Repeating Strike (#5884): the bolt alone; the longer recharge has no tell but the bar's. */
+export const REPEATING_STRIKE = offHand("assassin.repeating-strike");
+
+/** Golden Phoenix Strike (#5893): the bolt with her enchantment's eye, and a spoke to each foe it splashed. */
+export const GOLDEN_PHOENIX_STRIKE = offHand("assassin.golden-phoenix-strike", {
+  eye: "enchantment",
+  spokes: "blow",
+});
+
+/** Moebius Strike (#5893, elite): the bolt in A's gold; the recharge of her other attacks has no tell but the bar's. */
+export const MOEBIUS_STRIKE = offHand("assassin.moebius-strike", { elite: true });
+
+/** Golden Skull Strike (#5893, elite): the bolt in A's gold, and her enchantment's eye when it Dazed. */
+export const GOLDEN_SKULL_STRIKE = offHand("assassin.golden-skull-strike", {
+  elite: true,
+  eye: "enchantment",
+  eyeWhen: "dazed",
+});
+
+// --- Critical Strikes, the six dagger attacks -------------------------------------------
+
+/** Black Lotus Strike (#5930): the lead, and the glint for its Energy, the hex's or the critical's. */
+export const BLACK_LOTUS_STRIKE = lead("assassin.black-lotus-strike", {
+  glint: true,
+  runThrough: "sliver",
+});
+
+/** Unsuspecting Strike (#5930): the lead; its heavier blow on a healthy foe has no tell but the float. */
+export const UNSUSPECTING_STRIKE = lead("assassin.unsuspecting-strike", { runThrough: "sliver" });
+
+/** Malicious Strike (#5930): the thrust alone; on a conditioned foe it always crits, and always runs through. */
+export const MALICIOUS_STRIKE = chainless("assassin.malicious-strike", { runThrough: "sliver" });
+
+/** Twisting Fangs (#5930): the dual, and D's opener for its Deep Wound; the Bleeding drop is the renderer's. */
+export const TWISTING_FANGS = dual("assassin.twisting-fangs", {
+  payoff: opener,
+  runThrough: "sliver",
+});
+
+/** Critical Strike (#5930): the dual, both blades sure to crit, so the run-through forks; the glint for its Energy. */
+export const CRITICAL_STRIKE = dual("assassin.critical-strike", {
+  glint: true,
+  runThrough: "fork",
+});
+
+/** Shattering Assault (#5930, elite): the dual in A's gold; the motes of the stripped enchantments are the renderer's. */
+export const SHATTERING_ASSAULT = dual("assassin.shattering-assault", {
+  elite: true,
+  runThrough: "sliver",
+});
+
 export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   // Dagger Mastery, the leads (#5691): the thrust, its shadow and the opening.
   "assassin.jagged-strike": JAGGED_STRIKE,
@@ -1194,4 +1614,20 @@ export const STEEL_DAGGERS_SIGNATURES: SignatureTable = {
   // Dagger Mastery, the elites (#5883): the pledge and its break, the blades up and the counter.
   "assassin.foxs-promise": FOXS_PROMISE,
   "assassin.flashing-blades": FLASHING_BLADES,
+  // Dagger Mastery, the off-hands out of order (C1, #5884): the bolt and the stoop.
+  "assassin.falling-spider": FALLING_SPIDER,
+  "assassin.falling-lotus-strike": FALLING_LOTUS_STRIKE,
+  "assassin.black-spider-strike": BLACK_SPIDER_STRIKE,
+  "assassin.repeating-strike": REPEATING_STRIKE,
+  // Dagger Mastery, the enchanted and the elites (C2, #5893): the enchantment eye, the spokes, the hairline.
+  "assassin.golden-phoenix-strike": GOLDEN_PHOENIX_STRIKE,
+  "assassin.moebius-strike": MOEBIUS_STRIKE,
+  "assassin.golden-skull-strike": GOLDEN_SKULL_STRIKE,
+  // Critical Strikes, the six dagger attacks (D1, #5930): the run-through, the fork and the chainless mark.
+  "assassin.black-lotus-strike": BLACK_LOTUS_STRIKE,
+  "assassin.unsuspecting-strike": UNSUSPECTING_STRIKE,
+  "assassin.malicious-strike": MALICIOUS_STRIKE,
+  "assassin.twisting-fangs": TWISTING_FANGS,
+  "assassin.critical-strike": CRITICAL_STRIKE,
+  "assassin.shattering-assault": SHATTERING_ASSAULT,
 };

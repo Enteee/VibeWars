@@ -1,6 +1,15 @@
+import fs from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { assertSelects, listTests, shardFilters, tableFromListOutput } from "./shard-e2e.mjs";
+import {
+  MAIN_ONLY_SPECS,
+  assertSelects,
+  listTests,
+  shardFilters,
+  tableFromListOutput,
+  testsFor,
+} from "./shard-e2e.mjs";
 
 const report = JSON.stringify({
   suites: [
@@ -27,6 +36,24 @@ describe("listTests", () => {
       "e2e/b.spec.ts › loop",
       "e2e/b.spec.ts › loop",
     ]);
+  });
+});
+
+describe("testsFor", () => {
+  const spec = (/** @type {string} */ file) => ({ file, filter: file, key: `${file} › t` });
+  const tests = [...MAIN_ONLY_SPECS, "e2e/a.spec.ts"].map(spec);
+
+  it("leaves the main-only specs out of a pull request, and out of nothing else", () => {
+    expect(testsFor(tests, "pull_request").map((t) => t.file)).toEqual(["e2e/a.spec.ts"]);
+    for (const event of ["push", "schedule", "workflow_dispatch", undefined]) {
+      expect(testsFor(tests, event)).toEqual(tests);
+    }
+  });
+
+  it("names specs that exist", () => {
+    for (const file of MAIN_ONLY_SPECS) {
+      expect(fs.existsSync(new URL(`../../${file}`, import.meta.url)), file).toBe(true);
+    }
   });
 });
 

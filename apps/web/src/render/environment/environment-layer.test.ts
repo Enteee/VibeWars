@@ -8,13 +8,15 @@ import { fill, placed } from "../vector/display-list.js";
 import { renderOrder } from "../render-order.js";
 import { insidePolygon, polygonPath, type Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
-import { composing, GROUND_FLOOR } from "./composition/compose.js";
+import { composing, GROUND_FLOOR, groundBedOf } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
 import {
+  BAKE_BUDGET_MS,
   BAKE_SCALES,
   bakeScale,
   FINER_SHARE,
+  HOLE_BUDGET_MS,
   KEPT_BYTES,
   STALE_SHARE,
   TEXTURE_BUDGET,
@@ -224,7 +226,7 @@ function inTriangle(at: Point, corners: readonly Point[]): boolean {
 function settle(layer: EnvironmentLayer, view: Box, reducedMotion = true, zoom = 1): number {
   let frames = 0;
   do {
-    layer.update(view, zoom, zoom, 1, 0, reducedMotion);
+    layer.update(view, zoom, zoom, 1, 0, reducedMotion, false);
     frames += 1;
   } while (layer.baking() && frames < 1000);
   return frames;
@@ -239,7 +241,7 @@ describe("environment layer", () => {
     const baked = layer.cost().tilesBaked;
     expect(baked).toBeGreaterThan(0);
     for (let frame = 0; frame < 100; frame += 1) {
-      layer.update(corner, 1, 1, 1, frame / 60, true);
+      layer.update(corner, 1, 1, 1, frame / 60, true, false);
     }
     expect(composing).toHaveBeenCalledTimes(1);
     expect(layer.cost().tilesBaked).toBe(baked);
@@ -261,7 +263,7 @@ describe("environment layer", () => {
       right: world.right,
       bottom: world.bottom,
     };
-    layer.update(far, 1, 1, 1, 0, true);
+    layer.update(far, 1, 1, 1, 0, true, false);
     // A tile's image sits where its plane's paint starts in it, trimmed (#4932).
     const nearTiles = [...images].filter(({ at }) => at.x < TILE && at.y < TILE);
     expect(nearTiles.length).toBeGreaterThan(0);
@@ -294,13 +296,21 @@ describe("environment layer", () => {
     let frames = 0;
     while (!layer.viewBaked() && frames < 1000) {
       expect(layer.baking()).toBe(true);
-      layer.update(corner, 1, 1, 1, 0, true);
+      layer.update(corner, 1, 1, 1, 0, true, false);
       frames += 1;
     }
     expect(frames).toBeGreaterThan(4);
     expect(layer.baking()).toBe(false);
     // A later view still pending does not hide the map again.
-    layer.update({ ...world, left: world.right - 640, top: world.bottom - 360 }, 1, 1, 1, 0, true);
+    layer.update(
+      { ...world, left: world.right - 640, top: world.bottom - 360 },
+      1,
+      1,
+      1,
+      0,
+      true,
+      false,
+    );
     expect(layer.viewBaked()).toBe(true);
     layer.destroy();
   });
@@ -315,7 +325,7 @@ describe("environment layer", () => {
     let parted = 0;
     let frames = 0;
     do {
-      layer.update(corner, 1, 1, 1, 0, true);
+      layer.update(corner, 1, 1, 1, 0, true, false);
       frames += 1;
       const shown = new Set([...fake.images].map(({ key }) => key));
       // A texture made but not shown is a bake part painted: its floor's colour shows meanwhile.
@@ -343,7 +353,7 @@ describe("environment layer", () => {
     const shown = (): Set<string> => new Set([...fake.images].map(({ key }) => key));
     let parted: string[] = [];
     for (let frame = 0; parted.length === 0 && frame < 5000; frame += 1) {
-      layer.update(corner, 1, 1, 1, 0, true);
+      layer.update(corner, 1, 1, 1, 0, true, false);
       parted = [...fake.live].filter((key) => tile.test(key) && !shown().has(key));
     }
     expect(parted.length).toBeGreaterThan(0);
@@ -357,7 +367,7 @@ describe("environment layer", () => {
     // A zoom mid-bake: the part painted at the old scale go, their textures with them.
     let frames = 0;
     do {
-      layer.update(corner, 2, 2, 1, 0, true);
+      layer.update(corner, 2, 2, 1, 0, true, false);
       frames += 1;
     } while (layer.baking() && frames < 5000);
     expect(layer.baking()).toBe(false);
@@ -449,7 +459,7 @@ describe("environment layer", () => {
       calls += 1;
       return calls === 3 ? Infinity : 0;
     });
-    layer.update(view, 2, 2, 1, 0, true);
+    layer.update(view, 2, 2, 1, 0, true, false);
     now.mockRestore();
     const tileOf = ({ at }: FakeImage): string =>
       `${String(Math.floor(at.x / TILE))},${String(Math.floor(at.y / TILE))}`;
@@ -481,9 +491,9 @@ describe("environment layer", () => {
       { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
     ]);
     for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
-      layer.update(view, 1, 1, 1, 0, true);
+      layer.update(view, 1, 1, 1, 0, true, false);
     }
-    layer.update(view, 1, 1, 1, 0, true);
+    layer.update(view, 1, 1, 1, 0, true, false);
     expect(layer.cost().tilesBaked).toBe(0);
     const shapes = [...fake.shapes].find((one) => one.depth === depth);
     const ground = [...fake.shapes].find((one) => one.depth === renderOrder(GROUND_FLOOR));
@@ -567,7 +577,7 @@ describe("environment layer", () => {
     const close = { left: 0, top: 0, right: 320, bottom: 180 };
     let frames = 0;
     do {
-      layer.update(close, 2, 2, 1, 0, true);
+      layer.update(close, 2, 2, 1, 0, true, false);
       frames += 1;
     } while (layer.baking() && frames < 1000);
     const zoomed = layer.cost().peakTextureBytes;
@@ -576,7 +586,7 @@ describe("environment layer", () => {
       const wide = { left, top: 0, right: left + 860, bottom: 484 };
       frames = 0;
       do {
-        layer.update(wide, 720 / 860, 720 / 860, 1, 0, true);
+        layer.update(wide, 720 / 860, 720 / 860, 1, 0, true, false);
         expect(keptBytes(fake).hidden).toBeLessThanOrEqual(KEPT_BYTES);
         frames += 1;
       } while (layer.baking() && frames < 1000);
@@ -603,7 +613,7 @@ describe("environment layer", () => {
       const budget = TEXTURE_BUDGET * width * height * 4;
       let frames = 0;
       do {
-        layer.update(view, 1, 1, 1, 0, true);
+        layer.update(view, 1, 1, 1, 0, true, false);
         const { hidden, shown } = keptBytes(fake);
         expect(hidden).toBeLessThanOrEqual(Math.max(0, Math.min(KEPT_BYTES, budget - shown)));
         frames += 1;
@@ -665,7 +675,7 @@ describe("environment layer", () => {
     const before = layer.cost().textureBytes;
     let frames = 0;
     do {
-      layer.update(corner, 4, 4, 1, 0, true);
+      layer.update(corner, 4, 4, 1, 0, true, false);
       frames += 1;
     } while (layer.baking() && frames < 1000);
     settle(layer, corner);
@@ -691,9 +701,9 @@ describe("environment layer", () => {
     // A budget no bake fits in: composing still takes a step a frame.
     const layer = environment2(interpretMap(map), -1).layer(fake.scene, world, []);
     for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
-      layer.update(corner, 1, 1, 1, 0, true);
+      layer.update(corner, 1, 1, 1, 0, true, false);
     }
-    layer.update(corner, 1, 1, 1, 0, true);
+    layer.update(corner, 1, 1, 1, 0, true, false);
     expect(layer.cost().tilesBaked).toBe(0);
     expect(layer.cost().textureBytes).toBe(0);
     const scene = interpretMap(map);
@@ -731,7 +741,7 @@ describe("environment layer", () => {
     settle(layer, corner);
     const before = new Set(fake.images);
     const far: Box = { left: 1800, top: 1200, right: 2440, bottom: 1560 };
-    layer.update(far, 1, 1, 1, 0, true);
+    layer.update(far, 1, 1, 1, 0, true, false);
     const centre = { x: (far.left + far.right) / 2, y: (far.top + far.bottom) / 2 };
     // A trimmed tile's image sits in its tile: its tile's centre from where it starts.
     const fromCentre = ({ at }: FakeImage): number =>
@@ -757,7 +767,7 @@ describe("environment layer", () => {
     expect(shapes.length).toBeGreaterThan(0);
     expect(shapes.some(({ visible }) => visible)).toBe(false);
     const tiles = new Set(fake.images);
-    layer.update(corner, 2, 2, 1, 0, true);
+    layer.update(corner, 2, 2, 1, 0, true, false);
     expect([...fake.images].some((one) => tiles.has(one))).toBe(false);
     expect([...fake.shapes]).toEqual(shapes);
     expect(shapes.every(({ triangles }) => triangles.length > 0)).toBe(true);
@@ -776,6 +786,132 @@ describe("environment layer", () => {
     expect(live.size).toBe(0);
     expect(images.size).toBe(0);
     expect(shapes.size).toBe(0);
+  });
+});
+
+describe("a map shown before its first view is baked (#5945)", () => {
+  /** A layer on a fake clock, each step composed and each texture made taking `COST` ms of it. */
+  const COST = 4;
+  const loading = (): {
+    fake: ReturnType<typeof fakeScene>;
+    layer: EnvironmentLayer;
+    /** Updates once on `view`; the clock's ms it took. */
+    frame: (shown: boolean, view?: Box, zoom?: number) => number;
+    done: () => void;
+  } => {
+    let clock = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const fake = fakeScene(() => {
+      clock += COST;
+    });
+    const steps = composing(interpretMap(map));
+    vi.mocked(composing).mockImplementationOnce(function* () {
+      for (;;) {
+        clock += COST;
+        const step = steps.next();
+        if (step.done === true) {
+          return step.value;
+        }
+        yield;
+      }
+    });
+    const layer = environment2(interpretMap(map)).layer(fake.scene, world, []);
+    return {
+      fake,
+      layer,
+      frame: (shown, view = corner, zoom = 1) => {
+        const started = clock;
+        layer.update(view, zoom, zoom, 1, 0, true, shown);
+        return clock - started;
+      },
+      done: () => {
+        layer.destroy();
+        now.mockRestore();
+      },
+    };
+  };
+
+  it("composes for HOLE_BUDGET_MS a frame while shown, for BAKE_BUDGET_MS while not", () => {
+    const { frame, done } = loading();
+    // The step past the budget still finishes.
+    expect(frame(false)).toBe(BAKE_BUDGET_MS + COST);
+    expect(frame(true)).toBe(HOLE_BUDGET_MS + COST);
+    expect(frame(false)).toBe(BAKE_BUDGET_MS + COST);
+    done();
+  });
+
+  it("fills the world with the ground's floor colour while shown and composing, and only then", () => {
+    const { fake, layer, frame, done } = loading();
+    frame(false);
+    expect(fake.shapes.size).toBe(0);
+    frame(true);
+    frame(true);
+    const [bed, ...others] = [...fake.shapes];
+    if (bed === undefined) {
+      throw new Error("no bed");
+    }
+    expect(others).toEqual([]);
+    expect(bed.depth).toBe(renderOrder(GROUND_FLOOR));
+    expect(new Set(bed.triangles.map(({ colour }) => colour))).toEqual(
+      new Set([groundBedOf(interpretMap(map))]),
+    );
+    for (const at of [
+      { x: 1, y: 1 },
+      { x: world.right / 2, y: world.bottom / 2 },
+      { x: world.right - 1, y: world.bottom - 1 },
+    ]) {
+      expect(bed.triangles.some(({ corners }) => inTriangle(at, corners))).toBe(true);
+    }
+    for (let frames = 0; fake.shapes.has(bed) && frames < 1000; frames += 1) {
+      frame(true);
+    }
+    // Gone on the frame the composition is done, each floor's own underlay in its place.
+    expect(fake.shapes.has(bed)).toBe(false);
+    expect(fake.shapes.size).toBeGreaterThan(0);
+    expect(layer.viewBaked()).toBe(false);
+    done();
+  });
+
+  it("frees its floor colour when destroyed still composing", () => {
+    const { fake, frame, done } = loading();
+    frame(true);
+    expect(fake.shapes.size).toBe(1);
+    done();
+    expect(fake.shapes.size).toBe(0);
+  });
+
+  it("bakes for HOLE_BUDGET_MS a frame until its first view is baked, then for BAKE_BUDGET_MS", () => {
+    const { fake, layer, frame, done } = loading();
+    while (fake.shapes.size === 0) {
+      frame(false);
+    }
+    const hidden = frame(false);
+    expect(hidden).toBeGreaterThan(0);
+    expect(hidden).toBeLessThanOrEqual(BAKE_BUDGET_MS + COST);
+    const shown = frame(true);
+    expect(shown).toBeGreaterThan(BAKE_BUDGET_MS + COST);
+    expect(shown).toBeLessThanOrEqual(HOLE_BUDGET_MS + COST);
+    for (let frames = 0; !layer.viewBaked() && frames < 1000; frames += 1) {
+      frame(true);
+    }
+    expect(layer.viewBaked()).toBe(true);
+    // A jump after it: holes again, but a walk's frames are not to stall.
+    const far = { ...world, left: world.right - 640, top: world.bottom - 360 };
+    expect(frame(true, far)).toBeLessThanOrEqual(BAKE_BUDGET_MS + COST);
+    done();
+  });
+
+  it("gives a stale tile STALE_SHARE of the raised budget too", () => {
+    const { layer, frame, done } = loading();
+    while (layer.cost().firstPaintMs === undefined) {
+      frame(false);
+    }
+    expect(layer.viewBaked()).toBe(false);
+    // A closer view, every tile in it stale, none a hole.
+    const spent = frame(true, { left: 100, top: 100, right: 400, bottom: 260 }, 2);
+    expect(spent).toBeGreaterThan(BAKE_BUDGET_MS * STALE_SHARE + COST);
+    expect(spent).toBeLessThan(HOLE_BUDGET_MS);
+    done();
   });
 });
 
@@ -860,7 +996,7 @@ describe("a wheel zoom (#5096)", () => {
       const baked = layer.cost().tilesBaked;
       let spread = false;
       for (const zoom of eased(NEAR, to)) {
-        layer.update(corner, zoom, to, 1, 0, true);
+        layer.update(corner, zoom, to, 1, 0, true, false);
         spread ||= layer.baking();
         // Every tile in view shown, once, stale or rebaked; no floor colour over any.
         expect(shownTiles(fake.images)).toEqual(tiles);
@@ -888,7 +1024,7 @@ describe("a wheel zoom (#5096)", () => {
       const tiles = shownTiles(fake.images);
       const baked = layer.cost().tilesBaked;
       for (const zoom of eased(from, to)) {
-        layer.update(corner, zoom, to, 1, 0, true);
+        layer.update(corner, zoom, to, 1, 0, true, false);
         expect(shownTiles(fake.images)).toEqual(tiles);
         for (const one of [...fake.images].filter(isTile)) {
           expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
@@ -933,7 +1069,7 @@ describe("a wheel zoom (#5096)", () => {
         settle(layer, at(CLOSE), true, CLOSE);
         const before = shownAt(1.75);
         for (const zoom of eased(CLOSE, 1.35)) {
-          layer.update(at(zoom), zoom, 1.35, 1, 0, true);
+          layer.update(at(zoom), zoom, 1.35, 1, 0, true, false);
         }
         settle(layer, at(1.35), true, 1.35);
         const kept = shownAt(1.75);
@@ -960,14 +1096,14 @@ describe("a wheel zoom (#5096)", () => {
       const baked = layer.cost().tilesBaked;
       const zooms = eased(from, to);
       for (const zoom of zooms) {
-        layer.update(corner, zoom, to, 1, 0, true);
+        layer.update(corner, zoom, to, 1, 0, true, false);
         for (const one of [...fake.images].filter(isTile)) {
           expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
         }
       }
       const last = zooms[zooms.length - 1] ?? to;
       for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
-        layer.update(corner, last, to, 1, 0, true);
+        layer.update(corner, last, to, 1, 0, true, false);
       }
       expect(layer.baking()).toBe(false);
       expect(shownTiles(fake.images)).toEqual(tiles);
@@ -996,12 +1132,12 @@ describe("a wheel zoom (#5096)", () => {
       const { fake, layer, done } = bakedAt(from, screenAt(from));
       const zooms = eased(from, to);
       for (const zoom of zooms) {
-        layer.update(screenAt(zoom), zoom, to, 1, 0, true);
+        layer.update(screenAt(zoom), zoom, to, 1, 0, true, false);
         expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       const last = zooms[zooms.length - 1] ?? to;
       for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
-        layer.update(screenAt(last), last, to, 1, 0, true);
+        layer.update(screenAt(last), last, to, 1, 0, true, false);
         expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       expect(layer.baking()).toBe(false);
@@ -1025,12 +1161,12 @@ describe("a wheel zoom (#5096)", () => {
       const tiles = (): number => layer.cost().textureBytes - keptBytes(fake).motion;
       const zooms = eased(from, to);
       for (const zoom of zooms) {
-        layer.update(screenAt(zoom), zoom, to, 1, 0, true);
+        layer.update(screenAt(zoom), zoom, to, 1, 0, true, false);
         expect(tiles()).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       const last = zooms[zooms.length - 1] ?? to;
       for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
-        layer.update(screenAt(last), last, to, 1, 0, true);
+        layer.update(screenAt(last), last, to, 1, 0, true, false);
         expect(tiles()).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       expect(layer.baking()).toBe(false);
@@ -1062,13 +1198,13 @@ describe("a wheel zoom (#5096)", () => {
     // Composed, then the corner's nearest tiles baked and the rest left without a texture.
     for (let frame = 0; frame < 2; frame += 1) {
       free = near;
-      layer.update(corner, NEAR, NEAR, 1, 0, true);
+      layer.update(corner, NEAR, NEAR, 1, 0, true, false);
     }
     expect([...fake.shapes].some(({ visible }) => visible)).toBe(true);
     expect(layer.cost().firstPaintMs).toBeUndefined();
     // A notch in on the baked tiles: every one stands in for its rebake.
     free = 0;
-    layer.update(small, CLOSE, CLOSE, 1, 0, true);
+    layer.update(small, CLOSE, CLOSE, 1, 0, true, false);
     expect(layer.baking()).toBe(true);
     expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
     const painted = layer.cost().firstPaintMs;
@@ -1085,11 +1221,11 @@ describe("a wheel zoom (#5096)", () => {
     const { fake, layer, done } = bakedAt(NEAR);
     const far: Box = { left: 1800, top: 1200, right: 2440, bottom: 1560 };
     // The near tiles go stale, and the far ones have none: those show the floor's colour.
-    layer.update(far, CLOSE, CLOSE, 1, 0, true);
+    layer.update(far, CLOSE, CLOSE, 1, 0, true, false);
     expect(layer.baking()).toBe(true);
     expect([...fake.shapes].some(({ visible }) => visible)).toBe(true);
     settle(layer, far, true, CLOSE);
-    layer.update(corner, CLOSE, CLOSE, 1, 0, true);
+    layer.update(corner, CLOSE, CLOSE, 1, 0, true, false);
     expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
     done();
   });
@@ -1113,7 +1249,7 @@ describe("a wheel zoom (#5096)", () => {
     const shown = new Map(
       [...fake.images].filter((one) => isTile(one) && one.visible).map((one) => [tileOf(one), one]),
     );
-    layer.update(view, zoom, zoom, 1, 0, true);
+    layer.update(view, zoom, zoom, 1, 0, true, false);
     return [...fake.images]
       .filter((one) => isTile(one) && !before.has(one))
       .map((one) => {

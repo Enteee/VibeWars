@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   cutToConvex,
   evenOddStrips,
+  insideOf,
+  insidePolygon,
+  pathBox,
   pathRings,
   polygonPath,
   joinPaths,
+  seededRandom,
   type Point,
   type Strip,
 } from "./path.js";
@@ -78,5 +82,35 @@ describe("a polygon cut to a convex one (#5160)", () => {
       { x: 0, y: 20 },
     ];
     expect(area(cutToConvex(l, square(5, 5, 10)))).toBeCloseTo(75);
+  });
+});
+
+describe("a path's box (#5955)", () => {
+  it("holds every end and control point of its commands, and is empty for none", () => {
+    expect(
+      pathBox([
+        { op: "move", x: 3, y: 4 },
+        { op: "line", x: -2, y: 5 },
+        { op: "quad", cx: 9, cy: 1, x: 4, y: 4 },
+        { op: "cubic", c1x: 0, c1y: -7, c2x: 1, c2y: 12, x: 2, y: 2 },
+        { op: "close" },
+      ]),
+    ).toEqual({ left: -2, top: -7, right: 9, bottom: 12 });
+    expect(pathBox([{ op: "close" }])).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });
+  });
+});
+
+describe("an outline asked of many points (#5955)", () => {
+  it("has the same points inside as insidePolygon, its corners' own rows and those past it included", () => {
+    const random = seededRandom("inside");
+    const deal = (): number => Math.round(random() * 600 - 200);
+    for (let shape = 0; shape < 20; shape += 1) {
+      const outline = Array.from({ length: 3 + shape }, () => ({ x: deal(), y: deal() }));
+      const inside = insideOf(outline);
+      const points = Array.from({ length: 300 }, () => ({ x: deal(), y: deal() }));
+      for (const at of [...points, ...outline, { x: 0, y: -900 }, { x: 0, y: 900 }]) {
+        expect(inside(at)).toBe(insidePolygon(at, outline));
+      }
+    }
   });
 });

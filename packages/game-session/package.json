@@ -4,6 +4,7 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Peer-to-peer match sessions over a Transport (#15). Runs in a browser, a worker or Node; touches none of them directly.",
   "exports": {
     ".": {

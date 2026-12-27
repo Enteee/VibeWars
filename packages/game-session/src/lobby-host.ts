@@ -23,6 +23,7 @@ import {
   parsePeerChat,
   parsePeerLobbyHello,
   parsePeerLobbyLeave,
+  parsePeerLobbySeat,
   parsePeerLobbyJoin,
   parsePeerLobbyProof,
   parsePeerPartyConsent,
@@ -93,6 +94,7 @@ import {
   type ReceiptCrypto,
 } from "@vibewars/ranking";
 
+import { equalSecrets } from "./constant-time.js";
 import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budget.js";
 import type { LobbyCharacter, PartyPlanSeat } from "./lobby-connection.js";
 import { keyGated } from "./key-gate.js";
@@ -104,7 +106,14 @@ import {
   type PlannedSeat,
   type PlannedSeats,
 } from "./match-host.js";
-import { sanitizeCharacterName, sanitizeChatText, sanitizeGuild, sanitizeName } from "./names.js";
+import {
+  sanitizeCharacterName,
+  sanitizeChatText,
+  sanitizeGuild,
+  sanitizeName,
+  sanitizeTeamBuildName,
+  UNNAMED_TEAM_BUILD,
+} from "./names.js";
 import {
   admissionDigest,
   partyGroupId,
@@ -116,7 +125,7 @@ import { keepsParty } from "./party-lock.js";
 import { createRelayAdmission } from "./relay-admission.js";
 import { scopeTransport } from "./scoped-transport.js";
 import { decideStayTogether } from "./stay-together.js";
-import { sizeChecked, type Json, type Transport } from "./transport.js";
+import type { Json, Transport } from "./transport.js";
 
 /**
  * The pre-match lobby, hosted in one player's browser (#15, #379): the
@@ -179,6 +188,13 @@ export const LOBBY_PROOF_MS = 10_000;
 export const RELAY_CRED_EVERY_MS = 60_000;
 
 /**
+ * The least time between two `relay-holding` changes of one member the
+ * host applies (#5801), on the lobby's clock. Inside it the latest one
+ * waits, and is applied when it ends.
+ */
+export const RELAY_HOLDING_EVERY_MS = 5_000;
+
+/**
  * From a ranked start, on the lobby's clock, until every seat must have
  * signed it (ADR-0055), or the match is cancelled, unrated.
  */
@@ -224,8 +240,8 @@ interface PartyProposal {
   readonly digest: Promise<Uint8Array>;
   /** Each verified consent, and the claim it came with (#3575), by member key. */
   readonly consents: Map<string, { readonly consent: string; readonly claim: TicketClaim }>;
-  /** Peers whose consent is being checked: one each, still. */
-  readonly checking: Set<string>;
+  /** Peers whose consent was checked, good or bad: one each (#5801). */
+  readonly tried: Set<string>;
   /** On the lobby's clock. */
   readonly endsAt: number;
   /** Formed or split, and those it concerns told. */
@@ -323,6 +339,8 @@ interface RankedRound {
   /** What the round on signs, and the signatures it has, by pubkey. */
   digest: Uint8Array;
   sigs: Map<string, string>;
+  /** Whose result signature was checked this round, good or bad, by pubkey: one each (#5801). */
+  tried: Set<string>;
   /** In the result round, each signer's stamp (#3746), by pubkey. */
   work: Map<string, string>;
   /** When the round on runs out, on the lobby's clock. */
@@ -481,6 +499,11 @@ export interface LobbyHostOptions {
   readonly matchmaking?: LobbyMatchmakingOptions;
   /** In [0, 1): what a Team Lobby picks at random. Injected, so a test can seed it. */
   readonly random: () => number;
+  /**
+   * The wall clock, ms since the epoch: what a relay ask's stamp is aged by
+   * (#5804). `Date.now` by default; injected, so a test can pin it.
+   */
+  readonly epochNowMs?: () => number;
   /** Checks a joiner's player-key proof (#2706). Injected: game-session has no curve code. */
   readonly verifyPlayerProof: VerifyPlayerProof;
   /**
@@ -537,8 +560,9 @@ export interface LobbyHost {
   /**
    * A joiner asked for a relay over Nostr (#2527): if the lobby would seat
    * it now and a member holds one, every member is told `relay-admit`.
+   * `askedAtMs` is the ask's stamp, ms since the epoch (#5804).
    */
-  relayAsk(peerId: string, pub: string): void;
+  relayAsk(peerId: string, pub: string, askedAtMs: number): void;
   /**
    * `handler` now, and each time whether the host should sit in its relay
    * rooms changes (#2527): while a member holds a relay and an admit is
@@ -601,7 +625,13 @@ interface MemberBase {
    * What its `lobby-join` must carry to get the seat back after a drop
    * (#2157); `null` for the host's own player and a bot, never re-seated so.
    */
-  readonly rejoinToken: string | null;
+  rejoinToken: string | null;
+  /**
+   * The token its last return came with (#5804), which still gets the seat
+   * back until the guest acks `rejoinToken` or returns with it: a page that
+   * goes before the new one reached it left this one behind. `null` for none.
+   */
+  spentToken: string | null;
   /** Its page's relay key from its `lobby-join` (#2529); `null` for none, and for a bot. */
   relayPub: string | null;
 }
@@ -671,7 +701,7 @@ export function canStart(
 }
 
 export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
-  const { code, mapIds, startMatch, random } = options;
+  const { code, mapIds, startMatch, random, epochNowMs = Date.now } = options;
   // A three-team group whose third side never came plays on as two (#2683).
   let { queued } = options;
   const [defaultMap] = mapIds;
@@ -699,14 +729,13 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   if ((queued === undefined) !== (options.proofKey !== null)) {
     throw new Error("a lobby is gated on its key unless it is queued");
   }
-  // Its match is on a scope of this room, so this checks every message the
-  // host sends, the match's too, and the key gate keeps both from anyone
-  // who has not proven the key.
+  // Its match is on a scope of this room, so the key gate keeps the
+  // match's messages too from anyone who has not proven the key.
   const gated =
     options.proofKey === null
       ? options.transport
       : keyGated(options.transport, options.proofKey, "host");
-  const { host: transport, local } = createLocalPeer(sizeChecked(gated));
+  const { host: transport, local } = createLocalPeer(gated);
   /** In the order they joined, which is the order they are listed in. */
   const members = new Map<string, Member>();
   /** The member peer `peerId` is: never a bot, whatever a peer calls itself (#1193). */
@@ -785,6 +814,17 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         forwarded.delete(pair);
       }
     }
+  };
+  /**
+   * Each member's last applied `relay-holding` (#5801): when, and the
+   * latest one since, waiting for `RELAY_HOLDING_EVERY_MS` to end.
+   */
+  const holdings = new Map<string, { readonly at: number; next: boolean | undefined }>();
+  const applyHolding = (peerId: string, on: boolean): void => {
+    holdings.set(peerId, { at: nowMs(), next: undefined });
+    relayAdmission.holding(peerId, on);
+    tellRelayRooms();
+    tellRelayOffers();
   };
   const relayRoomsHandlers = new Set<(wanted: boolean) => void>();
   const goneHandlers = new Set<(peerId: string) => void>();
@@ -1861,7 +1901,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         keys: new Map(current.keys),
         digest: admissionDigest("vibewars-party", groupId, partyMembers.join(""), queueMode),
         consents: new Map(),
-        checking: new Set(),
+        tried: new Set(),
         endsAt: clockMs() + PARTY_CONSENT_MS,
         settled: false,
       };
@@ -2195,7 +2235,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         // Complete: a new proposal, last in the list, with no votes yet.
         side.pending.delete(member.id);
         dropProposal(side, member.id);
-        const proposal = { name: command.name, builds };
+        const proposal = {
+          name: sanitizeTeamBuildName(command.name, UNNAMED_TEAM_BUILD),
+          builds,
+        };
         side.proposals.set(member.id, proposal);
         tellProposalBuilds(team, member.id, proposal);
         return true;
@@ -2447,6 +2490,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       ready: true,
       seatKey: null,
       rejoinToken: null,
+      spentToken: null,
       relayPub: null,
       bot: build,
       playerPubkey: null,
@@ -2514,6 +2558,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       ready: false,
       seatKey,
       rejoinToken,
+      spentToken: null,
       relayPub: join.relayPub,
       bot: null,
       playerPubkey: join.playerPubkey,
@@ -2746,15 +2791,19 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     });
   });
 
+  /** Whether `given` is the token `held`; a `null` opens nothing. */
+  const opens = (given: string | null, held: string | null): boolean =>
+    given !== null && held !== null && equalSecrets(given, held);
+
   /**
    * Whether `join` may take back `returning`'s seat: only with the seat's
    * token (#2157), as a peer id is seen by the whole room, and only with
    * the key it proved (#2706). Another key is no re-key of the seat.
    */
   const mayReturn = (returning: Member, join: PeerLobbyJoin): boolean =>
-    returning.rejoinToken !== null &&
-    join.rejoinToken === returning.rejoinToken &&
-    join.playerPubkey === returning.playerPubkey;
+    join.playerPubkey === returning.playerPubkey &&
+    (opens(join.rejoinToken, returning.rejoinToken) ||
+      opens(join.rejoinToken, returning.spentToken));
 
   /**
    * The away member `join` may take back from another peer id (#4110): a
@@ -2794,6 +2843,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       away.set(to, leftAt);
     }
     relayAdmission.gone(from);
+    holdings.delete(from);
     forgetForwards(from, true);
     if (match !== undefined) {
       rekey(match.starts, from, to);
@@ -2841,6 +2891,10 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       // team, to confirm again like everyone else when the match is over.
       away.delete(from);
       relayAdmission.seated(from);
+      // Each return spends its token (#5804), dead once the guest has the new one.
+      const rejoinToken = newRejoinToken();
+      returning.rejoinToken = rejoinToken;
+      returning.spentToken = join.rejoinToken;
       returning.relayPub = join.relayPub;
       forgetForwards(from, false);
       returning.name = sanitizeName(join.name, returning.name);
@@ -2858,10 +2912,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       resend(returning);
       if (teamLobby !== undefined && returningSide !== null && everyoneReady()) {
         endStage(teamLobby);
-        return;
+      } else {
+        beginCountdown();
+        broadcast();
       }
-      beginCountdown();
-      broadcast();
+      transport.send("lobby-seat", { rejoinToken } satisfies PeerLobbySeat, from);
       return;
     }
     // A key its host removed stays out (#2746), told only after the proof.
@@ -3005,6 +3060,18 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     seatProven(pending.join, from);
   });
 
+  // The guest has its new token (#5804): the one it returned with opens nothing now.
+  transport.on("lobby-seat-ack", (data, from) => {
+    const member = peerMember(from);
+    if (closed || member === undefined || !budget.take(from, nowMs())) {
+      return;
+    }
+    const ack = parsePeerLobbySeat(data);
+    if (ack !== undefined && opens(ack.rejoinToken, member.rejoinToken)) {
+      member.spentToken = null;
+    }
+  });
+
   // Whether a member holds a relay it shares (#2527): only a seated one counts.
   transport.on("relay-holding", (data, from) => {
     const member = peerMember(from);
@@ -3015,9 +3082,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (holding === undefined) {
       return;
     }
-    relayAdmission.holding(from, holding.on);
-    tellRelayRooms();
-    tellRelayOffers();
+    const last = holdings.get(from);
+    if (last !== undefined && nowMs() - last.at < RELAY_HOLDING_EVERY_MS) {
+      last.next = holding.on;
+      return;
+    }
+    applyHolding(from, holding.on);
   });
 
   // A holder's sealed login for a seated member (#2529): forwarded seated
@@ -3220,6 +3290,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     away.delete(peerId);
     members.delete(peerId);
     relayAdmission.gone(peerId);
+    holdings.delete(peerId);
     tellRelayRooms();
     forgetForwards(peerId, true);
     tellRelayOffers();
@@ -3435,6 +3506,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       stage: "start",
       digest: startDigest(start, ranked.crypto.sha256),
       sigs: new Map(),
+      tried: new Set(),
       work: new Map(),
       endsAt: clockMs() + RANKED_START_TIMEOUT_MS,
       startSigs: {},
@@ -3463,6 +3535,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     round.result = result;
     round.digest = resultDigest(result, ranked.crypto.sha256);
     round.sigs = new Map();
+    round.tried = new Set();
     // Every seat's stamp may still be running (#3746): the grace is its worst case.
     round.endsAt = clockMs() + RANKED_RESULT_TIMEOUT_MS + RANKED_WORK_GRACE_MS;
     toHumans("ranked-result", { result } satisfies WireRankedResult);
@@ -3651,7 +3724,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
             ),
             digest: admissionDigest("vibewars-party", groupId, party.join(""), mode),
             consents: new Map(),
-            checking: new Set(),
+            tried: new Set(),
             endsAt: clockMs() + PARTY_CONSENT_MS,
             settled: false,
           };
@@ -3755,15 +3828,14 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       memberKey === undefined ||
       said?.memberKey !== memberKey ||
       proposal.consents.has(memberKey) ||
-      proposal.checking.has(from)
+      proposal.tried.has(from)
     ) {
       return;
     }
-    proposal.checking.add(from);
+    proposal.tried.add(from);
     void proposal.digest.then((digest) => {
-      proposal.checking.delete(from);
-      // One that does not verify is no consent: the party waits for a
-      // good one until `PARTY_CONSENT_MS`, then splits.
+      // One that does not verify is no consent, and its peer has no
+      // other: the party splits at `PARTY_CONSENT_MS`.
       if (closed || proposal.settled || !verify(memberKey, digest, said.consent)) {
         return;
       }
@@ -3800,11 +3872,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       open = opened;
       broadcast();
     },
-    relayAsk(peerId, pub) {
+    relayAsk(peerId, pub, askedAtMs) {
       if (closed) {
         return;
       }
-      const admit = relayAdmission.ask(peerId, pub, nowMs());
+      const admit = relayAdmission.ask(peerId, pub, epochNowMs() - askedAtMs, nowMs());
       if (admit !== undefined) {
         // To every member, away ones too: a holder seals whatever its seat.
         for (const member of members.values()) {
@@ -3852,6 +3924,11 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
           pendingProofs.delete(peerId);
           unproven.add(peerId);
           refuse(peerId, "unproven");
+        }
+      }
+      for (const [peerId, { at, next }] of holdings) {
+        if (next !== undefined && nowMs() - at >= RELAY_HOLDING_EVERY_MS) {
+          applyHolding(peerId, next);
         }
       }
       tellRelayRooms();
@@ -4017,7 +4094,8 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   });
 
   // A seat's result signature (#3573) and stamp (#3746): one that does not
-  // verify, or is unpaid, is none, and its seat leaves if no good one comes in time.
+  // verify, or is unpaid, is none, and its seat, which has no other this
+  // round (#5801), leaves when the round runs out.
   transport.on("ranked-result-sig", (data, from) => {
     const seat = rankedSeatOf(from);
     const said = parsePeerRankedResultSig(data);
@@ -4027,7 +4105,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       result === undefined ||
       said?.startHash !== result.startHash ||
       result.leavers.includes(seat.pubkey) ||
-      seat.round.sigs.has(seat.pubkey) ||
+      seat.round.tried.has(seat.pubkey)
+    ) {
+      return;
+    }
+    seat.round.tried.add(seat.pubkey);
+    if (
       !seat.ranked.crypto.verify(seat.pubkey, seat.round.digest, said.sig) ||
       !validWork(
         result.startHash,
@@ -4050,6 +4133,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     shareBudget.forget(peerId);
     profileBudget.forget(peerId);
     resyncBudget.forget(peerId);
+    holdings.delete(peerId);
     throttled.delete(peerId);
     welcomed.delete(peerId);
     judged.delete(peerId);

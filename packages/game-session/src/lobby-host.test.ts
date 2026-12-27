@@ -1,8 +1,8 @@
 import {
   ANNIHILATION_MATCH_RULES,
-  SOLO_FOE_BUILDS,
   STARTER_BUILDS,
   STARTER_TEAMS,
+  soloFoeBuilds,
   type StarterTeam,
 } from "@vibewars/game-core";
 import {
@@ -925,6 +925,31 @@ describe("playing more than one match in a lobby", () => {
     ]);
   });
 
+  it("puts a page reloaded twice back each time, on the token of its last return (#5804)", async () => {
+    const lobby = await openLobby();
+    const key = testPlayerKey();
+    let page = await lobby.join("Guest", null, null, null, key);
+    await settle();
+    const tokens = new Set<string | undefined>();
+    for (let reload = 0; reload < 2; reload += 1) {
+      const ticket = page.connection.returnTicket();
+      tokens.add(ticket?.token);
+      await page.connection.leaveAsDrop();
+      await settle();
+      page = await lobby.join("Guest", null, null, null, key, testCosmetics, ticket);
+      await settle();
+      expect(
+        lobby.host.connection.getSnapshot().players.map(({ sessionId, away }) => [sessionId, away]),
+      ).toEqual([
+        [lobby.host.transport.selfId, false],
+        [page.transport.selfId, false],
+      ]);
+    }
+    tokens.add(page.connection.returnTicket()?.token);
+    expect(tokens.size).toBe(3);
+    expect(tokens).not.toContain(undefined);
+  });
+
   it("lets go of a guest who drops and does not come back, when the match ends (#596)", async () => {
     const { lobby, guest } = await startAMatch({ timeLimitSeconds: 5 });
     await drop(lobby, guest);
@@ -1532,6 +1557,32 @@ describe("a Team Lobby (#1458)", () => {
     expect(sideOf(ann)?.chosen?.proposerId).toBe(idOf(host));
   });
 
+  it("shows teammates a proposal's name cleaned as a player's is (#5802)", async () => {
+    const { lobby, members } = await teamLobby(["Ann"], [0, 0], draws(), undefined, undefined, 2);
+    const [host, ann] = members;
+    if (host === undefined || ann === undefined) {
+      throw new Error("two members");
+    }
+    await begin(lobby);
+    for (const [sent, shown] of [
+      ["\u202eSun\u200brise Spike", "Sunrise Spike"],
+      ["\u200b\u202e", "Team Build"],
+      // Twice as long once normalised: past the wire's cap, Ann would refuse it.
+      ["\u0958".repeat(40), "\u0915\u093c".repeat(20)],
+    ] as const) {
+      for (const [slot, build] of [WARRIOR, MONK].entries()) {
+        await ask(lobby, host, {
+          kind: "propose",
+          slot,
+          size: 2,
+          name: sent,
+          build: JSON.parse(JSON.stringify(build)) as JsonValue,
+        });
+      }
+      expect(ann.connection.getSnapshot().proposalNames.get(idOf(host))).toBe(shown);
+    }
+  });
+
   it("replaces a member's proposal with a new one, clearing its votes, and withdraws it", async () => {
     const { lobby, members } = await teamLobby(["Ann"], [0, 0], draws(), undefined, undefined, 2);
     const [host, ann] = members;
@@ -1764,7 +1815,7 @@ describe("a Team Lobby (#1458)", () => {
     const { lobby, members } = await teamLobby([], [0], draws(0.999), undefined, undefined, 1);
     await begin(lobby);
     await finishVote(members);
-    const build = SOLO_FOE_BUILDS.at(-1);
+    const build = soloFoeBuilds().at(-1);
     const [seat0] = [...(lobby.matches[0]?.plan.seats.values() ?? [])];
     expect(seat0?.build?.primaryProfession).toBe(build?.primaryProfession);
   });
@@ -1796,10 +1847,10 @@ describe("a Team Lobby (#1458)", () => {
   });
 
   it("never gives a side of one's bot a healer's bar (#3888)", async () => {
-    const bars = SOLO_FOE_BUILDS.map((build) => build.skillBar);
+    const bars = soloFoeBuilds().map((build) => build.skillBar);
     // The draws that would land on a healer among all the starter builds.
     const healers = STARTER_BUILDS.flatMap((build, i) =>
-      SOLO_FOE_BUILDS.includes(build) ? [] : [(i + 0.5) / STARTER_BUILDS.length],
+      soloFoeBuilds().includes(build) ? [] : [(i + 0.5) / STARTER_BUILDS.length],
     );
     expect(healers.length).toBeGreaterThan(0);
     for (const r of [0, 0.999, ...healers]) {
@@ -2173,9 +2224,10 @@ describe("a Team Lobby (#1458)", () => {
     await settle();
     bob.connection.claim(2);
     bob.connection.claim(4);
+    // No slot of any side: the wire drops it, unanswered (#5802).
     bob.connection.claim(-1);
     await settle();
-    expect(refused).toEqual(["slot-taken", "invalid-slot", "invalid-slot"]);
+    expect(refused).toEqual(["slot-taken", "invalid-slot"]);
     bob.connection.claim(3);
     await settle();
     expect(sideOf(host)?.claims).toEqual([null, null, idOf(ann), idOf(bob)]);

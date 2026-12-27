@@ -25,12 +25,9 @@ export function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-/**
- * A finite non-negative integer. Accepts integers past 2^53, unlike
- * replay.ts's own `isCount`, which takes only safe integers.
- */
+/** A non-negative safe integer. */
 export function isCount(value: unknown): value is number {
-  return isNumber(value) && Number.isInteger(value) && value >= 0;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 /**

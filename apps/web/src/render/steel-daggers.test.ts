@@ -16,19 +16,23 @@ import {
   type Point,
 } from "./skill-signatures.js";
 import {
+  blowOn,
   bodyArt,
   hit,
   marks,
   onBody,
   statusOf,
   strike,
+  strikeSent,
   type Mark,
 } from "./signatures/test-support.js";
-import { STACK_HEIGHT } from "./sprite-stack.js";
+import { LYING_LIFTS, STACK_HEIGHT, STACK_STEP } from "./sprite-stack.js";
 import { CRIT_FLASH, OPENER } from "./steel-axe.js";
 import { paintFlare, placeAt, PLACES } from "./steel-blocks.js";
 import {
   COUNTER_REACH,
+  eyedLatchOf,
+  eyeEndOf,
   handOf,
   handsOf,
   inBands,
@@ -38,10 +42,12 @@ import {
   MAIN_HAND,
   OFF_HAND,
   restShadows,
+  runThroughOf,
   secondStarAt,
   SHADOW,
   smallStarAt,
   spokeOf,
+  stoopLandingOf,
   WHOLE_SECONDS,
 } from "./steel-daggers.js";
 import { FALL_SECONDS } from "./steel-blows.js";
@@ -51,13 +57,17 @@ import {
   along,
   type BarBody,
   CASTER_TALL,
+  chestAt,
+  COLUMN,
   ELITE_GOLD,
   ENERGY,
+  IRON,
   lineY,
   overBand,
   SPARK,
   STEEL,
 } from "./steel-vocab.js";
+import { VENOM } from "./steel-venoms.js";
 
 const JAGGED = "assassin.jagged-strike";
 const LEAPING = "assassin.leaping-mantis-sting";
@@ -1305,6 +1315,21 @@ describe("Flashing Blades' counter (#5883)", () => {
     expect(painted(FLASHING, lead(0.1, { damage: 0 }, standing(180, 30)))).toEqual([]);
   });
 
+  it("declines a message it does not draw (#5935)", () => {
+    const ended = { kind: "status-expired", targetId: "me", statusId: "flashing-blades" } as const;
+    const crippled = {
+      kind: "status-applied",
+      targetId: "foe",
+      statusId: "crippled",
+      durationSeconds: 5,
+    } as const;
+    for (const events of [[], [ended], [crippled]]) {
+      expect(strikeSent(FLASHING, events)).toBeUndefined();
+    }
+    expect(strikeSent(FLASHING, [blowOn("foe")])?.hits).toHaveLength(1);
+    expect(painted(FLASHING, counter(0.1))).not.toEqual([]);
+  });
+
   it("the same still at every age within the still flash", () => {
     const still = (age: number): Mark[] =>
       painted(FLASHING, counter(age, 180, 30, { reducedMotion: true, seed: 88 }));
@@ -1369,5 +1394,833 @@ describe("the elites' bars and bounds (#5883)", () => {
       expectUnderBars(FLASHING, frame);
       expectInBounds(FLASHING, frame);
     }
+  });
+});
+
+// --- The off-hands out of order (C1, #5884) ----------------------------------------------
+
+const SPIDER = "assassin.falling-spider";
+const FALLING_LOTUS = "assassin.falling-lotus-strike";
+const BLACK_SPIDER = "assassin.black-spider-strike";
+const REPEATING = "assassin.repeating-strike";
+const FOUR = [SPIDER, FALLING_LOTUS, BLACK_SPIDER, REPEATING] as const;
+const STOOPS: readonly string[] = [SPIDER, FALLING_LOTUS];
+const VENOMOUS: readonly string[] = [SPIDER, BLACK_SPIDER];
+/** How tall a foe on its back stands on the frame, px. */
+const LYING = LYING_LIFTS * STACK_STEP * ACTOR_RADIUS;
+/** The eye's radius and its reach, u. */
+const EYE = 1.4;
+const EYE_OUT = 1.95;
+
+function eyes(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.name === "strokeCircle" && mark.colour === IRON);
+}
+/** The middle of a circle kept by its four extremes. */
+function middleOf(mark: Mark | undefined): Point {
+  const [left, right] = mark?.points ?? [];
+  if (left === undefined || right === undefined) {
+    throw new Error("no circle");
+  }
+  return { x: (left.x + right.x) / 2, y: left.y };
+}
+/** The bolt's or latch's two ends. */
+function endsOf(drawn: readonly Mark[]): readonly [Point, Point] {
+  const [a, b] = latches(drawn)[0]?.points ?? [];
+  if (a === undefined || b === undefined) {
+    throw new Error("no latch");
+  }
+  return [a, b];
+}
+
+describe("the off-hands out of order: the hooks (C1)", () => {
+  it.each(FOUR)("%s: an impact with casterBounds and nothing else, not elite", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["impact"]);
+    const impact = art(id);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(false);
+    expect(impact.emptyTarget).toBeUndefined();
+    expect(impact.energyOnly).toBeUndefined();
+    expect(impact.removalHits).toBeUndefined();
+    expect(getSkill(id)?.attack?.chain?.role).toBe("off-hand");
+    expect(getSkill(id)?.attack?.chain?.follows).not.toBe("lead");
+    expect(getSkill(id)?.elite === true).toBe(false);
+    expect(handsOf(id)).toEqual([OFF_HAND]);
+  });
+
+  it.each(FOUR)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
+    expect(air(id, lead(AIR_CAP - 0.01))).not.toEqual([]);
+    expect(painted(id, lead(AIR_CAP))).toEqual([]);
+    expect(air(id, lead(STILL_FLASH - 0.01, {}, { reducedMotion: true }))).not.toEqual([]);
+    expect(air(id, lead(STILL_FLASH, {}, { reducedMotion: true }))).toEqual([]);
+  });
+
+  it.each(FOUR)("%s: only on the struck foe it was used on", (id) => {
+    expect(painted(id, lead(0.1, { damage: 0 }))).toEqual([]);
+    expect(painted(id, lead(0.1, { damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(id, lead(0.1, { targeted: false }))).toEqual([]);
+    expect(painted(id, lead(0.1, {}, { hits: [] }))).toEqual([]);
+  });
+});
+
+describe("the bolt and its eye (C1)", () => {
+  it.each(FOUR)("%s: one thrust, one shadow, one bolt, and no notch", (id) => {
+    for (const at of [WEST, EAST]) {
+      const drawn = painted(id, lead(0.1, {}, at));
+      expect(charcoal(drawn)).toHaveLength(1);
+      expect(blades(drawn)).toHaveLength(1);
+      expect(latches(drawn)).toHaveLength(1);
+    }
+  });
+
+  it("Repeating Strike is Fox Fangs without the notch, and nothing else", () => {
+    const at = { ...WEST, seed: 90 };
+    const answer = painted(FANGS, lead(0.1, {}, at));
+    const bolt = painted(REPEATING, lead(0.1, {}, at));
+    const kept = answer.filter((mark) =>
+      bolt.some((m) => JSON.stringify(m) === JSON.stringify(mark)),
+    );
+    expect(kept).toEqual(bolt);
+    // The notch: its fill, its outline and its two lit lips.
+    expect(answer).toHaveLength(bolt.length + 4);
+    const frame = lead(0.1, {}, at);
+    const land = landingOf(frame, frame.hits[0] ?? hit());
+    expect(land && latchOf(land, bandsOf(frame))).toEqual(endsOf(bolt));
+  });
+
+  it("the eye only on Black Spider Strike, on the bolt's up-screen end", () => {
+    for (const id of FOUR) {
+      const drawn = painted(id, lead(0.1, { applied: ["poison"], critical: true }));
+      expect(eyes(drawn), id).toHaveLength(id === BLACK_SPIDER ? 1 : 0);
+    }
+    for (const at of [WEST, EAST, GONE]) {
+      const drawn = painted(BLACK_SPIDER, lead(0.1, {}, at));
+      const [a, b] = endsOf(drawn);
+      const ring = middleOf(eyes(drawn)[0]);
+      const up = a.y < b.y ? a : b;
+      expect(ring.x).toBeCloseTo(up.x, 6);
+      expect(ring.y).toBeCloseTo(up.y, 6);
+      expect(eyes(drawn)[0]?.points[1]?.x).toBeCloseTo(ring.x + EYE, 6);
+    }
+  });
+
+  it("the eye's end: by the screen, and on a level bolt by the Assassin", () => {
+    const steep = [
+      { x: 0, y: 5 },
+      { x: 0, y: -3 },
+    ] as const;
+    expect(eyeEndOf(steep, { x: 0, y: 40 }, "hex")).toBe(1);
+    expect(eyeEndOf(steep, { x: 0, y: -40 }, "hex")).toBe(1);
+    expect(eyeEndOf(steep, undefined, "enchantment")).toBe(0);
+    const flat = [
+      { x: -4, y: 0.004 },
+      { x: 4, y: 0 },
+    ] as const;
+    expect(eyeEndOf(flat, { x: 20, y: 30 }, "hex")).toBe(0);
+    expect(eyeEndOf(flat, { x: -20, y: 30 }, "hex")).toBe(1);
+    expect(eyeEndOf(flat, { x: 20, y: 30 }, "enchantment")).toBe(1);
+    expect(eyeEndOf(flat, undefined, "hex")).toBe(1);
+  });
+
+  it("the eye's end is drawn back by the eye's reach, and there is no eye without a bolt", () => {
+    // The bolt upright on the foe's east side, its up-screen end by the band of a body over it.
+    const land = { at: { x: 300, y: 300 }, angle: 0 };
+    const covering = (line: number): BarBody => ({ at: { x: 303, y: line + 36 }, tall: 28 });
+    const cut = [covering(297)];
+    const plain = latchOf(land, cut);
+    const eyed = eyedLatchOf(land, cut, undefined, "hex");
+    if (plain === undefined || eyed === undefined) {
+      throw new Error("no bolt");
+    }
+    expect(eyed.eye.y - EYE_OUT).toBeGreaterThanOrEqual(297);
+    expect(eyed.eye.y).toBeGreaterThan(Math.min(...plain.map((p) => p.y)));
+    expect(eyed.latch).toContainEqual(eyed.eye);
+    expect(eyedLatchOf(land, [covering(301)], undefined, "hex")).toBeUndefined();
+  });
+});
+
+describe("the stoop (C1)", () => {
+  const toward = (frame: ImpactFrame): Point => along(FOE_AT, frame.casterFeet ?? FOE_AT);
+
+  it("comes down by the lying foe's near side, its bolt level, its shadow under the blade", () => {
+    for (const degrees of [0, 45, 100, 180, 225, 315]) {
+      const frame = lead(0.1, { tall: LYING }, standing(degrees));
+      const drawn = painted(SPIDER, frame);
+      const way = toward(frame);
+      const tip = blades(drawn)[0]?.points[1];
+      expect(tip?.x).toBeCloseTo(FOE_AT.x + way.x * 9, 6);
+      expect(tip?.y).toBeCloseTo(FOE_AT.y + 5 + way.y * 9, 6);
+      const [a, b] = endsOf(drawn);
+      expect(Math.abs(a.y - b.y)).toBeLessThan(0.01);
+      expect(Math.abs(a.x - b.x)).toBeCloseTo(8.4, 6);
+      expect(charcoal(drawn)[0]?.points[0]?.y).toBeCloseTo((tip?.y ?? 0) + 2.8, 6);
+    }
+  });
+
+  /** A third body, its line far under the landing, whose column begins `from` u east of the landing's middle. */
+  const beside = (from: number): Point => ({
+    x: FOE_AT.x - 9 + from + ACTOR_RADIUS + 8,
+    y: FOE_AT.y + 60,
+  });
+  const among = (from: number): ImpactFrame =>
+    lead(
+      0.1,
+      {},
+      {
+        hits: [
+          hit({ at: FOE_AT, targeted: true, tall: LYING }),
+          hit({ at: beside(from), targeted: false }),
+        ],
+      },
+    );
+  const slidOf = (frame: ImpactFrame): number | undefined => {
+    const land = stoopLandingOf(frame, frame.hits[0] ?? hit());
+    return land && FOE_AT.x - 9 - land.at.x;
+  };
+
+  it("slides toward the Assassin in 0.2 u steps until the level bolt clears a third body's band", () => {
+    expect(slidOf(among(12))).toBeCloseTo(0, 6);
+    const slid = slidOf(among(2)) ?? 0;
+    expect(slid).toBeGreaterThan(0);
+    expect(slid).toBeLessThanOrEqual(4);
+    expect(slid / 0.2).toBeCloseTo(Math.round(slid / 0.2), 6);
+    const frame = among(2);
+    for (const end of endsOf(painted(SPIDER, frame))) {
+      expect(inBands(end, bandsOf(frame), 1)).toBe(false);
+    }
+  });
+
+  it("past 4 u of slide, or with the Assassin gone, nothing of ours", () => {
+    for (const id of STOOPS) {
+      const full = { applied: ["poison"], critical: true } as const;
+      const blocked = among(-10);
+      const hits = blocked.hits.map((h) => ({ ...h, ...full }));
+      expect(painted(id, { ...blocked, hits, energy: true }), id).toEqual([]);
+      expect(painted(id, lead(0.1, full, { ...GONE, energy: true })), id).toEqual([]);
+    }
+  });
+
+  it("needs no slide with the Assassin due south: a lying foe is on the floor, under her line", () => {
+    const frame = lead(0.1, { tall: LYING }, standing(90, 39));
+    const land = stoopLandingOf(frame, frame.hits[0] ?? hit());
+    expect(land?.at.y).toBeCloseTo(FOE_AT.y + 14, 6);
+    expect(painted(SPIDER, frame)).not.toEqual([]);
+  });
+
+  it("keys on the skill, not on the foe's pose or fall", () => {
+    const at = { ...WEST, seed: 91 };
+    expect(painted(SPIDER, lead(0.1, { knocked: true }, at))).toEqual(
+      painted(SPIDER, lead(0.1, {}, at)),
+    );
+  });
+});
+
+describe("the riders (C1)", () => {
+  it.each(FOUR)("%s: the smear only with poison, and only on the two Spiders", (id) => {
+    expect(coloured(painted(id, lead(0.1)), VENOM)).toEqual([]);
+    const poisoned = coloured(painted(id, lead(0.1, { applied: ["poison"] })), VENOM);
+    expect(poisoned.length > 0).toBe(VENOMOUS.includes(id));
+    expect(coloured(painted(id, lead(0.55, { applied: ["poison"] })), VENOM)).toEqual([]);
+  });
+
+  it("the smear runs down from the landing", () => {
+    const frame = lead(0.1, { applied: ["poison"], tall: LYING });
+    const drawn = painted(SPIDER, frame);
+    const run = coloured(drawn, VENOM).find((mark) => mark.name === "lineBetween")?.points ?? [];
+    expect(run[0]).toEqual(blades(drawn)[0]?.points[1]);
+    expect(run[1]?.y).toBeGreaterThan(run[0]?.y ?? Infinity);
+  });
+
+  it.each(FOUR)("%s: the return only with energy, and only on Falling Lotus Strike", (id) => {
+    expect(coloured(painted(id, lead(0.1)), ENERGY)).toEqual([]);
+    const paid = coloured(painted(id, lead(0.1, {}, { energy: true })), ENERGY);
+    expect(paid.map((mark) => mark.name)).toEqual(
+      id === FALLING_LOTUS ? ["fillPoints", "fillCircle", "fillCircle"] : [],
+    );
+  });
+
+  it("the return's star stands at the off hand", () => {
+    const frame = lead(0.1, {}, { energy: true });
+    if (frame.caster === undefined || frame.casterFeet === undefined) {
+      throw new Error("no Assassin");
+    }
+    const hand = handOf(frame.caster, along(frame.casterFeet, FOE_AT), OFF_HAND);
+    const points = coloured(painted(FALLING_LOTUS, frame), ENERGY)[0]?.points ?? [];
+    const mean = (of: (p: Point) => number): number =>
+      points.reduce((sum, p) => sum + of(p), 0) / points.length;
+    expect(mean((p) => p.x)).toBeCloseTo(hand.x, 6);
+    expect(mean((p) => p.y)).toBeCloseTo(hand.y, 6);
+  });
+
+  it("on a lying foe the return slides aside of its bar, and goes only behind it", () => {
+    const starAt = (degrees: number): Point | undefined => {
+      const frame = lead(0.1, { tall: LYING }, { ...standing(degrees), energy: true });
+      const points = coloured(painted(FALLING_LOTUS, frame), ENERGY).find(
+        (mark) => mark.name === "fillPoints",
+      )?.points;
+      return (
+        points && {
+          x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+          y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+        }
+      );
+    };
+    for (const degrees of [0, 45, 90, 135, 180, 315]) {
+      expect(starAt(degrees), String(degrees)).toBeDefined();
+    }
+    expect(starAt(270)).toBeUndefined();
+    const frame = lead(0.1, { tall: LYING }, WEST);
+    const land = stoopLandingOf(frame, frame.hits[0] ?? hit());
+    if (land === undefined || frame.caster === undefined || frame.casterFeet === undefined) {
+      throw new Error("no thrust");
+    }
+    const hand = handOf(frame.caster, along(frame.casterFeet, land.at), OFF_HAND);
+    const star = starAt(180) ?? hand;
+    expect(star.x).toBeLessThan(hand.x);
+    expect(hand.x - star.x).toBeLessThanOrEqual(8);
+  });
+
+  it.each(FOUR)("%s: the crit flash on a critical; nothing for the longer recharge", (id) => {
+    const at = { ...WEST, seed: 92 };
+    const plain = painted(id, lead(0.1, {}, at));
+    expect(coloured(plain, CRIT_FLASH)).toEqual([]);
+    expect(coloured(painted(id, lead(0.1, { critical: true }, at)), CRIT_FLASH)).toHaveLength(1);
+    expect(painted(id, lead(0.1, {}, { ...at, lengthened: true }))).toEqual(plain);
+    expect(painted(id, lead(0.1, { damage: 3, healthLost: 40, enchantments: 2 }, at))).toEqual(
+      plain,
+    );
+  });
+
+  it("with the Assassin gone, a standing foe keeps the bolt, its eye and the smear", () => {
+    const gone = { ...GONE, energy: true };
+    const drawn = painted(BLACK_SPIDER, lead(0.1, { applied: ["poison"] }, gone));
+    expect(charcoal(drawn)).toEqual([]);
+    expect(blades(drawn)).toEqual([]);
+    expect(latches(drawn)).toHaveLength(1);
+    expect(eyes(drawn)).toHaveLength(1);
+    expect(coloured(drawn, VENOM)).not.toEqual([]);
+    const plain = painted(REPEATING, lead(0.1, {}, gone));
+    expect(latches(plain)).toHaveLength(1);
+    expect(blades(plain)).toEqual([]);
+  });
+});
+
+describe("the off-hands' bars, bounds and reduced motion (C1)", () => {
+  const FULL: Partial<ImpactHit> = { targeted: true, critical: true, applied: ["poison"] };
+  /** `frames`, the foe standing and lying. */
+  const all = (): ImpactFrame[] => [...frames(FULL), ...frames({ ...FULL, tall: LYING })];
+
+  it.each(FOUR)("%s: nothing reaches r+8 over any body, on any frame", (id) => {
+    for (const frame of all()) {
+      expectUnderBars(id, frame);
+    }
+  });
+
+  it.each(FOUR)("%s: every painted point inside its bounds", (id) => {
+    for (const frame of all()) {
+      expectInBounds(id, frame);
+    }
+  });
+
+  it.each(FOUR)("%s: the same still at every age within the still flash", (id) => {
+    const still = (age: number): Mark[] =>
+      painted(id, lead(age, FULL, { reducedMotion: true, energy: true, seed: 93 }));
+    const first = still(0.01);
+    expect(first).not.toEqual([]);
+    for (const age of [0.05, 0.1, 0.14]) {
+      expect(still(age)).toEqual(first);
+    }
+  });
+});
+
+const PHOENIX = "assassin.golden-phoenix-strike";
+const MOEBIUS = "assassin.moebius-strike";
+const SKULL = "assassin.golden-skull-strike";
+const THREE = [PHOENIX, MOEBIUS, SKULL] as const;
+const DAZED: Partial<ImpactHit> = { applied: ["dazed"] };
+
+describe("the enchanted and the elites: the hooks (C2)", () => {
+  it.each(THREE)("%s: an impact with casterBounds, and hitBounds only for the spokes", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["impact"]);
+    const impact = art(id);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(id === PHOENIX);
+    expect(impact.emptyTarget).toBeUndefined();
+    expect(impact.energyOnly).toBeUndefined();
+    expect(impact.removalHits).toBeUndefined();
+    expect(getSkill(id)?.attack?.chain).toMatchObject({
+      role: "off-hand",
+      follows: id === MOEBIUS ? "dual" : undefined,
+    });
+    expect(getSkill(id)?.elite === true).toBe(id !== PHOENIX);
+    expect(handsOf(id)).toEqual([OFF_HAND]);
+  });
+
+  it.each(THREE)("%s: capped, nothing in the air past AIR_CAP, nor past the still flash", (id) => {
+    expect(air(id, lead(AIR_CAP - 0.01))).not.toEqual([]);
+    expect(painted(id, lead(AIR_CAP))).toEqual([]);
+    expect(air(id, lead(STILL_FLASH - 0.01, {}, { reducedMotion: true }))).not.toEqual([]);
+    expect(air(id, lead(STILL_FLASH, {}, { reducedMotion: true }))).toEqual([]);
+  });
+
+  it.each(THREE)("%s: nothing on a miss, a block or a foe it was not used on", (id) => {
+    expect(painted(id, lead(0.1, { damage: 0 }))).toEqual([]);
+    expect(painted(id, lead(0.1, { damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(id, lead(0.1, { targeted: false }))).toEqual([]);
+    expect(painted(id, lead(0.1, {}, { hits: [] }))).toEqual([]);
+  });
+});
+
+describe("the enchantment's eye (C2)", () => {
+  /** The ring's middle on `id`'s bolt, with the bolt's two ends. */
+  const eyed = (id: string, at: Partial<ImpactFrame>): { ring: Point; ends: readonly Point[] } => {
+    const drawn = painted(id, lead(0.1, DAZED, { seed: 94, ...at }));
+    const [ring, ...more] = eyes(drawn);
+    expect(more, id).toEqual([]);
+    expect(ring?.points[1]?.x, id).toBeCloseTo(middleOf(ring).x + EYE, 6);
+    return { ring: middleOf(ring), ends: endsOf(drawn) };
+  };
+
+  it("on the bolt's down-screen end, across from the hex's", () => {
+    for (const at of [WEST, EAST, GONE]) {
+      for (const id of [PHOENIX, SKULL]) {
+        const { ring, ends } = eyed(id, at);
+        expect(ring.y, id).toBeCloseTo(Math.max(...ends.map((p) => p.y)), 6);
+        expect(eyed(BLACK_SPIDER, at).ring.y).toBeLessThan(ring.y - 1);
+      }
+    }
+  });
+
+  it("on a level bolt on the end toward the Assassin, and up-screen with the Assassin gone", () => {
+    const flat = [
+      { x: -4, y: 0 },
+      { x: 4, y: 0.004 },
+    ] as const;
+    expect(eyeEndOf(flat, { x: 20, y: 30 }, "enchantment")).toBe(1);
+    expect(eyeEndOf(flat, { x: -20, y: 30 }, "enchantment")).toBe(0);
+    expect(eyeEndOf(flat, undefined, "enchantment")).toBe(0);
+    // The foe due south of her lays it level; due north, no landing clears her own bar.
+    const { ring, ends } = eyed(PHOENIX, ASSASSIN_NORTH);
+    const [a, b] = ends.map((p) => Math.hypot(p.x - FOE_AT.x, p.y - (FOE_AT.y - 30)));
+    expect(ends[0]?.y).toBeCloseTo(ends[1]?.y ?? NaN, 6);
+    expect(Math.hypot(ring.x - FOE_AT.x, ring.y - (FOE_AT.y - 30))).toBeCloseTo(
+      Math.min(a ?? NaN, b ?? NaN),
+      6,
+    );
+    expect(painted(PHOENIX, lead(0.1, {}, FOE_NORTH))).toEqual([]);
+  });
+
+  it("Golden Skull Strike's comes and goes with its Daze; Golden Phoenix Strike's always stands", () => {
+    const rings = (id: string, applied: readonly string[]): number =>
+      eyes(painted(id, lead(0.1, { applied }))).length;
+    expect(rings(SKULL, ["dazed"])).toBe(1);
+    expect(rings(SKULL, ["bleeding", "dazed"])).toBe(1);
+    expect(rings(SKULL, [])).toBe(0);
+    expect(rings(SKULL, ["bleeding"])).toBe(0);
+    expect(rings(PHOENIX, [])).toBe(1);
+    expect(rings(MOEBIUS, ["dazed"])).toBe(0);
+  });
+
+  it("Golden Skull Strike without its Daze is Moebius Strike", () => {
+    const at = { ...WEST, seed: 95 };
+    const plain = painted(SKULL, lead(0.1, {}, at));
+    expect(latches(plain)).toHaveLength(1);
+    expect(plain).toEqual(painted(MOEBIUS, lead(0.1, {}, at)));
+  });
+});
+
+describe("the hairline and the spokes (C2)", () => {
+  it.each(THREE)("%s: one thrust, one shadow, one bolt, no notch, gold on an elite", (id) => {
+    for (const at of [WEST, EAST]) {
+      const drawn = painted(id, lead(0.1, DAZED, at));
+      expect(charcoal(drawn)).toHaveLength(1);
+      expect(blades(drawn)).toHaveLength(1);
+      expect(latches(drawn)).toHaveLength(1);
+      expect(coloured(drawn, ELITE_GOLD)).toHaveLength(id === PHOENIX ? 0 : 2);
+    }
+  });
+
+  it("the gold is Temple Strike's, which has a notch under it", () => {
+    const at = { ...WEST, seed: 96 };
+    const temple = painted(TEMPLE, lead(0.1, {}, at));
+    const moebius = painted(MOEBIUS, lead(0.1, {}, at));
+    expect(coloured(moebius, ELITE_GOLD)).toEqual(coloured(temple, ELITE_GOLD));
+    expect(charcoal(temple)).toHaveLength(charcoal(moebius).length + 1);
+  });
+
+  it("Golden Phoenix Strike throws a spoke to each foe it splashed, and bolts only its own", () => {
+    const frame = blossomed(0.1, [EASTWARD, NORTH_EAST], 1, WEST);
+    const drawn = painted(PHOENIX, frame);
+    const fills = charcoal(drawn).map((mark) => mark.points);
+    expect(fills).toHaveLength(3);
+    for (const beside of [EASTWARD, NORTH_EAST]) {
+      const spoke = spokeOf(FOE_AT, beside, bandsOf(frame));
+      expect(spoke).toBeDefined();
+      expect(fills).toContainEqual(spoke);
+    }
+    expect(latches(drawn)).toHaveLength(1);
+    expect(eyes(drawn)).toHaveLength(1);
+    // The one star on each neighbour is the renderer's, as on Death Blossom's single splash.
+    expect(stars(drawn)).toEqual([]);
+  });
+
+  it("no spoke with nobody beside, nor on the two elites", () => {
+    expect(charcoal(painted(PHOENIX, blossomed(0.1, [])))).toHaveLength(1);
+    for (const id of [MOEBIUS, SKULL]) {
+      expect(charcoal(painted(id, blossomed(0.1, [EASTWARD, NORTH_EAST]))), id).toHaveLength(1);
+    }
+  });
+
+  it("the crit flash only on a critted hit; Energy and a longer recharge add nothing", () => {
+    for (const id of THREE) {
+      const at = { ...WEST, seed: 97 };
+      const plain = painted(id, lead(0.1, {}, at));
+      expect(coloured(plain, CRIT_FLASH), id).toEqual([]);
+      const critted = painted(id, lead(0.1, { critical: true }, at));
+      expect(coloured(critted, CRIT_FLASH), id).toHaveLength(1);
+      expect(painted(id, lead(0.1, {}, { ...at, energy: true, lengthened: true })), id).toEqual(
+        plain,
+      );
+    }
+  });
+
+  it("with the Assassin gone: the bolt, its eye, its gold and the spokes, no blade", () => {
+    for (const id of THREE) {
+      const frame = lead(0.1, DAZED, GONE);
+      const drawn = painted(id, { ...frame, hits: [...frame.hits, hit({ at: EASTWARD })] });
+      expect(blades(drawn), id).toEqual([]);
+      expect(latches(drawn), id).toHaveLength(1);
+      expect(eyes(drawn), id).toHaveLength(id === MOEBIUS ? 0 : 1);
+      expect(coloured(drawn, ELITE_GOLD), id).toHaveLength(id === PHOENIX ? 0 : 1);
+      expect(charcoal(drawn), id).toHaveLength(id === PHOENIX ? 1 : 0);
+    }
+  });
+});
+
+describe("the enchanted and the elites' bars, bounds and reduced motion (C2)", () => {
+  const FULL: Partial<ImpactHit> = { targeted: true, critical: true, ...DAZED };
+  /** `frames`, and a foe with a neighbour splashed in all eight directions. */
+  const all = (): ImpactFrame[] => [
+    ...frames(FULL),
+    ...AGES.flatMap((age) =>
+      Array.from({ length: 24 }, (_, index) => blossomed(age, BESIDE, 1, standing(index * 15))),
+    ),
+    ...AGES.map((age) => blossomed(age, BESIDE, 1, GONE)),
+  ];
+
+  it.each(THREE)("%s: nothing reaches r+8 over any body, on any frame", (id) => {
+    for (const frame of all()) {
+      expectUnderBars(id, frame);
+    }
+  });
+
+  it.each(THREE)("%s: every painted point inside its bounds", (id) => {
+    for (const frame of all()) {
+      expectInBounds(id, frame);
+    }
+  });
+
+  it.each(THREE)("%s: the same still at every age within the still flash", (id) => {
+    const still = (age: number): Mark[] => {
+      const frame = lead(age, FULL, { reducedMotion: true, seed: 98 });
+      return painted(id, { ...frame, hits: [...frame.hits, hit({ at: EASTWARD })] });
+    };
+    const first = still(0.01);
+    expect(first).not.toEqual([]);
+    for (const age of [0.05, 0.1, 0.14]) {
+      expect(still(age)).toEqual(first);
+    }
+  });
+});
+
+// --- Critical Strikes, the six dagger attacks (D1, #5930) ---------------------------------
+
+const BLACK_LOTUS = "assassin.black-lotus-strike";
+const UNSUSPECTING = "assassin.unsuspecting-strike";
+const MALICIOUS = "assassin.malicious-strike";
+const TWISTING = "assassin.twisting-fangs";
+const CRITICAL = "assassin.critical-strike";
+const SHATTERING = "assassin.shattering-assault";
+const CRITS = [BLACK_LOTUS, UNSUSPECTING, MALICIOUS, TWISTING, CRITICAL, SHATTERING] as const;
+const CRIT_DUALS: readonly string[] = [TWISTING, CRITICAL, SHATTERING];
+const CRIT: Partial<ImpactHit> = { critical: true };
+/** The foe's chest point, which the landing and the run-through turn about. */
+const CHEST = chestAt(FOE_AT, hit().tall);
+
+/** The run-through's slivers: the charcoal a critical adds to the same strike without one. */
+function slivers(id: string, frame: ImpactFrame): (readonly Point[])[] {
+  const plain = { ...frame, hits: frame.hits.map((h) => ({ ...h, critical: false })) };
+  const without = charcoal(ground(id, plain)).map((mark) => JSON.stringify(mark.points));
+  return charcoal(ground(id, frame))
+    .map((mark) => mark.points)
+    .filter((points) => !without.includes(JSON.stringify(points)));
+}
+
+/** A sliver's line: the middle of its wide end, its point, and the way between. */
+function runOf(sliver: readonly Point[] | undefined): { from: Point; to: Point; way: Point } {
+  const [a, to, b] = sliver ?? [];
+  if (!a || !to || !b) {
+    throw new Error("no sliver");
+  }
+  const from = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return { from, to, way: along(from, to) };
+}
+
+/** The ways the drawn blades point, hilt to tip. */
+function bladeWays(id: string, frame: ImpactFrame): Point[] {
+  return blades(air(id, frame)).map(({ points: [hilt, tip] }) => {
+    if (!hilt || !tip) {
+      throw new Error("no blade");
+    }
+    return along(hilt, tip);
+  });
+}
+
+function expectWay(way: Point, wanted: Point | undefined): void {
+  expect(way.x).toBeCloseTo(wanted?.x ?? NaN, 6);
+  expect(way.y).toBeCloseTo(wanted?.y ?? NaN, 6);
+}
+
+describe("Critical Strikes' dagger attacks: the hooks (D1)", () => {
+  it.each(CRITS)("%s: an impact with casterBounds and nothing else", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {})).toEqual(["impact"]);
+    const impact = art(id);
+    expect("casterBounds" in impact).toBe(true);
+    expect("hitBounds" in impact).toBe(false);
+    const skill = getSkill(id);
+    expect(skill?.attributeId).toBe("assassin.critical-strikes");
+    expect(skill?.attack?.chain?.role).toBe(
+      CRIT_DUALS.includes(id) ? "dual" : id === MALICIOUS ? undefined : "lead",
+    );
+    expect(handsOf(id)).toEqual(CRIT_DUALS.includes(id) ? [MAIN_HAND, OFF_HAND] : [MAIN_HAND]);
+    expect(skill?.elite === true).toBe(id === SHATTERING);
+  });
+
+  it.each(CRITS)("%s: nothing on a miss or a block, nor past AIR_CAP", (id) => {
+    expect(painted(id, lead(0.1, { ...CRIT, damage: 0 }))).toEqual([]);
+    expect(painted(id, lead(0.1, { ...CRIT, damage: 0, blocked: true }))).toEqual([]);
+    expect(painted(id, lead(AIR_CAP - 0.01, CRIT))).not.toEqual([]);
+    expect(painted(id, lead(AIR_CAP, CRIT))).toEqual([]);
+  });
+});
+
+describe("the run-through (D1)", () => {
+  it.each(CRITS)("%s: on a critical only, one sliver a foe, under the bodies", (id) => {
+    for (const at of [WEST, EAST]) {
+      expect(slivers(id, lead(0.1, {}, at))).toEqual([]);
+      const frame = lead(0.1, CRIT, at);
+      expect(slivers(id, frame)).toHaveLength(1);
+      expect(charcoal(air(id, frame))).toHaveLength(
+        id === BLACK_LOTUS || id === UNSUSPECTING ? 1 : 0,
+      );
+    }
+  });
+
+  it("is these six's alone: a critical on a Dagger Mastery lead or dual adds no charcoal", () => {
+    for (const id of [...SEVEN, ...SIX, ...DUALS]) {
+      expect(slivers(id, lead(0.1, { ...CRIT, damage: 2 })), id).toEqual([]);
+    }
+  });
+
+  it.each(CRITS)("%s: from r+1 to r+8, 5.6 u wide at the foe, on its far side", (id) => {
+    for (const at of [WEST, EAST]) {
+      const frame = lead(0.1, CRIT, at);
+      const [sliver] = slivers(id, frame);
+      const { from, to } = runOf(sliver);
+      expect(Math.hypot(from.x - CHEST.x, from.y - CHEST.y)).toBeCloseTo(ACTOR_RADIUS + 1, 6);
+      expect(Math.hypot(to.x - CHEST.x, to.y - CHEST.y)).toBeCloseTo(ACTOR_RADIUS + 8, 6);
+      const [a, , b] = sliver ?? [];
+      expect(Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0))).toBeCloseTo(5.6, 6);
+      expect(Math.sign(to.x - FOE_AT.x)).toBe(at === WEST ? 1 : -1);
+    }
+  });
+
+  it("lies on the one blade's line, on a dual straight in, and straight in with the Assassin gone", () => {
+    for (const id of CRITS) {
+      for (const at of [WEST, EAST, standing(45), GONE]) {
+        const frame = lead(0.1, CRIT, at);
+        const { angle } = landOn(frame);
+        const inward = { x: -Math.cos(angle), y: -Math.sin(angle) };
+        const alone = at !== GONE && !CRIT_DUALS.includes(id);
+        const { way } = runOf(slivers(id, frame)[0]);
+        expectWay(way, alone ? bladeWays(id, frame)[0] : inward);
+      }
+    }
+  });
+
+  it("forks on Critical Strike alone, and only when both blows landed", () => {
+    for (const id of CRITS) {
+      const frame = lead(0.1, { ...CRIT, damage: 2 });
+      expect(slivers(id, frame), id).toHaveLength(id === CRITICAL ? 2 : 1);
+    }
+    const frame = lead(0.1, { ...CRIT, damage: 2 });
+    const [main, off] = bladeWays(CRITICAL, frame);
+    const [first, second] = slivers(CRITICAL, frame);
+    expectWay(runOf(first).way, main);
+    expectWay(runOf(second).way, off);
+    // With the Assassin gone there is no blade to follow: one, straight in.
+    expect(slivers(CRITICAL, lead(0.1, { ...CRIT, damage: 2 }, GONE))).toHaveLength(1);
+  });
+
+  it("comes out over its first 80 ms, and is whole at once under reduced motion", () => {
+    const length = (age: number, reducedMotion = false): number => {
+      const [sliver] = slivers(MALICIOUS, lead(age, CRIT, { seed: 5930, reducedMotion }));
+      const { from, to } = runOf(sliver);
+      return Math.hypot(to.x - from.x, to.y - from.y);
+    };
+    const whole = length(0.08);
+    expect(length(0.04)).toBeCloseTo(whole / 2, 6);
+    expect(length(0.3)).toBeCloseTo(whole, 6);
+    expect(length(0, true)).toBeCloseTo(whole, 6);
+    expect(slivers(MALICIOUS, lead(0, CRIT))).toEqual([]);
+  });
+
+  it("two Assassins on one foe: each sliver on its own far side", () => {
+    const [east] = slivers(MALICIOUS, lead(0.1, CRIT, WEST));
+    const [west] = slivers(MALICIOUS, lead(0.1, CRIT, EAST));
+    expect(runOf(east).to.x).toBeGreaterThan(FOE_AT.x + ACTOR_RADIUS);
+    expect(runOf(west).to.x).toBeLessThan(FOE_AT.x - ACTOR_RADIUS);
+  });
+
+  it("is cut before a band, and left out under 2.5 u", () => {
+    const land = { at: { x: CHEST.x - 11, y: CHEST.y }, angle: Math.PI };
+    const way = { x: 1, y: 0 };
+    /** A body whose column starts `past` u beyond the foe's rim, its line far below the sliver. */
+    const beside = (past: number): BarBody => ({
+      at: { x: CHEST.x + ACTOR_RADIUS + past + COLUMN, y: CHEST.y + 100 },
+      tall: 28,
+    });
+    const [from, full] = runThroughOf(CHEST, land, way, []) ?? [];
+    expect(from?.x).toBeCloseTo(CHEST.x + ACTOR_RADIUS + 1, 6);
+    expect(full?.x).toBeCloseTo(CHEST.x + ACTOR_RADIUS + 8, 6);
+    const [, cut] = runThroughOf(CHEST, land, way, [beside(7)]) ?? [];
+    expect(cut?.x).toBeLessThan(CHEST.x + ACTOR_RADIUS + 7);
+    expect(cut?.x).toBeGreaterThan(CHEST.x + ACTOR_RADIUS + 3.5);
+    expect(runThroughOf(CHEST, land, way, [beside(4.5)])).toBeUndefined();
+    expect(runThroughOf(CHEST, land, way, [beside(2)])).toBeUndefined();
+  });
+});
+
+describe("the run-through's bars and bounds (D1)", () => {
+  /** The foe up the screen, 30 degrees off north: the landing clears, the far side is under its bar. */
+  const FOE_UP = standing(120, 39);
+
+  it.each(CRITS)("%s: left out whole with the foe up the screen", (id) => {
+    const frame = lead(0.1, { ...CRIT, damage: 2 }, FOE_UP);
+    expect(landOn(frame)).toBeDefined();
+    expect(slivers(id, frame)).toEqual([]);
+  });
+
+  it("a fork with one sliver in a band keeps the other", () => {
+    const counts = Array.from({ length: 360 }, (_, index) => {
+      const frame = lead(0.1, { ...CRIT, damage: 2 }, standing(index, 39));
+      return landingOf(frame, frame.hits[0] ?? hit()) === undefined
+        ? undefined
+        : slivers(CRITICAL, frame).length;
+    });
+    expect(new Set(counts)).toEqual(new Set([undefined, 0, 1, 2]));
+  });
+
+  it("the strike's box holds every point of the sliver and of both of the fork's, the far side included", () => {
+    for (const id of [MALICIOUS, TWISTING, CRITICAL]) {
+      const box = art(id).bounds(FOE_AT.x, FOE_AT.y, ACTOR_RADIUS);
+      for (const degrees of [0, 30, 180, 270]) {
+        const drawn = slivers(id, lead(0.1, { ...CRIT, damage: 2 }, standing(degrees)));
+        expect(drawn, `${id} at ${String(degrees)}`).toHaveLength(id === CRITICAL ? 2 : 1);
+        for (const p of drawn.flat()) {
+          expect(inside(box, p), `${id} at ${String(degrees)}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  const FULL: Partial<ImpactHit> = {
+    ...CRIT,
+    targeted: true,
+    damage: 2,
+    applied: ["bleeding", "deep-wound"],
+    removedEnchantments: 2,
+  };
+
+  it.each(CRITS)("%s: nothing reaches r+8 over any body, on any frame", (id) => {
+    for (const frame of frames(FULL)) {
+      expectUnderBars(id, frame);
+    }
+  });
+
+  it.each(CRITS)("%s: every painted point inside its bounds", (id) => {
+    for (const frame of frames(FULL)) {
+      expectInBounds(id, frame);
+    }
+  });
+
+  it.each(CRITS)("%s: the same still at every age within the still flash", (id) => {
+    const still = (age: number): Mark[] =>
+      painted(id, lead(age, FULL, { reducedMotion: true, seed: 5931, energy: true }));
+    const first = still(0);
+    expect(first).not.toEqual([]);
+    for (const age of [0.05, 0.1, 0.14]) {
+      expect(still(age)).toEqual(first);
+    }
+  });
+});
+
+describe("the six's marks and payoffs (D1)", () => {
+  it("Malicious Strike is a lead's thrust and shadow, with no notch, latch or second star", () => {
+    for (const damage of [1, 2]) {
+      const at = { ...WEST, seed: 5932 };
+      const alone = painted(MALICIOUS, lead(0.1, { damage }, at));
+      expect(blades(alone)).toHaveLength(1);
+      expect(charcoal(alone)).toHaveLength(1);
+      expect(latches(alone)).toEqual([]);
+      expect(stars(alone)).toEqual([]);
+      const jagged = lead(0.1, { damage }, at);
+      expect(ground(MALICIOUS, jagged)).toEqual(ground(JAGGED, jagged));
+      expect(blades(alone)).toEqual(blades(painted(JAGGED, jagged)));
+    }
+    expect(painted(MALICIOUS, lead(0.1, {}, GONE))).toEqual([]);
+  });
+
+  it("without a critical, the other five are the chain's own lead and dual", () => {
+    const at = { ...WEST, seed: 5933 };
+    const plain = lead(0.1, { damage: 2 }, at);
+    for (const id of [BLACK_LOTUS, UNSUSPECTING]) {
+      expect(painted(id, plain), id).toEqual(painted(JAGGED, plain));
+    }
+    for (const id of [TWISTING, CRITICAL]) {
+      expect(painted(id, plain), id).toEqual(painted(NINE, plain));
+    }
+    expect(coloured(painted(SHATTERING, plain), ELITE_GOLD)).toHaveLength(2);
+    expect(blades(painted(SHATTERING, plain))).toEqual(blades(painted(NINE, plain)));
+  });
+
+  it("the glint only on Black Lotus Strike and Critical Strike, and only with Energy", () => {
+    for (const id of CRITS) {
+      const glints = coloured(painted(id, lead(0.1, {}, { energy: true })), ENERGY);
+      expect(glints.length > 0, id).toBe(id === BLACK_LOTUS || id === CRITICAL);
+      expect(coloured(painted(id, lead(0.1, CRIT)), ENERGY), id).toEqual([]);
+    }
+  });
+
+  it("the opener only on Twisting Fangs, for its Deep Wound and not its Bleeding", () => {
+    for (const id of CRITS) {
+      const opened = painted(id, lead(0.1, { applied: ["bleeding", "deep-wound"] }));
+      const openers = opened.filter((mark) => mark.width === OPENER.stain);
+      expect(openers.length > 0, id).toBe(id === TWISTING);
+      const at = { ...WEST, seed: 5935 };
+      expect(painted(id, lead(0.1, { applied: ["bleeding"] }, at)), id).toEqual(
+        painted(id, lead(0.1, {}, at)),
+      );
+    }
+  });
+
+  it("the hairline only on Shattering Assault; what it stripped adds nothing of ours", () => {
+    const at = { ...WEST, seed: 5934 };
+    for (const id of CRITS) {
+      const drawn = painted(id, lead(0.1, {}, at));
+      expect(coloured(drawn, ELITE_GOLD), id).toHaveLength(id === SHATTERING ? 2 : 0);
+    }
+    expect(painted(SHATTERING, lead(0.1, { removedEnchantments: 2 }, at))).toEqual(
+      painted(SHATTERING, lead(0.1, {}, at)),
+    );
   });
 });

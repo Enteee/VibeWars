@@ -6,6 +6,8 @@ import {
   seen,
   hit,
   strike,
+  strikeSent,
+  blowOn,
   bodyArt,
   onBody,
   bodyShapes,
@@ -127,5 +129,34 @@ describe("Air Magic's enchantments, hexes and glyph (#5293)", () => {
     const sparks = (hits: ImpactHit[]): number =>
       seen((painter) => art?.paintAir(painter, strike(0.05, { hits }))).length;
     expect(sparks([hit(), hit({ at: { x: 330, y: 300 } })])).toBeGreaterThan(sparks([hit()]));
+  });
+
+  describe("Glimmering Mark declines a message it does not draw (#5935)", () => {
+    const MARK = "elementalist.glimmering-mark";
+    const paints = (hits: ImpactHit[]): boolean =>
+      seen((painter) => signatureOf(MARK)?.impact?.paintAir(painter, strike(0.05, { hits })))
+        .length > 0;
+
+    it("declines a pulse on the marked foe alone, and the hex going on", () => {
+      expect(paints([hit()])).toBe(false);
+      expect(strikeSent(MARK, [blowOn("foe")])).toBeUndefined();
+      expect(
+        strikeSent(MARK, [
+          { kind: "skill-used", casterId: "me", skillId: MARK, targetId: "foe" },
+          {
+            kind: "status-applied",
+            targetId: "foe",
+            statusId: "glimmering-mark",
+            durationSeconds: 10,
+          },
+        ]),
+      ).toBeUndefined();
+    });
+
+    it("takes a pulse that reaches another foe", () => {
+      expect(paints([hit(), hit({ at: { x: 330, y: 300 } })])).toBe(true);
+      const pulse = strikeSent(MARK, [blowOn("foe"), blowOn("beside")]);
+      expect(pulse?.hits.map((struck) => struck.id)).toEqual(["foe", "beside"]);
+    });
   });
 });

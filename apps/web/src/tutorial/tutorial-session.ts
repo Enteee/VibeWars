@@ -85,6 +85,7 @@ import {
 import { createHealWatch, type HealWatch } from "./heal-watch.js";
 import { createDodgeCounter, type DodgeCounter } from "./dodge-count.js";
 import { bandSurvivors } from "./minion-band.js";
+import { hideBodies, showBodies } from "./body-hooks.js";
 import { createRatWatch, type RatWatch } from "./rat-watch.js";
 import {
   ZONE_STATUSES,
@@ -525,8 +526,7 @@ export async function startTutorialSession(
     frame.append(flash);
     await view?.dispose();
     view = undefined;
-    // The last world's tutor is not the next one's (#4580).
-    delete frame.dataset.tutor;
+    hideBodies(frame);
     stage = build();
     const opened = await open();
     // Stopped while it was being built: `stop` had no view to drop.
@@ -630,15 +630,6 @@ export async function startTutorialSession(
       zones: [],
     };
   };
-  /** Where the tutor is, and on which layer (#4554), for the e2e specs to wait on: its charge too (#4580). */
-  const showTutor = (world: MatchSimulation): void => {
-    const tutorAt = world.get(TUTOR_ID);
-    if (tutorAt === undefined) {
-      delete frame.dataset.tutor;
-    } else {
-      frame.dataset.tutor = `${String(Math.round(tutorAt.position.x))},${String(Math.round(tutorAt.position.y))},${String(tutorAt.layer)}`;
-    }
-  };
   const step = (now: number): void => {
     if (ended) {
       return;
@@ -654,7 +645,7 @@ export async function startTutorialSession(
     // player's whole team holds the Blessing of the shrine (#4553).
     if (stage.name === "front") {
       blessTeam(world, 0, blessings);
-      showTutor(world);
+      showBodies(frame, world);
       request = requestAnimationFrame(step);
       return;
     }
@@ -870,7 +861,7 @@ export async function startTutorialSession(
         frame.dataset.mark = `${String(Math.round(at.x))},${String(Math.round(at.y))}`;
         frame.dataset.markLayer = String(markLayer());
       }
-      showTutor(world);
+      showBodies(frame, world);
       // The wall's health (#3302), for the e2e specs to wait on.
       if (wallHealth === undefined) {
         delete frame.dataset.wall;

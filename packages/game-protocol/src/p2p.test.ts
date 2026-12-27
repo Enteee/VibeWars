@@ -10,6 +10,7 @@ import {
   MAX_WIRE_COMBATS,
   MAX_WIRE_CRACKS,
   MAX_WIRE_EVENTS,
+  MAX_ROSTER_PARTS,
   MAX_SNAPSHOT_PARTS,
   MAX_CHART_EVENTS,
   MAX_CHART_PARTS,
@@ -88,6 +89,7 @@ import {
   parseWireMatchChart,
   joinMatchChart,
   parseWireSkillBar,
+  parseWireRosterPart as parseWireRosterPartOf,
   parseWireSnapshotPart as parseWireSnapshotPartOf,
   parseWireWeaponSets,
   parsePeerLobbyJoin,
@@ -102,6 +104,7 @@ import {
   parsePeerRelayCredIn,
   parsePeerRelayCredOut,
   parsePeerRelayOffers,
+  parseRelayAsk,
   parsePeerRelayAdmit,
   parsePeerRelayHolding,
   parseWireLobbyWelcome,
@@ -129,6 +132,8 @@ import type {
   WireChartSeries,
   WireMatchChartPart,
   WirePlayer,
+  WireRosterEntry,
+  WireRosterPart,
   WireStatus,
   WireSkillBar,
   WireWeaponSets,
@@ -144,6 +149,7 @@ import { PROTOCOL_VERSION } from "./protocol-version.js";
 import { ASCENT_ROUNDS } from "./queue.js";
 
 /** Every match here has two teams but the three-team cases' (#2682). */
+const parseWireRosterPart = (value: unknown) => parseWireRosterPartOf(value, 2);
 const parseWireSnapshotPart = (value: unknown) => parseWireSnapshotPartOf(value, 2);
 const parseWireEnded = (value: unknown) => parseWireEndedOf(value, 2);
 
@@ -233,10 +239,6 @@ const status: WireStatus = { status: 3, endsAt: 12.5, durationSeconds: 8, caster
 
 const player: WirePlayer = {
   id: "peer-1",
-  name: "Mhenlo",
-  guildTag: "VIBE",
-  heroRank: 0,
-  team: 0,
   x: 120.5,
   y: -3,
   facing: -1.57,
@@ -253,8 +255,6 @@ const player: WirePlayer = {
   armor: 60,
   weaponId: "staff",
   offhandId: null,
-  primaryProfession: "monk",
-  secondaryProfession: null,
   dead: false,
   corpseExploited: false,
   castingSkillId: "healing-breeze",
@@ -268,14 +268,33 @@ const player: WirePlayer = {
   healthPips: -3,
   energyPips: 4,
   statuses: [status],
+};
+
+const minion: WirePlayer = { ...player, id: "peer-1/c1" };
+
+const ENERGY_FIELDS = ["energy", "maxEnergy", "overcast", "energyPips"] as const;
+
+/** `player` as the other team is sent it (#5806). */
+const foe = Object.fromEntries(
+  Object.entries(player).filter(([field]) => !ENERGY_FIELDS.some((hidden) => hidden === field)),
+) as unknown as WirePlayer;
+
+const playerEntry: WireRosterEntry = {
+  id: "peer-1",
+  name: "Mhenlo",
+  guildTag: "VIBE",
+  heroRank: 0,
+  team: 0,
+  primaryProfession: "monk",
+  secondaryProfession: null,
   creature: null,
   bot: false,
   signet: 4242,
 };
 
 /** A Bone Minion of `peer-1`'s (#1052): no professions, its kind's name. */
-const minion: WirePlayer = {
-  ...player,
+const minionEntry: WireRosterEntry = {
+  ...playerEntry,
   id: "peer-1/c1",
   name: "Bone Minion",
   primaryProfession: null,
@@ -290,6 +309,13 @@ const minion: WirePlayer = {
     skillId: null,
   },
   signet: null,
+};
+
+const roster: WireRosterPart = {
+  tick: 42,
+  entries: [playerEntry, { ...playerEntry, id: "peer-2", team: 1 }],
+  part: 0,
+  parts: 1,
 };
 
 /** Two bodies held in their spawn bubbles (#3909). */
@@ -308,7 +334,10 @@ const snapshot: WireSnapshotPart = {
   endReason: null,
   part: 0,
   parts: 1,
-  players: [player, { ...player, id: "peer-2", team: 1, targetId: "peer-1", statuses: [] }],
+  since: null,
+  patches: [],
+  gone: [],
+  players: [player, { ...player, id: "peer-2", targetId: "peer-1", statuses: [] }],
   projectiles: [
     {
       id: 7,
@@ -790,19 +819,40 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["refuse a player watching (#480)", parsePeerRefuse, { ...refuse, reason: "not-a-spectator" }],
   ["refuse a past match (#480)", parsePeerRefuse, { ...refuse, reason: "wrong-match" }],
   ["snapshot", parseWireSnapshotPart, snapshot],
-  ["snapshot with a creature", parseWireSnapshotPart, { ...snapshot, players: [player, minion] }],
   [
-    "snapshot with a spirit and its aura's reach (#3306)",
+    "snapshot that is a delta (#5797)",
     parseWireSnapshotPart,
     {
       ...snapshot,
-      players: [
-        player,
+      since: 41,
+      patches: [
+        { id: "peer-2", x: 5, statuses: [] },
+        { id: "peer-4" },
+        { ...player, id: "peer-5" },
+      ],
+      gone: ["peer-3"],
+      players: [player],
+    },
+  ],
+  ["roster (#5797)", parseWireRosterPart, roster],
+  ["last of three roster parts (#5797)", parseWireRosterPart, { ...roster, part: 2, parts: 3 }],
+  [
+    "roster with a creature",
+    parseWireRosterPart,
+    { ...roster, entries: [playerEntry, minionEntry] },
+  ],
+  [
+    "roster with a spirit and its aura's reach (#3306)",
+    parseWireRosterPart,
+    {
+      ...roster,
+      entries: [
+        playerEntry,
         {
-          ...minion,
+          ...minionEntry,
           name: "Favorable Winds",
           creature: {
-            ...minion.creature,
+            ...minionEntry.creature,
             kind: "spirit",
             look: "binding-spirit",
             auraRadius: 1190,
@@ -812,17 +862,17 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "snapshot with a binding spirit and the skill that summoned it (#5511)",
-    parseWireSnapshotPart,
+    "roster with a binding spirit and the skill that summoned it (#5511)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
-        player,
+      ...roster,
+      entries: [
+        playerEntry,
         {
-          ...minion,
+          ...minionEntry,
           name: "Shelter",
           creature: {
-            ...minion.creature,
+            ...minionEntry.creature,
             kind: "spirit",
             look: "binding-spirit",
             auraRadius: 1190,
@@ -833,41 +883,41 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "snapshot with a map's creature no skill summoned (#5511)",
-    parseWireSnapshotPart,
+    "roster with a map's creature no skill summoned (#5511)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
-        player,
-        { ...minion, creature: { ...minion.creature, ownerId: null, skillId: null } },
+      ...roster,
+      entries: [
+        playerEntry,
+        { ...minionEntry, creature: { ...minionEntry.creature, ownerId: null, skillId: null } },
       ],
     },
   ],
   [
-    "snapshot with a rat (#3315)",
-    parseWireSnapshotPart,
+    "roster with a rat (#3315)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
-        player,
+      ...roster,
+      entries: [
+        playerEntry,
         {
-          ...minion,
+          ...minionEntry,
           id: "rat/0",
           name: "Rat",
-          creature: { ...minion.creature, ownerId: null, kind: "critter", look: "rat" },
+          creature: { ...minionEntry.creature, ownerId: null, kind: "critter", look: "rat" },
         },
       ],
     },
   ],
   [
-    "snapshot with a pet on Heel (#1110)",
-    parseWireSnapshotPart,
+    "roster with a pet on Heel (#1110)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
-        player,
+      ...roster,
+      entries: [
+        playerEntry,
         {
-          ...minion,
+          ...minionEntry,
           name: "Wolf",
           creature: {
             ownerId: "peer-1",
@@ -884,14 +934,14 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "snapshot with a pet whose next blow is armed (#1167)",
-    parseWireSnapshotPart,
+    "roster with a pet whose next blow is armed (#1167)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
-        player,
+      ...roster,
+      entries: [
+        playerEntry,
         {
-          ...minion,
+          ...minionEntry,
           name: "Wolf",
           creature: {
             ownerId: "peer-1",
@@ -913,9 +963,14 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     { ...snapshot, players: [{ ...player, dead: true, corpseExploited: true }] },
   ],
   [
-    "snapshot with every player and creature there may be",
+    "snapshot with a foe, its energy left out (#5806)",
     parseWireSnapshotPart,
-    { ...snapshot, players: Array.from({ length: MAX_WIRE_ACTORS }, () => minion) },
+    { ...snapshot, players: [foe] },
+  ],
+  [
+    "roster with every player and creature there may be",
+    parseWireRosterPart,
+    { ...roster, entries: Array.from({ length: MAX_WIRE_ACTORS }, () => minionEntry) },
   ],
   [
     "snapshot with a maintained enchantment (#837)",
@@ -935,31 +990,18 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
           ...player,
           statuses: [{ ...status, endsAt: null, durationSeconds: null, casterId: "peer-1/c1" }],
         },
-        {
-          ...minion,
-          name: "Winnowing",
-          creature: {
-            ownerId: "peer-1",
-            kind: "spirit",
-            look: "binding-spirit",
-            mode: null,
-            armedAttack: null,
-            leaderId: null,
-            auraRadius: null,
-            skillId: null,
-          },
-        },
+        minion,
       ],
     },
   ],
   [
-    "snapshot with a map's priest, owned by nobody (#1186)",
-    parseWireSnapshotPart,
+    "roster with a map's priest, owned by nobody (#1186)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
+      ...roster,
+      entries: [
         {
-          ...minion,
+          ...minionEntry,
           name: "Priest",
           creature: {
             ownerId: null,
@@ -1275,7 +1317,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["queued lobby-join (#871)", parsePeerLobbyJoin, { ...lobbyJoin, admission }],
   ["untagged lobby-join (#1406)", parsePeerLobbyJoin, { ...lobbyJoin, guildTag: null }],
   ["returning lobby-join (#2157)", parsePeerLobbyJoin, { ...lobbyJoin, rejoinToken: TOKEN }],
-  ["lobby-seat (#2157)", parsePeerLobbySeat, { rejoinToken: TOKEN }],
+  ["lobby-seat and its ack (#2157, #5804)", parsePeerLobbySeat, { rejoinToken: TOKEN }],
   ["lobby-challenge (#2706)", parsePeerLobbyChallenge, { nonce: "5c".repeat(32) }],
   ["lobby-proof (#2706)", parsePeerLobbyProof, { sig: "d4".repeat(64) }],
   ["lobby-join with a relay key (#2529)", parsePeerLobbyJoin, { ...lobbyJoin, relayPub: PUB }],
@@ -1288,6 +1330,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["relay-offers of no holder (#2529)", parsePeerRelayOffers, { holders: [], members: [] }],
   ["relay-cred to the host (#2529)", parsePeerRelayCredOut, { to: "p".repeat(64), seal: SEAL }],
   ["relay-cred from the host (#2529)", parsePeerRelayCredIn, { from: "p", seal: SEAL }],
+  ["relay ask (#5804)", parseRelayAsk, { kind: "ask", peerId: "p".repeat(64), pub: PUB, at: 0 }],
   ["relay-admit (#2527)", parsePeerRelayAdmit, { peerId: "p".repeat(64), pub: PUB }],
   ["relay-holding on (#2527)", parsePeerRelayHolding, { on: true }],
   ["relay-holding off (#2527)", parsePeerRelayHolding, { on: false }],
@@ -1801,9 +1844,9 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     { ...lobbyJoin, guildTag: undefined },
   ],
   [
-    "snapshot of a player without a guild tag (#1406)",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...player, guildTag: undefined }] },
+    "roster of a player without a guild tag (#1406)",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...playerEntry, guildTag: undefined }] },
   ],
   ["capes of a seat with no id (#3554)", parseWireCapes, { capes: [{ cape: CAPE }] }],
   [
@@ -2200,6 +2243,68 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWireSnapshotPart,
     { ...hill, altarHeldSeconds: -1 },
   ],
+  ["snapshot without since (#5797)", parseWireSnapshotPart, { ...snapshot, since: undefined }],
+  ["snapshot since its own tick (#5797)", parseWireSnapshotPart, { ...snapshot, since: 42 }],
+  ["snapshot since a negative tick (#5797)", parseWireSnapshotPart, { ...snapshot, since: -1 }],
+  ["snapshot without patches (#5797)", parseWireSnapshotPart, { ...snapshot, patches: undefined }],
+  ...[
+    { x: 5 },
+    { id: 3, x: 5 },
+    { id: "peer-2", x: "5" },
+    { id: "peer-2", name: "Mhenlo" },
+    { id: "peer-2", x: null },
+    { id: "peer-2", walking: 1 },
+    { id: "peer-2", statuses: [{}] },
+    { id: "peer-2", dead: false, corpseExploited: true },
+    null,
+  ].map((change): [string, (value: unknown) => unknown, unknown] => [
+    `snapshot with the change ${JSON.stringify(change)} (#5797)`,
+    parseWireSnapshotPart,
+    { ...snapshot, since: 41, patches: [change] },
+  ]),
+  [
+    "snapshot with more patches than there may be bodies (#5797)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      since: 41,
+      patches: Array.from({ length: MAX_WIRE_ACTORS + 1 }, () => ({ id: "peer-2" })),
+    },
+  ],
+  [
+    "keyframe with a change (#5797)",
+    parseWireSnapshotPart,
+    { ...snapshot, since: null, patches: [{ id: "peer-2" }] },
+  ],
+  ["snapshot without gone (#5797)", parseWireSnapshotPart, { ...snapshot, gone: undefined }],
+  [
+    "snapshot with a gone id that is no string (#5797)",
+    parseWireSnapshotPart,
+    { ...snapshot, since: 41, gone: [3] },
+  ],
+  [
+    "snapshot with more gone than there may be (#5797)",
+    parseWireSnapshotPart,
+    { ...snapshot, since: 41, gone: Array.from({ length: MAX_WIRE_ACTORS + 1 }, () => "peer-3") },
+  ],
+  [
+    "keyframe with somebody gone (#5797)",
+    parseWireSnapshotPart,
+    { ...snapshot, since: null, gone: ["peer-3"] },
+  ],
+  ["roster without a tick (#5797)", parseWireRosterPart, { ...roster, tick: undefined }],
+  ["roster in zero parts (#5797)", parseWireRosterPart, { ...roster, parts: 0 }],
+  [
+    "roster in more parts than there may be (#5797)",
+    parseWireRosterPart,
+    { ...roster, parts: MAX_ROSTER_PARTS + 1 },
+  ],
+  ["roster part past its parts (#5797)", parseWireRosterPart, { ...roster, part: 1, parts: 1 }],
+  [
+    "roster with more bodies than there may be (#5797)",
+    parseWireRosterPart,
+    { ...roster, entries: Array.from({ length: MAX_WIRE_ACTORS + 1 }, () => playerEntry) },
+  ],
   ["snapshot in zero parts", parseWireSnapshotPart, { ...snapshot, parts: 0 }],
   [
     "snapshot in too many parts",
@@ -2272,65 +2377,65 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     { ...snapshot, players: Array.from({ length: MAX_WIRE_ACTORS + 1 }, () => player) },
   ],
   [
-    "snapshot with a creature of an unknown kind",
-    parseWireSnapshotPart,
+    "roster with a creature of an unknown kind",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ownerId: "peer-1", kind: "golem", mode: null } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ownerId: "peer-1", kind: "golem", mode: null } }],
     },
   ],
   [
-    "snapshot with a creature whose owner is neither a peer nor null (#1186)",
-    parseWireSnapshotPart,
+    "roster with a creature whose owner is neither a peer nor null (#1186)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, ownerId: 7 } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, ownerId: 7 } }],
     },
   ],
   [
-    "snapshot with a pet in an unknown mode (#1110)",
-    parseWireSnapshotPart,
+    "roster with a pet in an unknown mode (#1110)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ownerId: "peer-1", kind: "pet", mode: "sit" } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ownerId: "peer-1", kind: "pet", mode: "sit" } }],
     },
   ],
   [
-    "snapshot with a creature that does not say its mode (#1110)",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...minion, creature: { ownerId: "peer-1", kind: "pet" } }] },
+    "roster with a creature that does not say its mode (#1110)",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...minionEntry, creature: { ownerId: "peer-1", kind: "pet" } }] },
   ],
   [
-    "snapshot with a creature of an unknown look (#1162)",
-    parseWireSnapshotPart,
+    "roster with a creature of an unknown look (#1162)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ownerId: "peer-1", kind: "minion", look: "golem" } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ownerId: "peer-1", kind: "minion", look: "golem" } }],
     },
   ],
   [
-    "snapshot with a creature that does not say how it looks (#1162)",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...minion, creature: { ownerId: "peer-1", kind: "minion" } }] },
+    "roster with a creature that does not say how it looks (#1162)",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...minionEntry, creature: { ownerId: "peer-1", kind: "minion" } }] },
   ],
   [
-    "snapshot with a creature that does not say whether its next blow is armed (#1167)",
-    parseWireSnapshotPart,
+    "roster with a creature that does not say whether its next blow is armed (#1167)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, armedAttack: undefined } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, armedAttack: undefined } }],
     },
   ],
   [
-    "snapshot with an armed attack that never lapses (#1167)",
-    parseWireSnapshotPart,
+    "roster with an armed attack that never lapses (#1167)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [
+      ...roster,
+      entries: [
         {
-          ...minion,
+          ...minionEntry,
           creature: {
-            ...minion.creature,
+            ...minionEntry.creature,
             armedAttack: { skillId: "ranger.brutal-strike", endsAt: Number.POSITIVE_INFINITY },
             leaderId: null,
           },
@@ -2339,59 +2444,61 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
-    "snapshot with a creature that does not say how far its aura reaches (#3306)",
-    parseWireSnapshotPart,
+    "roster with a creature that does not say how far its aura reaches (#3306)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, auraRadius: undefined } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, auraRadius: undefined } }],
     },
   ],
   [
-    "snapshot with a creature whose summoning skill is a number (#5511)",
-    parseWireSnapshotPart,
+    "roster with a creature whose summoning skill is a number (#5511)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, skillId: 7 } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, skillId: 7 } }],
     },
   ],
   [
-    "snapshot with a creature that does not say which skill summoned it (#5511)",
-    parseWireSnapshotPart,
+    "roster with a creature that does not say which skill summoned it (#5511)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, skillId: undefined } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, skillId: undefined } }],
     },
   ],
   [
-    "snapshot with an aura of a fractional reach (#3306)",
-    parseWireSnapshotPart,
+    "roster with an aura of a fractional reach (#3306)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, auraRadius: 1190.5 } }],
+      ...roster,
+      entries: [{ ...minionEntry, creature: { ...minionEntry.creature, auraRadius: 1190.5 } }],
     },
   ],
   [
-    "snapshot with an armed attack of no skill (#1167)",
-    parseWireSnapshotPart,
+    "roster with an armed attack of no skill (#1167)",
+    parseWireRosterPart,
     {
-      ...snapshot,
-      players: [{ ...minion, creature: { ...minion.creature, armedAttack: { endsAt: 12.1 } } }],
+      ...roster,
+      entries: [
+        { ...minionEntry, creature: { ...minionEntry.creature, armedAttack: { endsAt: 12.1 } } },
+      ],
     },
   ],
   [
-    "snapshot with a creature with no owner",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...minion, creature: { kind: "minion", mode: null } }] },
+    "roster with a creature with no owner",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...minionEntry, creature: { kind: "minion", mode: null } }] },
   ],
   [
-    "snapshot with a player that does not say whether it is a creature",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...player, creature: undefined }] },
+    "roster with a player that does not say whether it is a creature",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...playerEntry, creature: undefined }] },
   ],
   [
-    "snapshot with a player on team 2",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...player, team: 2 }] },
+    "roster with a player on team 2",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...playerEntry, team: 2 }] },
   ],
   [
     "snapshot with an infinite health",
@@ -2488,9 +2595,9 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     { ...snapshot, players: [{ ...player, castTotal: undefined }] },
   ],
   [
-    "snapshot with a player not saying whether it is a bot (#1193)",
-    parseWireSnapshotPart,
-    { ...snapshot, players: [{ ...player, bot: undefined }] },
+    "roster with a player not saying whether it is a bot (#1193)",
+    parseWireRosterPart,
+    { ...roster, entries: [{ ...playerEntry, bot: undefined }] },
   ],
   ...(["swingElapsed", "swingTotal"] as const).map(
     (field): [string, (value: unknown) => unknown, unknown] => [
@@ -2499,6 +2606,18 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
       { ...snapshot, players: [{ ...player, [field]: undefined }] },
     ],
   ),
+  ...ENERGY_FIELDS.flatMap((field): [string, (value: unknown) => unknown, unknown][] => [
+    [
+      `snapshot with a player's energy fields but ${field} (#5806)`,
+      parseWireSnapshotPart,
+      { ...snapshot, players: [{ ...player, [field]: undefined }] },
+    ],
+    [
+      `snapshot with a foe's ${field} alone (#5806)`,
+      parseWireSnapshotPart,
+      { ...snapshot, players: [{ ...foe, [field]: player[field] }] },
+    ],
+  ]),
   ...(["healthPips", "energyPips"] as const).flatMap(
     (field): [string, (value: unknown) => unknown, unknown][] =>
       [undefined, 1.5, MAX_WIRE_PIPS + 1, -MAX_WIRE_PIPS - 1, "3"].map((value) => [
@@ -2516,9 +2635,9 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   ),
   ...[undefined, 1.5, -1, MAX_WIRE_SIGNET + 1, "42"].map(
     (value): [string, (value: unknown) => unknown, unknown] => [
-      `snapshot with a player's signet ${String(value)} (#2805)`,
-      parseWireSnapshotPart,
-      { ...snapshot, players: [{ ...player, signet: value }] },
+      `roster with a player's signet ${String(value)} (#2805)`,
+      parseWireRosterPart,
+      { ...roster, entries: [{ ...playerEntry, signet: value }] },
     ],
   ),
   [
@@ -3011,6 +3130,37 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   ["relay-cred to no one (#2529)", parsePeerRelayCredOut, { seal: SEAL }],
   ["relay-cred from no one (#2529)", parsePeerRelayCredIn, { to: "p", seal: SEAL }],
   ["relay-cred of a numeric seal (#2529)", parsePeerRelayCredIn, { from: "p", seal: 7 }],
+  [
+    "relay ask of another kind (#5804)",
+    parseRelayAsk,
+    { kind: "seal", peerId: "p", pub: PUB, at: 1 },
+  ],
+  [
+    "relay ask of an empty peer id (#5804)",
+    parseRelayAsk,
+    { kind: "ask", peerId: "", pub: PUB, at: 1 },
+  ],
+  [
+    "relay ask of a short key (#5804)",
+    parseRelayAsk,
+    { kind: "ask", peerId: "p", pub: PUB.slice(1), at: 1 },
+  ],
+  ["relay ask of no stamp (#5804)", parseRelayAsk, { kind: "ask", peerId: "p", pub: PUB }],
+  [
+    "relay ask of a string stamp (#5804)",
+    parseRelayAsk,
+    { kind: "ask", peerId: "p", pub: PUB, at: "1" },
+  ],
+  [
+    "relay ask of a stamp before the epoch (#5804)",
+    parseRelayAsk,
+    { kind: "ask", peerId: "p", pub: PUB, at: -1 },
+  ],
+  [
+    "relay ask of a fractional stamp (#5804)",
+    parseRelayAsk,
+    { kind: "ask", peerId: "p", pub: PUB, at: 1.5 },
+  ],
   ["relay-admit of an empty peer id (#2527)", parsePeerRelayAdmit, { peerId: "", pub: PUB }],
   [
     "relay-admit of a long peer id (#2527)",
@@ -3738,6 +3888,26 @@ describe("the P2P validators (#82)", () => {
     expect(parse(wire)).toEqual(fixture);
   });
 
+  it("take a lobby-join's ascentMorale within the wire's morale only (#5802)", () => {
+    for (const ascentMorale of [-60, 0, 10]) {
+      expect(parsePeerLobbyJoin({ ...lobbyJoin, ascentMorale })?.ascentMorale).toBe(ascentMorale);
+    }
+    for (const ascentMorale of [11, -61, 0.5, Number.NaN]) {
+      expect(parsePeerLobbyJoin({ ...lobbyJoin, ascentMorale })).toBeUndefined();
+    }
+  });
+
+  it("take a claim of a slot a side can have, and safe sizes only (#5802)", () => {
+    const last = { kind: "claim", slot: MAX_TEAM_LOBBY_SIDE - 1 };
+    expect(parseWireLobbyCommand(last)).toEqual(last);
+    for (const slot of [-1, 1.5, MAX_TEAM_LOBBY_SIDE, 1e300]) {
+      expect(parseWireLobbyCommand({ kind: "claim", slot }), String(slot)).toBeUndefined();
+    }
+    expect(
+      parseWireLobbyCommand({ kind: "propose", slot: 0, size: 2 ** 53, name: "Spike", build: {} }),
+    ).toBeUndefined();
+  });
+
   it.each(MALFORMED)("reject %s", (_, parse, value) => {
     expect(parse(value)).toBeUndefined();
   });
@@ -3770,7 +3940,6 @@ describe("the P2P validators (#82)", () => {
       score: [1, 0, 2],
       winningTeam: 2,
       altarHolder: 2,
-      players: [{ ...player, team: 2 }],
       relics: [
         ...relicked.relics,
         { team: 2, place: "spawn", carrierId: null, x: null, y: null, layer: null },
@@ -3782,9 +3951,11 @@ describe("the P2P validators (#82)", () => {
     expect(parseWireSnapshotPartOf(three, 3)).toEqual(three);
     expect(parseWireSnapshotPartOf(three, 2)).toBeUndefined();
     expect(parseWireSnapshotPartOf({ ...three, score: [1, 0] }, 3)).toBeUndefined();
-    expect(parseWireSnapshotPartOf({ ...snapshot, players: [{ ...player, team: 3 }] }, 3)).toBe(
-      undefined,
-    );
+    const third = { ...roster, entries: [{ ...playerEntry, team: 2 }] };
+    expect(parseWireRosterPartOf(third, 3)).toEqual(third);
+    expect(parseWireRosterPartOf(third, 2)).toBeUndefined();
+    const fourth = { ...roster, entries: [{ ...playerEntry, team: 3 }] };
+    expect(parseWireRosterPartOf(fourth, 3)).toBeUndefined();
     const won: WireEnded = {
       ...ended,
       winningTeam: 2,
@@ -3845,14 +4016,14 @@ describe("the P2P validators (#82)", () => {
   });
 
   it("accept a masterless body on MASTERLESS_WIRE_TEAM (#2092)", () => {
-    const loose = { ...player, team: MASTERLESS_WIRE_TEAM };
-    expect(parseWireSnapshotPart({ ...snapshot, players: [loose] })?.players).toEqual([loose]);
+    const loose = { ...playerEntry, team: MASTERLESS_WIRE_TEAM };
+    expect(parseWireRosterPart({ ...roster, entries: [loose] })?.entries).toEqual([loose]);
   });
 
   it("accept a signet of 0 to MAX_WIRE_SIGNET, or none (#2805)", () => {
     for (const signet of [null, 0, MAX_WIRE_SIGNET]) {
-      const marked = { ...player, signet };
-      expect(parseWireSnapshotPart({ ...snapshot, players: [marked] })?.players).toEqual([marked]);
+      const marked = { ...playerEntry, signet };
+      expect(parseWireRosterPart({ ...roster, entries: [marked] })?.entries).toEqual([marked]);
     }
   });
 

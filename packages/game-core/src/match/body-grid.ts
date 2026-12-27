@@ -31,6 +31,8 @@ function cellOf(at: Vec2): number {
 export class BodyGrid<T> {
   readonly #cells = new Map<number, Filed<T>[]>();
   readonly #filed = new Map<T, Filed<T>>();
+  /** `near`'s finds before they are sorted, kept so a call allocates none (#5795). */
+  readonly #scratch: Filed<T>[] = [];
   #next = 0;
 
   /** Files `item` at `at`, after everything filed before it. */
@@ -64,21 +66,28 @@ export class BodyGrid<T> {
     }
   }
 
-  /** Everything filed in a cell the box from `min` to `max` touches, in the order it was filed. */
-  near(min: Vec2, max: Vec2): T[] {
-    const found: Filed<T>[] = [];
+  /** Everything filed in a cell the box from `min` to `max` touches, in the order it was filed: `into`, emptied and filled. */
+  near(min: Vec2, max: Vec2, into: T[] = []): T[] {
+    const found = this.#scratch;
+    found.length = 0;
     const [left, right] = [Math.floor(min.x / CELL), Math.floor(max.x / CELL)];
     const [top, bottom] = [Math.floor(min.y / CELL), Math.floor(max.y / CELL)];
     for (let column = left; column <= right; column += 1) {
       for (let row = top; row <= bottom; row += 1) {
         const list = this.#cells.get(cellKey(column, row));
         if (list !== undefined) {
-          found.push(...list);
+          for (const filed of list) {
+            found.push(filed);
+          }
         }
       }
     }
     found.sort((a, b) => a.order - b.order);
-    return found.map((filed) => filed.item);
+    into.length = 0;
+    for (const { item } of found) {
+      into.push(item);
+    }
+    return into;
   }
 
   #cellList(cell: number): Filed<T>[] {

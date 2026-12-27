@@ -83,6 +83,7 @@ export const CHANNELS = [
   "welcome",
   "refuse",
   "intent",
+  "roster",
   "snapshot",
   "combat",
   "refused",
@@ -107,6 +108,7 @@ export const CHANNELS = [
   "lobby-welcome",
   "lobby-leave",
   "lobby-seat",
+  "lobby-seat-ack",
   "relay-admit",
   "relay-holding",
   "relay-offers",
@@ -477,6 +479,9 @@ export const MAX_WIRE_PROJECTILES = 256;
  */
 export const MAX_SNAPSHOT_PARTS = 13;
 
+/** The most `"roster"` messages one roster is split into (#5797): enough for `MAX_WIRE_ACTORS` bodies. */
+export const MAX_ROSTER_PARTS = 4;
+
 /**
  * The deepest nesting, and the most values in all, an opaque JSON field
  * such as a hello's build may hold. A real build is a few levels deep and
@@ -652,19 +657,13 @@ export interface PeerRefuse {
 
 /**
  * One player as a snapshot carries it. Every field of the client's
- * `PlayerSnapshot` has one here, `undefined` there being `null` here: a
- * client builds the one from the other, and a test holds the two key sets
- * together, so a field added to one cannot be forgotten in the other.
+ * `PlayerSnapshot` has one here or in `WireRosterEntry`, `undefined` there
+ * being `null` here: a client builds the one from the two, and a test holds
+ * the key sets together, so a field added to one cannot be forgotten in
+ * the other.
  */
 export interface WirePlayer {
   readonly id: string;
-  readonly name: string;
-  /** 2–4 letters or digits (#1406), as the host sanitised it; `null` for none and for every bot. */
-  readonly guildTag: string | null;
-  /** Hero rank (#2702), self-reported, 0 to `MAX_HERO_RANK`; 0 for none and for a bot. */
-  readonly heroRank: number;
-  /** A match team, or `MASTERLESS_WIRE_TEAM` for a masterless creature (#2092). */
-  readonly team: WireTeam | typeof MASTERLESS_WIRE_TEAM;
   readonly x: number;
   readonly y: number;
   /** Radians, `atan2` convention, 0 = +x (#187). */
@@ -678,17 +677,16 @@ export interface WirePlayer {
   readonly walking: boolean;
   readonly health: number;
   readonly maxHealth: number;
-  readonly energy: number;
-  readonly maxEnergy: number;
+  /** Absent for a foe (#5806), as `maxEnergy`, `overcast` and `energyPips` are: all four or none. */
+  readonly energy?: number;
+  readonly maxEnergy?: number;
   /** Maximum energy lost to overcast (#461); energy fills to `maxEnergy − overcast`. */
-  readonly overcast: number;
+  readonly overcast?: number;
   /** Morale in percent (#843): an integer in [`MIN_WIRE_MORALE`, `MAX_WIRE_MORALE`]. */
   readonly morale: number;
   readonly armor: number;
   readonly weaponId: string | null;
   readonly offhandId: string | null;
-  readonly primaryProfession: string | null;
-  readonly secondaryProfession: string | null;
   readonly dead: boolean;
   /** Its corpse was exploited (#466); only ever true while `dead`. */
   readonly corpseExploited: boolean;
@@ -707,7 +705,7 @@ export interface WirePlayer {
    * as the host applies them (#504): integers in ±`MAX_WIRE_PIPS`, 0 dead.
    */
   readonly healthPips: number;
-  readonly energyPips: number;
+  readonly energyPips?: number;
   /**
    * The swing under way (#560): seconds into it, and its whole length, the
    * hit landing at the end. `swingTotal` is 0 when not attacking. The
@@ -717,6 +715,24 @@ export interface WirePlayer {
   readonly swingTotal: number;
   /** Its statuses, in the order applied, oldest first (#803). */
   readonly statuses: readonly WireStatus[];
+}
+
+/**
+ * Who one body is (#5797), as `WirePlayer` is how it stands: what seldom
+ * changes, so it goes in a `"roster"` and not in every snapshot.
+ */
+export interface WireRosterEntry {
+  /** The `WirePlayer.id` it names. */
+  readonly id: string;
+  readonly name: string;
+  /** 2–4 letters or digits (#1406), as the host sanitised it; `null` for none and for every bot. */
+  readonly guildTag: string | null;
+  /** Hero rank (#2702), self-reported, 0 to `MAX_HERO_RANK`; 0 for none and for a bot. */
+  readonly heroRank: number;
+  /** A match team, or `MASTERLESS_WIRE_TEAM` for a masterless creature (#2092). */
+  readonly team: WireTeam | typeof MASTERLESS_WIRE_TEAM;
+  readonly primaryProfession: string | null;
+  readonly secondaryProfession: string | null;
   /**
    * A creature's owner, kind, look and mode (#1052, #1162, #1110); `null` for a player
    * or a dummy. A creature's `name` is its kind's, and its professions are `null`.
@@ -730,6 +746,24 @@ export interface WirePlayer {
    * every creature. The host reports it: a recognition aid, not a proof.
    */
   readonly signet: number | null;
+}
+
+/** Every body in the snapshots from `tick` on. Never sent as it is. */
+export interface WireRoster {
+  readonly tick: number;
+  readonly entries: readonly WireRosterEntry[];
+}
+
+/**
+ * Host to every client, before the snapshot of the tick it changed on
+ * (#5797): one of the `parts` a `WireRoster` is split into so that each
+ * fits one Trystero frame. Sent in order; the whole replaces the last.
+ */
+export interface WireRosterPart extends WireRoster {
+  /** Which part this is, from 0. */
+  readonly part: number;
+  /** How many parts this roster has, 1 to `MAX_ROSTER_PARTS`. */
+  readonly parts: number;
 }
 
 /** What makes a body a creature (#1052). */
@@ -955,8 +989,9 @@ export interface WireSpawn {
 }
 
 /**
- * The whole match at one tick, not a delta: what a client assembles from
- * that tick's `WireSnapshotPart`s. Never sent as it is.
+ * The whole match at one tick, not a delta: what a client puts together
+ * from that tick's `WireSnapshotPart`s and the tick before. Never sent as
+ * it is.
  */
 export interface WireSnapshot {
   /** Only ever grows; a client drops a snapshot whose tick is not above the last it kept. */
@@ -1007,17 +1042,28 @@ export interface WireSnapshot {
   readonly lifts: readonly WireLift[];
 }
 
+/** What changed of a player since the last tick (#5797): a field left out is as it was. */
+export type WirePlayerPatch = Pick<WirePlayer, "id"> & Partial<Omit<WirePlayer, "id">>;
+
 /**
  * Host to every client, each tick: one of the `parts` a `WireSnapshot`
  * is split into so that each fits one Trystero frame (#662). Every part
  * repeats the header; `players`, `projectiles` and `groundEffects` are
- * this part's run of the whole lists, in that order.
+ * this part's run of the whole lists, in that order. In a delta (#5797)
+ * `players` are only those new since the tick `since`, and `patches`,
+ * a run too, what changed of the others.
  */
 export interface WireSnapshotPart extends WireSnapshot {
   /** Which part this is, from 0. */
   readonly part: number;
   /** How many parts this tick's snapshot has, 1 to `MAX_SNAPSHOT_PARTS`. */
   readonly parts: number;
+  /** The tick this is a delta from; `null` in a keyframe, whose `players` are everyone. */
+  readonly since: number | null;
+  /** The players there at `since` who changed, at most once each; `[]` in a keyframe. */
+  readonly patches: readonly WirePlayerPatch[];
+  /** The ids of the players gone since `since`; `[]` in a keyframe. */
+  readonly gone: readonly string[];
 }
 
 /** One thing a combat resolution did, flattened so this package needs no game-core. */
@@ -1464,8 +1510,9 @@ export interface PeerLobbyJoin {
   readonly playerPubkey: string;
   /**
    * The morale, in percent, its Heroes' Ascent run carries into the next
-   * map (#2686), as the joiner claims it; 0 in any other lobby. The host
-   * clamps it, and seats it only in a queued Heroes' Ascent.
+   * map (#2686), as the joiner claims it, `MIN_WIRE_MORALE` to
+   * `MAX_WIRE_MORALE`; 0 in any other lobby. The host clamps it, and seats
+   * it only in a queued Heroes' Ascent.
    */
   readonly ascentMorale: number;
   /**
@@ -1546,6 +1593,12 @@ export interface PeerLobbySeat {
   readonly rejoinToken: string;
 }
 
+/**
+ * A guest to its lobby host alone (#5804): it has the `PeerLobbySeat`
+ * with this token, so the one it returned with is dead.
+ */
+export type PeerLobbySeatAck = PeerLobbySeat;
+
 /** The most characters a sealed relay login has on `relay-cred` (#2529). */
 export const MAX_RELAY_SEAL_CHARS = 2048;
 
@@ -1585,6 +1638,23 @@ export interface PeerRelayCredIn {
 
 /** The most characters a peer id on `relay-admit` has: Trystero's are 20. */
 export const MAX_RELAY_PEER_ID = 64;
+
+/**
+ * A joiner over Nostr to its lobby's host (#2527, ADR-0049), sealed under
+ * the lobby's relay key: it needs a relay to be reached.
+ */
+export interface RelayAsk {
+  readonly kind: "ask";
+  /** The joiner's peer id. */
+  readonly peerId: string;
+  /** The joiner's raw P-256 public key, 65 bytes, base64url without padding. */
+  readonly pub: string;
+  /**
+   * When it asked, ms since the epoch on the joiner's clock (#5804): the
+   * host answers no copy past `RELAY_ASK_SKEW_MS`.
+   */
+  readonly at: number;
+}
 
 /**
  * Lobby host to every member (#2527, ADR-0049): a joiner it would seat
@@ -1957,7 +2027,7 @@ export type WireLobbyCommand =
   | { readonly kind: "propose"; readonly slot: null }
   /** In a Team Lobby's vote: vote for a proposal on one's own side, or `null`, a random preset team (#4447). */
   | { readonly kind: "vote"; readonly proposerId: string | null }
-  /** In a Team Lobby's claim: take that slot of the chosen build. */
+  /** In a Team Lobby's claim: take that slot of the chosen build, under `MAX_TEAM_LOBBY_SIDE`. */
   | { readonly kind: "claim"; readonly slot: number }
   /**
    * A team mode's party host to its match host (ADR-0042): seat `slot` of
@@ -2849,15 +2919,24 @@ export function parsePeerRefuse(value: unknown): PeerRefuse | undefined {
     : undefined;
 }
 
+type WireEnergy = Pick<WirePlayer, "energy" | "maxEnergy" | "overcast" | "energyPips">;
+
+/** The four energy fields of a player: none for a foe (#5806), and a mix is malformed. */
+function parseEnergy(raw: Fields): WireEnergy | undefined {
+  const { energy, maxEnergy, overcast, energyPips } = raw;
+  if ([energy, maxEnergy, overcast, energyPips].every((field) => field === undefined)) {
+    return {};
+  }
+  return isNumber(energy) && isNumber(maxEnergy) && isNumber(overcast) && isPips(energyPips)
+    ? { energy, maxEnergy, overcast, energyPips }
+    : undefined;
+}
+
 function parsePlayer(value: unknown): WirePlayer | undefined {
   const raw = fields(value);
   if (
     raw === undefined ||
     !isString(raw.id) ||
-    !isString(raw.name) ||
-    !isNullableString(raw.guildTag) ||
-    !isHeroRank(raw.heroRank) ||
-    !isBodyTeam(raw.team) ||
     !isNumber(raw.x) ||
     !isNumber(raw.y) ||
     !isNumber(raw.facing) ||
@@ -2867,15 +2946,10 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
     typeof raw.walking !== "boolean" ||
     !isNumber(raw.health) ||
     !isNumber(raw.maxHealth) ||
-    !isNumber(raw.energy) ||
-    !isNumber(raw.maxEnergy) ||
-    !isNumber(raw.overcast) ||
     !isMorale(raw.morale) ||
     !isNumber(raw.armor) ||
     !isNullableString(raw.weaponId) ||
     !isNullableString(raw.offhandId) ||
-    !isNullableString(raw.primaryProfession) ||
-    !isNullableString(raw.secondaryProfession) ||
     typeof raw.dead !== "boolean" ||
     typeof raw.corpseExploited !== "boolean" ||
     // Only a corpse can have been exploited: malformed, not old.
@@ -2888,23 +2962,16 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
     !isNumber(raw.knockdownRemaining) ||
     !isNumber(raw.invulnerableSeconds) ||
     !isNumber(raw.teleportReadyAt) ||
-    !isPips(raw.healthPips) ||
-    !isPips(raw.energyPips) ||
-    typeof raw.bot !== "boolean" ||
-    !isNullableSignet(raw.signet)
+    !isPips(raw.healthPips)
   ) {
     return undefined;
   }
+  const energy = parseEnergy(raw);
   const statuses = parseArray(raw.statuses, MAX_WIRE_STATUSES, parseStatus);
-  const creature = raw.creature === null ? null : parseCreature(raw.creature);
-  return statuses === undefined || creature === undefined
+  return energy === undefined || statuses === undefined
     ? undefined
     : {
         id: raw.id,
-        name: raw.name,
-        guildTag: raw.guildTag,
-        heroRank: raw.heroRank,
-        team: raw.team,
         x: raw.x,
         y: raw.y,
         facing: raw.facing,
@@ -2914,15 +2981,11 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
         walking: raw.walking,
         health: raw.health,
         maxHealth: raw.maxHealth,
-        energy: raw.energy,
-        maxEnergy: raw.maxEnergy,
-        overcast: raw.overcast,
+        ...energy,
         morale: raw.morale,
         armor: raw.armor,
         weaponId: raw.weaponId,
         offhandId: raw.offhandId,
-        primaryProfession: raw.primaryProfession,
-        secondaryProfession: raw.secondaryProfession,
         dead: raw.dead,
         corpseExploited: raw.corpseExploited,
         castingSkillId: raw.castingSkillId,
@@ -2934,12 +2997,109 @@ function parsePlayer(value: unknown): WirePlayer | undefined {
         invulnerableSeconds: raw.invulnerableSeconds,
         teleportReadyAt: raw.teleportReadyAt,
         healthPips: raw.healthPips,
-        energyPips: raw.energyPips,
         statuses,
+      };
+}
+
+function parseRosterEntry(value: unknown): WireRosterEntry | undefined {
+  const raw = fields(value);
+  if (
+    raw === undefined ||
+    !isString(raw.id) ||
+    !isString(raw.name) ||
+    !isNullableString(raw.guildTag) ||
+    !isHeroRank(raw.heroRank) ||
+    !isBodyTeam(raw.team) ||
+    !isNullableString(raw.primaryProfession) ||
+    !isNullableString(raw.secondaryProfession) ||
+    typeof raw.bot !== "boolean" ||
+    !isNullableSignet(raw.signet)
+  ) {
+    return undefined;
+  }
+  const creature = raw.creature === null ? null : parseCreature(raw.creature);
+  return creature === undefined
+    ? undefined
+    : {
+        id: raw.id,
+        name: raw.name,
+        guildTag: raw.guildTag,
+        heroRank: raw.heroRank,
+        team: raw.team,
+        primaryProfession: raw.primaryProfession,
+        secondaryProfession: raw.secondaryProfession,
         creature,
         bot: raw.bot,
         signet: raw.signet,
       };
+}
+
+/** A player whom nothing is wrong with, so `parsePlayer` judges a change by the fields it has. Dead, as only a corpse is exploited. */
+const UNCHANGED: Omit<WirePlayer, "id"> = {
+  x: 0,
+  y: 0,
+  facing: 0,
+  layer: 0,
+  targetId: null,
+  attackTargetId: null,
+  walking: false,
+  health: 0,
+  maxHealth: 0,
+  energy: 0,
+  maxEnergy: 0,
+  overcast: 0,
+  morale: 0,
+  armor: 0,
+  weaponId: null,
+  offhandId: null,
+  dead: true,
+  corpseExploited: false,
+  castingSkillId: null,
+  castRemaining: 0,
+  castTotal: 0,
+  knockdownRemaining: 0,
+  invulnerableSeconds: 0,
+  teleportReadyAt: 0,
+  healthPips: 0,
+  energyPips: 0,
+  swingElapsed: 0,
+  swingTotal: 0,
+  statuses: [],
+};
+
+function parsePlayerPatch(value: unknown): WirePlayerPatch | undefined {
+  const raw = fields(value);
+  const player = raw === undefined ? undefined : parsePlayer({ ...UNCHANGED, ...raw });
+  if (
+    raw === undefined ||
+    player === undefined ||
+    !Object.keys(raw).every((field) => Object.hasOwn(player, field))
+  ) {
+    return undefined;
+  }
+  const sent = Object.entries(player).filter(([field]) => Object.hasOwn(raw, field));
+  return { ...(Object.fromEntries(sent) as Partial<WirePlayer>), id: player.id };
+}
+
+/** A part of the roster of a match of `teamCount` teams (#2682): a body on any other team is refused. */
+export function parseWireRosterPart(
+  value: unknown,
+  teamCount: WireTeamCount,
+): WireRosterPart | undefined {
+  const raw = fields(value);
+  const entries =
+    raw === undefined ? undefined : parseArray(raw.entries, MAX_WIRE_ACTORS, parseRosterEntry);
+  return raw === undefined ||
+    entries === undefined ||
+    !entries.every(({ team }) => team === MASTERLESS_WIRE_TEAM || team < teamCount) ||
+    !isCount(raw.tick) ||
+    !isCount(raw.parts) ||
+    raw.parts < 1 ||
+    raw.parts > MAX_ROSTER_PARTS ||
+    !isCount(raw.part) ||
+    raw.part >= raw.parts
+    ? undefined
+    : { tick: raw.tick, entries, part: raw.part, parts: raw.parts };
 }
 
 function parseCreature(value: unknown): WireCreature | undefined {
@@ -3048,16 +3208,24 @@ export function parseWireSnapshotPart(
 ): WireSnapshotPart | undefined {
   const raw = fields(value);
   const snapshot = raw === undefined ? undefined : parseSnapshot(raw);
+  const patches =
+    raw === undefined ? undefined : parseArray(raw.patches, MAX_WIRE_ACTORS, parsePlayerPatch);
+  const gone = raw === undefined ? undefined : parseArray(raw.gone, MAX_WIRE_ACTORS, parseString);
   return raw === undefined ||
     snapshot === undefined ||
+    patches === undefined ||
+    gone === undefined ||
     !snapshotTeamsWithin(snapshot, teamCount) ||
     !isCount(raw.parts) ||
     raw.parts < 1 ||
     raw.parts > MAX_SNAPSHOT_PARTS ||
     !isCount(raw.part) ||
-    raw.part >= raw.parts
+    raw.part >= raw.parts ||
+    !(raw.since === null || (isCount(raw.since) && raw.since < snapshot.tick)) ||
+    // A keyframe is from nothing, so nobody changed or is gone since.
+    (raw.since === null && patches.length + gone.length > 0)
     ? undefined
-    : { ...snapshot, part: raw.part, parts: raw.parts };
+    : { ...snapshot, part: raw.part, parts: raw.parts, since: raw.since, patches, gone };
 }
 
 function parsePreMatch(value: unknown): WirePreMatch | undefined {
@@ -3178,7 +3346,6 @@ function snapshotTeamsWithin(snapshot: WireSnapshot, teamCount: WireTeamCount): 
     snapshot.winningTeam,
     snapshot.altarHolder,
     snapshot.stand?.holder ?? null,
-    ...snapshot.players.map(({ team }) => (team === MASTERLESS_WIRE_TEAM ? null : team)),
     ...snapshot.groundEffects.map(({ team }) => team),
     ...snapshot.flags.map(({ team }) => team),
     ...snapshot.relics.map(({ team }) => team),
@@ -3852,7 +4019,7 @@ export function parsePeerLobbyJoin(value: unknown): PeerLobbyJoin | undefined {
     (raw.rejoinToken !== null && !isRejoinToken(raw.rejoinToken)) ||
     (raw.relayPub !== null && !isRelayPub(raw.relayPub)) ||
     !isTicketId(raw.playerPubkey) ||
-    typeof raw.ascentMorale !== "number" ||
+    !isMorale(raw.ascentMorale) ||
     ranked === undefined ||
     cosmetics === undefined
   ) {
@@ -3899,7 +4066,7 @@ export function parsePeerLobbyLeave(value: unknown): PeerLobbyLeave | undefined 
   return raw !== undefined && Object.keys(raw).length === 0 ? {} : undefined;
 }
 
-/** The `"lobby-seat"` channel. */
+/** The `"lobby-seat"` and `"lobby-seat-ack"` channels. */
 export function parsePeerLobbySeat(value: unknown): PeerLobbySeat | undefined {
   const raw = fields(value);
   return raw !== undefined && isRejoinToken(raw.rejoinToken)
@@ -3955,6 +4122,19 @@ export function parsePeerRelayCredIn(value: unknown): PeerRelayCredIn | undefine
 /** A raw P-256 public key (65 bytes) as base64url without padding: 87 characters. */
 export function isRelayPub(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{87}$/.test(value);
+}
+
+/** An opened relay ask (#2527, #5804). */
+export function parseRelayAsk(value: unknown): RelayAsk | undefined {
+  const raw = fields(value);
+  return raw?.kind === "ask" &&
+    isRelayPeerId(raw.peerId) &&
+    isRelayPub(raw.pub) &&
+    typeof raw.at === "number" &&
+    Number.isSafeInteger(raw.at) &&
+    raw.at >= 0
+    ? { kind: "ask", peerId: raw.peerId, pub: raw.pub, at: raw.at }
+    : undefined;
 }
 
 /** The `"relay-admit"` channel (#2527). */
@@ -4394,7 +4574,9 @@ export function parseWireLobbyCommand(value: unknown): WireLobbyCommand | undefi
         ? { kind: "vote", proposerId: raw.proposerId }
         : undefined;
     case "claim":
-      return isNumber(raw.slot) ? { kind: "claim", slot: raw.slot } : undefined;
+      return isCount(raw.slot) && raw.slot < MAX_TEAM_LOBBY_SIDE
+        ? { kind: "claim", slot: raw.slot }
+        : undefined;
     case "team-plan": {
       const build = parseJson(raw.build);
       return isCount(raw.slot) &&

@@ -82,8 +82,8 @@ interface Cut {
   readonly scale: number;
 }
 
-/** Whether a hit read `tall` lay: a lying figure's height, never a standing one's nor a flat body's. */
-function lies(tall: number, radius: number): boolean {
+/** Whether a body `tall` high lies: a lying figure's height, never a standing one's nor a flat body's. */
+export function lies(tall: number, radius: number): boolean {
   return tall < LYING_TALLEST * radius;
 }
 

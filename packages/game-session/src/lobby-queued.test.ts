@@ -32,7 +32,13 @@ import {
   WIRE_PLAYER_KEY,
   answerChallenges,
 } from "./lobby-harness.test-support.js";
-import { PARTY_CONSENT_MS, createLobbyHost, type LobbyHost, type MatchPlan } from "./lobby-host.js";
+import {
+  PARTY_CONSENT_MS,
+  carriedMorale,
+  createLobbyHost,
+  type LobbyHost,
+  type MatchPlan,
+} from "./lobby-host.js";
 import { ARENA, TICK_SECONDS, settle, testSignet, until } from "./match-harness.test-support.js";
 import { createMatchHost, type MatchHost } from "./match-host.js";
 import { createMemoryNetwork, type MemoryNetwork } from "./memory-transport.js";
@@ -638,12 +644,12 @@ describe("a queued lobby", () => {
     expect(ally.getSnapshot()).toMatchObject({ phase: "in-match", countdownSeconds: null });
   });
 
-  it("seats each player's claimed morale in a Heroes' Ascent, clamped, and none elsewhere (#2686)", async () => {
+  it("seats each player's claimed morale in a Heroes' Ascent, and none elsewhere (#2686)", async () => {
     const startMorales = async (group: FormedGroup): Promise<Record<string, number>> => {
       const queued = await openQueued({ group });
       await queued.join(ALLY, undefined, -30);
-      await queued.join(FOE, undefined, -90);
-      await queued.join(FOE_2, undefined, 25);
+      await queued.join(FOE, undefined, -60);
+      await queued.join(FOE_2, undefined, 10);
       await settle();
       await queued.step(COUNTDOWN_SECONDS);
       const [plan] = queued.plans;
@@ -660,6 +666,10 @@ describe("a queued lobby", () => {
       "ticket-4": 10,
     });
     expect(Object.values(await startMorales(GROUP))).toEqual([0, 0, 0, 0]);
+  });
+
+  it("clamps a claimed morale the wire would refuse (#2686)", () => {
+    expect([-90, 25, -30.5, Number.NaN].map(carriedMorale)).toEqual([-60, 10, -30, 0]);
   });
 
   it("starts a queued match in the lobby mode of its queue (#2688)", async () => {
@@ -1376,20 +1386,21 @@ describe("Stay together, on a queued lobby's host (#882, #1078)", () => {
     allyRoom.send("stay-together", { memberKey: KEY_A.ticketId }, "host");
     await settle();
     await queued.step(STAY_TOGETHER_SECONDS);
-    // The ally's consent to another set (the PR 1092 attack), then one by another key.
+    // The ally's consent to another set (the PR 1092 attack), then one by
+    // another key, never checked: a peer's one check is spent (#5801).
     const elsewhere = [KEY_A.ticketId, "f".repeat(64)];
     for (const consent of [await consentOf(KEY_A, elsewhere), await consentOf(KEY_H)]) {
-      const checked = verifications;
       allyRoom.send(
         "party-consent",
         { memberKey: KEY_A.ticketId, consent, claim: { rating: 800, asOf: 0 } },
         "host",
       );
-      await until(() => verifications > checked);
+      await settle();
     }
-    // The host's own consent too: three checks, and still no party.
-    await until(() => verifications >= before + 3);
+    // The host's own consent too: two checks, and still no party.
+    await until(() => verifications >= before + 2);
     await settle();
+    expect(verifications).toBe(before + 2);
     expect(answers.get("host")).toEqual([]);
     await queued.step(PARTY_CONSENT_MS / 1000 - TICK_SECONDS);
     expect(answers.get("host")).toEqual([]);

@@ -9,11 +9,11 @@
  * The shapes are in `arcane-vocab.ts`; the study is #5349
  * (`docs/art/5273-arcane-domination-study.md`).
  *
- * A strike reads only its frame: its hits, their damage. An interrupt, the
- * foe's lost Energy and a removed enchantment or hex never reach it, so
- * each skill has one look. Shatter Hex and Hex-Eater Vortex are cast on an
- * ally who is not among the hits, so they centre on the strike's point,
- * the first foe they struck.
+ * A strike reads only its frame. The frame tells an interrupt, lost Energy
+ * and a removed enchantment or hex, but only Shatter Storm (#6103) reads
+ * one, the enchantments it took; each other skill has one look. Shatter Hex
+ * and Hex-Eater Vortex are cast on an ally who is not among the hits, so
+ * they centre on the strike's point, the first foe they struck.
  *
  * Every look is pure: the same frame paints the same shapes. Under reduced
  * motion each holds its impact: the pane whole with its cracks, the shards
@@ -22,6 +22,8 @@
 
 import { AREA_IN_THE_AREA, AREA_NEARBY } from "@vibewars/game-core";
 import {
+  ARCANE_GLASS,
+  ARCANE_PANE,
   ARCANE_PLUM,
   along,
   arcaneMotes,
@@ -43,9 +45,19 @@ import {
   snap,
 } from "./arcane-vocab.js";
 import type { Box } from "./graphics-cull.js";
+import { toll, TOLL_MOST, TOLL_SECONDS, tollBounds } from "./holy-vow.js";
 import { noise } from "./meteor-shower.js";
-import { capped, clamp01, easeOut, headOf } from "./signature-kit.js";
+import {
+  AIR_CAP,
+  capped,
+  chestOf,
+  clamp01,
+  easeOut,
+  headOf,
+  STILL_FLASH,
+} from "./signature-kit.js";
 import type {
+  ImpactArt,
   ImpactFrame,
   ImpactHit,
   Point,
@@ -213,32 +225,35 @@ function paintCast(painter: SignaturePainter, frame: ImpactFrame, cast: Cast): v
 }
 
 /** The strike `look` with its cast and its thread to the first body. */
-function domination(look: Look): SkillSignature {
-  return capped({
-    impact: {
-      life: () => STRIKE_LIFE,
-      paintGround(painter, frame) {
-        const [target, ...others] = frame.hits;
-        if (target !== undefined) {
-          look.ground(painter, frame, target, others);
-        }
-      },
-      paintAir(painter, frame) {
-        const [target, ...others] = frame.hits;
-        if (target === undefined) {
-          return;
-        }
-        paintCast(painter, frame, look.cast);
-        const hand = frame.caster;
-        if (hand !== undefined) {
-          const { reach, alpha } = threadOf(frame);
-          mindThread(painter, hand, (look.aim ?? headOf)(target), reach, alpha);
-        }
-        look.air(painter, frame, target, others);
-      },
-      bounds: arcaneBounds,
+function strikeArt(look: Look): ImpactArt {
+  return {
+    life: () => STRIKE_LIFE,
+    paintGround(painter, frame) {
+      const [target, ...others] = frame.hits;
+      if (target !== undefined) {
+        look.ground(painter, frame, target, others);
+      }
     },
-  });
+    paintAir(painter, frame) {
+      const [target, ...others] = frame.hits;
+      if (target === undefined) {
+        return;
+      }
+      paintCast(painter, frame, look.cast);
+      const hand = frame.caster;
+      if (hand !== undefined) {
+        const { reach, alpha } = threadOf(frame);
+        mindThread(painter, hand, (look.aim ?? headOf)(target), reach, alpha);
+      }
+      look.air(painter, frame, target, others);
+    },
+    bounds: arcaneBounds,
+  };
+}
+
+/** A strike whose whole look is `look`, its air art held to the over-body cap. */
+function domination(look: Look): SkillSignature {
+  return capped({ impact: strikeArt(look) });
 }
 
 /** A body's feet, where its dust settles: the south rim. */
@@ -413,6 +428,74 @@ export const SHATTER_ENCHANTMENT: SkillSignature = domination({
   },
   ground: dustUnder(20),
 });
+
+// --- Shatter Storm ---------------------------------------------------------
+
+/** The most shells it bursts: past four the storm is already a storm. */
+const STORM_MOST = 4;
+/** How long after each shell the next bursts, s, and how much higher up the body, a share of its height. */
+const STORM_STEP = 0.08;
+const STORM_CLIMB = 0.15;
+
+/** The enchantments the storm took off its foe: 0 for a bare one. */
+function strippedBy(frame: ImpactFrame): number {
+  return frame.hits[0]?.removedEnchantments ?? 0;
+}
+
+/** The ticks it tolls: one per enchantment its recharge was lengthened for. */
+function tollOf(frame: ImpactFrame): number {
+  return frame.lengthened ? Math.min(strippedBy(frame), TOLL_MOST) : 0;
+}
+
+/** The storm at the foe: the ring lifts and cracks, then a shell bursts per enchantment, chest to head. */
+const STORM = strikeArt({
+  cast: "hand",
+  aim: (hit) => feetOf(hit),
+  air(painter, frame, target) {
+    liftedRing(painter, frame, target, paneBeat(frame));
+    const chest = chestOf(target);
+    const head = headOf(target);
+    for (let index = 0; index < Math.min(strippedBy(frame), STORM_MOST); index += 1) {
+      const y = Math.max(head.y, chest.y - target.tall * STORM_CLIMB * index);
+      const { k, alpha } = shatterOf(frame, index * STORM_STEP);
+      paneShatter(painter, { x: chest.x, y }, 20, 12 - 2 * index, k, alpha, frame.seed + index);
+    }
+  },
+  ground(painter, frame, target) {
+    // A bare foe burst nothing, and the toll outlives the dust, which reduced motion holds still.
+    if (strippedBy(frame) > 0 && frame.age < STRIKE_LIFE) {
+      dustUnder(20)(painter, frame, target);
+    }
+  },
+});
+
+/**
+ * Shatter Storm (#6103): Shatter Enchantment's shell, bursting once per
+ * enchantment it took, and Withdraw Hexes' toll at the Mesmer's hand in
+ * glass, one tick for each. A bare foe (`emptyTarget`) gets the lift and
+ * the crack alone. The toll outlasts the over-body cap, so only the storm
+ * is held to it.
+ */
+export const SHATTER_STORM: SkillSignature = {
+  impact: {
+    ...STORM,
+    life: (frame) => Math.max(STRIKE_LIFE, tollOf(frame) * TOLL_SECONDS),
+    paintAir(painter, frame) {
+      if (frame.age < (frame.reducedMotion ? STILL_FLASH : AIR_CAP)) {
+        STORM.paintAir(painter, frame);
+      }
+      if (frame.caster !== undefined) {
+        toll(painter, frame.caster, tollOf(frame), frame.age, frame.reducedMotion, {
+          line: ARCANE_PANE,
+          core: ARCANE_GLASS,
+        });
+      }
+    },
+    casterBounds: tollBounds,
+    removalHits: true,
+    emptyTarget: true,
+  },
+};
 
 // --- Energy Burn and Energy Surge -----------------------------------------
 
@@ -802,4 +885,6 @@ export const ARCANE_STRIKES_SIGNATURES: SignatureTable = {
   "mesmer.hex-eater-vortex": HEX_EATER_VORTEX,
   "mesmer.shatter-delusions": SHATTER_DELUSIONS,
   "mesmer.aneurysm": ANEURYSM,
+  // No attribute (#6103).
+  "mesmer.shatter-storm": SHATTER_STORM,
 };

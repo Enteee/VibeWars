@@ -52,8 +52,8 @@ channels, as often as they like.
 | An illegal build (over budget, wrong profession)            | `validatePlayerBuild` runs at join; anything illegal gets a starter build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Moving faster than allowed                                  | Direction is clamped to unit length; speed comes from the ruleset; walls and bodies are resolved by the host.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Targeting a player who does not exist                       | `applyTarget` accepts only a player in the match. Range and line of sight are checked at cast time. A weapon attack is accepted only against a living enemy, and a ranged shot checks line of sight as it is released.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Display names used to attack other players' UIs             | `sanitizeName` strips controls, format characters (bidi overrides, zero-width) and blank fillers, except a ZWJ or ZWNJ between two visible characters and the tags of a complete subdivision flag. It keeps at most 2 combining marks per letter, and clamps to 16 whole graphemes and 48 code points; a grapheme over 12 code points or 4 joiners collapses to its first. The web client must render names as text, never as HTML.                                                                                                                                                                                                                                                                                                                                                                    |
-| One peer flooding messages                                  | The host handles 60 messages a second per peer, with bursts of up to 300, and ignores the rest (gap 3).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Display names used to attack other players' UIs             | `sanitizeName` strips controls, format characters (bidi overrides, zero-width) and blank fillers, except a ZWJ or ZWNJ between two visible characters and the tags of a complete subdivision flag. It keeps at most 2 combining marks per letter, and clamps to 16 whole graphemes and 48 code points; a grapheme over 12 code points or 4 joiners collapses to its first. A Team Build's name (#4941) takes `sanitizeTeamBuildName` at the host: the same cleaning, clamped to 40 UTF-16 units of whole graphemes. The web client must render names as text, never as HTML.                                                                                                                                                                                                                           |
+| One peer flooding messages                                  | The host handles 60 messages a second per peer, with bursts of up to 300, and ignores the rest (gap 3), and per-kind budgets below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Chat used to attack other players' UIs, or flood (#479)     | The lobby host routes every line; peers never chat to each other directly. `sanitizeChatText` cleans a line as `sanitizeName` does, then clamps to 200 graphemes (`MAX_CHAT_GRAPHEMES`). A peer gets 5 lines in 5 s, its own budget; past it the line is dropped and the sender told once. Team chat is sent to that team's members one by one, never broadcast. The web client must render chat as text, never as HTML.                                                                                                                                                                                                                                                                                                                                                                               |
 | Guild tags or capes against UIs (#1406, #1422)              | The host passes every `guildTag` through `sanitizeGuildTag`: trimmed, then 2 to 4 ASCII letters or digits (`^[A-Za-z0-9]{2,4}$`) or none. Anything else, a non-string included, means the player plays untagged; it is never a refusal. A tag cannot carry markup, controls or look-alike letters. The web client still renders it as text. A cape (#1422, #3628) is a cloth and a trim colour, up to 15 emblem colours, each exactly six lowercase hex digits, and a packed 16×16 emblem grid, all checked by `parseWireCape`: anything else is no cape, and a cape without a valid tag is dropped. A peer's colours are parsed to numbers before they are drawn, never passed on as CSS text, and one near a team colour is turned clear of it (`nudgeFromTeams`), so a cape cannot pass for a team. |
 | Attacking faster than the weapon allows                     | The swing timer is the host's. A new `attack` starts it at 0 and a swing lands only after a full interval, so toggling `attack` and `cancel` only slows the attacker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -190,7 +190,9 @@ channels, as often as they like.
   (ADR-0022). A peer that cannot reach the host cannot play.
 - **A shared relay (#2091, #2527, ADR-0049).** Any member whose relay
   has a REST secret can share it, not only the host. A joiner asks on the
-  lobby's relay topic with a fresh P-256 key; the host admits the ask over
+  lobby's relay topic with a fresh P-256 key, stamped with the joiner's
+  clock and refused beyond ±60 s of the host's (`RELAY_ASK_SKEW_MS`,
+  #5804); the host admits the ask over
   the lobby (30 s, at most 2 per 10 s, never more than its free seats,
   keyed by peer id and key, a pair that did not seat not again for
   5 min), and each holder mints that peer id alone a 1 h login and seals
@@ -205,7 +207,8 @@ channels, as often as they like.
   member stops listening on Nostr and takes logins only as `relay-cred`
   over the lobby (#2529): the host lists the holders, forwards seated to
   seated only, stamps the sender itself and passes one per pair a
-  minute, and the member keeps a seal only if its sender is listed and
+  minute, applies one change of who holds per member every 5 s, the
+  latest (`RELAY_HOLDING_EVERY_MS`, #5801), and the member keeps a seal only if its sender is listed and
   the holder sealed inside is that sender. It moves its connection in
   place only onto a newer login for the same relay from the holder it
   relays through, at most once per relay every 5 min unless ICE failed,
@@ -225,7 +228,11 @@ channels, as often as they like.
   login for a peer id that never seats; the host's rate limits bound how
   many. The same fresh asks can spend the host's admits (2 per 10 s, and
   its free seats) indefinitely, so a real joiner gets no relay admit, only
-  its direct join, and they keep the host in `relay1..3`. A joiner keeps
+  its direct join, and they keep the host in `relay1..3`. An outsider
+  without the invite link can only send a seen ask again, as its stamp is
+  sealed inside, and outside that ±60 s it gets nothing, which is up to 2 min for a clock 60 s ahead (#5804). Residual,
+  accepted: a pair admitted, seated and gone within that window can be
+  replayed once more. A joiner keeps
   only its 8 best-ranked offers, so a flood of valid seals cannot grow
   what it ranks. A holder's name and peer id in a seal are untrusted text, capped
   and rendered as text only.
@@ -259,7 +266,12 @@ channels, as often as they like.
   fog of war. Hidden information must be left out of each peer's snapshot
   by the host, never hidden in the renderer. Traps are the first (#1105):
   they are never in a snapshot, and the host sends each team its own on
-  the `"traps"` channel, so a peer never receives a foe's trap.
+  the `"traps"` channel, so a peer never receives a foe's trap. A foe's
+  energy (#5806) is left out of each team's snapshot, which the host
+  serialises once per team; only the delayed observers get everyone's.
+  The combat log still goes to every player, and its energy gain and
+  loss events name the target and the amount, so a modified client can
+  follow part of a foe's energy from those.
 - **Players' browser storage.** IndexedDB is the player's own data on the
   player's own machine. A record in the wrong shape is discarded (ADR-0016).
   We do not try to protect it from the player.
@@ -305,9 +317,9 @@ channels, as often as they like.
   `player-key-egress.test.ts` (#3227) drives everything that holds the
   `PlayerKey` with a known secret and fails if any of them carries it,
   and fails on any new reader of its storage or walk over storage.
-- **Everything in a snapshot.** A peer receives every snapshot field the
-  host sends, for every player. Anything that must stay hidden from a
-  player must not be in the snapshot at all.
+- **Everything in a snapshot or the roster.** A peer receives every
+  field of either (#5797) that the host sends its team, for every player.
+  Anything that must stay hidden from a player must not be in them at all.
 - **Everything anyone did, after the match.** The replay (#3572)
   the host sends every player once the match has ended holds
   the seed and every seat's inputs, so a rerun shows each player's every
@@ -409,6 +421,9 @@ What a receipt defends against:
   signed start. So a host gets at most one round, and one relay publish,
   per seat. The same result sent again only gets back the signature it
   already has (`rankedLeaversHold` in `game-session/src/lobby-client.ts`).
+  The other way, the host checks at most one result signature per seat
+  per round, and one party consent per member per proposal; one that
+  fails counts (#5801).
   A receipt over `MAX_RECEIPT_BYTES` (24 KB) is neither parsed nor
   published.
 - **Farming with alt keys.** Repeats against one opposing set weigh 1/k
@@ -462,8 +477,10 @@ What it does not defend against:
 ## How the host and its peers check each other
 
 - Every message is `unknown` until a `parse*` in
-  `game-protocol/src/p2p.ts` accepts it. Each parser caps string lengths
-  and array sizes, never throws, and returns a fresh object. Peers parse
+  `game-protocol/src/p2p.ts` accepts it, an intent until
+  `parseClientIntent` in `protocol.ts` does. Each parser caps string
+  lengths and array sizes, never throws, and returns a fresh object;
+  `parseClientIntent` also refuses any key it does not name. Peers parse
   the host's messages too: a host is trusted for outcomes, not for
   well-formed bytes.
 - A sender is the `from` the `Transport` reports, which comes from the
@@ -529,10 +546,14 @@ What it does not defend against:
 - A lobby seat held for a dropped guest (#1764) goes back only to a
   `lobby-join` carrying that seat's lobby rejoin token (#2157): 128 random
   bits the host sends the guest alone in `lobby-seat` when it admits it,
-  and the guest sends only to that host, only on a return. Any other join
+  rotated on every return (#5804), and the guest sends only to that host,
+  only on a return. Any other join
   under its peer id is ignored, not refused, so a prober cannot tell the
-  seat exists. A peer posing as the host could still relay a token; the
-  match layer accepts the same residual.
+  seat exists. The token a return came with stays valid only until
+  the guest acks the new one (`lobby-seat-ack`) or returns with it, so a page
+  that reloads before `lobby-seat` arrives keeps its seat (#5874). There is no
+  time-based window, and either token still needs the seat's player-key proof. A peer posing as the host could still
+  relay a token; the match layer accepts the same residual.
 - A `lobby-join` from a member still present, with its seat's token and
   key, makes the host send that member its lobby state again (#5810) and
   changes nothing about the seat. That is about 20 KB in a full lobby, so
@@ -545,7 +566,8 @@ What it does not defend against:
   is sent, under the same per-peer budget and proof cap. A join naming a
   seat whose old page is still connected is ignored, never refused. The
   match is entered through the rejoin challenge above. To survive the
-  reload, the guest keeps both tokens in `localStorage`, stamped with the
+  reload, the guest keeps both tokens and the lobby code the room
+  derives from in `localStorage`, stamped with the
   30 s hold's end and deleted as the next page reads them
   (`apps/web/src/net/rejoin-record.ts`). A record nobody reads stays until
   the next page load, but past its stamp the host no longer holds the
@@ -612,7 +634,7 @@ What it does not defend against:
   side and one claimed slot per member. The match then plays the build
   the lobby assigned to a seat, whatever the peer's `hello` brings. The
   host's own player is the exception: its browser holds both sides.
-- A match host (#480) sends each tick's snapshot, combat and `ended` to
+- A match host (#480) sends each tick's roster, snapshot, combat and `ended` to
   each seated peer, never to the room, so a spectator in the lobby's room
   does not see the match live. A member the lobby has on no team may
   `observe` it and is sent the same, `OBSERVER_DELAY_SECONDS` (10 s)
@@ -661,8 +683,8 @@ What it does not defend against:
   (`VERIFY_PER_SECOND`, `VERIFY_BURST`). A flood of fake events slows
   matchmaking but never freezes the tab.
 - **Host bandwidth.** The host uploads every peer's snapshot every tick:
-  about 85 KiB/s per peer at 4v4 and 170 KiB/s at 8v8
-  ([benchmarks](docs/development/benchmarks.md)), so around 20 Mbit/s for
+  about 23 KiB/s per peer at 4v4 and 41 KiB/s at 8v8
+  ([benchmarks](docs/development/benchmarks.md)), so around 5 Mbit/s for
   a full 8v8. That is a limit on who can host, not an exploit.
 
 ## Known open gaps
@@ -692,6 +714,9 @@ saying so in the same PR. Keep the numbers: issues cite them.
    direction-changing characters (#174).
 9. **Fixed by #3620:** replay parts could outgrow `MAX_REPLAY_CHARS`
    before `joinReplay` checked it.
+10. **Fixed by #5801:** a seated peer could have the lobby host check bad
+    signatures without end, churn its relay rooms, and push its own team's
+    pings off the compass (now 4 a second each, bursts of 8).
 
 ## Music patterns are code
 
@@ -841,10 +866,17 @@ the whole game: online play is peer to peer from the page itself.
 
 `osv-scanner` and `trivy` run over `pnpm-lock.yaml` on review, and
 `semgrep` (`p/javascript`, `p/typescript`, `p/nodejsscan`, `p/secrets`)
-runs over the source. The last full run was at `d91a2b371` (2026-12-20). `pnpm audit`,
-`osv-scanner` and `trivy` report only the css-what moderates below,
-`gitleaks` is clean, and the open CodeQL alerts are all triaged below.
-semgrep found nothing real there.
+runs over the source. The last full run was at `c199159c2` (2026-12-26). `pnpm audit`,
+`osv-scanner` and `trivy` report nothing, `gitleaks` is clean, and the
+open CodeQL alerts are all triaged below. semgrep found nothing real there.
+Its default 5 s rule limit skips rules on the largest files without failing,
+`match-host.ts` and `lobby-host.ts` among them. Its report lists them under
+`errors`: rescan the runtime files outside `render/` and the locales, and the
+scripts outside `scripts/assets/`, with `--timeout 90 --timeout-threshold 0`.
+Of the 43 rescanned this time only `game-maps/src/schema.ts`, which reads our
+own maps, still timed out. The timed-out files in `render/`, the locales,
+`scripts/assets/` and the tests were not rescanned, so some rules never ran on
+them.
 What it reports, and why each is not a finding:
 
 - `wildcard-postmessage-configuration` in `music/host/engine.ts` and
@@ -857,6 +889,18 @@ What it reports, and why each is not a finding:
   `echo-strip.ts` and `skill-slot-state.ts`, built from catalog ids and
   numbers only. An id the client does not know maps to the `unknown` icon,
   and the badge name is passed through `escapeAttribute`.
+- `generic_error_disclosure` in `scripts/bots/`: the messages stay on the
+  company's own host.
+- `regex_dos` in `scripts/bots/` (`creds`, `hub-board`, `hub-filter`, `kpi`,
+  `protocol`, `runner-logs`, `runner-supervisor`, `runner-tail` and
+  `support-proxy`): some read outside text, such as a CI job's log, a run's
+  title or a jail's request line, but every flagged pattern is linear. Each
+  is anchored, tests one character, or repeats a class that cannot hold the
+  `-----` that starts it.
+- `regex_dos` in `scripts/pvx/import-dump.mjs`: an offline importer run by
+  hand over the PvX dump, which is untrusted text. A slow match only stalls
+  that run. In `scripts/ci/print-failures.mjs` and `scripts/readme-shots.mjs`:
+  linear patterns over a trace's entry names and our own page.
 - `regex_dos` in `net/transport/` (`player-key.ts`, `relay-offer.ts`,
   `ticket-key.ts`): anchored single-character-class patterns, linear in
   their input. `relay-offer.ts` also caps the content length before
@@ -866,9 +910,14 @@ What it reports, and why each is not a finding:
   test fixtures, and the TURN long-term credential MD5 that RFC 5389
   mandates (CodeQL #6, #7 and #13 below). `raw-html-format` in the
   `scripts/assets/` studies builds SVG from constants.
-- `regex_dos` and `node_timing_attack` in `ui/player-docs.ts`: it parses
-  our own bundled `docs/player/` pages, never a peer's text.
-  `node_insecure_random_generator` in `ui/splash-fight.ts` is cosmetic.
+- `regex_dos` and `node_timing_attack` in `ui/player-docs-source.ts`: it
+  parses our own bundled `docs/player/` pages, never a peer's text.
+  `regex_dos` in `skills/describe.ts`: it reads our own catalog.
+  `node_timing_attack` in `render/steel-wild.ts` compares paint token names.
+  `node_insecure_random_generator` in `ui/splash-fight.ts` and
+  `tutorial/tutorial-session.ts` is cosmetic or seeds a solo lesson.
+- `node_secret`, `node_password`, `regex_dos` and `regex_injection_dos` in
+  `*.test.ts` and `*.test.mjs` files: fixtures.
 
 Currently reported as real: none.
 

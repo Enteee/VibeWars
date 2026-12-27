@@ -9,6 +9,7 @@ import { type CreatureLook, findStatusDefinition, getSkill } from "@vibewars/gam
 import type {
   ApplyStatusEffect,
   MaintainStatusEffect,
+  PulseRule,
   Skill,
   SkillProfession,
   SkillType,
@@ -16,6 +17,7 @@ import type {
 
 import type { CastBeat } from "./attack-clock.js";
 import { capeJumped } from "./cape-motion.js";
+import type { SignatureStrike } from "./combat-feedback.js";
 import { type Box, overlaps } from "./graphics-cull.js";
 import type { GuardBeat, TurnBeat } from "./guard-beats.js";
 import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
@@ -286,6 +288,8 @@ export interface ProjectileArt {
   paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
   /** Paints over the shot's sprite (#5756): what sits on the head itself. Only for an attack skill's shot, which keeps its sprite. */
   paintOver?(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /** Whether an attack skill's shot flies without its sprite (#5932): a swing sent as a shot. `paintAir` is then all of it. */
+  readonly noSprite?: true;
   /**
    * The box it draws in past its flown line, world px (#5499): a lob's apex
    * or a call to its target, so the scene does not cull it while on screen.
@@ -339,6 +343,11 @@ export interface ImpactHit {
    * Discord's right half takes its cue.
    */
   readonly firstCondition: string | undefined;
+  /**
+   * Whether it is a minion or a spirit (#6035), read from the body it is drawn
+   * on, so one the strike killed counts: Banishing Strike's ray lands on it.
+   */
+  readonly summoned: boolean;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -392,6 +401,12 @@ export interface ImpactFrame {
   /** The status ids it took off its own caster, in event order (#5757): a Dervish attack's spent enchantment. */
   readonly casterRemoved: readonly string[];
   /**
+   * How many enchantments its caster wore as the strike reached the client
+   * (#6035), read from the snapshot once, as a hit's are; 0 with the caster
+   * unseen. Mystic Sweep's lit edge.
+   */
+  readonly casterEnchantments: number;
+  /**
    * Where the minion or binding spirit its message destroyed last stood
    * (#5408, #5681), as Feast for the Dead spends one and Rupture Soul
    * another: found after it has left; `undefined` for none.
@@ -406,7 +421,8 @@ export interface ImpactFrame {
   readonly step: { readonly from: Point; readonly to: Point } | undefined;
   /**
    * The feet of the body it came from (#5414), where the scene can tell: the
-   * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
+   * Tainted Flesh bearer a melee attacker struck, or the foe a Sand Shards
+   * swing did (#6018); `undefined` for none seen.
    */
   readonly source: Point | undefined;
   /**
@@ -418,6 +434,18 @@ export interface ImpactFrame {
    */
   readonly shoutedFrom:
     { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+  /**
+   * Whether its caster wore a shout or a chant on the strike's first frame, or
+   * its skill's use had just ended one (#5990): Signet of Aggression's
+   * condition, as no event says it paid.
+   */
+  readonly casterWordSpent: boolean;
+  /**
+   * Its caster's weapon: its tip, world px, lifted, as a cast's `hand` is, and
+   * the hand that grips it, for a mark that stays on the weapon after the cast
+   * (#5990); `undefined` once it has gone, knocked down, or holding nothing.
+   */
+  readonly casterWeapon: { readonly tip: Point; readonly grip: Point } | undefined;
   /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
   readonly casterDown: boolean;
   /**
@@ -434,6 +462,11 @@ export interface ImpactFrame {
 
 /** A skill's strike in place of the generic impact mark; numbers and flashes stay. */
 export interface ImpactArt {
+  /**
+   * Whether this art paints anything for `strike`; absent means always. An
+   * art that declines a message leaves it to the generic marks (#5921).
+   */
+  takes?(strike: SignatureStrike): boolean;
   /** How long it plays, s: past this it is dropped. */
   life(frame: ImpactFrame): number;
   /** Paints what lies on the ground: under bodies. */
@@ -494,10 +527,29 @@ export interface ImpactArt {
   readonly casterLostOnly?: true;
   /**
    * Whether it plays at its caster for a strike that only removed a status
-   * from its caster and hit nobody (#5757): a Dervish's release on a whiff.
+   * from its caster and hit nobody (#5757): a Dervish's release on a whiff, Ebon Dust Aura's
+   * cure (#5995), Signet of Malice's (#6044).
    * Only for an art that draws that case.
    */
   readonly casterRemovedOnly?: true;
+  /**
+   * Whether it plays at its caster for a strike in which only a status of its
+   * caster expired and which hit nobody (#6018): Shield of Force catching a
+   * shot. Only for an art that draws that case, as `casterRemovedOnly`.
+   */
+  readonly casterExpiredOnly?: true;
+  /**
+   * Whether it comes from the body its caster's swing of the same tick struck
+   * (#6018), fed as `source`: Sand Shards' shards. `undefined` there when
+   * that swing did not strike exactly one body this strike leaves out.
+   */
+  readonly fromSwing?: true;
+  /**
+   * Whether it plays at its caster for a strike that only shadow stepped its
+   * caster and hit nobody (#6008): Shadow Fang's return. Only for an art that
+   * draws that case, as `energyOnly`.
+   */
+  readonly steppedOnly?: true;
   /**
    * Whether a body this strike only took statuses off is one of its hits
    * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
@@ -510,6 +562,13 @@ export interface ImpactArt {
    * any other, as Guilt's stolen motes, plays on a strike with no hit.
    */
   readonly energyLossHits?: true;
+  /**
+   * Whether a body this strike only gave Energy is one of its hits (#5890):
+   * Never Give Up!'s hurt allies. Only for an art that draws that case: any
+   * other, as Power Return's refund (#5476), counts it on a body the strike
+   * touched.
+   */
+  readonly energyGainHits?: true;
   /** Whether it reads its caster's dead allies (#5503): the scene finds `fallen` only for these. */
   readonly wantsFallen?: true;
   /**
@@ -561,6 +620,12 @@ export interface OnBodyFrame {
    */
   readonly worn: readonly string[];
   /**
+   * When each status in `worn` was applied, as `startedAt` (#6091); `null`
+   * for one with no end or renewed while it stayed on, whose growing in is
+   * over: the zeals' one wash sums how far each has grown.
+   */
+  readonly wornStartedAt: ReadonlyMap<string, number | null>;
+  /**
    * The body's cast bar, 0..1, already slowed by the simulation; `null`
    * while it is not casting (#5421): Migraine's drag bar doubles it.
    */
@@ -581,6 +646,12 @@ export interface OnBodyFrame {
    */
   readonly backfiredAt: number | null;
   /**
+   * When the body's own message under this status's skill last fired, its
+   * cast and recasts aside, match clock s; `null` if it never did (#5951):
+   * Dark Apostasy's strip flares its hone.
+   */
+  readonly firedAt: number | null;
+  /**
    * When this status's end last moved forward by a second or more while it
    * stayed worn, match clock s; `null` if it never did (#5421): Recurring
    * Insecurity's silent reapply.
@@ -598,6 +669,24 @@ export interface OnBodyFrame {
    * stripped or spent by a skill (#5485): Enraging Charge thrown by a hit.
    */
   readonly endedBySwing: boolean;
+  /**
+   * The body's Health, 0..1, as its bar draws it (#6039): Shroud of Distress
+   * lights its edge while its block stands.
+   */
+  readonly health: number;
+  /**
+   * The skill of its body's own that took this status off, from the
+   * `status-removed` in that skill's message; `null` while worn, run out,
+   * spent by a use or stripped by another (#5994): a Dervish's enchantment
+   * under her release ends without an end beat.
+   */
+  readonly releasedBy: string | null;
+  /**
+   * Whether this status went stopping a knockdown, from its `status-removed`
+   * in the message of a skill that knocks down; `false` while worn, run out,
+   * spent or stripped (#6017): Fleeting Stability's sole breaks in two.
+   */
+  readonly stoppedKnockdown: boolean;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**
@@ -645,7 +734,11 @@ export interface OnBodyArt {
 export interface OnBodyEnd {
   /** How long it plays, s. */
   readonly seconds: number;
-  /** Paints it `t` of the way through, 0..1: over the body, inside the art's bounds plus a fall. */
+  /**
+   * Paints it `t` of the way through, 0..1: over the body, inside the art's
+   * bounds plus a fall. `frame` tells how it ended, read afresh each frame:
+   * `spentBy`, `endedBySwing`, `releasedBy` and `stoppedKnockdown`.
+   */
   paint(painter: SignaturePainter, frame: OnBodyFrame, t: number): void;
 }
 
@@ -696,6 +789,8 @@ export interface SkillSignature {
   readonly impact?: ImpactArt;
   /** Its status on the bodies that carry it (#5283). */
   readonly onBody?: OnBodyArt;
+  /** What its hex's `casterStatus` wears on its caster (#5993): nothing unless declared. */
+  readonly onBodyCaster?: OnBodyArt;
   /** The nature spirit it plants (#5607): the patch at its feet and the token in its halo. */
   readonly spiritBody?: SpiritBodyArt;
 }
@@ -763,16 +858,28 @@ export function areaArtOf(
 /**
  * When each pulse of `skill`'s ground effect lands, match clock s, for an
  * area that began at `startedAt` (its `endsAt - durationSeconds`): none
- * for a skill whose ground effect does not pulse.
+ * for a skill whose ground effect does not pulse. Where the areas sit in
+ * `if`s (#5995), as Mystic Sandstorm's 3 s and 6 s ones, the longest's: the
+ * others keep its beat, and draw nothing past their own end.
  */
 export function pulseTimes(skill: Skill, startedAt: number): number[] {
-  for (const effect of skill.effects) {
-    if (effect.kind === "create-ground-effect" && effect.act.kind === "pulse") {
-      const { count, everySeconds, delaySeconds } = effect.act.pulse;
-      return Array.from({ length: count }, (_, k) => startedAt + delaySeconds + k * everySeconds);
-    }
+  const inIfs = skill.effects.flatMap((effect) => (effect.kind === "if" ? effect.effects : []));
+  const [pulse] = [
+    ...pulsesOf(skill.effects),
+    ...pulsesOf(inIfs).sort((a, b) => b.count - a.count),
+  ];
+  if (pulse === undefined) {
+    return [];
   }
-  return [];
+  const { count, everySeconds, delaySeconds } = pulse;
+  return Array.from({ length: count }, (_, k) => startedAt + delaySeconds + k * everySeconds);
+}
+
+/** The pulses of the ground effects among `effects`, in order. */
+function pulsesOf(effects: Skill["effects"]): PulseRule[] {
+  return effects.flatMap((effect) =>
+    effect.kind === "create-ground-effect" && effect.act.kind === "pulse" ? [effect.act.pulse] : [],
+  );
 }
 
 /**
@@ -920,9 +1027,29 @@ const ON_BODY_SKILL = new Map<string, string>(
   }),
 );
 
-/** The `onBody` art a status wears on a body, and the skill it is that skill's for. */
+/**
+ * The skill whose `onBodyCaster` art each `casterStatus` wears (#5993). Only
+ * of the skills that declare one: Life Siphon's regeneration must not wear
+ * the hex's own mark on the Necromancer.
+ */
+const ON_BODY_CASTER_SKILL = new Map<string, string>(
+  Object.entries(SKILL_SIGNATURES).flatMap(([skillId, signature]) => {
+    const skill = getSkill(skillId);
+    if (signature?.onBodyCaster === undefined || skill === undefined) {
+      return [];
+    }
+    return ownStatusesOf(skill).flatMap((statusId) => {
+      const casterStatus = findStatusDefinition(statusId)?.casterStatus;
+      return casterStatus === undefined ? [] : [[casterStatus, skillId] as const];
+    });
+  }),
+);
+
+/** The `onBody` or `onBodyCaster` art a status wears on a body, and the skill it is that skill's for. */
 export function onBodyOf(statusId: string): { skillId: string; art: OnBodyArt } | undefined {
-  const skillId = ON_BODY_SKILL.get(statusId);
-  const art = skillId === undefined ? undefined : signatureOf(skillId)?.onBody;
+  const own = ON_BODY_SKILL.get(statusId);
+  const skillId = own ?? ON_BODY_CASTER_SKILL.get(statusId);
+  const signature = skillId === undefined ? undefined : signatureOf(skillId);
+  const art = own === undefined ? signature?.onBodyCaster : signature?.onBody;
   return skillId === undefined || art === undefined ? undefined : { skillId, art };
 }

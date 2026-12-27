@@ -46,9 +46,11 @@ const SHAPE = /** @type {const} */ ({
   life: "limit",
 });
 
-/** The plate's owner among `worn`, the Warrior's ids and the Paragon's together: the first by id. @param {string[]} worn */
-export const plateOwner = (worn) =>
-  [...worn].sort().find((id) => [...RALLY, ...COMMAND].some(([known]) => known === id));
+/** The plate's owner among `worn`, the Warrior's ids, the Paragon's and a later board's `more` together: the first by id. @param {string[]} worn @param {string[]} [more] */
+export const plateOwner = (worn, more = []) =>
+  [...worn]
+    .sort()
+    .find((id) => more.includes(id) || [...RALLY, ...COMMAND].some(([known]) => known === id));
 
 export const steelCommandVocab = (/** @type {number} */ S) => {
   const L = steelShoutVocab(S);
@@ -57,16 +59,23 @@ export const steelCommandVocab = (/** @type {number} */ S) => {
   const RIM_MID = (RIM_IN + RIM_OUT) / 2;
   /** The spine's width on the plate and on the bark, u. */
   const SPINE = 1.1;
+  /** A chant's two spines (board D): how far each is off the plate's middle, and its width, u. */
+  const SUNG_OFF = 0.9;
+  const SUNG_SPINE = 0.9;
 
-  /** The spine between `a0` and `a1`, rad, on the plate's middle. @param {Pt} c @param {number} a0 @param {number} a1 */
-  const spine = (c, a0, a1, a = 1) =>
-    line(rimArc(c, u(RIM_MID), a0, a1, 6), PARAGON.gold, u(SPINE), a);
+  /** The spine between `a0` and `a1`, rad, on the plate's middle; `sung`, D's two either side of it. @param {Pt} c @param {number} a0 @param {number} a1 */
+  const spine = (c, a0, a1, a = 1, sung = false) =>
+    sung
+      ? [-SUNG_OFF, SUNG_OFF]
+          .map((d) => line(rimArc(c, u(RIM_MID + d), a0, a1, 6), PARAGON.gold, u(SUNG_SPINE), a))
+          .join("")
+      : line(rimArc(c, u(RIM_MID), a0, a1, 6), PARAGON.gold, u(SPINE), a);
 
   /**
    * The command plate: L's plate at L's place with the gold spine and
    * `kind`'s shape. `moving` lights a mover's outer edge as Charge's; `elite`
-   * adds L's hairline (Incoming!). @param {Pt} c @param {Pt} v the facing @param {CommandKind} kind
-   * @param {{ moving?: boolean, elite?: boolean, a?: number }} [o]
+   * adds L's hairline (Incoming!); `sung` doubles the spine. @param {Pt} c @param {Pt} v the facing @param {CommandKind} kind
+   * @param {{ moving?: boolean, elite?: boolean, sung?: boolean, a?: number }} [o]
    */
   const command = (c, v, kind, o = {}) =>
     atPlaces(
@@ -76,7 +85,7 @@ export const steelCommandVocab = (/** @type {number} */ S) => {
           hi = a0 + PLATE_HALF;
         const r = /** @type {Pt} */ ([Math.cos(a0), Math.sin(a0)]);
         const t = /** @type {Pt} */ ([-Math.sin(a0), Math.cos(a0)]);
-        let s = plateOf(c, lo, hi) + spine(c, lo + 0.03, hi - 0.03);
+        let s = plateOf(c, lo, hi) + spine(c, lo + 0.03, hi - 0.03, 1, o.sung);
         s += line(rimArc(c, u(RIM_OUT - 0.5), a0 - 0.19, a0 + 0.19, 6), STEEL.edge, u(0.5), 1);
         s += glyph(SHAPE[kind], on(c, u(RIM_MID), a0), r, t);
         if (o.elite)
@@ -93,15 +102,15 @@ export const steelCommandVocab = (/** @type {number} */ S) => {
       o.a,
     );
 
-  /** L's break with the spine snapped across it, a half on each piece; `t` 0..1. @param {Pt} c @param {Pt} v @param {number} t */
-  const commandBreak = (c, v, t) =>
+  /** L's break with the spine snapped across it, a half on each piece; `t` 0..1. @param {Pt} c @param {Pt} v @param {number} t @param {{ sung?: boolean }} [o] */
+  const commandBreak = (c, v, t, o = {}) =>
     atPlaces(v, (/** @type {number} */ a0) => {
       const gap = 0.04 + 0.2 * t;
       const a = 1 - t * 0.8;
       return (
         L.breakAt(c, a0, t) +
-        spine(c, a0 - PLATE_HALF - gap + 0.03, a0 - gap - 0.03, a) +
-        spine(c, a0 + gap + 0.03, a0 + PLATE_HALF + gap - 0.03, a)
+        spine(c, a0 - PLATE_HALF - gap + 0.03, a0 - gap - 0.03, a, o.sung) +
+        spine(c, a0 + gap + 0.03, a0 + PLATE_HALF + gap - 0.03, a, o.sung)
       );
     });
 
@@ -116,5 +125,5 @@ export const steelCommandVocab = (/** @type {number} */ S) => {
     );
   };
 
-  return { ...L, PARAGON, command, commandBreak, callBark };
+  return { ...L, PARAGON, SPINE, spine, command, commandBreak, callBark };
 };

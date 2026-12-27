@@ -15,7 +15,7 @@ import {
   type AreaFlash,
   type FloatingText,
 } from "./arena-snapshot.js";
-import type { Impact } from "./body-impacts.js";
+import { type Impact, impactsFor, particlesFor } from "./body-impacts.js";
 import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
 import type { RestorationBurst, SpiritSeen, SpiritShot } from "./spirit-bindings.js";
@@ -43,7 +43,7 @@ import {
   turnBeatsOf,
   type SignatureStrike,
 } from "./combat-feedback.js";
-import { SKILL_SIGNATURES, signatureOf } from "./skill-signatures.js";
+import { type ImpactArt, SKILL_SIGNATURES, signatureOf } from "./skill-signatures.js";
 import { hit as hitOf, seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
@@ -147,8 +147,10 @@ function shown(
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -278,8 +280,10 @@ describe("showCombatFeedback", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFired: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
           addSpiritPayments: () => undefined,
@@ -342,8 +346,10 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -440,8 +446,10 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -548,8 +556,10 @@ describe("a number over a raised body", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -609,8 +619,10 @@ describe("showCombatFeedback and areas", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -744,8 +756,10 @@ describe("swingFlashFor (#161)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFired: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
           addSpiritPayments: () => undefined,
@@ -824,8 +838,10 @@ describe("swingFlashFor (#161)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -864,8 +880,10 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -908,8 +926,10 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -958,8 +978,10 @@ describe("hit flash (#3365)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -1076,6 +1098,7 @@ describe("signature strikes (#5279)", () => {
       casterLost: false,
       casterApplied: [],
       casterRemoved: [],
+      casterExpired: [],
       stepped: false,
       casterDown: false,
       fallen: [],
@@ -2017,8 +2040,10 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: (locked) => fed.push(locked),
           addGuardBeats: () => undefined,
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFired: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
           addSpiritPayments: () => undefined,
@@ -2068,8 +2093,10 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: (beaten) => fed.push(beaten),
           addSpentEnds: () => undefined,
+          addSwingHits: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFired: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
           addSpiritPayments: () => undefined,
@@ -2129,8 +2156,10 @@ describe("signature strikes (#5279)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -2175,6 +2204,34 @@ describe("a strike's Energy gained (#5476)", () => {
     expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([["them", true]]);
     expect(strike?.energy).toBe(false);
   });
+
+  it("makes a hit of each ally Never Give Up! gave Energy, and only for its art (#5890)", () => {
+    const shout: CombatMessage = {
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "paragon.never-give-up",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "skill-used", casterId: "me", skillId: "paragon.never-give-up", targetId: "me" },
+        { kind: "energy-gain", targetId: "me", amount: 5 },
+        { kind: "energy-gain", targetId: "them", amount: 5 },
+        { kind: "energy-gain", targetId: "other", amount: 5 },
+      ],
+    };
+    const strike = signatureStrikeOf(shout);
+    expect(strike?.energy).toBe(true);
+    expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([
+      ["them", true],
+      ["other", true],
+    ]);
+    // The same message under Never Surrender!'s art, which does not ask.
+    const other = signatureStrikeOf({ ...shout, skillId: "paragon.never-surrender" });
+    expect(signatureOf("paragon.never-surrender")?.impact?.energyGainHits).toBeUndefined();
+    expect(other?.energy).toBe(true);
+    expect(other?.hits).toEqual([]);
+  });
 });
 
 describe("playsAtCaster (#5386)", () => {
@@ -2214,6 +2271,52 @@ describe("playsAtCaster (#5386)", () => {
       events: [...beat.events, { kind: "heal", targetId: "me", amount: 20 }],
     });
     expect(struck !== undefined && playsAtCaster(struck, other)).toBe(false);
+  });
+
+  it("plays a strike that only stepped its caster for an art that draws it, and only then (#6008)", () => {
+    const back = signatureStrikeOf({
+      ...beat,
+      skillId: "assassin.shadow-fang",
+      events: [{ kind: "shadow-stepped-back", targetId: "me" }],
+    });
+    const art = signatureOf("assassin.shadow-fang")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (back === undefined || art === undefined || other === undefined) {
+      throw new Error("Shadow Fang and Mind Burn have impacts");
+    }
+    expect(playsAtCaster(back, art)).toBe(true);
+    expect(playsAtCaster(back, other)).toBe(false);
+    expect(playsAtCaster({ ...back, stepped: false }, art)).toBe(false);
+  });
+
+  it("knows its caster stepped away, and not another body's step (#6023)", () => {
+    const away = (targetId: string) =>
+      signatureStrikeOf({
+        ...beat,
+        skillId: "assassin.heart-of-shadow",
+        events: [
+          {
+            kind: "skill-used",
+            casterId: "me",
+            skillId: "assassin.heart-of-shadow",
+            targetId: "me",
+          },
+          { kind: "shadow-stepped-away", targetId },
+        ],
+      });
+    expect(away("me")).toMatchObject({ stepped: true, onCaster: true, hits: [] });
+    expect(away("them")).toMatchObject({ stepped: false });
+  });
+
+  it("knows its caster traded places, and not another's trade (#6043)", () => {
+    const swapped = (targetId: string) =>
+      signatureStrikeOf({
+        ...beat,
+        skillId: "assassin.swap",
+        events: [{ kind: "shadow-swapped", targetId, withId: "minion" }],
+      });
+    expect(swapped("me")).toMatchObject({ stepped: true, hits: [] });
+    expect(swapped("them")).toBeUndefined();
   });
 });
 
@@ -2282,14 +2385,46 @@ describe("the rider preparations' messages (#5517)", () => {
     expect(struck !== undefined && playsAtCaster(struck, opted)).toBe(false);
   });
 
-  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758)", () => {
+  it("plays a hitless use of the caster's status at the caster only for an art that opts in: Shield of Force (#6018)", () => {
+    const caught = signatureStrikeOf({
+      ...lost,
+      events: [
+        { kind: "status-expired", targetId: "me", statusId: "shield-of-force" },
+        { kind: "status-expired", targetId: "them", statusId: "echo" },
+      ],
+    });
+    const art = signatureOf("ranger.marksmans-wager")?.impact;
+    if (caught === undefined || art === undefined) {
+      throw new Error("Marksman's Wager has an impact");
+    }
+    const opted = { ...art, casterExpiredOnly: true } as const;
+    expect(caught).toMatchObject({ casterExpired: ["shield-of-force"], casterRemoved: [] });
+    expect(playsAtCaster({ ...caught, hits: [] }, opted)).toBe(true);
+    expect(playsAtCaster({ ...caught, hits: [] }, art)).toBe(false);
+    expect(playsAtCaster({ ...caught, hits: [], casterExpired: [] }, opted)).toBe(false);
+    expect(
+      Object.entries(SKILL_SIGNATURES)
+        .filter(([, signature]) => signature?.impact?.casterExpiredOnly === true)
+        .map(([id]) => id),
+    ).toEqual(["dervish.shield-of-force"]);
+  });
+
+  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995), Guiding Hands' (#6005), Enchanted Haste's (#6006), Signet of Malice's (#6044), Signet of Pious Restraint's (#6022), Rending Touch's (#6036) and the two Pious stances' (#6037)", () => {
     const opted = Object.entries(SKILL_SIGNATURES)
       .filter(([, signature]) => signature?.impact?.casterRemovedOnly === true)
       .map(([id]) => id)
       .sort();
     expect(opted).toEqual([
+      "assassin.signet-of-malice",
+      "dervish.ebon-dust-aura",
+      "dervish.enchanted-haste",
+      "dervish.guiding-hands",
       "dervish.irresistible-sweep",
       "dervish.pious-assault",
+      "dervish.pious-fury",
+      "dervish.pious-haste",
+      "dervish.rending-touch",
+      "dervish.signet-of-pious-restraint",
       "dervish.twin-moon-sweep",
       "dervish.wearying-strike",
     ]);
@@ -2725,8 +2860,10 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -2776,8 +2913,10 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: (blow: MinionBlow) => blows.push(blow),
       addSpiritPayments: () => undefined,
@@ -2860,8 +2999,10 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: (drops: readonly FavorDrop[]) => fed.push([...drops]),
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -2927,8 +3068,10 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: (message: CombatMessage) => fed.push(message),
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -2960,6 +3103,64 @@ describe("turnBeatsOf (#5394)", () => {
       { floatingText: true },
     );
     expect(fed).toEqual([backfired]);
+  });
+
+  it("hands a skill's own message to the scene as fired, and no swing (E2); every message that did damage as a swing's hits (#6018)", () => {
+    const fed: CombatMessage[] = [];
+    const struck: CombatMessage[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
+      addSwingHits: (message: CombatMessage) => struck.push(message),
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFired: (message: CombatMessage) => fed.push(message),
+      addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      addSignetConsumed: () => undefined,
+      seenSpirit: () => undefined,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
+      addLifeBurst: () => undefined,
+      addDestructionBurst: () => undefined,
+      addSpiritTurns: () => undefined,
+      lightSpirits: () => undefined,
+      addDiseaseRuns: () => undefined,
+      struckTwice: () => undefined,
+    };
+    const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };
+    const hit = swing("me", [
+      { kind: "status-applied", targetId: "them", statusId: "bleeding", durationSeconds: 15 },
+    ]);
+    const bleed: CombatMessage = {
+      ...hit,
+      cause: "skill",
+      skillId: "assassin.sharpen-daggers",
+      weaponId: "",
+    };
+    showCombatFeedback(sink, hit, snapshot, 0, { floatingText: true });
+    showCombatFeedback(sink, bleed, snapshot, 0, { floatingText: true });
+    expect(fed).toEqual([bleed]);
+    expect(struck).toEqual([]);
+    const blow = swing("me", [
+      { kind: "damage", targetId: "them", amount: 40, unreduced: 40, critical: false },
+    ]);
+    showCombatFeedback(sink, blow, snapshot, 0, { floatingText: true });
+    expect(struck).toEqual([blow]);
+    expect(fed).toEqual([bleed]);
   });
 });
 
@@ -3060,8 +3261,10 @@ describe("diseaseRunsOf (#5414)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -3111,8 +3314,10 @@ describe("guard beats (#5392, #5461)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: (each) => guarded.push(each),
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -3137,76 +3342,78 @@ describe("guard beats (#5392, #5461)", () => {
   });
 });
 
-describe("the gold star under an attack's signature (#5451)", () => {
-  /** The impacts and signature strikes a scene is asked for, for one skill's damage. */
-  function shown(
-    skillId: string,
-    events: CombatMessage["events"] = [
-      { kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false },
-    ],
-  ): { impacts: Impact[]; strikes: number } {
-    const impacts: Impact[] = [];
-    let strikes = 0;
-    showCombatFeedback(
-      {
-        addFloatingText: () => undefined,
-        addAreaFlash: () => undefined,
-        addSwingFlash: () => undefined,
-        addBeaconBolt: () => undefined,
-        addImpacts: (added) => impacts.push(...added),
-        addParticleBursts: () => undefined,
-        addShoutMarks: () => undefined,
-        addEliteCasts: () => undefined,
-        addBodyFlash: () => undefined,
-        addSignatureStrike: () => {
-          strikes += 1;
-        },
-        addSkillLocks: () => undefined,
-        addGuardBeats: () => undefined,
-        addSpentEnds: () => undefined,
-        addTurnBeats: () => undefined,
-        addBackfires: () => undefined,
-        addFavorDrops: () => undefined,
-        addMinionBlow: () => undefined,
-        addSpiritPayments: () => undefined,
-        addSpiritDeaths: () => undefined,
-        addSignetConsumed: () => undefined,
-        seenSpirit: () => undefined,
-        addSpiritShot: () => undefined,
-        addRestorationBurst: () => undefined,
-        addLifeBurst: () => undefined,
-        addDestructionBurst: () => undefined,
-        addSpiritTurns: () => undefined,
-        lightSpirits: () => undefined,
-        addDiseaseRuns: () => undefined,
-        struckTwice: () => undefined,
+/** The impacts and signature strikes a scene is asked for, for one skill's damage. */
+function marksShown(
+  skillId: string,
+  events: CombatMessage["events"] = [
+    { kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false },
+  ],
+): { impacts: Impact[]; strikes: number } {
+  const impacts: Impact[] = [];
+  let strikes = 0;
+  showCombatFeedback(
+    {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: (added) => impacts.push(...added),
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => {
+        strikes += 1;
       },
-      {
-        casterSessionId: "me",
-        cause: "skill",
-        skillId,
-        weaponId: "",
-        attributeId: "",
-        doubleStrike: false,
-        events,
-      },
-      SNAPSHOT,
-      0,
-      { floatingText: true },
-    );
-    return { impacts, strikes };
-  }
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFired: () => undefined,
+      addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      addSignetConsumed: () => undefined,
+      seenSpirit: () => undefined,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
+      addLifeBurst: () => undefined,
+      addDestructionBurst: () => undefined,
+      addSpiritTurns: () => undefined,
+      lightSpirits: () => undefined,
+      addDiseaseRuns: () => undefined,
+      struckTwice: () => undefined,
+    },
+    {
+      casterSessionId: "me",
+      cause: "skill",
+      skillId,
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events,
+    },
+    SNAPSHOT,
+    0,
+    { floatingText: true },
+  );
+  return { impacts, strikes };
+}
 
+describe("the gold star under an attack's signature (#5451)", () => {
   it("keeps the star for an attack skill with a signature strike", () => {
     expect(signatureOf("warrior.power-attack")?.impact).toBeDefined();
-    const { impacts, strikes } = shown("warrior.power-attack");
+    const { impacts, strikes } = marksShown("warrior.power-attack");
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
   });
 
   it("still drops the generic mark for a spell with a signature strike", () => {
     expect(signatureOf("elementalist.fireball")?.impact).toBeDefined();
-    const { impacts, strikes } = shown("elementalist.fireball");
+    const { impacts, strikes } = marksShown("elementalist.fireball");
     expect(strikes).toBe(1);
     expect(impacts).toEqual([]);
   });
@@ -3234,7 +3441,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
     const rider = signatureStrikeOf(under("ranger.disrupting-accuracy", [cut]));
     expect(rider?.hits).toHaveLength(1);
     expect(rider?.hits[0]).toMatchObject({ interrupted: true, damage: 0 });
-    const { impacts, strikes } = shown("ranger.disrupting-accuracy", [cut]);
+    const { impacts, strikes } = marksShown("ranger.disrupting-accuracy", [cut]);
     expect(strikes).toBe(1);
     expect(impacts).toEqual([]);
   });
@@ -3243,7 +3450,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
     expect(
       signatureStrikeOf(under("ranger.savage-shot", [damage, cut]))?.hits[0]?.interrupted,
     ).toBe(true);
-    const { impacts, strikes } = shown("ranger.savage-shot", [damage, cut]);
+    const { impacts, strikes } = marksShown("ranger.savage-shot", [damage, cut]);
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
   });
@@ -3333,8 +3540,10 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: (paidNow) => payments.push(...paidNow),
@@ -3517,8 +3726,10 @@ describe("the ground rituals' messages (#5607)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: (paidNow) => payments.push(...paidNow),
@@ -3583,8 +3794,10 @@ describe("the shooters' shots and Restoration's burst (#5512)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -3758,8 +3971,10 @@ describe("Communing's hexes and the Signet (#5556)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -3834,8 +4049,10 @@ describe("Restoration's paying ashes (#5603)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -3940,8 +4157,10 @@ describe("Restoration's spirits: Life's rain and the menders' pulse (#5570)", ()
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -4033,8 +4252,10 @@ describe("Channeling's spirits: Destruction's burst, Gaze of Fury's turn and Ago
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -4114,8 +4335,10 @@ describe("Channeling's weapon spell riders (#5636)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -4220,8 +4443,10 @@ describe("Channeling's hand strikes: Gaze from Beyond's blind and Essence Strike
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -4307,8 +4532,10 @@ describe("Channeling past the foe: the rage's bearer, the siphon's spirit, the r
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addSpentEnds: () => undefined,
+        addSwingHits: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFired: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
         addSpiritPayments: () => undefined,
@@ -4619,8 +4846,10 @@ describe("Channeling's ashes and the offering: the fields each look keys on (#56
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
+      addSwingHits: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFired: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
       addSpiritPayments: () => undefined,
@@ -5012,5 +5241,98 @@ describe("Energetic Was Lee Sa: the drop and the cast, two messages (#5679)", ()
     expect(struck?.energy).toBe(false);
     expect(struck?.hits).toMatchObject([{ id: "me", marked: true }]);
     expect(struck?.hits).toHaveLength(1);
+  });
+});
+
+describe("an impact that declines a message (#5921)", () => {
+  const FIREBALL = "elementalist.fireball";
+  const message: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: FIREBALL,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false }],
+  };
+  const impact = signatureOf(FIREBALL)?.impact;
+  if (impact === undefined) {
+    throw new Error("Fireball has no impact");
+  }
+  /** Runs `check` with Fireball's impact taking what `takes` says. */
+  const taking = (takes: NonNullable<ImpactArt["takes"]>, check: () => void): void => {
+    Object.assign(impact, { takes });
+    try {
+      check();
+    } finally {
+      Reflect.deleteProperty(impact, "takes");
+    }
+  };
+
+  it("leaves it to the generic marks", () => {
+    taking(
+      () => false,
+      () => {
+        expect(signatureStrikeOf(message)).toBeUndefined();
+        const { impacts, strikes } = marksShown(FIREBALL);
+        expect(strikes).toBe(0);
+        expect(impacts).toEqual(impactsFor(message));
+        expect(impacts.map((mark) => mark.anchorId)).toEqual(["foe"]);
+      },
+    );
+  });
+
+  it("strikes as ever when it takes it, or has no say", () => {
+    expect("takes" in impact).toBe(false);
+    const plain = signatureStrikeOf(message);
+    expect(plain?.hits.map((hit) => hit.id)).toEqual(["foe"]);
+    expect(marksShown(FIREBALL)).toEqual({ impacts: [], strikes: 1 });
+    const asked: unknown[] = [];
+    taking(
+      (strike) => {
+        asked.push(strike);
+        return true;
+      },
+      () => {
+        expect(signatureStrikeOf(message)).toEqual(plain);
+        expect(asked).toEqual([plain]);
+        expect(marksShown(FIREBALL)).toEqual({ impacts: [], strikes: 1 });
+      },
+    );
+  });
+
+  it("draws nothing for a declined message that only ends a status", () => {
+    const spent: CombatMessage = {
+      ...message,
+      events: [{ kind: "status-expired", targetId: "foe", statusId: "burning" }],
+    };
+    taking(
+      () => false,
+      () => {
+        expect(signatureStrikeOf(spent)).toBeUndefined();
+        expect(marksShown(FIREBALL, spent.events)).toEqual({ impacts: [], strikes: 0 });
+        expect(impactsFor(spent)).toEqual([]);
+        expect(particlesFor(spent)).toEqual([]);
+      },
+    );
+  });
+
+  it("declines what Brace Yourself! and Find Their Weakness! fire, so the foe keeps its burst", () => {
+    for (const [skillId, event] of [
+      ["paragon.brace-yourself", message.events[0]],
+      [
+        "paragon.find-their-weakness",
+        { kind: "status-applied", targetId: "foe", statusId: "deep-wound", durationSeconds: 10 },
+      ],
+    ] as const) {
+      const fired = { ...message, skillId, events: event === undefined ? [] : [event] };
+      expect(signatureStrikeOf(fired), skillId).toBeUndefined();
+      const { impacts, strikes } = marksShown(skillId, fired.events);
+      expect(strikes, skillId).toBe(0);
+      expect(impacts, skillId).toEqual(impactsFor(fired));
+    }
+    expect(marksShown("paragon.brace-yourself").impacts.map((mark) => mark.anchorId)).toEqual([
+      "foe",
+    ]);
   });
 });

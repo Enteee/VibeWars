@@ -19,6 +19,12 @@ concurrency:
 # Every check runs inside the dev shell devenv.nix defines, with the toolchain
 # devenv.lock pins: there is no second toolchain setup to drift from it. See
 # docs/adr/0021-ci-in-devenv.md.
+env:
+  # A fetch under 1000 byte/s for 60 s is dead (keepalives alone are 1 byte/s):
+  # git aborts it and actions/checkout retries (#6052, #6059).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   # Every hook in one job (#230): the shell is realised once, not once per
   # hook. prek runs every hook even after one fails and names each one
@@ -30,8 +36,11 @@ jobs:
   hooks:
     name: git hooks
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        # full tree: prettier and markdownlint cover docs/art (#6062)
+        timeout-minutes: 10
         with:
           persist-credentials: false
 
@@ -75,8 +84,11 @@ jobs:
   # hub-guards.test.mjs ties every named job to EXPECTED_CHECKS.
   check:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        # full tree: prettier and markdownlint cover docs/art (#6062)
+        timeout-minutes: 10
         with:
           persist-credentials: false
       - uses: ./.github/actions/devenv
@@ -123,10 +135,17 @@ jobs:
   # `pnpm run lint` builds the declarations type-aware linting needs itself.
   lint:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
           persist-credentials: false
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/devenv
 
       - name: Lint
@@ -134,14 +153,21 @@ jobs:
 
   test-shard:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
           persist-credentials: false
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/devenv
 
       # Tests resolve the workspace packages through `exports`, into dist/.
@@ -165,6 +191,7 @@ jobs:
     needs: [check, lint, test-shard]
     if: always()
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
     steps:
       - name: Every part succeeded
         env:
@@ -187,8 +214,14 @@ jobs:
       shards: ${{ steps.applies.outputs.shards }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 4
         with:
           persist-credentials: false
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
 
       # A layered map must draw within 2.7x a frozen reference map in software GL (#3157,
       # #3164, #3243): a ratio on this runner, so a slow runner does not trip it.
@@ -204,7 +237,8 @@ jobs:
           applies=false
           if [ "$EVENT" = pull_request ]; then
             git fetch --no-tags --depth=1 origin "$BASE_REF"
-            changed=$(git diff --name-only FETCH_HEAD HEAD)
+            # names only: rename detection would fetch blobs in the blob-less checkout (#6065)
+            changed=$(git diff --name-only --no-renames FETCH_HEAD HEAD)
             # The bench also drives the menus to reach a match (#4951 broke
             # silently after #4939): the files whose selectors or flow it
             # depends on. A new selector on another file means adding it here.
@@ -237,8 +271,14 @@ jobs:
         shard: ${{ fromJSON(needs.render-bench-applies.outputs.shards) }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
           persist-credentials: false
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/devenv
 
@@ -280,6 +320,7 @@ jobs:
     needs: [render-bench-applies, render-bench-shard]
     if: always()
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
     steps:
       - name: Every shard succeeded
         env:
@@ -326,8 +367,14 @@ jobs:
         shard: ${{ fromJSON(github.event_name == 'push' && '[1,2]' || '[1,2,3,4,5,6]') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
           persist-credentials: false
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
 
       # An asset-only pull request skips the work below, but the job still
       # reports (#1609). A diff that fails to classify runs everything:
@@ -403,6 +450,7 @@ jobs:
     needs: e2e-shard
     if: always()
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
     steps:
       - name: Every shard succeeded
         env:

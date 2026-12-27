@@ -80,6 +80,78 @@ describe("shoutMarksFor", () => {
     expect(shown(shoutMarksFor(message(skillOf("shout"), ["foe"]), bodyOf))).toEqual(["ring me"]);
   });
 
+  it("gives a chant or shout cancelled mid-cast nothing (#5944)", () => {
+    for (const skillId of [skillOf("chant"), skillOf("shout")]) {
+      const cancelled: CombatMessage = {
+        ...message(skillId, []),
+        events: [{ kind: "cancelled", targetId: "me", skillId }],
+      };
+      expect(shoutMarksFor(cancelled, bodyOf)).toEqual([]);
+    }
+  });
+
+  it("gives a chant spent under its own id nothing, and one that also puts a status on its marks (#5937)", () => {
+    const statusId = "anthem-of-fury";
+    const spent = { kind: "status-expired", targetId: "ally", statusId } as const;
+    const fired: CombatMessage = {
+      ...message("paragon.anthem-of-fury", []),
+      casterSessionId: "ally",
+      events: [spent],
+    };
+    expect(shoutMarksFor(fired, bodyOf)).toEqual([]);
+    const sung = {
+      kind: "status-applied",
+      targetId: "ally",
+      statusId,
+      durationSeconds: 10,
+    } as const;
+    expect(shown(shoutMarksFor({ ...fired, events: [spent, sung] }, bodyOf))).toEqual([
+      "ring ally",
+      "chevron ally",
+    ]);
+  });
+
+  it("gives a chant's answer nothing, its payoff beside its end, but a shout that ends another status its marks (#5975)", () => {
+    const fired: CombatMessage = {
+      ...message("paragon.aria-of-zeal", []),
+      casterSessionId: "ally",
+      events: [
+        { kind: "energy-gain", targetId: "ally", amount: 5 },
+        { kind: "status-expired", targetId: "ally", statusId: "aria-of-zeal" },
+      ],
+    };
+    expect(shoutMarksFor(fired, bodyOf)).toEqual([]);
+    const other: CombatMessage = {
+      ...fired,
+      events: [
+        { kind: "heal", targetId: "ally", amount: 40 },
+        { kind: "status-expired", targetId: "ally", statusId: "anthem-of-fury" },
+      ],
+    };
+    expect(shown(shoutMarksFor(other, bodyOf))).toEqual(["ring ally", "chevron ally"]);
+  });
+
+  it("gives a chant's answer that only takes a condition off nothing, the chant still worn, but a shout its marks (#5976)", () => {
+    const wiped: CombatMessage = {
+      ...message("paragon.song-of-purification", []),
+      casterSessionId: "ally",
+      events: [{ kind: "status-removed", targetId: "ally", statusId: "poison" }],
+    };
+    expect(shoutMarksFor(wiped, bodyOf)).toEqual([]);
+    expect(shown(shoutMarksFor({ ...wiped, skillId: skillOf("shout") }, bodyOf))).toEqual([
+      "ring ally",
+      "chevron ally",
+    ]);
+  });
+
+  it("gives a shout that interrupts a foe its ring", () => {
+    const interrupting: CombatMessage = {
+      ...message(skillOf("shout"), []),
+      events: [{ kind: "interrupted", targetId: "foe", skillId: skillOf("spell") }],
+    };
+    expect(shown(shoutMarksFor(interrupting, bodyOf))).toEqual(["ring me"]);
+  });
+
   it("gives a foe's shout chevrons over the foes it helped", () => {
     const foeShout = { ...message(skillOf("shout"), ["foe", "ally"]), casterSessionId: "foe" };
     expect(shown(shoutMarksFor(foeShout, bodyOf))).toEqual(["ring foe", "chevron foe"]);

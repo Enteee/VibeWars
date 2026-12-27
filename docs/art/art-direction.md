@@ -511,22 +511,20 @@ rotates it to the heading. A shot is two frames, one over the other:
   lit top. A spell is told from
   another by this and its silhouette.
 - **Its team part** (`icons/projectile-team/`), under it: the fletching, the
-  spear's shaft, the dagger's hilt, a spell's tail. It is white
+  spear's shaft, a spell's tail. It is white
   and light grey, tinted to the shooter's team colour (`friend` or `foe`), so
   a friend is told from a foe by it. The grey stays a darker tone of the team.
 
 A flying spell glows in its element's colour (`SHOT_GLOW`): one additive
 disc of radius 16 round its head, under both frames. A physical shot (arrow,
-spear, dagger) has none. A shot casts a shadow on the ground under it:
-an arrow, spear or dagger a thin line along its flight, anything else a blob.
+spear) has none. A shot casts a shadow on the ground under it:
+an arrow or spear a thin line along its flight, anything else a blob.
 
-| Sprite          | Weapons                             | Silhouette                                    |
-| --------------- | ----------------------------------- | --------------------------------------------- |
-| `arrow`         | Bows                                | Thin wooden shaft, steel head, team fletching |
-| `spear`         | Spear                               | Thicker team shaft, steel leaf blade, no tail |
-| `bolt`          | Wand, staff                         | Violet orb with a tapering team comet tail    |
-| `fireball`      | Fireball                            | Fiery head, ragged team flame tail            |
-| `thrown-dagger` | Disrupting Dagger, Crippling Dagger | Team hilt and crossguard, long steel blade    |
+| Sprite  | Weapons     | Silhouette                                    |
+| ------- | ----------- | --------------------------------------------- |
+| `arrow` | Bows        | Thin wooden shaft, steel head, team fletching |
+| `spear` | Spear       | Thicker team shaft, steel leaf blade, no tail |
+| `bolt`  | Wand, staff | Violet orb with a tapering team comet tail    |
 
 Drawn at 32×12 px, over the actors and under the HUD: a shot is
 gameplay information, and the player has to see where it will land in time

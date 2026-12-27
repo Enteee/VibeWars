@@ -8,7 +8,7 @@ import {
   RISEN_LOOKS,
   riseDelays,
   risenChanges,
-  risenLeft,
+  summonedLeft,
   rotDrips,
   struckBody,
   type RisenBody,
@@ -191,27 +191,28 @@ describe("Death Magic, the rise and the vanish (#5407)", () => {
     });
   });
 
-  describe("a minion that left (#5408)", () => {
+  describe("a minion or a spirit that left (#5408, #6035)", () => {
     const minion = body("m", "bone-minion", { position: { x: 40, y: 60 } });
     const foe = body("f", undefined);
 
-    it("is remembered where it last stood, dead or alive, and only a minion", () => {
+    it("is remembered where it last stood, dead or alive, and no player or beast", () => {
       const corpse = body("c", "bone-horror", { dead: true });
-      const left = risenLeft([minion, corpse, foe], []);
-      expect([...left.keys()]).toEqual(["m", "c"]);
+      const spirits = [body("n", "nature-spirit"), body("b", "binding-spirit")];
+      const left = summonedLeft([minion, corpse, foe, body("w", "beast"), ...spirits], []);
+      expect([...left.keys()]).toEqual(["m", "c", "n", "b"]);
       expect(left.get("m")?.position).toEqual({ x: 40, y: 60 });
-      expect(risenLeft([minion], [minion]).size).toBe(0);
+      expect(summonedLeft([minion], [minion]).size).toBe(0);
     });
 
     it("is what Taste of Death lands on when it left in the snapshot before its message", () => {
       // The minion the strike killed is gone from the snapshot the message is read with.
-      const left = risenLeft([minion, foe], [foe]);
+      const left = summonedLeft([minion, foe], [foe]);
       expect(struckBody("m", [foe], left, false)).toEqual({ body: minion, gone: true });
       expect(struckBody("f", [foe], left, false)).toEqual({ body: foe, gone: false });
     });
 
     it("is looked up once: not when the strike already saw it, nor when it never was", () => {
-      const left = risenLeft([minion], []);
+      const left = summonedLeft([minion], []);
       expect(struckBody("m", [], left, true)).toBeUndefined();
       expect(struckBody("x", [], left, false)).toBeUndefined();
     });

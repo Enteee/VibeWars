@@ -34,8 +34,8 @@ function handlersOf(map: Map<Channel, Set<Handler>>, channel: Channel): Set<Hand
  * then seats its own player exactly as it seats a remote one, through
  * `hello` and `intent`, with no branch for "this one is me".
  *
- * Between the two, delivery is a microtask after `send` and each message a
- * `structuredClone`, as the memory transport does, so neither can lean on
+ * Between the two, delivery is a microtask after `send` and each message goes
+ * through its JSON text, as the memory transport does, so neither can lean on
  * the other being in the same tab.
  */
 export function createLocalPeer(remote: Transport): { host: Transport; local: Transport } {
@@ -52,10 +52,10 @@ export function createLocalPeer(remote: Transport): { host: Transport; local: Tr
 
   /** What one side sent lands at the other unless the other has left by then. */
   const deliver = (to: "host" | "local", channel: Channel, data: unknown, from: string): void => {
-    const copy = structuredClone(data);
+    const text = JSON.stringify(data);
     queueMicrotask(() => {
       if (to === "host" ? !hostLeft : !localLeft) {
-        fire(handlersOf(to === "host" ? toHost : toLocal, channel), copy, from);
+        fire(handlersOf(to === "host" ? toHost : toLocal, channel), JSON.parse(text), from);
       }
     });
   };

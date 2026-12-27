@@ -248,6 +248,20 @@ function ring(at: Point, radius: number, deep = FLAT): Point[] {
   });
 }
 
+/** A knockdown's dust ring round `at`, `grown` 0..1 of its way out to 26 px, `strength` 0..1. */
+export function paintDustRing(
+  painter: SignaturePainter,
+  at: Point,
+  grown: number,
+  strength: number,
+): void {
+  const out = 10 + 16 * grown;
+  painter.lineStyle(2.2, DUST, 0.45 * strength);
+  painter.strokePoints(ring(at, out), true);
+  painter.lineStyle(0.6, DUST_LIT, 0.4 * strength);
+  painter.strokePoints(ring({ x: at.x, y: at.y - 1 }, out), true);
+}
+
 /** How far a hit's chest is over its feet, px: what a chunk thrown off it falls. */
 function fallOf(hit: ImpactHit): number {
   return hit.at.y - chestOf(hit).y;
@@ -383,11 +397,7 @@ export const STONING: SkillSignature = capped({
         paintCrack(painter, hit.at, hit.knocked ? 20 : 11, hit.knocked ? 7 : 4, fade, seed);
         dustPuff(painter, hit.at, hit.knocked ? 18 : 12, t, seed);
         if (hit.knocked) {
-          const out = 10 + 16 * easeOut(clamp01(t / 0.6));
-          painter.lineStyle(2.2, DUST, 0.45 * (1 - t));
-          painter.strokePoints(ring(hit.at, out), true);
-          painter.lineStyle(0.6, DUST_LIT, 0.4 * (1 - t));
-          painter.strokePoints(ring({ x: hit.at.x, y: hit.at.y - 1 }, out), true);
+          paintDustRing(painter, hit.at, easeOut(clamp01(t / 0.6)), 1 - t);
         }
       }
     },

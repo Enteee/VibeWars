@@ -73,37 +73,48 @@ export interface Transport {
  */
 export const MAX_MESSAGE_BYTES = 16 * 1024 - 36;
 
+/** `text`'s UTF-8 length, counted by code unit so that nothing is allocated. */
+export function textBytes(text: string): number {
+  let bytes = text.length;
+  for (let index = 0; index < text.length; index += 1) {
+    const unit = text.charCodeAt(index);
+    // A surrogate pair is two units and four bytes; a lone surrogate, which
+    // `JSON.stringify` escapes, would encode as the three of U+FFFD.
+    if (unit >= 0xd800 && unit <= 0xdbff && isLowSurrogate(text.charCodeAt(index + 1))) {
+      bytes += 2;
+      index += 1;
+    } else if (unit >= 0x800) {
+      bytes += 2;
+    } else if (unit >= 0x80) {
+      bytes += 1;
+    }
+  }
+  return bytes;
+}
+
+function isLowSurrogate(unit: number): boolean {
+  return unit >= 0xdc00 && unit <= 0xdfff;
+}
+
 /** `data`'s size as a transport sends it: the UTF-8 length of its JSON. */
 export function messageBytes(data: unknown): number {
-  return new TextEncoder().encode(JSON.stringify(data)).length;
+  return textBytes(JSON.stringify(data));
 }
 
 /**
- * `transport`, saying once per channel when it sends a message over
- * `MAX_MESSAGE_BYTES`. That is a bug, not a case to handle: the message
- * still goes, because a dropped snapshot fails silently and a big one
- * fails loudly.
+ * What an adapter calls with the size of each message it sends: it says
+ * once per channel when one is over `MAX_MESSAGE_BYTES`. That is a bug,
+ * not a case to handle: the message still goes, because a dropped snapshot
+ * fails silently and a big one fails loudly.
  */
-export function sizeChecked(transport: Transport): Transport {
+export function oversizedSend(): (channel: Channel, bytes: number) => void {
   const reported = new Set<Channel>();
-  return {
-    selfId: transport.selfId,
-    send(channel, data, to) {
-      if (!reported.has(channel)) {
-        const bytes = messageBytes(data);
-        if (bytes > MAX_MESSAGE_BYTES) {
-          reported.add(channel);
-          console.error(
-            `game-session: a ${channel} message is ${String(bytes)} bytes, over MAX_MESSAGE_BYTES (${String(MAX_MESSAGE_BYTES)})`,
-          );
-        }
-      }
-      transport.send(channel, data, to);
-    },
-    on: (channel, handler) => transport.on(channel, handler),
-    onPeerJoin: (handler) => transport.onPeerJoin(handler),
-    onPeerLeave: (handler) => transport.onPeerLeave(handler),
-    onTrouble: (handler) => transport.onTrouble(handler),
-    leave: () => transport.leave(),
+  return (channel, bytes) => {
+    if (bytes > MAX_MESSAGE_BYTES && !reported.has(channel)) {
+      reported.add(channel);
+      console.error(
+        `game-session: a ${channel} message is ${String(bytes)} bytes, over MAX_MESSAGE_BYTES (${String(MAX_MESSAGE_BYTES)})`,
+      );
+    }
   };
 }

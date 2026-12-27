@@ -15,6 +15,7 @@ import {
   packEmblem,
   type WireMatchReplayPart,
   type WirePlayer,
+  type WireRosterEntry,
 } from "@vibewars/game-protocol";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -73,6 +74,9 @@ describe("connectMatch", () => {
       endReason: "score",
       part: 0,
       parts: 1,
+      since: null,
+      patches: [],
+      gone: [],
       players: [],
       projectiles: [],
       groundEffects: [],
@@ -109,6 +113,9 @@ describe("connectMatch", () => {
         endReason: null,
         part: 0,
         parts: 1,
+        since: null,
+        patches: [],
+        gone: [],
         players: [],
         projectiles: [],
         groundEffects: [],
@@ -134,7 +141,14 @@ describe("connectMatch", () => {
     const { connection, transport } = await match.join();
     await match.step(0.05);
     const before = connection.getSnapshot();
-    for (const channel of ["snapshot", "combat", "recharge", "refused", "ended"] as const) {
+    for (const channel of [
+      "roster",
+      "snapshot",
+      "combat",
+      "recharge",
+      "refused",
+      "ended",
+    ] as const) {
       match.hostTransport.send(channel, { garbage: true }, transport.selfId);
     }
     await settle();
@@ -159,6 +173,9 @@ describe("connectMatch", () => {
           preMatch: null,
           part: 0,
           parts: 1,
+          since: null,
+          patches: [],
+          gone: [],
           players: [
             {
               ...WIRE_PLAYER,
@@ -190,6 +207,11 @@ describe("connectMatch", () => {
         transport.selfId,
       );
     };
+    match.hostTransport.send(
+      "roster",
+      { tick: 10_000, entries: [WIRE_ENTRY], part: 0, parts: 1 },
+      transport.selfId,
+    );
     send(10_000, [statusWireIndex("burning"), WIRE_STATUS_IDS.length]);
     await settle();
     expect(connection.getSnapshot()).toEqual(before);
@@ -456,7 +478,30 @@ describe("the host's own player (createLocalPeer)", () => {
     const local = await match.joinLocal();
     const { connection: remote } = await match.join();
     await match.step(0.1);
-    expect(local.getSnapshot().players).toEqual(remote.getSnapshot().players);
+    // But for the energies: each is told its own side's alone (#5806).
+    const seen = (connection: typeof local) =>
+      connection
+        .getSnapshot()
+        .players.map(
+          ({ energy: _e, maxEnergy: _m, overcast: _o, energyPips: _p, ...shown }) => shown,
+        );
+    expect(seen(local)).toEqual(seen(remote));
+  });
+
+  it("is told its own energy and never its foe's, as a remote player is (#5806)", async () => {
+    const match = startMatch();
+    const local = await match.joinLocal();
+    const { connection: remote } = await match.join();
+    await match.step(0.1);
+    for (const connection of [local, remote]) {
+      const { players, selfSessionId } = connection.getSnapshot();
+      expect(players).toHaveLength(2);
+      for (const player of players) {
+        for (const field of ["energy", "maxEnergy", "overcast", "energyPips"] as const) {
+          expect(player[field] !== undefined, field).toBe(player.sessionId === selfSessionId);
+        }
+      }
+    }
   });
 
   it("sees each team's priest on its shrine, owned by nobody, on a Priest Annihilation map (#1186)", async () => {
@@ -484,8 +529,8 @@ describe("the host's own player (createLocalPeer)", () => {
   });
 });
 
-describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
-  /** PlayerSnapshot's name for each WirePlayer field. */
+describe("WirePlayer, WireRosterEntry and PlayerSnapshot (#375 §2, #5797)", () => {
+  /** PlayerSnapshot's name for each WirePlayer and WireRosterEntry field. */
   const FIELDS = {
     id: "sessionId",
     name: "name",
@@ -526,10 +571,10 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
     creature: "creature",
     bot: "bot",
     signet: "signet",
-  } as const satisfies Record<keyof WirePlayer, keyof PlayerSnapshot>;
+  } as const satisfies Record<keyof WirePlayer | keyof WireRosterEntry, keyof PlayerSnapshot>;
 
   it("have one field for each field of the other", () => {
-    // Every WirePlayer key is above (`satisfies`), and every
+    // Every WirePlayer and WireRosterEntry key is above (`satisfies`), and every
     // PlayerSnapshot key is one of the names: a field added to either
     // without the other stops this compiling. `respawnIn` is no
     // snapshot field: its team hears it on `"respawns"` (#3367); nor is
@@ -548,9 +593,9 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
         { status: statusWireIndex("burning"), endsAt: 7.5, durationSeconds: 3, casterId: "p2" },
       ],
     };
-    const snapshot = playerSnapshot(wire, new Map(), new Map());
+    const snapshot = playerSnapshot(wire, WIRE_ENTRY, new Map(), new Map());
     for (const [wireKey, snapshotKey] of Object.entries(FIELDS)) {
-      const sent = wire[wireKey as keyof WirePlayer];
+      const sent = { ...WIRE_ENTRY, ...wire }[wireKey as keyof WirePlayer | keyof WireRosterEntry];
       const got = snapshot?.[snapshotKey];
       // A profession this client does not know draws as none, as the server's
       // does; a status is its index on the wire (#632).
@@ -571,11 +616,11 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       emblemColours: [],
       emblem: packEmblem([]),
     } as const;
-    expect(playerSnapshot(WIRE_PLAYER, new Map([["p1", cape]]), new Map())?.guildCape).toEqual(
-      cape,
-    );
     expect(
-      playerSnapshot(WIRE_PLAYER, new Map([["p2", cape]]), new Map())?.guildCape,
+      playerSnapshot(WIRE_PLAYER, WIRE_ENTRY, new Map([["p1", cape]]), new Map())?.guildCape,
+    ).toEqual(cape);
+    expect(
+      playerSnapshot(WIRE_PLAYER, WIRE_ENTRY, new Map([["p2", cape]]), new Map())?.guildCape,
     ).toBeUndefined();
   });
 
@@ -590,9 +635,9 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       auraRadius: null,
       skillId: null,
     } as const;
-    expect(playerSnapshot({ ...WIRE_PLAYER, creature }, new Map(), new Map())?.creature).toEqual(
-      creature,
-    );
+    expect(
+      playerSnapshot(WIRE_PLAYER, { ...WIRE_ENTRY, creature }, new Map(), new Map())?.creature,
+    ).toEqual(creature);
   });
 
   it("keep a rat, nobody's critter (#3315)", () => {
@@ -606,14 +651,14 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       skillId: null,
       leaderId: null,
     } as const;
-    expect(playerSnapshot({ ...WIRE_PLAYER, creature }, new Map(), new Map())?.creature).toEqual(
-      creature,
-    );
+    expect(
+      playerSnapshot(WIRE_PLAYER, { ...WIRE_ENTRY, creature }, new Map(), new Map())?.creature,
+    ).toEqual(creature);
   });
 
   it("keep a pet's armed attack, and refuse one that is not a known pet attack (#1167)", () => {
-    const pet = (skillId: string): WirePlayer => ({
-      ...WIRE_PLAYER,
+    const pet = (skillId: string): WireRosterEntry => ({
+      ...WIRE_ENTRY,
       creature: {
         ownerId: "p2",
         kind: "pet",
@@ -626,13 +671,18 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       },
     });
     expect(
-      playerSnapshot(pet("ranger.brutal-strike"), new Map(), new Map())?.creature?.armedAttack,
+      playerSnapshot(WIRE_PLAYER, pet("ranger.brutal-strike"), new Map(), new Map())?.creature
+        ?.armedAttack,
     ).toEqual({
       skillId: "ranger.brutal-strike",
       endsAt: 12.1,
     });
-    expect(playerSnapshot(pet("ranger.no-such-skill"), new Map(), new Map())).toBeUndefined();
-    expect(playerSnapshot(pet("warrior.swift-chop"), new Map(), new Map())).toBeUndefined();
+    expect(
+      playerSnapshot(WIRE_PLAYER, pet("ranger.no-such-skill"), new Map(), new Map()),
+    ).toBeUndefined();
+    expect(
+      playerSnapshot(WIRE_PLAYER, pet("warrior.swift-chop"), new Map(), new Map()),
+    ).toBeUndefined();
   });
 
   it("hold the wire's creature cap to game-core's summons and map creatures (#1052, #1281)", () => {
@@ -660,7 +710,7 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       casterId: "p2",
     };
     expect(
-      playerSnapshot({ ...WIRE_PLAYER, statuses: [unknown] }, new Map(), new Map()),
+      playerSnapshot({ ...WIRE_PLAYER, statuses: [unknown] }, WIRE_ENTRY, new Map(), new Map()),
     ).toBeUndefined();
   });
 });
@@ -668,10 +718,6 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
 /** A valid player, as a host sends it. */
 const WIRE_PLAYER: WirePlayer = {
   id: "p1",
-  name: "Mhenlo",
-  guildTag: "VIBE",
-  heroRank: 0,
-  team: 1,
   x: 1,
   y: 2,
   facing: 0.5,
@@ -688,8 +734,6 @@ const WIRE_PLAYER: WirePlayer = {
   armor: 60,
   weaponId: "staff",
   offhandId: null,
-  primaryProfession: "monk",
-  secondaryProfession: "no-such-profession",
   dead: false,
   corpseExploited: false,
   castingSkillId: null,
@@ -702,8 +746,19 @@ const WIRE_PLAYER: WirePlayer = {
   teleportReadyAt: 0,
   healthPips: 0,
   energyPips: 0,
-  creature: null,
   statuses: [],
+};
+
+/** Who `WIRE_PLAYER` is. */
+const WIRE_ENTRY: WireRosterEntry = {
+  id: "p1",
+  name: "Mhenlo",
+  guildTag: "VIBE",
+  heroRank: 0,
+  team: 1,
+  primaryProfession: "monk",
+  secondaryProfession: "no-such-profession",
+  creature: null,
   bot: false,
   signet: 4242,
 };

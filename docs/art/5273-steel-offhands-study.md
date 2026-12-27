@@ -376,7 +376,10 @@ notch and shares its geometry.
 - **`assassin.falling-lotus-strike`**: as above without the smear; on
   `ImpactFrame.energy`, the payoffs' return at the off hand (`caster`
   side, from `casterFeet`) with its motes along the blade's line, once
-  per strike. The amount is the float's.
+  per strike. A lying foe's line is low enough to cover the hand of an
+  Assassin due west of it, so the star slides aside from the foe, 8 u at
+  most, until it clears the band; behind the foe's bar it is left out.
+  The amount is the float's.
 - **`assassin.black-spider-strike`**: `impact`: for the targeted hit,
   the thrust, the shadow, the bolt with the `"hex"` eye; on `applied`
   containing `poison`, the smear; on `critical`, E's crit. The halo is

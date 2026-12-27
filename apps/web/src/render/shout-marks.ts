@@ -51,15 +51,43 @@ export interface ShoutBody {
 }
 
 /**
+ * Whether `message` is a chant's answer (#5975), not its cast: it ends the
+ * chant's own status, beside what that paid, or only takes statuses off, as
+ * Song of Purification's does while it is still worn (#5976), and puts none on
+ * anyone.
+ */
+function isAnswer({ skillId, events }: CombatMessage): boolean {
+  const cleansed =
+    getSkill(skillId)?.type === "chant" &&
+    events.length > 0 &&
+    events.every(({ kind }) => kind === "status-removed");
+  return (
+    cleansed ||
+    (events.some(
+      (event) => event.kind === "status-expired" && skillId.endsWith(`.${event.statusId}`),
+    ) &&
+      events.every(({ kind }) => kind !== "status-applied"))
+  );
+}
+
+/**
  * The ring and chevrons `message` shows: none unless it is a shout or
- * chant the client knows, used by a body in the state. A chevron for each
- * body of the caster's side an event targets, the caster included.
+ * chant the client knows, used by a body in the state, not one the
+ * caster gave up mid-cast (#5944), and not one spent on a body that wore
+ * it, which only ends statuses (#5937) or pays with the end (#5975). A chevron for each body of the
+ * caster's side an event targets, the caster included.
  */
 export function shoutMarksFor(
   message: CombatMessage,
   bodyOf: (id: string) => ShoutBody | undefined,
 ): readonly ShoutMark[] {
-  if (message.cause !== "skill") {
+  if (message.cause !== "skill" || message.events.some(({ kind }) => kind === "cancelled")) {
+    return [];
+  }
+  if (message.events.length > 0 && message.events.every(({ kind }) => kind === "status-expired")) {
+    return [];
+  }
+  if (isAnswer(message)) {
     return [];
   }
   const type = getSkill(message.skillId)?.type;

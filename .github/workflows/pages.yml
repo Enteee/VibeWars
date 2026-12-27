@@ -32,6 +32,10 @@ permissions:
   contents: read
 
 env:
+  # A fetch under 1000 byte/s for 60 s is dead (keepalives alone are 1 byte/s):
+  # git aborts it and actions/checkout retries (#6052, #6059).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   TARGET: ${{ (github.event_name == 'release' || inputs.target == 'release') && 'release' || ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/') || inputs.target == 'rc') && 'rc' || 'next') }}
 
 jobs:
@@ -45,6 +49,7 @@ jobs:
       group: pages-build-${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       sha: ${{ steps.built.outputs.sha }}
       target: ${{ env.TARGET }}
@@ -70,7 +75,13 @@ jobs:
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        timeout-minutes: 10
         with:
+          # docs/art is 869 MB this job never reads (#6062)
+          sparse-checkout: |
+            /*
+            !/docs/art/
+          sparse-checkout-cone-mode: false
           ref: ${{ steps.source.outputs.ref }}
           persist-credentials: false
 
@@ -122,6 +133,7 @@ jobs:
     name: deploy
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Pushes the gh-pages branch: the only job in the repository that
     # writes. It runs no repository code (no checkout of the source, no
     # devenv, no pnpm), so nothing the build pulls in ever sees the token.

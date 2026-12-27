@@ -184,12 +184,18 @@ export async function learn(page: Page, mapId: string, station: number): Promise
   // runner can outlast: keep every line it says in the chat on the body,
   // which outlives the tutorial, starting with the one said already.
   await page.locator("#viewport > .chat .chat-lines").evaluate((element, tutor) => {
+    // Every line not kept yet, not the latest alone: a slow runner can get
+    // here, or to a batch of mutations, after the guide has said two (#6068).
+    const kept = new WeakSet<Element>();
     const keep = (): void => {
       const lines = element.querySelectorAll(`.chat-line[data-from="${tutor}"] .chat-line-text`);
-      const text = lines[lines.length - 1]?.textContent ?? "";
-      const said = document.body.getAttribute("data-said-log") ?? "";
-      if (!said.endsWith(`|${text}`)) {
-        document.body.setAttribute("data-said-log", `${said}|${text}`);
+      for (const line of lines) {
+        if (kept.has(line)) {
+          continue;
+        }
+        kept.add(line);
+        const said = document.body.getAttribute("data-said-log") ?? "";
+        document.body.setAttribute("data-said-log", `${said}|${line.textContent}`);
       }
     };
     keep();
@@ -250,17 +256,22 @@ export function learnTests(mapId: string): void {
     const camera = async (): Promise<readonly number[]> =>
       ((await stage.getAttribute("data-camera")) ?? "").split(",").map(Number);
     let settled: readonly number[] = [];
-    await expect(async () => {
-      settled = await camera();
-      await page.waitForTimeout(300);
-      expect(await camera()).toEqual(settled);
-    }).toPass({ timeout: 10_000 });
+    await expect
+      .poll(
+        async () => {
+          const was = settled;
+          settled = await camera();
+          return settled.join() === was.join();
+        },
+        { message: "the view should hold still", intervals: [300], timeout: 10_000 },
+      )
+      .toBe(true);
     const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
     if (box === null) {
       throw new Error("no canvas");
     }
     await page.keyboard.down("KeyW");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(500); // hold
     await page.keyboard.up("KeyW");
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
     await page.waitForTimeout(500);
@@ -281,16 +292,23 @@ export function learnTests(mapId: string): void {
     await expect
       .poll(() => hasSaid("Come on, into the teleporter with me!"), { timeout: 10_000 })
       .toBe(true);
-    // The W never let go walks with no second press (#4623): once the view has
-    // glided home it sits north of the frozen spot, walking still or not.
-    await page.waitForTimeout(1_500);
-    const [, walkedY] = await camera();
-    await page.keyboard.up("KeyW");
-    // On a slow runner W has already reached the pad, which closes the view.
+    // The W never let go walks with no second press (#4623): the view glides
+    // home southward, so only a walk moves it north, past the frozen spot. On
+    // a slow runner W has already reached the pad, which closes the view.
     const together = "Together. Hold your breath.";
-    if (!(await hasSaid(together))) {
-      expect(walkedY).toBeLessThan((settled[1] ?? 0) - 100);
-    }
+    let lastY = -Infinity;
+    await expect
+      .poll(
+        async () => {
+          const [, y = 0] = await camera();
+          const north = y < lastY;
+          lastY = y;
+          return (north && y < (settled[1] ?? 0) - 100) || (await hasSaid(together));
+        },
+        { message: "W held through the freeze should walk", intervals: [250], timeout: 10_000 },
+      )
+      .toBe(true);
+    await page.keyboard.up("KeyW");
     await expect(frame).not.toHaveAttribute("data-mark", /.+/);
     const [padX = 0, padY = 0] = ((await frame.getAttribute("data-teleporter")) ?? "")
       .split(",")
@@ -853,15 +871,18 @@ export function learnTests(mapId: string): void {
     await expect(page.locator(".tutorial-frame[data-mark]")).toHaveCount(0);
     // #4580: the tutor yells and storms off toward the foes, never stuck at the spawn.
     await expect.poll(() => hasSaid("CHAAAAARGE!"), { timeout: 15_000 }).toBe(true);
-    const tutorAt = async (): Promise<number[]> =>
-      ((await frame.getAttribute("data-tutor")) ?? "").split(",").map(Number);
-    await expect.poll(async () => (await tutorAt()).length, { timeout: 15_000 }).toBe(3);
-    const [fromX = 0, fromY = 0] = await tutorAt();
+    // Measured from the idle player (#6080): a late first read may find the tutor already there.
+    const bodyAt = async (hook: "data-tutor" | "data-self"): Promise<number[]> =>
+      ((await frame.getAttribute(hook)) ?? "").split(",").map(Number);
+    for (const hook of ["data-tutor", "data-self"] as const) {
+      await expect.poll(async () => (await bodyAt(hook)).length, { timeout: 15_000 }).toBe(3);
+    }
     await expect
       .poll(
         async () => {
-          const [x = fromX, y = fromY] = await tutorAt();
-          return Math.hypot(x - fromX, y - fromY);
+          const [tutorX = NaN, tutorY = NaN] = await bodyAt("data-tutor");
+          const [selfX = NaN, selfY = NaN] = await bodyAt("data-self");
+          return Math.hypot(tutorX - selfX, tutorY - selfY);
         },
         { timeout: 20_000 },
       )

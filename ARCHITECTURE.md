@@ -165,7 +165,11 @@ no DOM and no Node types, and may not import `node:*` or `trystero`. Its
 messages, one per `CHANNELS` entry, and their validators are in
 `game-protocol`'s `src/p2p.ts`. Every per-tick host message is packed by bytes
 into frames of `MAX_MESSAGE_BYTES` (`packSnapshot`, #662; `packCombat`, #601),
-and no message relies on Trystero's chunking.
+and no message relies on Trystero's chunking. Of the players, a tick's `snapshot`
+carries only the fields that changed since the last one (`diffPlayers`, #5797),
+and every `KEYFRAME_TICKS` it is a keyframe with all of them. Who each body is, as its
+name, team and professions, is the `roster`, sent only when it changes or a
+peer has just joined.
 
 It also holds what the Training Ground and a P2P host share (#375), so the
 two cannot drift: `MatchConnection` and the snapshot

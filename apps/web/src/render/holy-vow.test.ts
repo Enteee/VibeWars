@@ -18,7 +18,9 @@ import {
   VEIL_ALPHA,
   filletPoints,
   handOn,
+  veil,
 } from "./holy-vow.js";
+import { ELITE_GOLD } from "./steel-vocab.js";
 import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   onBodyOf,
@@ -306,6 +308,13 @@ describe("Divine Favor: the vows and the strips (#5436)", () => {
     }
     const [hem] = shortLight(breaker);
     expect(hem?.points[0]?.y).toBeCloseTo(CENTRE.y - R * HEM);
+    // In Holy's light and nothing else: Vow of Silence's gold is asked for (#6034).
+    const asked = (...tone: number[]): Mark[] =>
+      marks((painter) => {
+        veil(painter, CENTRE, R, 1, ...tone);
+      });
+    expect(asked()).toEqual(asked(HOLY_LIGHT));
+    expect(asked().every(({ colour }) => colour !== ELITE_GOLD)).toBe(true);
     // The cap covers the seal: it is painted after it.
     const order =
       breaker.findIndex((shape) => shape === veiled) -
@@ -443,6 +452,11 @@ describe("Divine Favor: the vows and the strips (#5436)", () => {
     const neighbour = hit({ at: { x: 330, y: 300 }, damage: 0, removed: 1, removedHexes: 1 });
     const ticks = goldLines(painted("monk.withdraw-hexes", land(0.1, [target, neighbour])));
     expect(ticks).toHaveLength(4);
+    // Withdraw Hexes gives no tint: gold on the holy core, whatever Shatter Storm's toll wears (#6103).
+    const cores = painted("monk.withdraw-hexes", land(0.1, [target, neighbour])).filter(
+      ({ name, colour, width }) => name === "fillCircle" && colour === HOLY_CORE && width < 1,
+    );
+    expect(cores).toHaveLength(4);
     const xs = ticks.map((mark) => mark.points[0]?.x ?? 0).sort((a, b) => a - b);
     expect((xs[1] ?? 0) - (xs[0] ?? 0)).toBeCloseTo(TOLL_STEP);
     expect(Math.abs((mark(ticks).points[1]?.y ?? 0) - (mark(ticks).points[0]?.y ?? 0))).toBeCloseTo(

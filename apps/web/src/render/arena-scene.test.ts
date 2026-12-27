@@ -1,7 +1,9 @@
+import type { CombatMessage } from "@vibewars/game-session";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 import type { Box } from "./graphics-cull.js";
+import type * as SkillSignatures from "./skill-signatures.js";
 import type { StructureHost } from "./structure-painter.js";
 
 // Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
@@ -29,7 +31,12 @@ vi.mock("phaser", () => ({
 /** A view that holds every zone, so drawZones culls none of them (#5267). */
 const EVERYWHERE: Box = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
 
-/** Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`. */
+/**
+ * Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`.
+ * Of two loads that overlap, vitest gives the second the real env2: it cannot mock
+ * one module for two imports at once. That one needs the maps loaded below, so no
+ * test here may reset the modules (#5969).
+ */
 const env2Chunk = vi.hoisted(() => ({ imports: 0, maps: [] as string[] }));
 const NO_MAP = vi.hoisted(() => "no-such-map");
 vi.mock("./environment/env2.js", () => {
@@ -68,6 +75,15 @@ vi.mock("./texture-pack/ground-textures.js", async (original) => ({
     return { mapId: bake.mapId };
   },
 }));
+/** The look every skill has while a test sets one, in place of its own. */
+const signature = vi.hoisted(() => ({ look: undefined as object | undefined }));
+vi.mock("./skill-signatures.js", async (original) => {
+  const actual = await original<typeof SkillSignatures>();
+  return {
+    ...actual,
+    signatureOf: (skillId: string) => signature.look ?? actual.signatureOf(skillId),
+  };
+});
 
 const { ArenaScene, DIAGRAM_RING_SCALE, MAX_QUEUED_EFFECTS, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
@@ -78,6 +94,7 @@ const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 const { splitZones } = await import("./cover-pieces.js");
+const { signatureOf } = await import("./skill-signatures.js");
 const { StructurePainter } = await import("./structure-painter.js");
 
 /** A scene with `fields` put on it, and `painted` on its structure painter. */
@@ -1263,7 +1280,7 @@ describe("the Signet's collar (#5556)", () => {
     const scene = Object.assign(new ArenaScene(), {
       drawnActors: [],
       spiritWinds: [{ seen: { id: "spirit" }, body: spirit, pile: 0, startedAt: 0 }],
-      risenGone: new Map(),
+      summonedGone: new Map(),
       signetCollars: [],
     }) as unknown as {
       signetCollars: { body: { at: { x: number; y: number }; tall: number } }[];
@@ -1288,7 +1305,7 @@ describe("where a spent body stood (#5681)", () => {
       drawnActors: [],
       spiritGone: new Map(gone.map(([id, x]) => [id, seen(id, x)])),
       spiritWinds: winds.map(([id, x]) => ({ seen: seen(id, x), body: {}, pile: 0, startedAt: 0 })),
-      risenGone: new Map(risen.map(([id, x]) => [id, seen(id, x)])),
+      summonedGone: new Map(risen.map(([id, x]) => [id, seen(id, x)])),
     });
   }
 
@@ -1319,6 +1336,92 @@ describe("where a spent body stood (#5681)", () => {
     const scene = spending([["spirit", 40]], [["spirit", 40]]);
     expect(scene.spentAt("nobody")).toBeUndefined();
     expect(scene.spentAt(undefined)).toBeUndefined();
+  });
+});
+
+describe("whether a struck body is a summoned one (#6035)", () => {
+  /** What Banishing Strike's one hit reads, its `look` drawn still or `gone` with the last snapshot change. */
+  function summoned(look: string | undefined, gone: boolean): object[] | undefined {
+    const body = {
+      id: "foe",
+      creatureLook: look,
+      position: { x: 40, y: 60 },
+      radius: 12,
+      facing: 0,
+      layer: 0,
+      dead: false,
+      statuses: [],
+    };
+    const me = { ...body, id: "me", creatureLook: undefined };
+    const scene = new ArenaScene() as unknown as {
+      snapshot: object;
+      drawnActors: object[];
+      signatureStrikes: object[];
+      observeRisen(): void;
+      addSignatureStrike(strike: object): void;
+      strikeFrame(live: object | undefined): { readonly hits: object[] } | undefined;
+    };
+    for (const actors of [[me, body], gone ? [me] : [me, body]]) {
+      scene.snapshot = { actors };
+      scene.drawnActors = actors;
+      scene.observeRisen();
+    }
+    scene.addSignatureStrike({
+      skillId: "dervish.banishing-strike",
+      casterId: "me",
+      hits: [{ id: "foe", applied: [] }],
+      fallen: [],
+    });
+    return scene.strikeFrame(scene.signatureStrikes[0])?.hits;
+  }
+
+  it.each(["bone-minion", "nature-spirit", "binding-spirit"])(
+    "is so for a %s drawn, and for one the strike killed that has left",
+    (look) => {
+      expect(summoned(look, false)).toMatchObject([{ summoned: true, dead: false }]);
+      expect(summoned(look, true)).toMatchObject([
+        { summoned: true, dead: true, at: { x: 40, y: 60 } },
+      ]);
+    },
+  );
+
+  it("is not so for a player or a beast", () => {
+    expect(summoned(undefined, false)).toMatchObject([{ summoned: false }]);
+    expect(summoned("beast", false)).toMatchObject([{ summoned: false }]);
+  });
+});
+
+describe("whether a signet's caster had a word for it (#5990)", () => {
+  const SIGNET = "paragon.signet-of-aggression";
+  /** A caster wearing `worn`, whose use of `skillId` ended `ended` at `at`, asked at 10 s. */
+  function hadWord(worn: readonly string[], ended?: string, at = 10, skillId = SIGNET): boolean {
+    const scene = Object.assign(new ArenaScene(), {
+      clock: { read: () => 10 },
+    }) as unknown as {
+      spentEnds: { add(message: object, clock: number): void };
+      hadWord(caster: object, skillId: string): boolean;
+    };
+    if (ended !== undefined) {
+      const events = [{ kind: "status-expired", targetId: "me", statusId: ended }];
+      scene.spentEnds.add({ cause: "skill", skillId, events }, at);
+    }
+    return scene.hadWord({ id: "me", statuses: worn.map((id) => ({ id })) }, SIGNET);
+  }
+
+  it("is so under a shout or a chant, not under an echo or nothing", () => {
+    expect(hadWord(["burning-shield", "song-of-power"])).toBe(true);
+    expect(hadWord(["the-power-is-yours"])).toBe(true);
+    expect(hadWord(["mending-refrain"])).toBe(false);
+    expect(hadWord([])).toBe(false);
+  });
+
+  it("is so when its own use just ended the word, not another's, nor one spent as the cast began", () => {
+    expect(hadWord([], "song-of-power")).toBe(true);
+    // A word for the next skill: its end is logged under its own.
+    expect(hadWord([], "lyric-of-zeal", 10, "paragon.lyric-of-zeal")).toBe(true);
+    expect(hadWord([], "song-of-power", 10, "paragon.remedy-signet")).toBe(false);
+    expect(hadWord([], "mending-refrain")).toBe(false);
+    expect(hadWord([], "song-of-concentration", 9)).toBe(false);
   });
 });
 
@@ -1491,6 +1594,117 @@ describe("the leech's hook on a spirit (#5604)", () => {
   });
 });
 
+const { SPARK } = await import("./steel-vocab.js");
+
+describe("a worn ward's own message (E2)", () => {
+  /** The strokes' colours on a body wearing `worn` at 10.1 s, `skillId` fired by `caster` at 10 s. */
+  function strokes(worn: readonly string[], skillId: string, caster = "her"): number[] {
+    const colours: number[] = [];
+    const nothing = (): void => undefined;
+    const band = {
+      fillStyle: nothing,
+      fillCircle: nothing,
+      lineStyle: (_width: number, colour: number) => {
+        colours.push(colour);
+      },
+      strokePoints: nothing,
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      now: 10,
+      reducedMotion: false,
+      drawnActors: [],
+      cameraView: () => EVERYWHERE,
+    }) as unknown as {
+      now: number;
+      addFired(message: CombatMessage): void;
+      drawOnBody(bands: unknown, actor: unknown, tip: undefined): void;
+    };
+    scene.addFired({
+      casterSessionId: caster,
+      cause: "skill",
+      skillId,
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "status-applied", targetId: "foe", statusId: "bleeding", durationSeconds: 15 },
+      ],
+    });
+    scene.now = 10.1;
+    const actor = {
+      id: "her",
+      position: { x: 40, y: 60 },
+      radius: 14,
+      facing: 0,
+      layer: 0,
+      dead: false,
+      knockedDown: false,
+      hexed: false,
+      statuses: worn.map((id) => ({ id, endsAt: 30, durationSeconds: 25 })),
+    };
+    scene.drawOnBody({ body: band, marks: band }, actor, undefined);
+    return colours;
+  }
+
+  it("flares the hone of the skill that fired, on its own caster alone", () => {
+    const worn = ["assassins-remedy", "sharpen-daggers"];
+    const lit = (skillId: string, caster?: string): number =>
+      strokes(worn, skillId, caster).filter((colour) => colour === SPARK).length;
+    // The Remedy's edge and its nick, or the beaded edge alone.
+    expect(lit("assassin.assassins-remedy")).toBe(2);
+    expect(lit("assassin.sharpen-daggers")).toBe(1);
+    expect(lit("assassin.dark-apostasy")).toBe(0);
+    expect(lit("assassin.sharpen-daggers", "foe")).toBe(0);
+  });
+});
+
+describe("when each status on a body was applied (#6091)", () => {
+  it("fills every status worn, and none for one with no end or renewed while on", () => {
+    const frames: SkillSignatures.OnBodyFrame[] = [];
+    const art = signatureOf("dervish.arcane-zeal")?.onBody;
+    if (art === undefined) {
+      throw new Error("arcane-zeal has no worn look");
+    }
+    vi.spyOn(art, "paintUnder").mockImplementation((_painter, frame) => {
+      frames.push(frame);
+    });
+    vi.spyOn(art, "paintOver").mockImplementation(() => undefined);
+    const scene = Object.assign(new ArenaScene(), {
+      now: 10,
+      reducedMotion: false,
+      drawnActors: [],
+      cameraView: () => EVERYWHERE,
+    }) as unknown as { drawOnBody(bands: unknown, actor: unknown, tip: undefined): void };
+    const draw = (endsAt: number): void => {
+      const statuses = [
+        { id: "arcane-zeal", endsAt, durationSeconds: 25 },
+        { id: "bleeding", endsAt: 20, durationSeconds: 15 },
+        { id: "endless", endsAt: null, durationSeconds: null },
+      ];
+      const actor = {
+        id: "her",
+        position: { x: 40, y: 60 },
+        radius: 14,
+        facing: 0,
+        layer: 0,
+        dead: false,
+        knockedDown: false,
+        hexed: false,
+        statuses,
+      };
+      scene.drawOnBody({ body: {}, marks: {} }, actor, undefined);
+    };
+    draw(30);
+    draw(40);
+    vi.restoreAllMocks();
+    const starts = frames.map(({ wornStartedAt }) => Object.fromEntries(wornStartedAt));
+    expect(starts).toEqual([
+      { "arcane-zeal": 5, bleeding: 5, endless: null },
+      { "arcane-zeal": null, bleeding: 5, endless: null },
+    ]);
+  });
+});
+
 describe("the passing effects of a hidden tab (#5814)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -1555,30 +1769,24 @@ describe("the passing effects of a hidden tab (#5814)", () => {
   });
 });
 
-describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
+describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.doUnmock("./skill-signatures.js");
-    vi.resetModules();
+    signature.look = undefined;
   });
 
-  /** Draws one frame of a shot carrying `attackSkillId`; which graphics each hook painted on. */
-  async function drawn(attackSkillId: string | undefined): Promise<string[]> {
+  /** Draws one frame of a shot carrying `attackSkillId`, `art` added to its look; its images, which graphics each hook painted on, and its sprite's shadow. */
+  function drawn(attackSkillId: string | undefined, art: { noSprite?: true } = {}): string[] {
     const calls: string[] = [];
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
-    vi.resetModules();
-    vi.doMock("./skill-signatures.js", async (original) => ({
-      ...(await original<Record<string, unknown>>()),
-      signatureOf: () => ({
-        projectile: {
-          paintGround: () => undefined,
-          paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
-          paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
-        },
-      }),
-    }));
-    const { ArenaScene } = await import("./arena-scene.js");
-    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+    signature.look = {
+      projectile: {
+        ...art,
+        paintGround: () => undefined,
+        paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
+        paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
+      },
+    };
     const graphics = (name: string): unknown => ({ name, clear: () => undefined });
     const image: Record<string, unknown> = { scaleX: 1, x: 0, y: 0 };
     for (const set of ["setDepth", "setRotation", "setTint", "setAlpha", "setPosition"]) {
@@ -1588,9 +1796,17 @@ describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
       clock: { read: () => 0.1 },
       shotTrails: graphics("trails"),
       shotCores: graphics("cores"),
-      add: { image: () => image },
+      add: {
+        image: () => {
+          calls.push("image");
+          return image;
+        },
+      },
       cameraView: () => EVERYWHERE,
       waterAt: () => undefined,
+      bandOf: () => ({
+        body: { lineStyle: () => undefined, lineBetween: () => calls.push("shadow") },
+      }),
       snapshot: {
         structure: FLAT_STRUCTURE,
         lifts: [],
@@ -1611,16 +1827,28 @@ describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
           },
         ],
       },
-    }) as unknown as { updateProjectiles(now: number): void };
+    }) as unknown as { updateProjectiles(now: number): void; drawShotShadows(now: number): void };
     scene.updateProjectiles(0);
+    scene.drawShotShadows(0);
     return calls;
   }
 
-  it("paints its look under the sprite and what sits on the head over it, once a frame", async () => {
-    expect(await drawn("paragon.barbed-spear")).toEqual(["air on trails", "over on cores"]);
+  it("paints its look under the sprite and what sits on the head over it, once a frame", () => {
+    expect(drawn("paragon.barbed-spear")).toEqual([
+      "image",
+      "image",
+      "air on trails",
+      "over on cores",
+      "shadow",
+    ]);
   });
 
-  it("paints neither round a weapon's plain shot", async () => {
-    expect(await drawn(undefined)).toEqual([]);
+  it("paints neither round a weapon's plain shot", () => {
+    expect(drawn(undefined)).toEqual(["image", "image", "shadow"]);
+  });
+
+  it("creates no image and casts no shadow for a shot that flies without its sprite, a plain weapon's never one", () => {
+    expect(drawn("paragon.spear-swipe", { noSprite: true })).toEqual(["air on trails"]);
+    expect(drawn(undefined, { noSprite: true })).toEqual(["image", "image", "shadow"]);
   });
 });

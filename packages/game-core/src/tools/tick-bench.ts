@@ -3,7 +3,7 @@ import { SKILL_BAR_SLOTS } from "../build.js";
 import { resolveLoadout } from "../equipment/resolve.js";
 import { segment, type Segment } from "../geometry.js";
 import { loadoutOf, type JoinLoadout } from "../join-loadout.js";
-import type { Behaviour } from "../match/behaviour.js";
+import { BOT_REACTION, type Behaviour } from "../match/behaviour.js";
 import { MatchSimulation, loadoutSpec, type ParticipantSpec } from "../match/simulation.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
@@ -63,8 +63,10 @@ const BENCH_LOADOUT = loadoutOf(pickStarterBuild(() => 0));
  * the bench's map places none. `casters` (#1588): sixteen bodies in two
  * facing lines in the field's middle, each playing a starter build and
  * using its bar on its mirror the whole run, so a skill's cost shows.
+ * `bots` (#5795): every spawn a bot playing a starter build on its own
+ * health and energy, as the host runs an 8v8 of bots.
  */
-export type BenchCrowd = "fighters" | "followers" | "casters";
+export type BenchCrowd = "fighters" | "followers" | "casters" | "bots";
 
 /** A minion's (catalog.ts `MINION_BEHAVIOUR`): heel by its owner, fight its target or foes in earshot. */
 const FOLLOWER_BEHAVIOUR: Behaviour = {
@@ -188,12 +190,27 @@ function benchMatch(
     spawn: at,
     facing: 0,
   });
-  const caster = (spawn: BenchField["spawns"][number], index: number): ParticipantSpec => {
+  const starterLoadout = (index: number): JoinLoadout => {
     const build = STARTER_BUILDS[index % STARTER_BUILDS.length];
     if (build === undefined) {
       throw new Error("tick bench: no starter builds");
     }
-    const loadout = loadoutOf(build);
+    return loadoutOf(build);
+  };
+  const bot = (spawn: BenchField["spawns"][number], index: number): ParticipantSpec => {
+    const loadout = starterLoadout(index);
+    return {
+      id: spawn.id,
+      team: spawn.team,
+      skillBar: loadout.skillBar,
+      ...specOf(loadout),
+      spawn: spawn.at,
+      facing: spawn.team === 0 ? 0 : Math.PI,
+      behaviour: { kind: "play-build", reaction: BOT_REACTION },
+    };
+  };
+  const caster = (spawn: BenchField["spawns"][number], index: number): ParticipantSpec => {
+    const loadout = starterLoadout(index);
     return {
       ...body(spawn.id, spawn.team, spawn.at),
       skillBar: casterBar(loadout, index, skills),
@@ -207,7 +224,9 @@ function benchMatch(
   const participants: ParticipantSpec[] =
     crowd === "casters"
       ? casterSpawns(field).map(caster)
-      : field.spawns.map((spawn) => body(spawn.id, spawn.team, spawn.at));
+      : crowd === "bots"
+        ? field.spawns.map(bot)
+        : field.spawns.map((spawn) => body(spawn.id, spawn.team, spawn.at));
   if (crowd === "followers") {
     for (const spawn of field.spawns) {
       for (const follower of followersOf(field, spawn)) {
@@ -285,9 +304,9 @@ function castNext(sim: MatchSimulation, cursors: Map<string, number>): number {
 export interface TickBench {
   /** Milliseconds each `step` took, in order. */
   readonly tickMs: readonly number[];
-  /** Where each walker started and ended, by id, to tell they moved: the fighters, or the followers. */
+  /** Where each walker started and ended, by id, to tell they moved: the bodies, or the followers. */
   readonly moved: ReadonlyMap<string, { readonly from: Vec2; readonly to: Vec2 }>;
-  /** How many skills the casters began (#1588); 0 for the other crowds, who use none. */
+  /** How many skills the casters began (#1588); 0 for the other crowds: the bots' own are not counted. */
   readonly skillsUsed: number;
 }
 
@@ -319,7 +338,7 @@ export function runTickBench(options: {
     tickMs.push(options.now() - started);
   }
   const walkers =
-    crowd === "fighters"
+    crowd === "fighters" || crowd === "bots"
       ? field.spawns
       : crowd === "casters"
         ? casters

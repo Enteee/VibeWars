@@ -115,6 +115,51 @@ const RALLY_IDS = [
   "to-the-limit",
   "watch-yourself",
 ] as const;
+/** The Paragon's Command shouts on the same plate, `steel-commands.test.ts`. */
+const COMMAND_IDS = [
+  "brace-yourself",
+  "cant-touch-this",
+  "fall-back",
+  "find-their-weakness",
+  "go-for-the-eyes",
+  "godspeed",
+  "help",
+  "incoming",
+  "make-haste",
+  "never-surrender",
+  "stand-your-ground",
+  "we-shall-return",
+] as const;
+/** The Paragon's anthems on it too, `steel-chants.test.ts`. */
+const ANTHEM_IDS = [
+  "anthem-of-disruption",
+  "anthem-of-envy",
+  "anthem-of-guidance",
+  "anthem-of-weariness",
+  "crippling-anthem",
+] as const;
+/** The Paragon's Leadership chants on it too, `steel-echoes.test.ts`. */
+const CREST_IDS = ["anthem-of-flame", "anthem-of-fury", "defensive-anthem"] as const;
+/** The Paragon's Leadership shouts on it too (#5932). */
+const LEAD_IDS = ["lead-the-way", "theyre-on-fire"] as const;
+/** The Paragon's Motivation shouts on it too, `steel-finales.test.ts`. */
+const ELITE_IDS = ["its-just-a-flesh-wound", "the-power-is-yours"] as const;
+/** The Paragon's chants with the cup on it too, `steel-motivation.test.ts` and `steel-remedies.test.ts`. */
+const CUP_IDS = [
+  "aria-of-restoration",
+  "aria-of-zeal",
+  "ballad-of-restoration",
+  "chorus-of-restoration",
+  "energizing-chorus",
+  "hexbreaker-aria",
+  "lyric-of-purification",
+  "lyric-of-zeal",
+  "song-of-concentration",
+  "song-of-power",
+  "song-of-purification",
+  "song-of-restoration",
+  "zealous-anthem",
+] as const;
 /** A shout with no plate of its own: C2's stitches. */
 const UNREGISTERED = "i-will-avenge-you";
 
@@ -214,8 +259,18 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only the seven with a look.
-    expect([...RALLY.keys()]).toEqual([...RALLY_IDS]);
+    // The owner list holds only those with a look: these seven, the Paragon's shouts and its chants.
+    expect([...RALLY.keys()]).toEqual(
+      [
+        ...RALLY_IDS,
+        ...COMMAND_IDS,
+        ...ANTHEM_IDS,
+        ...CREST_IDS,
+        ...LEAD_IDS,
+        ...ELITE_IDS,
+        ...CUP_IDS,
+      ].sort(),
+    );
   });
 });
 
@@ -525,9 +580,9 @@ describe("the rally plate (#5629)", () => {
     expect(shouted(["soldiers-stance"])).toBe(false);
     expect(coloured(drill(["soldiers-stance"]), SPARK)).toEqual([]);
     expect(rallyOwner(["soldiers-stance"])).toBeUndefined();
-    // A chant lights the drill and draws no plate (the study's named gap).
+    // A chant lights the drill and owns the plate too (#5937).
     expect(shouted(["defensive-anthem", "soldiers-stance"])).toBe(true);
-    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBeUndefined();
+    expect(rallyOwner(["defensive-anthem", "soldiers-stance"])).toBe("defensive-anthem");
   });
 
   it("changes with no amount: the same plate however long it has left", () => {

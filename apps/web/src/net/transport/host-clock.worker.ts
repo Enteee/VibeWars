@@ -4,19 +4,21 @@
  * (ADR-0028, measurement 3). It posts `{ elapsed }`, the seconds since its
  * last post, and keeps no accumulator: `MatchHost.advance` has one.
  */
-import { MINIMAL_GW_INSPIRED_PVP_V1 } from "@vibewars/game-core";
-
-// Derived here, not imported from `training/local-connection.ts`, so the
-// Worker chunk carries the ruleset and not the training session.
-const TICK_SECONDS = 1 / MINIMAL_GW_INSPIRED_PVP_V1.tickRateHz;
+import type { ClockStart } from "./host-clock.js";
 
 let last = performance.now();
 
-function beat(): void {
+function beat(tickSeconds: number): void {
   const now = performance.now();
   postMessage({ elapsed: (now - last) / 1000 });
   last = now;
-  setTimeout(beat, TICK_SECONDS * 1000);
+  setTimeout(beat, tickSeconds * 1000, tickSeconds);
 }
 
-setTimeout(beat, TICK_SECONDS * 1000);
+// The tick comes from the page, so this chunk carries no ruleset (#5799).
+onmessage = (event: MessageEvent<ClockStart>) => {
+  onmessage = null;
+  const { tickSeconds } = event.data;
+  last = performance.now();
+  setTimeout(beat, tickSeconds * 1000, tickSeconds);
+};

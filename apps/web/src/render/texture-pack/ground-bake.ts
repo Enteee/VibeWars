@@ -1,4 +1,4 @@
-import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/schema";
+import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/biomes";
 
 import { bakeBoards, bakeNatural, bakeTile, turned, type TilePixels } from "./bake-tile.js";
 import { bakeZoneMaterial, type ZoneBake, type ZoneMaterialArt } from "../zone-material.js";

@@ -40,7 +40,6 @@ import {
   drainRun,
   drainTake,
   drainAt,
-  sear,
   standUp,
   runAt,
   spout,
@@ -408,44 +407,10 @@ const SPIRIT_DRAW: ImpactArt = {
   emptyTarget: true,
 };
 
-/** Whether Cautery Signet cleared anything: a body it took a condition off, or its caster burning. */
-function seared(frame: ImpactFrame): boolean {
-  return frame.hits.some((hit) => hit.removed >= 1 || hit.burned);
-}
-
-/**
- * Cautery Signet: board C's cleanse at every body it cleared, at any range,
- * and the sear at its burning caster's chest. No run. Nothing cleared:
- * nothing.
- */
-const CAUTERY: ImpactArt = {
-  ...costly(seared, {
-    paintGround() {
-      // The cleanse and the sear stand on the bodies.
-    },
-    paintAir(painter, frame) {
-      const t = healAt(frame);
-      const alpha = fadeOf(t, frame.reducedMotion);
-      frame.hits.forEach((hit, index) => {
-        if (hit.removed >= 1) {
-          const held = underBar(painter, hit.at, hit.tall);
-          const rnd = seeded(frame.seed + 83 + index);
-          cleanse(held, hit.at, hit.tall, hit.removedIds.length, t, rnd, alpha);
-        }
-        if (hit.burned) {
-          sear(painter, hit.at, hit.tall, t, seeded(frame.seed + 89 + index), alpha);
-        }
-      });
-    },
-  }),
-  removalHits: true,
-};
-
 /** Board E's costly hands (#5619): 7E1's cast and the impact of each. */
 export const FLESH_OF_MY_FLESH: SkillSignature = { cast: HAND_CAST, impact: FLESH_RAISE };
 export const SPIRIT_TRANSFER: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAIN };
 export const DRAW_SPIRIT: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAW };
-export const CAUTERY_SIGNET: SkillSignature = { cast: HAND_CAST, impact: CAUTERY };
 
 export const SPIRIT_HEALS_SIGNATURES: SignatureTable = {
   // Restoration board E, the hand heals (#5618): the spout off the hand, the run along the floor, the
