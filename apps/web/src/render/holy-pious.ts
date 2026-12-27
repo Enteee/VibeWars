@@ -13,6 +13,13 @@
  * swing under them, then the light a foe lost going up off its far rim. Imbue
  * Health lights a wash in her that leaves as motes for the ally's chest, where
  * the Monk's answer blooms.
+ *
+ * The three stances are the Warrior's marks (`steel-stances.ts`), their lit
+ * side in the Dervish's sand: Heart of Fury three teeth, Pious Fury two,
+ * Pious Haste the stride, in Holy's light once an enchantment paid for the
+ * run. The two Pious ones shed the grains as they are taken. Extend
+ * Enchantments is a soft light held at the chest. The next prayer sends it
+ * out into the rim, and with none it goes out where it is.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -34,12 +41,15 @@ import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SignatureTable,
 } from "./skill-signatures.js";
 import { struck } from "./steel-blows.js";
 import { bodiesOf, paintRelease, reapImpact, RELEASE_OUT, releaseTravel } from "./steel-scythes.js";
+import { FADE_SECONDS, steelStance } from "./steel-stances.js";
 import { CASTER_TALL, chestAt, lerpPoint, stroke } from "./steel-vocab.js";
 
 // Holy, the pious: the attacks (G1).
@@ -223,6 +233,84 @@ const IMBUE_IMPACT: ImpactArt = {
   emptyTarget: true,
 };
 
+// Holy, the pious: the stances and the charge (G3).
+
+/** The lit side of a Dervish's stance: the sand of her accent (`character/accents.ts`). */
+export const SAND_EDGE = 0xe0a040;
+
+const HASTE = steelStance({ stride: true, edge: SAND_EDGE, elite: false });
+const HASTE_RUN = steelStance({ stride: true, edge: HOLY_LIGHT, elite: false });
+const hasteOf = (frame: OnBodyFrame): OnBodyArt =>
+  frame.statusId === "pious-haste-run" ? HASTE_RUN : HASTE;
+
+/** Pious Haste's: the stride in sand, and in light for the run an enchantment paid for. */
+const PIOUS_HASTE: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    hasteOf(frame).paintOver(painter, frame);
+  },
+  bounds: (x, y, tall, radius) => HASTE.bounds(x, y, tall, radius),
+  end: {
+    seconds: FADE_SECONDS,
+    paint(painter, frame, t) {
+      hasteOf(frame).end?.paint(painter, frame, t);
+    },
+  },
+};
+
+/** The held light: its radius, u, the discs it is laid in, a share of that, and each one's alpha. */
+export const HELD_RADIUS = 5.5;
+const HELD_DISCS = [1, 0.8, 0.6, 0.4] as const;
+const HELD_ALPHA = 0.3;
+/** How long it opens for, and how long it takes to go, s. */
+const HELD_OPENS = 0.2;
+const HELD_GOES = 0.3;
+
+/** The held light round `at`, `grown` of its size. */
+function heldLight(painter: SignaturePainter, at: Point, grown: number, alpha: number): void {
+  for (const share of HELD_DISCS) {
+    painter.fillStyle(HOLY_LIGHT, HELD_ALPHA * alpha);
+    painter.fillCircle(at.x, at.y, HELD_RADIUS * share * grown);
+  }
+}
+
+/** Extend Enchantments': the light held at the chest; the next prayer's cast sends it out into the rim. */
+const HELD_LIGHT: OnBodyArt = {
+  paintUnder: none,
+  paintOver(painter, frame) {
+    const whole = frame.reducedMotion || frame.startedAt === null;
+    const grown = whole ? 1 : clamp01((frame.clock - frame.startedAt) / HELD_OPENS);
+    if (grown > 0) {
+      heldLight(painter, chestAt(frame.at, frame.tall), grown, 1);
+    }
+  },
+  bounds(x, y, tall, radius) {
+    const chest = chestAt({ x, y }, tall);
+    return {
+      left: x - radius,
+      top: Math.min(chest.y - HELD_RADIUS, y - radius),
+      right: x + radius,
+      bottom: y + radius,
+    };
+  },
+  end: {
+    seconds: HELD_GOES,
+    paint(painter, frame, t) {
+      const chest = chestAt(frame.at, frame.tall);
+      heldLight(painter, chest, 1, 1 - t);
+      if (frame.spentBy === null || frame.reducedMotion) {
+        return;
+      }
+      const centre = lerpPoint(chest, frame.at, t);
+      const radius = HELD_RADIUS + (frame.radius - 1 - HELD_RADIUS) * t;
+      painter.lineStyle(3, HOLY_LIGHT, 0.35 * (1 - t / 2));
+      painter.strokeCircle(centre.x, centre.y, radius);
+      painter.lineStyle(1.4, HOLY_LIGHT, 0.8 * (1 - t / 2));
+      painter.strokeCircle(centre.x, centre.y, radius);
+    },
+  },
+};
+
 export const HOLY_PIOUS_SIGNATURES: SignatureTable = {
   // Mysticism, the attacks (G1).
   "dervish.mystic-sweep": capped({ impact: reapImpact({ lit: enchanted }) }),
@@ -231,4 +319,14 @@ export const HOLY_PIOUS_SIGNATURES: SignatureTable = {
   // Mysticism, the touches (G2).
   "dervish.rending-touch": capped({ impact: RENDING_IMPACT }),
   "dervish.imbue-health": { impact: IMBUE_IMPACT },
+  // Mysticism, the stances and the charge (G3).
+  "dervish.heart-of-fury": {
+    onBody: steelStance({ teeth: "tooth", edge: SAND_EDGE, elite: false }),
+  },
+  "dervish.pious-haste": capped({ onBody: PIOUS_HASTE, impact: GRAINS_ALONE }),
+  "dervish.pious-fury": capped({
+    onBody: steelStance({ teeth: "tooth", count: 2, edge: SAND_EDGE, elite: false }),
+    impact: GRAINS_ALONE,
+  }),
+  "dervish.extend-enchantments": { onBody: HELD_LIGHT },
 };

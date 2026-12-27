@@ -28,7 +28,16 @@ import {
   teethTips,
   type Tooth,
 } from "./steel-stances.js";
-import { ELITE_GOLD, ENERGY, IRON, overBand, SPARK, WOUND } from "./steel-vocab.js";
+import {
+  ELITE_GOLD,
+  ENERGY,
+  IRON,
+  overBand,
+  SPARK,
+  STEEL,
+  STEEL_EDGE,
+  WOUND,
+} from "./steel-vocab.js";
 
 const STANCES = [
   "warrior.sprint",
@@ -604,6 +613,53 @@ describe("the teeth and the stride under the lines (#5714)", () => {
     // Facing south, the stride slides off the top of the band.
     const behind = stridePlace(onBody(12, { facing: SOUTH }), FEET);
     expect(behind?.back.y).toBeGreaterThan(-1);
+  });
+
+  it("light the teeth and the stride in the `edge` given, the iron outline kept, steel without one (#6037)", () => {
+    const SAND = 0xe0a040;
+    const frame = onBody(12, WALKING);
+    const colours = (edge?: number) =>
+      [
+        marks((painter) => {
+          paintTeeth(painter, frame, FEET, "tooth", false, 1, edge);
+        }),
+        marks((painter) => {
+          paintStride(painter, frame, FEET, false, 1, edge);
+        }),
+      ].map((drawn) => new Set(drawn.map((mark) => mark.colour)));
+    for (const drawn of colours()) {
+      expect(drawn).toEqual(new Set([STEEL, IRON, STEEL_EDGE]));
+    }
+    for (const drawn of colours(SAND)) {
+      expect(drawn).toEqual(new Set([STEEL, IRON, SAND]));
+    }
+  });
+
+  it("lay two teeth half a step to either side of where three have their middle, under the lines all round (#6037)", () => {
+    const frame = onBody(12, { facing: SOUTH });
+    const two = teethTips(frame, FEET, "tooth", 2);
+    const [left, middle, right] = teethTips(frame, FEET, "tooth");
+    const turnOf = (p: Point | undefined) =>
+      p === undefined ? NaN : Math.atan2(p.y - FEET.y, p.x - FEET.x);
+    expect(two).toHaveLength(2);
+    expect(turnOf(two[0])).toBeCloseTo((turnOf(left) + turnOf(middle)) / 2);
+    expect(turnOf(two[1])).toBeCloseTo((turnOf(middle) + turnOf(right)) / 2);
+    for (const facing of EIGHT) {
+      const turned = onBody(12, { facing, tall: FIGURE });
+      const drawn = marks((painter) => {
+        paintTeeth(painter, turned, FEET, "tooth", false, 1, undefined, 2);
+      });
+      const tips = teethTips(turned, FEET, "tooth", 2);
+      expect(spurs(drawn)).toHaveLength(2);
+      for (const tip of tips) {
+        const nearest = Math.min(...points(drawn).map((p) => Math.hypot(p.x - tip.x, p.y - tip.y)));
+        expect(nearest).toBeCloseTo(0);
+      }
+      const over = [...points(drawn), ...tips.flatMap(tick)].filter((p) =>
+        bodies(FIGURE).some((body) => overBand(p, body)),
+      );
+      expect(over).toEqual([]);
+    }
   });
 
   it("hold still or step one way round at a time while the body turns, each place with its one length, and stay under the lines", () => {

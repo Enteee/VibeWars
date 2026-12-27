@@ -5,10 +5,12 @@ import {
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyFrame,
+  onBodyOf,
   type Point,
   signatureOf,
 } from "./skill-signatures.js";
-import { GRAINS_ALONE } from "./holy-pious.js";
+import { GRAINS_ALONE, HELD_RADIUS, SAND_EDGE } from "./holy-pious.js";
 import {
   HOLY_CORE,
   HOLY_EDGE,
@@ -21,10 +23,12 @@ import { answerBloom } from "./holy-worn.js";
 import { AIR_CAP, STILL_FLASH } from "./signature-kit.js";
 import {
   blowOn,
+  bodyArt,
   hit,
   type Mark,
   marks,
   nearCaster,
+  onBody,
   seen,
   strike,
   strikeSent,
@@ -38,7 +42,7 @@ import {
   SAND_GRAIN,
 } from "./steel-scythes.js";
 import { MOTION } from "./steel-swords.js";
-import { chestAt, IRON_DARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
+import { chestAt, IRON, IRON_DARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
 
 const SWEEP = "dervish.mystic-sweep";
 const BANISHING = "dervish.banishing-strike";
@@ -313,5 +317,140 @@ describe("the touches (G2) (#6036)", () => {
     expect(motes(still)).toEqual([]);
     expect(gift(STILL_FLASH - 0.001, { reducedMotion: true })).toEqual(still);
     expect(gift(STILL_FLASH, { reducedMotion: true })).toEqual([]);
+  });
+});
+
+describe("the stances and the charge (G3) (#6037)", () => {
+  const FURY = "dervish.heart-of-fury";
+  const PIOUS_FURY = "dervish.pious-fury";
+  const HASTE = "dervish.pious-haste";
+  const EXTEND = "dervish.extend-enchantments";
+  const worn = (id: string, frame: OnBodyFrame): Mark[] =>
+    marks((painter) => {
+      bodyArt(id).paintUnder(painter, frame);
+      bodyArt(id).paintOver(painter, frame);
+    });
+  const ending = (id: string, frame: OnBodyFrame, t: number): Mark[] =>
+    marks((painter) => {
+      bodyArt(id).end?.paint(painter, frame, t);
+    });
+  /** The colours the lit side of its marks is drawn in, its iron outline aside. */
+  const edges = (drawn: readonly Mark[]): Set<number> =>
+    new Set(
+      drawn.filter((m) => m.name === "strokePoints" && m.colour !== IRON).map((m) => m.colour),
+    );
+  const steel = (drawn: readonly Mark[]): number => inked(drawn, "fillPoints", STEEL).length;
+
+  it("give Heart of Fury three teeth and Pious Fury two, lit in sand, gone in the plain fade", () => {
+    for (const [id, teeth] of [
+      [FURY, 3],
+      [PIOUS_FURY, 2],
+    ] as const) {
+      const drawn = worn(id, onBody(12));
+      expect(steel(drawn), id).toBe(teeth);
+      expect(edges(drawn), id).toEqual(new Set([SAND_EDGE]));
+      const half = ending(id, onBody(16), 0.5);
+      expect(steel(half), id).toBe(teeth);
+      expect(half[0]?.alpha, id).toBeCloseTo(0.5, 5);
+    }
+  });
+
+  it("light Pious Haste's stride in sand, and the run's in Holy's light, worn and fading", () => {
+    const moving = { x: 0, y: -1 };
+    for (const [statusId, colour] of [
+      ["pious-haste", SAND_EDGE],
+      ["pious-haste-run", HOLY_LIGHT],
+    ] as const) {
+      expect(onBodyOf(statusId)?.art, statusId).toBe(signatureOf(HASTE)?.onBody);
+      const drawn = worn(HASTE, onBody(12, { statusId, moving }));
+      expect(steel(drawn), statusId).toBe(2);
+      expect(edges(drawn), statusId).toEqual(new Set([colour]));
+      const fading = ending(HASTE, onBody(16, { statusId, moving }), 0.5);
+      expect(edges(fading), statusId).toEqual(new Set([colour]));
+    }
+  });
+
+  it("shed the grains as the two Pious stances are taken, only when they took an enchantment", () => {
+    const lost = { kind: "status-removed", targetId: "me", statusId: "mystic-vigor" } as const;
+    for (const id of [HASTE, PIOUS_FURY]) {
+      expect(strikeSent(id, [lost])?.casterRemoved, id).toEqual(["mystic-vigor"]);
+      expect(strikeSent(id, []), id).toBeUndefined();
+      const drawn = air(id, reap(0.1, [], { casterRemoved: ["mystic-vigor"] }));
+      expect(inked(drawn, "fillCircle", SAND_GRAIN), id).not.toEqual([]);
+    }
+    expect(signatureOf(FURY)?.impact).toBeUndefined();
+  });
+
+  const FEET: Point = { x: 200, y: 300 };
+  const TALL = 14;
+  const HEART = chestAt(FEET, TALL);
+  const discs = (drawn: readonly Mark[]): Mark[] => inked(drawn, "fillCircle", HOLY_LIGHT);
+  const rings = (drawn: readonly Mark[]): Mark[] => inked(drawn, "strokeCircle", HOLY_LIGHT);
+  const radiusOf = (mark: Mark | undefined): number =>
+    mark === undefined ? 0 : Math.max(...mark.points.map((p) => p.x)) - middle(mark).x;
+
+  it("hold Extend Enchantments' light at the chest, four discs inside the wash, open in 0.2 s", () => {
+    const whole = discs(worn(EXTEND, onBody(12)));
+    expect(whole).toHaveLength(4);
+    for (const disc of whole) {
+      expect(middle(disc).x).toBeCloseTo(HEART.x, 5);
+      expect(middle(disc).y).toBeCloseTo(HEART.y, 5);
+      expect(disc.alpha).toBeCloseTo(0.3, 5);
+    }
+    expect(whole.map(radiusOf).map((r) => Math.round(r * 10) / 10)).toEqual([5.5, 4.4, 3.3, 2.2]);
+    expect(HELD_RADIUS).toBeLessThan(14 - 3.5);
+    for (const [clock, radius] of [
+      [10.1, HELD_RADIUS / 2],
+      [10.2, HELD_RADIUS],
+    ] as const) {
+      expect(radiusOf(discs(worn(EXTEND, onBody(clock)))[0])).toBeCloseTo(radius, 5);
+    }
+    expect(discs(worn(EXTEND, onBody(10, { reducedMotion: true })))).toEqual(whole);
+    expect(discs(worn(EXTEND, onBody(10, { startedAt: null })))).toEqual(whole);
+  });
+
+  it("send it out into the rim when a prayer spent it, sliding from the chest to the feet", () => {
+    const spent = onBody(12, { spentBy: "dervish.mystic-vigor" });
+    expect(bodyArt(EXTEND).end?.seconds).toBe(0.3);
+    for (const [t, radius, centre] of [
+      [0, HELD_RADIUS, HEART],
+      [1, 13, FEET],
+    ] as const) {
+      const drawn = rings(ending(EXTEND, spent, t));
+      expect(drawn).toHaveLength(2);
+      for (const ring of drawn) {
+        expect(radiusOf(ring)).toBeCloseTo(radius, 5);
+        expect(middle(ring).x).toBeCloseTo(centre.x, 5);
+        expect(middle(ring).y).toBeCloseTo(centre.y, 5);
+      }
+    }
+    expect(discs(ending(EXTEND, spent, 0.5))[0]?.alpha).toBeCloseTo(0.15, 5);
+  });
+
+  it("fade it in place when it ran out, and spent too under reduced motion", () => {
+    for (const at of [{}, { spentBy: "dervish.mystic-vigor", reducedMotion: true }]) {
+      const drawn = ending(EXTEND, onBody(20, at), 0.5);
+      expect(rings(drawn)).toEqual([]);
+      expect(discs(drawn)).toHaveLength(4);
+      for (const disc of discs(drawn)) {
+        expect(middle(disc).y).toBeCloseTo(HEART.y, 5);
+        expect(disc.alpha).toBeCloseTo(0.15, 5);
+      }
+    }
+  });
+
+  it("keep the held light inside its bounds, worn and ending", () => {
+    const box = bodyArt(EXTEND).bounds(FEET.x, FEET.y, TALL, 14);
+    const spent = onBody(12, { spentBy: "dervish.mystic-vigor" });
+    const drawn = [
+      ...worn(EXTEND, onBody(12)),
+      ...[0, 0.5, 1].flatMap((t) => ending(EXTEND, spent, t)),
+    ];
+    for (const p of drawn.flatMap((mark) => mark.points)) {
+      expect(p.x).toBeGreaterThanOrEqual(box.left);
+      expect(p.x).toBeLessThanOrEqual(box.right);
+      expect(p.y).toBeGreaterThanOrEqual(box.top);
+      expect(p.y).toBeLessThanOrEqual(box.bottom);
+    }
   });
 });

@@ -20,6 +20,9 @@
  * - **The bead**: a blue diamond in a steel collar on the charge's side.
  * - **The elite's hairline**: board A's gold line along the elite's marks.
  *
+ * The Dervish's stances (#6037, `holy-pious.ts`) are the stride and the
+ * teeth again: their lit side in her own colour, and Pious Fury's teeth two.
+ *
  * Taken, one pale ring leaves the band. Run out, replaced or stripped, the
  * marks fade; spent by a use (`spentBy`) or a swing (`endedBySwing`), they
  * are thrown forward along `facing` off a six-point spark at the band's
@@ -128,8 +131,20 @@ const TOOTH_SHAPE: Readonly<Record<Tooth, { readonly long: number; readonly half
 /** The claw's hook at its tip, rad. */
 const CLAW_HOOK = 0.16;
 
+/** How many teeth a stance has: three round `TEETH_TURN`, or two at half a step to either side of it. */
+export type TeethCount = 2 | 3;
+/** Where each tooth of a count sits, in `TEETH_APART` steps off the middle. */
+const TEETH_STEPS: Readonly<Record<TeethCount, readonly number[]>> = {
+  2: [-0.5, 0.5],
+  3: [-1, 0, 1],
+};
+
 /** A stance's marks in the band, and whether it is elite (the gold hairline along them). */
 export interface SteelStance {
+  /** The colour of the stride's and the teeth's lit side; `STEEL_EDGE` unless set. */
+  readonly edge?: number;
+  /** How many teeth it has; three unless set. */
+  readonly count?: TeethCount;
   readonly stride?: true;
   readonly charge?: ChargeShape;
   readonly teeth?: Tooth;
@@ -329,11 +344,17 @@ export interface TeethPlace {
 }
 
 /** The corners of the teeth of `tooth` round feet `at` laid off `place`, and the box round each tip. */
-function teethPoints(frame: OnBodyFrame, at: Point, tooth: Tooth, place: TeethPlace): Point[] {
+function teethPoints(
+  frame: OnBodyFrame,
+  at: Point,
+  tooth: Tooth,
+  place: TeethPlace,
+  count: TeethCount,
+): Point[] {
   const { half } = TOOTH_SHAPE[tooth];
   const base = frame.radius + TOOTH_BASE;
   const tip = base + place.long;
-  return [-1, 0, 1].flatMap((index) => {
+  return TEETH_STEPS[count].flatMap((index) => {
     const out = (off: number, far: number) =>
       step(at, turn(place.facing, TEETH_TURN + index * TEETH_APART + off), far);
     const head = tooth === "block" ? [out(-half * 1.25, tip), out(half * 1.25, tip)] : [];
@@ -358,9 +379,14 @@ const teethPlaces = new Map<string, { readonly place: TeethPlace | undefined }>(
  * Each place round the band has its one length, so a turning body's teeth
  * shorten or stop, never shrink and spring back.
  */
-export function teethPlace(frame: OnBodyFrame, at: Point, tooth: Tooth): TeethPlace | undefined {
+export function teethPlace(
+  frame: OnBodyFrame,
+  at: Point,
+  tooth: Tooth,
+  count: TeethCount = 3,
+): TeethPlace | undefined {
   const facing = snapped(frame.facing);
-  const key = `${tooth} ${String(facing.x)} ${String(facing.y)}`;
+  const key = `${tooth} ${String(count)} ${String(facing.x)} ${String(facing.y)}`;
   return kept(teethPlaces, frame, at, key, () => {
     const bodies = meleeBodies(frame);
     const full = TOOTH_SHAPE[tooth].long;
@@ -373,7 +399,7 @@ export function teethPlace(frame: OnBodyFrame, at: Point, tooth: Tooth): TeethPl
     for (const centre of towardBottom(turn(facing, TEETH_TURN))) {
       const laid = turn(centre, -TEETH_TURN);
       const clears = (long: number) =>
-        clearOf(teethPoints(frame, at, tooth, { facing: laid, long }), bodies);
+        clearOf(teethPoints(frame, at, tooth, { facing: laid, long }, count), bodies);
       // The shortest first: where even it crosses, no length here clears.
       if (!clears(shortest)) {
         continue;
@@ -387,13 +413,14 @@ export function teethPlace(frame: OnBodyFrame, at: Point, tooth: Tooth): TeethPl
   });
 }
 
-/** The stride: two spurs on the band's back along `moving`, or one folded behind `facing` standing. */
+/** The stride: two spurs on the band's back along `moving`, or one folded behind `facing` standing, lit in `edge`. */
 export function paintStride(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   at: Point,
   elite: boolean,
   alpha: number,
+  edge = STEEL_EDGE,
 ): void {
   const place = stridePlace(frame, at);
   if (place === undefined) {
@@ -413,7 +440,7 @@ export function paintStride(
     painter.fillPoints(spur, true);
     painter.lineStyle(SPUR_OUTLINE, IRON, alpha);
     painter.strokePoints(spur, true);
-    stroke(painter, [left, tip, right], SPUR_EDGE, STEEL_EDGE, (index === 0 ? 1 : 0.7) * alpha);
+    stroke(painter, [left, tip, right], SPUR_EDGE, edge, (index === 0 ? 1 : 0.7) * alpha);
     if (elite && index === 0) {
       stroke(painter, [left, tip, right], ELITE_WIDTH, ELITE_GOLD, alpha);
     }
@@ -476,7 +503,7 @@ function plateOf(
   painter.strokePoints(points, true);
 }
 
-/** The teeth: three of `tooth` off the band's front, the middle gold-haired on an elite. They hold still. */
+/** The teeth: `count` of `tooth` off the band's front, lit in `edge`, the middle gold-haired on an elite. They hold still. */
 export function paintTeeth(
   painter: SignaturePainter,
   frame: OnBodyFrame,
@@ -484,15 +511,17 @@ export function paintTeeth(
   tooth: Tooth,
   elite: boolean,
   alpha: number,
+  edge = STEEL_EDGE,
+  count: TeethCount = 3,
 ): void {
-  const place = teethPlace(frame, at, tooth);
+  const place = teethPlace(frame, at, tooth, count);
   if (place === undefined) {
     return;
   }
   const { half } = TOOTH_SHAPE[tooth];
   const base = frame.radius + TOOTH_BASE;
   const tip = base + place.long;
-  for (let index = -1; index <= 1; index += 1) {
+  for (const index of TEETH_STEPS[count]) {
     const angle = TEETH_TURN + index * TEETH_APART;
     const out = (off: number, far: number) => step(at, turn(place.facing, angle + off), far);
     if (tooth === "block") {
@@ -503,7 +532,7 @@ export function paintTeeth(
         out(half, base),
       ];
       plateOf(painter, head, STEEL, alpha);
-      stroke(painter, head.slice(1, 3), SPUR_OUTLINE, STEEL_EDGE, alpha);
+      stroke(painter, head.slice(1, 3), SPUR_OUTLINE, edge, alpha);
     } else {
       const point = out(tooth === "claw" ? CLAW_HOOK : 0, tip);
       const left = out(-half, base);
@@ -514,7 +543,7 @@ export function paintTeeth(
         alpha,
       );
       const heavy = tooth === "heavy";
-      stroke(painter, [left, point], heavy ? 0.8 : 0.6, heavy ? STEEL : STEEL_EDGE, alpha);
+      stroke(painter, [left, point], heavy ? 0.8 : 0.6, heavy ? STEEL : edge, alpha);
       if (tooth === "claw") {
         star(painter, point, 1.3, SPARK, 0.95 * alpha);
       }
@@ -525,14 +554,19 @@ export function paintTeeth(
   }
 }
 
-/** The three teeth's tips round feet `at`, as placed: where board K's drill lights them (#5616). */
-export function teethTips(frame: OnBodyFrame, at: Point, tooth: Tooth): Point[] {
-  const place = teethPlace(frame, at, tooth);
+/** The teeth's tips round feet `at`, as placed: where board K's drill lights them (#5616). */
+export function teethTips(
+  frame: OnBodyFrame,
+  at: Point,
+  tooth: Tooth,
+  count: TeethCount = 3,
+): Point[] {
+  const place = teethPlace(frame, at, tooth, count);
   if (place === undefined) {
     return [];
   }
   const far = frame.radius + TOOTH_BASE + place.long;
-  return [-1, 0, 1].map((index) =>
+  return TEETH_STEPS[count].map((index) =>
     step(at, turn(place.facing, TEETH_TURN + index * TEETH_APART), far),
   );
 }
@@ -646,10 +680,10 @@ function paintBandMarks(
   alpha: number,
 ): void {
   if (stance.stride === true) {
-    paintStride(painter, frame, at, stance.elite, alpha);
+    paintStride(painter, frame, at, stance.elite, alpha, stance.edge);
   }
   if (stance.teeth !== undefined) {
-    paintTeeth(painter, frame, at, stance.teeth, stance.elite, alpha);
+    paintTeeth(painter, frame, at, stance.teeth, stance.elite, alpha, stance.edge, stance.count);
   }
   if (stance.charge !== undefined) {
     paintCharge(painter, frame, at, stance.charge, stance.elite, alpha);
