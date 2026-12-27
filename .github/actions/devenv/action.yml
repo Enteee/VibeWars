@@ -36,7 +36,7 @@ runs:
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: ${{ runner.temp }}/nix-archives
-        key: nix-archive-5bb6a3b3-2.24.12-${{ runner.arch }}
+        key: nix-archive-5bb6a3b3-2.24.12-${{ runner.arch }}-fb80f844a3a3
 
     - name: Fetch the Nix archive
       if: steps.nix-archive.outputs.cache-hit != 'true'
@@ -64,6 +64,22 @@ runs:
           rm -f "$ARCHIVES/$file"
           exit 1
         fi
+
+    # Nothing upstream verifies this tarball, so its hash is pinned here (#5803),
+    # and checked on a cache hit too. A bump of nix_version or the action redoes
+    # both hashes and the x86_64 prefix in the cache key.
+    - name: Check the Nix archive
+      shell: bash
+      env:
+        ARCHIVES: ${{ runner.temp }}/nix-archives
+      run: |
+        case "$(uname -m)" in
+          x86_64) system=x86_64-linux; sha256=fb80f844a3a39ac33eeb3f4b7e9eb6f7d6f207002b9e5eeecc66afec2d89bd0f ;;
+          aarch64) system=aarch64-linux; sha256=6f42ced414f1f6cbf8fd26d58c3e5d2b487b2fc4f6c0b54ee11044a671555bae ;;
+          *) echo "::error::no Nix archive for $(uname -m)"; exit 1 ;;
+        esac
+        file="$ARCHIVES/nix-2.24.12-$system.tar.zstd"
+        echo "$sha256  $file" | sha256sum -c - || { sha256sum "$file"; rm -f "$file"; exit 1; }
 
     - uses: nixbuild/nix-quick-install-action@5bb6a3b3abe66fd09bbf250dce8ada94f856a703 # v30
       with:

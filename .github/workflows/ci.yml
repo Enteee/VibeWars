@@ -41,6 +41,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         # full tree: prettier and markdownlint cover docs/art (#6062)
         timeout-minutes: 10
+        with:
+          persist-credentials: false
 
       # The one job that saves the Nix store cache; the others restore it.
       - uses: ./.github/actions/devenv
@@ -87,6 +89,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         # full tree: prettier and markdownlint cover docs/art (#6062)
         timeout-minutes: 10
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/devenv
 
       # Keyed on the commit so every run saves; prettier skips only a file
@@ -136,6 +140,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          persist-credentials: false
           # docs/art is 869 MB this job never reads (#6062)
           sparse-checkout: |
             /*
@@ -157,6 +162,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          persist-credentials: false
           # docs/art is 869 MB this job never reads (#6062)
           sparse-checkout: |
             /*
@@ -210,6 +216,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 4
         with:
+          persist-credentials: false
           # docs/art is 869 MB this job never reads (#6062)
           sparse-checkout: |
             /*
@@ -266,6 +273,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          persist-credentials: false
           # docs/art is 869 MB this job never reads (#6062)
           sparse-checkout: |
             /*
@@ -361,6 +369,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         timeout-minutes: 10
         with:
+          persist-credentials: false
           # docs/art is 869 MB this job never reads (#6062)
           sparse-checkout: |
             /*
