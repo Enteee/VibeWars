@@ -171,11 +171,33 @@ export const etherGlyphVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The pick-up: the glyph flashing out as it is spent (`spentBy` non-null),
-   * a ring leaving the feet at `k` 0..1, 22 u, 250 ms, as RESTORATION_BEAT.
+   * The front half of a ring out, silver on a hem, `r` units, screen angles
+   * 0 to π (the half toward the viewer): a mark that is drawn over the body
+   * and must not cross it. @param {Pt} b @param {number} r @param {number} [a]
+   */
+  const frontArc = (b, r, a = 1) => {
+    const half = (
+      /** @type {number} */ rr,
+      /** @type {string} */ stroke,
+      /** @type {number} */ w,
+      /** @type {number} */ o,
+    ) =>
+      `<path d="M${f(b[0] + rr)} ${f(b[1])}A${f(rr)} ${f(rr)} 0 0 1 ${f(b[0] - rr)} ${f(b[1])}" fill="none" stroke="${stroke}" stroke-width="${f(u(w))}" stroke-opacity="${f(o)}" stroke-linecap="round"/>`;
+    return (
+      half(u(r), ETHER.hem, 2.4, 0.45 * a) +
+      half(u(r), ETHER.silver, 1.3, 0.9 * a) +
+      half(u(r) - u(1), ETHER.core, 0.5, 0.85 * a)
+    );
+  };
+
+  /**
+   * The pick-up: the glyph flashing out as it is spent (`spentBy` non-null).
+   * An OnBodyEnd paints over the body, so only the FRONT arc of the ring is
+   * drawn: it leaves the feet at `k` 0..1, 8 to 22 u, 250 ms, the lower half
+   * of RESTORATION_BEAT's ring, and never crosses the legs.
    * @param {Pt} b @param {number} k
    */
-  const pickUp = (b, k) => K.ringOut(feet(b), 8 + 14 * k, 1 - k * 0.6);
+  const pickUp = (b, k) => frontArc(feet(b), 8 + 14 * k, 1 - k * 0.6);
 
   // ---- the attunements: the tinted light on the one sash -------------------------------
 

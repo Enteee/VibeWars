@@ -204,7 +204,7 @@ const rows = [];
           ally(trio[1] ?? L, 0.9, under(K.glyph5(trio[1] ?? L, "sealed"))),
           wear(
             ele(trio[2] ?? L, [120, 40], rnd, 0.3),
-            under(K.glyph5(trio[2] ?? L, "sealed", 0, 1, 0.5) + K.pickUp(trio[2] ?? L, 0.5)),
+            mark(K.pickUp(trio[2] ?? L, 0.5), K.glyph5(trio[2] ?? L, "sealed", 0, 1, 0.5)),
           ),
         ],
       }),
@@ -229,7 +229,7 @@ const rows = [];
     captions: [
       "laid: the glyph is the storage ribbon on the feet ellipse, and the five new glyphs are told apart by the STRUCTURE of the rings (here Sacrifice's notch), not by a 2-3 px mark. Worn: the storage sash with a light in the element's colour",
       "tied: a conjure is the ribbon knotted at the weapon hand, two short tails, the hem in the element's colour (Frost's teal). Picked up: Second Wind pulls the sash off; it rises off the chest under a gold hem, beads fall in, the bloom opens",
-      "the three real moments of a glyph: laid (the 1 s ETHER_CAST, rings drawing in from the centre), lying (onBody on the status clock), picked up (spentBy non-null: a ring flashes out from the feet, 22 u, 250 ms). A run-out is the 400 ms fade",
+      "the three real moments of a glyph: laid (the 1 s ETHER_CAST, rings drawing in), lying (onBody on the status clock), picked up (spentBy non-null: a ring's front arc flashes out before the feet, 22 u, 250 ms). A run-out is the 400 ms fade",
       "the tint rule: the element goes in ONE place per worn mark and nowhere else. The attunement's light (fire, water, air, earth on one sash), the conjure's hem. Ribbon, beads, rings and bloom stay Ether silver; help is a gold hem, harm a red one",
     ],
   });
@@ -247,7 +247,7 @@ const rows = [];
       scene({ actors: [ally(E, 0.9, under(K.glyph5(E, "sealed"))), plain(FOE)] }),
       scene({
         actors: [
-          wear(ele(E, FOE, rnd, 0.25), under(K.glyph5(E, "sealed", 0, 1, 0.5) + K.pickUp(E, 0.45))),
+          wear(ele(E, FOE, rnd, 0.25), mark(K.pickUp(E, 0.45), K.glyph5(E, "sealed", 0, 1, 0.5))),
           plain(FOE),
         ],
       }),
@@ -256,7 +256,7 @@ const rows = [];
     captions: [
       "the cast, 1 s: the Ether cast on the hand, and under the feet the rings draw themselves in from the centre over the first 0.6 s. Five Energy. Nothing on the foe, no sky",
       "worn: SEALED. The outer ring is one thick closed band, 2.4 u where the other glyphs' are 1.3, with a thin inner ring and no marks at all: nothing gets through it. It has nothing to turn, so it is the one glyph that is still",
-      "picked up: the protected spell starts and the glyph is spent at once (simulation spends every glyph as the spell starts). spentBy is its own id: the band thins and a ring flashes out from the feet, 22 u, 250 ms, while the spell casts on",
+      "picked up: the protected spell starts and the glyph is spent at once (simulation spends every glyph as the spell starts). spentBy is its own id: the band thins and a ring's front arc flashes out from the feet, 22 u, 250 ms, while the spell casts on",
       "the end: at 15 s with no spell cast, spentBy null: the band thins to 0.35 and fades over 400 ms, no flash. A glyph replaced by another glyph sends no message and looks the same. The interrupt it refuses shows nothing: cut",
     ],
   });
@@ -276,14 +276,14 @@ const rows = [];
         actors: [
           wear(
             ele(E, FOE, rnd, 1, { cast: undefined }),
-            under(K.glyph5(E, "notched", 0.3, 1, 0.5) + K.pickUp(E, 0.6)),
+            mark(K.pickUp(E, 0.6), K.glyph5(E, "notched", 0.3, 1, 0.5)),
           ),
           plain(FOE),
         ],
       }),
       scene({
         actors: [
-          wear(ally(E, 0.9), under(K.glyph5(E, "notched", 0.5, 1, 0.4) + K.pickUp(E, 0.8))),
+          wear(ally(E, 0.9), mark(K.pickUp(E, 0.8), K.glyph5(E, "notched", 0.5, 1, 0.4))),
           plain(FOE),
         ],
       }),
@@ -317,7 +317,7 @@ const rows = [];
         actors: [
           wear(
             ele(E, FOE, rnd, 0.35, { elite: true }),
-            under(K.glyph5(E, "triple", 0, 1, 0.5) + K.pickUp(E, 0.5)),
+            mark(K.pickUp(E, 0.5), K.glyph5(E, "triple", 0, 1, 0.5)),
           ),
           plain(FOE),
         ],
@@ -347,7 +347,7 @@ const rows = [];
         actors: [
           wear(
             ele(E, FOE, rnd, 1, { cast: undefined }),
-            under(K.glyph5(E, "poured", 0, 1, 0.5) + K.pickUp(E, 0.6)),
+            mark(K.pickUp(E, 0.6), K.glyph5(E, "poured", 0, 1, 0.5)),
           ),
           plain(FOE),
         ],
@@ -381,7 +381,7 @@ const rows = [];
       }),
       scene({
         actors: [
-          wear(ele(E, FOE, rnd, 0.3), under(K.glyph5(E, "ticked", 0.4, 1, 0.5) + K.pickUp(E, 0.5))),
+          wear(ele(E, FOE, rnd, 0.3), mark(K.pickUp(E, 0.5), K.glyph5(E, "ticked", 0.4, 1, 0.5))),
           plain(FOE),
         ],
       }),
@@ -390,7 +390,7 @@ const rows = [];
       "the cast, 1 s: the rings drawing in, the ticks coming after the rings as the marks do on the storage glyphs",
       "worn: TICKED. Ten ticks from the outer ring in past the inner, a cog of ten, never counting down: charges are not in the wire status, so the tenth spell and the first look the same. The ticks turn with the glyph, a sixth of a turn in 8 s",
       "a spell cast on it: a Fire spell lands on the foe, the +2 is the spell's. The glyph does not change: nothing is spent until the tenth, and the first nine spends send nothing of their own",
-      "picked up, the tenth: the status expires under the CAST SPELL's id, a Fire, Water, Air or Earth id, never its own; any non-null spentBy is the pick-up, the same flash. The run-out at 25 s is the fade",
+      "picked up, the tenth: the status expires under the CAST SPELL's id, any spell's (countSpellStarted counts every spell), never its own; any non-null spentBy is the pick-up, the same flash. The run-out at 25 s is the fade",
     ],
   });
 }
@@ -581,7 +581,7 @@ const extraRow = (ri, title, extras) => {
             plain(FOE),
           ],
         }),
-        "the beat: a Fire spell cast under Fire Attunement (left): impact under its id, energy true. The chest pulses, the light flares wide, four silver beads fall into the head. Right, Elemental Attunement's beat (storage): same sash, a white light",
+        "the beat: a Fire spell under Fire Attunement (left): impact under its id, energy and no hit: energyOnly. The chest pulses, the light flares wide, four beads fall into the head. Right, Elemental Attunement's (storage): same sash, white light",
         STUDY,
       ],
       [
@@ -842,7 +842,7 @@ const extraRow = (ri, title, extras) => {
             plain(FOE),
           ],
         }),
-        "the release: impact under its id at the caster, energy true, healed, removedIds. The sash rises off the chest under a gold hem and fades, beads fall into the head, the bloom opens on the chest. Every shed mark ends under releasedBy",
+        "the release: impact at the caster, energyOnly: beads on energy, bloom on a healed hit (none at full Health), lift on releasedBy, one per body. The sash rises off under a gold hem and fades, beads fall into the head, the bloom opens on the chest",
         STUDY,
       ],
       [
@@ -1062,7 +1062,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    "pick-up ring 8 to 22 u in 250 ms · light a fifth of the sash, 4 s there and back · knot 2.8 u, tails 10 u, hem tinted · blow ring 5 to 14 u · release: sash lifts 6 u, bloom 40, four beads in · run-out fade 400 ms",
+    "pick-up front arc 8 to 22 u in 250 ms · light a fifth of the sash, 4 s there and back · knot 2.8 u, tails 10 u, hem tinted · blow ring 5 to 14 u · release: sash lifts 6 u, bloom 40, four beads in · run-out fade 400 ms",
     10,
     C.inkDim,
   ) +
