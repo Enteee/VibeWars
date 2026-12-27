@@ -203,17 +203,18 @@ export function filletPoints(brow: Point, radius: number): Point[] {
   return points;
 }
 
-/** A soft line through `points`: a faint glow, `width` px of light, a white heart. */
+/** A soft line through `points`: a faint glow, `width` px of light in `tone`, a white heart. */
 function softBand(
   painter: SignaturePainter,
   points: readonly Point[],
   width: number,
   heart: number,
   lit: number,
+  tone = HOLY_LIGHT,
 ): void {
   painter.lineStyle(width * 2.2, HOLY_GLOW, 0.22 * lit);
   painter.strokePoints(points, false);
-  painter.lineStyle(width, HOLY_LIGHT, 0.9 * lit);
+  painter.lineStyle(width, tone, 0.9 * lit);
   painter.strokePoints(points, false);
   painter.lineStyle(heart, HOLY_CORE, 0.95 * lit);
   painter.strokePoints(points, false);
@@ -312,8 +313,14 @@ export function veilPoints(centre: Point, radius: number): Point[] {
   return points;
 }
 
-/** The veil over the body at `centre`, `lit` 0..1: the pale cap and its lit hem. */
-export function veil(painter: SignaturePainter, centre: Point, radius: number, lit: number): void {
+/** The veil over the body at `centre`, `lit` 0..1: the pale cap and its lit hem, in `hem`. */
+export function veil(
+  painter: SignaturePainter,
+  centre: Point,
+  radius: number,
+  lit: number,
+  hem = HOLY_LIGHT,
+): void {
   if (lit <= 0) {
     return;
   }
@@ -323,7 +330,7 @@ export function veil(painter: SignaturePainter, centre: Point, radius: number, l
   const first = points[0];
   const last = points[points.length - 1];
   if (first !== undefined && last !== undefined) {
-    softBand(painter, [last, first], HEM_WIDTH, FILLET_HEART, lit);
+    softBand(painter, [last, first], HEM_WIDTH, FILLET_HEART, lit, hem);
   }
 }
 

@@ -6,7 +6,8 @@
  *
  * Each zeal lays the **wash**: the rim lit from inside, no heart, no edge and
  * nothing past it. Washes sum, so how many she wears reads as brightness: one
- * wash, painted by the first zeal on her for all of them, under every tell.
+ * wash, painted by the first zeal on her for all of them, under every tell; the
+ * four guards (`holy-avatars.ts`) lay theirs in the same sum.
  * Which she wears is the **tell**, a small gold mark in a slot of its own on
  * the lower half of the rim, fixed in view: the tongue (harm goes out), the
  * bead (energy comes back), the bar (health comes back) and the hollow
@@ -75,7 +76,12 @@ function washLight(share: number): number {
 }
 
 /** The wash of `zeals` zeals in one round `body`, `grown` 0..1 in from the rim: as bright as one laid over the other. */
-function paintWash(painter: SignaturePainter, body: Body, grown: number, zeals: number): void {
+export function paintWash(
+  painter: SignaturePainter,
+  body: Body,
+  grown: number,
+  zeals: number,
+): void {
   const ring = (WASH_IN * scaleOf(body) * grown) / WASH_RINGS;
   for (let index = 0; index < WASH_RINGS; index += 1) {
     const light = 1 - (1 - WASH_ALPHA * washLight(index / WASH_RINGS)) ** zeals;
@@ -117,6 +123,15 @@ export const TELLS = {
 } as const satisfies Record<string, Tell>;
 export type ZealId = keyof typeof TELLS;
 
+/** The Mysticism enchantments with no slot, whose washes sum with the zeals' (`holy-avatars.ts`, #6034). */
+export const GUARDS = [
+  "vow-of-silence",
+  "intimidating-aura",
+  "faithful-intervention",
+  "watchful-intervention",
+] as const;
+export type GuardId = (typeof GUARDS)[number];
+
 /** A body as a zeal lies on it. */
 type Body = Pick<OnBodyFrame, "at" | "radius">;
 
@@ -129,7 +144,7 @@ export function slotAt(body: Body, id: ZealId): Point {
 }
 
 /** One piece where it lies: its middle, the way out of the body, and the body's scale. */
-interface Place {
+export interface Place {
   readonly at: Point;
   readonly angle: number;
   readonly scale: number;
@@ -180,7 +195,7 @@ const BEAD = 0.9;
 const HOLLOW = 1;
 const HOLLOW_LINE = 0.6;
 /** A bar's width and half its length without its round ends, u: 2.6 u over all. */
-const BAR = 1;
+export const BAR = 1;
 const BAR_HALF = 0.8;
 /** How far a soft halo reaches past a piece, and its light. */
 const HALO = 1.5;
@@ -192,6 +207,23 @@ export const FLARE_MOST = 2.1;
 const FLARE_ALPHA = 0.6;
 /** A flare's white core, pieces. */
 const FLARE_CORE = 0.6;
+
+/** A bar where it lies, `half` u each way without its round ends: its gold and its halo in `tone`. */
+export function paintBar(
+  painter: SignaturePainter,
+  place: Place,
+  half: number,
+  tone: number,
+  alpha: number,
+): void {
+  const ends = [from(place, 0, -half), from(place, 0, half)];
+  stroke(painter, ends, BAR * 1.8 * place.scale, HOLY_LIGHT, HALO_ALPHA * alpha);
+  stroke(painter, ends, BAR * place.scale, tone, PIECE_ALPHA * alpha);
+  painter.fillStyle(tone, PIECE_ALPHA * alpha);
+  for (const end of ends) {
+    painter.fillCircle(end.x, end.y, (BAR / 2) * place.scale);
+  }
+}
 
 /** A piece's gold and its halo in `tone`, its flare, and how far out its seat is full, u, round a point `out` u off. */
 interface PieceLook {
@@ -248,13 +280,7 @@ const PIECES: Readonly<Record<Piece, PieceLook>> = {
   bar: {
     seat: { reach: BAR_HALF + BAR / 2, out: 0 },
     paint(painter, place, tone, alpha) {
-      const ends = [from(place, 0, -BAR_HALF), from(place, 0, BAR_HALF)];
-      stroke(painter, ends, BAR * 1.8 * place.scale, HOLY_LIGHT, HALO_ALPHA * alpha);
-      stroke(painter, ends, BAR * place.scale, tone, PIECE_ALPHA * alpha);
-      painter.fillStyle(tone, PIECE_ALPHA * alpha);
-      for (const end of ends) {
-        painter.fillCircle(end.x, end.y, (BAR / 2) * place.scale);
-      }
+      paintBar(painter, place, BAR_HALF, tone, alpha);
     },
     flare: {
       reach: BAR_HALF + (BAR / 2) * FLARE_HALO,
@@ -374,16 +400,25 @@ function grownOf({ clock, reducedMotion, wornStartedAt }: OnBodyFrame, id: strin
   return reducedMotion || startedAt === null ? 1 : clamp01((clock - startedAt) / GROW_SECONDS);
 }
 
-/** Whether status `id` is a zeal. */
-const isZeal = (id: string): id is ZealId => Object.hasOwn(TELLS, id);
+/** How far the mark of worn `id` is lit, 0..1: late in the wash's growing. */
+export const litOf = (frame: OnBodyFrame, id: string): number =>
+  clamp01((grownOf(frame, id) - TELL_FROM) / (1 - TELL_FROM));
 
-/** The one wash of every zeal on the body, painted by the first in paint order; one of its own past its end lays none. */
-function paintSummed(painter: SignaturePainter, frame: OnBodyFrame, own: ZealId): void {
-  const zeals = frame.worn.filter(isZeal);
-  if (zeals[0] !== own) {
+/** Whether status `id` lays a wash: a zeal's or a guard's. */
+const washes = (id: string): id is ZealId | GuardId =>
+  Object.hasOwn(TELLS, id) || GUARDS.some((guard) => guard === id);
+
+/** The one wash of every zeal and guard on the body, painted by the first in paint order; one of its own past its end lays none. */
+export function paintSummed(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  own: ZealId | GuardId,
+): void {
+  const washed = frame.worn.filter(washes);
+  if (washed[0] !== own) {
     return;
   }
-  const grown = zeals.filter((id) => id !== own || holds(frame)).map((id) => grownOf(frame, id));
+  const grown = washed.filter((id) => id !== own || holds(frame)).map((id) => grownOf(frame, id));
   const sum = grown.reduce((all, one) => all + one, 0);
   paintWash(painter, frame, Math.max(0, ...grown), sum);
 }
@@ -395,8 +430,7 @@ function wornArt(id: ZealId): OnBodyArt {
     paintOver(painter, frame) {
       paintSummed(painter, frame, id);
       if (holds(frame)) {
-        const lit = (grownOf(frame, id) - TELL_FROM) / (1 - TELL_FROM);
-        paintTell(painter, frame, id, clamp01(lit));
+        paintTell(painter, frame, id, litOf(frame, id));
       }
     },
     bounds: bodyBounds(1, 4),
@@ -495,14 +529,13 @@ const STRIKES: Gift = {
 };
 /** Mystic Corruption's end: Disease lifting off each body it left. */
 const CURES: Gift = { on: (hit) => hit.removedIds.includes("disease"), air: smudgeLift };
-/** Health to her: the bloom on her chest. */
-const HEALS: Gift = {
-  on: (hit) => hit.healed > 0,
-  air(painter, frame, hit) {
-    const k = frame.reducedMotion ? 1 : (2 * frame.age) / HEAL_SECONDS;
-    bloom(painter, chestOf(hit), k, 1, answerBloom(hit.healedFor));
-  },
-};
+/** The bloom on `hit`'s chest for the health it got. */
+export function healBloom(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const k = frame.reducedMotion ? 1 : (2 * frame.age) / HEAL_SECONDS;
+  bloom(painter, chestOf(hit), k, 1, answerBloom(hit.healedFor));
+}
+/** Health to her. */
+const HEALS: Gift = { on: (hit) => hit.healed > 0, air: healBloom };
 const PAYS: Gift = { energy: true };
 /** Pious Renewal's end gives both. */
 const RENEWS: Gift = { ...HEALS, ...PAYS };

@@ -1036,7 +1036,8 @@ const STEPPED: Partial<ImpactFrame> = {
  * opens only under a foe knocked down (#6045); Signet of Pious Light gives only
  * what it spent (#6018); the zeals burst only on their own cast, and Pious
  * Renewal gives only Energy or Health (#6019), as the engines do (#6020); a
- * god answers only with what it gave or took (#6032).
+ * god answers only with what it gave or took (#6032), an intervention only with
+ * what its end healed (#6034).
  */
 const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "assassin.flashing-blades": { caster: { x: 270, y: 279 }, casterFeet: { x: 270, y: 300 } },
@@ -1080,6 +1081,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "dervish.enchanted-haste": { casterRemoved: ["poison"] },
   "dervish.dwaynas-touch": { hits: [hit({ healed: 1 })] },
   "dervish.eremites-zeal": { energy: true },
+  "dervish.faithful-intervention": { hits: [hit({ healed: 1, at: { x: 200, y: 281 } })] },
   "dervish.grenths-fingers": { casterApplied: ["grenths-fingers"] },
   "dervish.grenths-grasp": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.guiding-hands": { casterRemoved: ["blind"] },
@@ -1097,6 +1099,7 @@ const NEEDS: Readonly<Record<string, Partial<ImpactFrame>>> = {
   "dervish.signet-of-pious-light": { casterRemoved: ["dust-cloak"] },
   "dervish.signet-of-pious-restraint": { hits: [hit({ applied: ["crippled"] })] },
   "dervish.vital-boon": { hits: [hit({ healed: 1 })] },
+  "dervish.watchful-intervention": { hits: [hit({ healed: 1 })] },
   "dervish.zealous-renewal": { casterApplied: ["zealous-renewal"] },
   "paragon.anthem-of-fury": { casterApplied: ["anthem-of-fury"] },
   "paragon.anthem-of-guidance": { casterApplied: ["anthem-of-guidance"] },

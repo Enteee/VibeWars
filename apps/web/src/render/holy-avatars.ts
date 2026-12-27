@@ -1,5 +1,5 @@
 /**
- * The Dervish's avatars (epic #5273), as the asset-designer's study draws them
+ * The Dervish's avatars and guards (epic #5273), as the asset-designer's study draws them
  * (docs/art/5273-holy-avatar-study.md, #5986): Mysticism's five gods. The
  * grown body, the cold aura and the ash cape are every form's (#3229); which
  * god it is, is the **sign**: a small gold glyph worn twice, right and left in
@@ -13,14 +13,24 @@
  * it did. A smudge lifting is a cure, a pane a hex, a bloom health, a ring
  * with no ray what struck nearby, motes energy. Under reduced motion each
  * stands still, and the return dims in place.
+ *
+ * The four **guards** are enchantments: each lays the zeals' wash, in their
+ * one sum, and says which it is outside the rim. Vow of Silence is the Monk's
+ * veil with its hem in elite gold; the other three are **knots** on the brass
+ * ring round the bottom, a post, a bar and a bar with a white heart, no two at
+ * one angle, for one Dervish can wear them all. An end goes out upward, and
+ * under her own release not at all; what an intervention heals is the bloom,
+ * whatever ended it.
  */
 
 import { AREA_ADJACENT, AREA_NEARBY, findStatusDefinition } from "@vibewars/game-core";
 
 import { ACTOR_RADIUS, FORM_SCALE } from "./arena-snapshot.js";
 import { FORM_AURA_STEPS, type FormId } from "./body-painter.js";
+import { polar } from "./earth-prayers.js";
+import { centreOf } from "./ether-vocab.js";
 import { smudgeLift } from "./holy-bond.js";
-import { bloom, HEAL_SECONDS, liftPane } from "./holy-mend.js";
+import { liftPane } from "./holy-mend.js";
 import {
   HOLY_CORE,
   HOLY_GOLD,
@@ -30,15 +40,22 @@ import {
   RAY_HEIGHT,
   rayBeat,
 } from "./holy-strikes.js";
-import { answerBloom } from "./holy-worn.js";
+import { veil } from "./holy-vow.js";
 import {
+  BAR,
   burstBounds,
   FLARE_SECONDS,
   GROW_SECONDS,
+  type GuardId,
+  healBloom,
+  litOf,
   OUT_RISE,
   OUT_SECONDS,
+  paintBar,
   paintBurst,
   paintSeat,
+  paintSummed,
+  paintWash,
   PAY_MOTES,
   PAY_STILL,
   RAY_WIDTH,
@@ -46,19 +63,20 @@ import {
   SEAT_FEATHER,
   TELL_FROM,
 } from "./holy-zeals.js";
-import { bodyBounds, capped, chestOf, clamp01, holds, none } from "./signature-kit.js";
+import { bodyBounds, capped, clamp01, holds, none } from "./signature-kit.js";
 import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
   OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SignatureTable,
   SkillSignature,
 } from "./skill-signatures.js";
 import { ownHit } from "./steel-footing.js";
-import { stroke } from "./steel-vocab.js";
+import { ELITE_GOLD, stroke } from "./steel-vocab.js";
 
 // Holy, the avatars (F1).
 
@@ -340,8 +358,7 @@ const MENDS: Answer = {
       liftPane(painter, frame, hit);
     }
     if (hit.healed > 0) {
-      const k = frame.reducedMotion ? 1 : (2 * frame.age) / HEAL_SECONDS;
-      bloom(painter, chestOf(hit), k, 1, answerBloom(hit.healedFor));
+      healBloom(painter, frame, hit);
     }
   },
 };
@@ -354,6 +371,108 @@ const DRAINS: Answer = { on: (hit) => hit.energyLost > 0, energy: true, reach: A
 /** `id`'s look: worn, and `impact`. */
 function god(id: FormId, impact: ImpactArt): SkillSignature {
   return capped({ onBody: wornArt(id), impact });
+}
+
+// Holy, the guards (F2).
+
+// --- The knots on the ring, and the veil -------------------------------------------------
+
+/** How far past the rim a knot sits, u, the brass ring's own place; and how long it is. */
+export const KNOT_OUT = 3.25;
+export const KNOT = 3;
+const KNOT_HALF = (KNOT - BAR) / 2;
+/** The white heart on a hearted bar, u. */
+const KNOT_HEART = 0.75;
+
+/** A guard's knot: where round the body, from the right to the bottom, and how it lies. */
+interface Knot {
+  readonly angle: number;
+  /** Whether it stands across the ring; it lies along it otherwise. */
+  readonly stands?: true;
+  /** Whether it holds the heart of help given to another. */
+  readonly heart?: true;
+}
+
+/** Which guard each knot says. */
+export const KNOTS = {
+  "intimidating-aura": { angle: Math.PI / 2, stands: true },
+  "faithful-intervention": { angle: (3 * Math.PI) / 8 },
+  "watchful-intervention": { angle: (5 * Math.PI) / 8, heart: true },
+} as const satisfies Partial<Record<GuardId, Knot>>;
+type KnotId = keyof typeof KNOTS;
+
+/** Paints a guard's mark on the body of `frame` at `alpha`, risen `lift` radii. */
+type GuardMark = (
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  alpha: number,
+  lift: number,
+) => void;
+
+/** `id`'s knot in its seat on the brass ring. */
+function knotMark(id: KnotId): GuardMark {
+  const { angle, stands, heart }: Knot = KNOTS[id];
+  return (painter, { at, radius }, alpha, lift) => {
+    const middle = polar(off(at, 0, -lift * radius), radius + KNOT_OUT, angle);
+    const lies = stands === true ? angle + Math.PI / 2 : angle;
+    paintSeat(painter, middle, KNOT / 2, SEAT_FEATHER, alpha);
+    paintBar(painter, { at: middle, angle: lies, scale: 1 }, KNOT_HALF, HOLY_GOLD, alpha);
+    if (heart === true) {
+      painter.fillStyle(HOLY_CORE, alpha);
+      painter.fillCircle(middle.x, middle.y, KNOT_HEART);
+    }
+  };
+}
+
+/** Vow of Silence's: the Monk's veil, its hem an elite's. */
+const vowMark: GuardMark = (painter, frame, alpha, lift) => {
+  const centre = off(centreOf(frame), 0, -lift * frame.radius);
+  veil(painter, centre, frame.radius, alpha, ELITE_GOLD);
+};
+
+/** `id` worn: its share of the wash and its mark, and both going out upward at its end. */
+function guardArt(id: GuardId, mark: GuardMark): OnBodyArt {
+  return {
+    paintUnder: none,
+    paintOver(painter, frame) {
+      paintSummed(painter, frame, id);
+      const lit = holds(frame) ? litOf(frame, id) : 0;
+      if (lit > 0) {
+        mark(painter, frame, lit, 0);
+      }
+    },
+    bounds: bodyBounds(1, KNOT_OUT + KNOT),
+    end: {
+      seconds: OUT_SECONDS,
+      paint(painter, frame, t) {
+        // A release spent it: the release's own ring stands alone.
+        if (frame.releasedBy === null && t < 1) {
+          paintWash(painter, frame, 1, 1 - t);
+          mark(painter, frame, 1 - t, frame.reducedMotion ? 0 : OUT_RISE * t);
+        }
+      },
+    },
+  };
+}
+
+/** What an intervention's end heals: the bloom on whom it kept, `own` when that is only ever her. */
+function keptImpact(own: boolean): ImpactArt {
+  return {
+    takes: ({ casterId, hits }) =>
+      hits.some((hit) => hit.healed > 0 && (!own || hit.id === casterId)),
+    life: () => OUT_SECONDS,
+    paintGround: none,
+    paintAir(painter, frame) {
+      for (const hit of frame.hits) {
+        if (hit.healed > 0 && (!own || ownHit(frame, hit))) {
+          healBloom(painter, frame, hit);
+        }
+      }
+    },
+    bounds: (x, y) => burstBounds(0, x, y),
+    // It may end on an ally anywhere.
+    hitBounds: (at) => burstBounds(0, at.x, at.y),
+  };
 }
 
 export const HOLY_AVATARS_SIGNATURES: SignatureTable = {
@@ -375,5 +494,18 @@ export const HOLY_AVATARS_SIGNATURES: SignatureTable = {
   "dervish.avatar-of-lyssa": god("avatar-of-lyssa", {
     ...godImpact("avatar-of-lyssa", DRAINS),
     energyLossHits: true,
+  }),
+  // Mysticism, the guards (F2). A spell the vow refuses sends no message: the veil is all of it.
+  "dervish.vow-of-silence": { onBody: guardArt("vow-of-silence", vowMark) },
+  "dervish.intimidating-aura": {
+    onBody: guardArt("intimidating-aura", knotMark("intimidating-aura")),
+  },
+  "dervish.faithful-intervention": capped({
+    onBody: guardArt("faithful-intervention", knotMark("faithful-intervention")),
+    impact: keptImpact(true),
+  }),
+  "dervish.watchful-intervention": capped({
+    onBody: guardArt("watchful-intervention", knotMark("watchful-intervention")),
+    impact: keptImpact(false),
   }),
 };
