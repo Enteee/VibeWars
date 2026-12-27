@@ -523,7 +523,9 @@ kept in this browser only.
 
 **Watch**, beside those tabs, plays the match again, from your character's
 side. Press **Pause** or Space to stop it and go on, and pick a speed: 0.5x,
-1x, 2x or 4x. Tab follows the next player. At its end, **Watch again** starts
+1x, 2x or 4x. Click or drag the timeline to jump to any moment; each mark on it
+is a death, your team's in its colour. Jumping back in a long match can take a
+while. Tab follows the next player. At its end, **Watch again** starts
 it over and **Back to Matches** leaves; the ☰ menu leaves at any time. This
 browser keeps the replays of your last 50 matches. A match without one shows no
 **Watch**: you left before it ended, or its replay is gone. A replay plays
