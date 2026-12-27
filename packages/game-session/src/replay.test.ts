@@ -1,5 +1,5 @@
 import { ANNIHILATION_MATCH_RULES, type MatchRules } from "@vibewars/game-core";
-import type { ClientIntent } from "@vibewars/game-protocol";
+import { MAX_LOBBY_PLAYERS, type ClientIntent } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,6 +15,7 @@ import { createReplayRun, rerun } from "./replay-run.js";
 import {
   encodeReplay,
   MAX_REPLAY_CHARS,
+  MAX_REPLAY_TICKS,
   joinReplay,
   packReplay,
   parseReplay,
@@ -151,6 +152,34 @@ describe("a match's replay (#3572)", () => {
     expect(parseReplay({ ...replay, inputs: [[0, "teleport", "p1"]] })).toBeUndefined();
     const { seed: _seed, ...seedless } = replay;
     expect(parseReplay(seedless)).toBeUndefined();
+  });
+
+  it("refuses one that costs whoever runs it more than a match does (#6133)", () => {
+    const add = (id: string): ReplayInput => [
+      0,
+      "add",
+      {
+        id,
+        team: 0,
+        build: starterBuild("Warrior/Monk"),
+        teammates: 0,
+        bot: true,
+        holds: false,
+        startMorale: 0,
+      },
+    ];
+    const parsed = (changed: Partial<MatchReplay>): MatchReplay | undefined =>
+      parseReplay(JSON.parse(encodeReplay({ ...sample(), ...changed })));
+    expect(parsed({ ticks: MAX_REPLAY_TICKS })).toBeDefined();
+    expect(parsed({ ticks: MAX_REPLAY_TICKS + 1 })).toBeUndefined();
+    const full = Array.from({ length: MAX_LOBBY_PLAYERS }, (_, index) => add(String(index)));
+    expect(parsed({ inputs: full })).toBeDefined();
+    expect(parsed({ inputs: [...full, add("one more")] })).toBeUndefined();
+    // One who left still has its line in the summary.
+    expect(parsed({ inputs: [...full, [0, "remove", "0"], add("one more")] })).toBeUndefined();
+    // Back in its own seat is fine; in it twice is not.
+    expect(parsed({ inputs: [add("a"), [0, "remove", "a"], add("a")] })).toBeDefined();
+    expect(parsed({ inputs: [add("a"), add("a")] })).toBeUndefined();
   });
 
   it.each([

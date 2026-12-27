@@ -44,6 +44,19 @@ describe("ReplayStore (#3572)", () => {
     expect(await replays.list()).toHaveLength(1);
   });
 
+  it("gets the replay kept under a hash; one that is no replay is deleted (#6133)", async () => {
+    const store = createMemoryStore();
+    const replays = new ReplayStore(store);
+    await replays.keep({ hash: "good", replay: replay("seed") });
+    await store.put(REPLAY_STORE, "not-a-replay", { seed: 3 });
+    await store.put(REPLAY_DATE_STORE, "not-a-replay", 1);
+    expect(await replays.get("good")).toEqual(replay("seed"));
+    expect(await replays.get("never")).toBeUndefined();
+    expect(await replays.get("not-a-replay")).toBeUndefined();
+    expect((await store.list(REPLAY_STORE)).map(({ key }) => key)).toEqual(["good"]);
+    expect((await store.list(REPLAY_DATE_STORE)).map(({ key }) => key)).toEqual(["good"]);
+  });
+
   it("deletes a record that is not a replay, or has no date (ADR-0016)", async () => {
     const store = createMemoryStore();
     const replays = new ReplayStore(store);
