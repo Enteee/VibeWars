@@ -2409,7 +2409,7 @@ describe("the rider preparations' messages (#5517)", () => {
     ).toEqual(["dervish.shield-of-force"]);
   });
 
-  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995), Guiding Hands' (#6005), Enchanted Haste's (#6006), Signet of Malice's (#6044) and Signet of Pious Restraint's (#6022)", () => {
+  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758), Ebon Dust Aura's cure (#5995), Guiding Hands' (#6005), Enchanted Haste's (#6006), Signet of Malice's (#6044), Signet of Pious Restraint's (#6022) and Rending Touch's (#6036)", () => {
     const opted = Object.entries(SKILL_SIGNATURES)
       .filter(([, signature]) => signature?.impact?.casterRemovedOnly === true)
       .map(([id]) => id)
@@ -2421,6 +2421,7 @@ describe("the rider preparations' messages (#5517)", () => {
       "dervish.guiding-hands",
       "dervish.irresistible-sweep",
       "dervish.pious-assault",
+      "dervish.rending-touch",
       "dervish.signet-of-pious-restraint",
       "dervish.twin-moon-sweep",
       "dervish.wearying-strike",
