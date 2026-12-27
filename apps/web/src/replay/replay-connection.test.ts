@@ -10,6 +10,8 @@ import { createReplayPlayer, type ReplayCommand, type ReplayMessage } from "./re
 
 const MAP = "arena-crossroads";
 
+vi.stubGlobal("__VIBEWARS_BUILD__", "test");
+
 function replayOf(ticks: number, overrunBy: string | null = null): MatchReplay {
   const build = STARTER_TEAMS[0]?.members[0]?.build;
   if (build === undefined) {
@@ -147,5 +149,19 @@ describe("connectReplay (#6133)", () => {
     await connection.disconnect();
     expect(isTerminated()).toBe(true);
     expect(sent).toEqual(["load"]);
+  });
+
+  it("refuses a replay recorded on another game version, before any worker runs it", () => {
+    const map = hostMap(MAP, 2);
+    if (map === undefined) {
+      throw new Error("no map");
+    }
+    const createWorker = vi.fn<() => ReplayWorker>();
+    const replay = { ...replayOf(5), buildHash: "another-build" };
+    const matchRules = mapMatchRules(fileMap(MAP), map.mode);
+    expect(() => connectReplay({ replay, map, matchRules, names: [] }, createWorker)).toThrow(
+      "another-build",
+    );
+    expect(createWorker).not.toHaveBeenCalled();
   });
 });

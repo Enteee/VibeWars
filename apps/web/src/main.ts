@@ -99,6 +99,7 @@ import { loadLocale } from "./i18n/load-locale.js";
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
 import type { EndLine } from "./ui/end-line.js";
 import { startMatchView, type MatchView } from "./match-view.js";
+import { recordedHere } from "./replay/recorded-here.js";
 import { connectReplay, type ReplayConnection } from "./replay/replay-connection.js";
 import { beatEdits } from "./music/beat-edits.js";
 import { music } from "./music/play-music.js";
@@ -436,6 +437,8 @@ const SPLASH_CHOICE_WAIT_MS = 1500;
 interface PlayedMatch {
   /** The hash its replay is kept under; `null` until it is. */
   replayHash: string | null;
+  /** Whether that replay plays on this game version: its host may be on another. */
+  watchable: boolean;
   /** Its record's id in Match history, once that is written. */
   recordId: string | undefined;
   /** Called as its replay is kept. */
@@ -627,6 +630,7 @@ async function main(): Promise<void> {
     try {
       await replays.keep(recorded);
       of.replayHash = recorded.hash;
+      of.watchable = recordedHere(recorded.replay);
       of.onReplay?.();
       if (of.recordId !== undefined) {
         await matchHistory.linkReplay(of.recordId, recorded.hash);
@@ -3976,9 +3980,9 @@ async function main(): Promise<void> {
     }
   };
 
-  /** Watch (#6133) on the end line of the match just played, once its replay is kept. */
+  /** Watch (#6133) on the end line of the match just played, once its replay is kept and if this version plays it. */
   const watchPlayed = (): EndLine["watch"] => {
-    const hash = played?.replayHash ?? null;
+    const hash = played?.watchable === true ? played.replayHash : null;
     if (hash === null) {
       return undefined;
     }
@@ -4236,7 +4240,12 @@ async function main(): Promise<void> {
         return;
       }
     }
-    const seat: PlayedMatch = { replayHash: null, recordId: undefined, onReplay: undefined };
+    const seat: PlayedMatch = {
+      replayHash: null,
+      watchable: false,
+      recordId: undefined,
+      onReplay: undefined,
+    };
     played = seat;
     // The next warmup (#4749): the finished one's view, still over its
     // result, goes first. Entering all along, so nothing lands meanwhile.

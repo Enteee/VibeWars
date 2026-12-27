@@ -17,6 +17,7 @@ import {
   type ReplaySeatName,
 } from "@vibewars/game-session";
 
+import { recordedHere } from "./recorded-here.js";
 import type { ReplayCommand, ReplayMessage, ReplaySpeed } from "./replay-player.js";
 
 /** What the connection needs of a `Worker`; a test hands in a fake. */
@@ -54,11 +55,15 @@ export interface ReplayToPlay {
   readonly names: readonly ReplaySeatName[];
 }
 
+/** Throws for a replay of another game version, which nothing should have offered. */
 export function connectReplay(
   toPlay: ReplayToPlay,
   createWorker: () => ReplayWorker = createReplayWorker,
 ): ReplayConnection {
   const { replay, map, matchRules } = toPlay;
+  if (!recordedHere(replay)) {
+    throw new Error(`the replay was recorded on ${JSON.stringify(replay.buildHash)}`);
+  }
   const combatHandlers: ((message: CombatMessage) => void)[] = [];
   const stateHandlers: ((state: ConnectionState) => void)[] = [];
   const overHandlers: (() => void)[] = [];

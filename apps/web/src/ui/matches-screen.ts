@@ -23,6 +23,7 @@ import type {
   MatchRecordWatch,
   MatchRecordWatchHandlers,
 } from "../net/transport/match-records.js";
+import { recordedHere } from "../replay/recorded-here.js";
 import { decodeTemplate } from "../storage/gw1-template.js";
 import type { MatchRecord as KeptMatch } from "../storage/match-history.js";
 import { isTeamBuildSize } from "../storage/schema.js";
@@ -415,7 +416,7 @@ async function offerWatch(top: HTMLElement, kept: KeptMatch, on: RowActions): Pr
     return;
   }
   top.appendChild(
-    replay.buildHash === __VIBEWARS_BUILD__
+    recordedHere(replay)
       ? button(t("replay.watch"), "match-watch", () => {
           on.onWatch(kept);
         })
