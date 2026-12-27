@@ -1,7 +1,8 @@
 /**
  * Energy Storage's casts and beats (#5386, ADR-0070), the Ether family of
  * #5273 (docs/art/5273-ether-storage-study.md), and the eleven signatures;
- * then the five glyphs of its second board (#6111, docs/art/5273-ether-glyphs-study.md).
+ * then its second board (docs/art/5273-ether-glyphs-study.md): the five glyphs
+ * (#6111), the four elements' attunements and Second Wind (#6121).
  *
  * A worn Ether mark does nothing until a spell is cast on it; then its
  * **beat** plays, the impact keyed on the enchantment's own id: the highlight
@@ -36,14 +37,18 @@ import {
   type EtherBody,
 } from "./ether-vocab.js";
 import {
+  AIR_SASH,
   ATTUNEMENT_SASH,
   AURA_SASH,
   BOON_SASH,
+  EARTH_SASH,
+  FIRE_SASH,
   glyph,
   MASTER_SASH,
   PRISM,
   PRODIGY_SASH,
   RENEWAL_SASH,
+  WATER_SASH,
 } from "./ether-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
@@ -74,6 +79,8 @@ export const BEATS = {
   renewal: 3,
   master: 4,
   attunement: 6,
+  element: 4,
+  secondWind: 4,
 } as const;
 export const BOON_ALLY_BEADS = 4;
 export const BOON_CASTER_BEADS = 6;
@@ -285,6 +292,34 @@ function sashBeat(count: number, heals: boolean): ImpactArt {
       beadsIn(painter, columnFoot(body), count, fallOf(frame), lit, frame.seed);
       if (heals && hit !== undefined && hit.healed > 0) {
         silverBloom(painter, chest, etherBloom(hit.healedFor), bloomBeat(frame));
+      }
+    },
+    bounds: beatBounds,
+    energyOnly: true,
+  };
+}
+
+/**
+ * Second Wind's beat: `count` beads fall into the head for the Energy, and the
+ * bloom opens for the heal, each only with its own event: at full Health there
+ * is no heal. The sash it takes off lifts in its own end (ether-statuses.ts).
+ */
+function releaseBeat(count: number): ImpactArt {
+  return {
+    life: () => BEAT_SECONDS,
+    paintGround() {
+      // The release is on the body; nothing lies at its feet.
+    },
+    paintAir(painter, frame) {
+      if (!beats(frame)) {
+        return;
+      }
+      const { body, hit } = wearerOf(frame);
+      if (frame.energy) {
+        beadsIn(painter, columnFoot(body), count, fallOf(frame), litOf(frame), frame.seed);
+      }
+      if (hit !== undefined && hit.healed > 0) {
+        silverBloom(painter, chestOf(body), etherBloom(hit.healedFor), bloomBeat(frame));
       }
     },
     bounds: beatBounds,
@@ -566,6 +601,38 @@ export const GLYPH_OF_ELEMENTAL_POWER: SkillSignature = {
   onBody: glyph("ticked"),
 };
 
+// --- The four elements' attunements, and Second Wind -----------------------------
+
+/** Fire Attunement: the sash with an ember light; four beads for a Fire spell, the light flaring. */
+export const FIRE_ATTUNEMENT: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: FIRE_SASH,
+  impact: sashBeat(BEATS.element, false),
+};
+/** Water Attunement: the same in teal, a pale core on the light. */
+export const WATER_ATTUNEMENT: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: WATER_SASH,
+  impact: sashBeat(BEATS.element, false),
+};
+/** Air Attunement: the same in violet. */
+export const AIR_ATTUNEMENT: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: AIR_SASH,
+  impact: sashBeat(BEATS.element, false),
+};
+/** Earth Attunement: the same in ochre. */
+export const EARTH_ATTUNEMENT: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: EARTH_SASH,
+  impact: sashBeat(BEATS.element, false),
+};
+/** Second Wind (elite): four beads into the head and the bloom; every sash worn lifts off the chest. */
+export const SECOND_WIND: SkillSignature = {
+  cast: ETHER_CAST,
+  impact: releaseBeat(BEATS.secondWind),
+};
+
 export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   // Energy Storage, the Ether family (#5386).
   "elementalist.glyph-of-lesser-energy": GLYPH_OF_LESSER_ENERGY,
@@ -585,4 +652,10 @@ export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   "elementalist.glyph-of-renewal": GLYPH_OF_RENEWAL,
   "elementalist.glyph-of-essence": GLYPH_OF_ESSENCE,
   "elementalist.glyph-of-elemental-power": GLYPH_OF_ELEMENTAL_POWER,
+  // The four elements' attunements, and Second Wind (#6121).
+  "elementalist.fire-attunement": FIRE_ATTUNEMENT,
+  "elementalist.water-attunement": WATER_ATTUNEMENT,
+  "elementalist.air-attunement": AIR_ATTUNEMENT,
+  "elementalist.earth-attunement": EARTH_ATTUNEMENT,
+  "elementalist.second-wind": SECOND_WIND,
 };
