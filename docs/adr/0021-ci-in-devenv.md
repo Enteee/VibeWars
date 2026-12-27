@@ -22,7 +22,8 @@ devenv CLI is installed from the nixpkgs revision `devenv.lock` pins, and
 every check runs as `devenv shell -- <cmd>`. The setup is the composite
 action `.github/actions/devenv`. The agent tooling is left out of CI's shell
 by `vibewars.claudeBot.enable = false`, written to the gitignored
-`devenv.local.nix`.
+`devenv.local.nix`. The Nix tarball that action installs is checked against
+a `sha256` pinned in it, because the release publishes none (#5803).
 
 **D2. Caching needs no secret.** `nix-community/cache-nix-action` caches
 `/nix/store` in the normal Actions cache, keyed on `devenv.nix`,

@@ -120,7 +120,17 @@ export function onFeet(body: EtherBody, angle: number, scale: number): Point {
 
 /** The feet ellipse's ring `scale` as points. */
 export function feetRing(body: EtherBody, scale: number): Point[] {
-  return Array.from({ length: 33 }, (_, i) => onFeet(body, (i / 32) * TURN, scale));
+  return feetArc(body, scale, 0, TURN);
+}
+
+/** The part of the feet ellipse's ring `scale` from the angle `from` to `to`, as points. */
+export function feetArc(body: EtherBody, scale: number, from: number, to: number): Point[] {
+  return Array.from({ length: 33 }, (_, i) => onFeet(body, from + (i / 32) * (to - from), scale));
+}
+
+/** The scale of the feet ellipse's ring that reaches `px` to either side of the body. */
+export function feetScale(body: EtherBody, px: number): number {
+  return px / (body.radius * FEET_WIDE);
 }
 
 // --- The shapes ------------------------------------------------------------------
@@ -246,20 +256,24 @@ export function silverBloom(
   painter.strokeCircle(chest.x, chest.y, r);
 }
 
-/** A ring laid on the ground: hem, step, silver, as the glyph's outer ring and every flash. */
+/**
+ * A ring laid on the ground, or an arc of one when not `closed`: hem, step,
+ * silver, as the glyph's outer ring and every flash.
+ */
 export function groundRing(
   painter: SignaturePainter,
   points: readonly Point[],
   width: number,
   alpha: number,
+  closed = true,
 ): void {
   if (alpha <= 0) {
     return;
   }
   painter.lineStyle(width * 2, ETHER_HEM, 0.35 * alpha);
-  painter.strokePoints(points, true);
+  painter.strokePoints(points, closed);
   painter.lineStyle(width * 1.3, ETHER_DEEP, 0.5 * alpha);
-  painter.strokePoints(points, true);
+  painter.strokePoints(points, closed);
   painter.lineStyle(width, ETHER_SILVER, 0.95 * alpha);
-  painter.strokePoints(points, true);
+  painter.strokePoints(points, closed);
 }

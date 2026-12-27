@@ -1,6 +1,7 @@
 /**
  * Energy Storage's casts and beats (#5386, ADR-0070), the Ether family of
- * #5273 (docs/art/5273-ether-storage-study.md), and the eleven signatures.
+ * #5273 (docs/art/5273-ether-storage-study.md), and the eleven signatures;
+ * then the five glyphs of its second board (#6111, docs/art/5273-ether-glyphs-study.md).
  *
  * A worn Ether mark does nothing until a spell is cast on it; then its
  * **beat** plays, the impact keyed on the enchantment's own id: the highlight
@@ -537,6 +538,34 @@ export const ENERGY_BLAST: SkillSignature = {
   impact: BLAST_LAND,
 };
 
+// --- The five glyphs of the second board -----------------------------------------
+
+/** Glyph of Concentration: the sealed band. Like the four below it sends no event, so it has no beat. */
+export const GLYPH_OF_CONCENTRATION: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: glyph("sealed"),
+};
+/** Glyph of Sacrifice: the outer ring open at the front, a bead on either end. */
+export const GLYPH_OF_SACRIFICE: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: glyph("notched"),
+};
+/** Glyph of Renewal (elite): three rings, thinner inward. */
+export const GLYPH_OF_RENEWAL: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: glyph("triple"),
+};
+/** Glyph of Essence: the floor inside the rings filled grey, the reserve poured out. */
+export const GLYPH_OF_ESSENCE: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: glyph("poured"),
+};
+/** Glyph of Elemental Power: a cog of ten ticks that never counts down. */
+export const GLYPH_OF_ELEMENTAL_POWER: SkillSignature = {
+  cast: ETHER_CAST,
+  onBody: glyph("ticked"),
+};
+
 export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   // Energy Storage, the Ether family (#5386).
   "elementalist.glyph-of-lesser-energy": GLYPH_OF_LESSER_ENERGY,
@@ -550,4 +579,10 @@ export const ETHER_SIGNATURES_SIGNATURES: SignatureTable = {
   "elementalist.ether-prism": ETHER_PRISM,
   "elementalist.energy-boon": ENERGY_BOON,
   "elementalist.energy-blast": ENERGY_BLAST,
+  // The five glyphs told apart by their rings (#6111).
+  "elementalist.glyph-of-concentration": GLYPH_OF_CONCENTRATION,
+  "elementalist.glyph-of-sacrifice": GLYPH_OF_SACRIFICE,
+  "elementalist.glyph-of-renewal": GLYPH_OF_RENEWAL,
+  "elementalist.glyph-of-essence": GLYPH_OF_ESSENCE,
+  "elementalist.glyph-of-elemental-power": GLYPH_OF_ELEMENTAL_POWER,
 };
