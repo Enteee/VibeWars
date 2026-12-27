@@ -529,8 +529,11 @@ navigateur.
 
 **Regarder**, à côté de ces onglets, rejoue le match, du côté de ton
 personnage. Appuie sur **Pause** ou Espace pour l'arrêter et le
-reprendre, et choisis une vitesse : 0.5x, 1x, 2x ou 4x. Tab suit le
-joueur suivant. À la fin, **Regarder à nouveau** le relance depuis le
+reprendre, et choisis une vitesse : 0.5x, 1x, 2x ou 4x. Clique sur la
+chronologie ou fais-la glisser pour sauter à n'importe quel moment ;
+chaque marque est une mort, celles de ton équipe dans sa couleur.
+Revenir en arrière dans un long match peut prendre un moment. Tab suit
+le joueur suivant. À la fin, **Regarder à nouveau** le relance depuis le
 début et **Retour aux matchs** le quitte ; le menu ☰ permet de quitter à
 tout moment. Ce navigateur garde les replays de tes 50 derniers matchs.
 Un match qui n'en a pas ne montre pas **Regarder** : tu es parti avant

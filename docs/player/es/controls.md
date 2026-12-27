@@ -97,6 +97,16 @@ En un móvil o una tableta, en una partida y en el campo de entrenamiento:
   deslizándose. **Pellizca** para hacer zoom.
 - **Toca** una habilidad de la barra para usarla sobre tu objetivo.
 
+## Ver una repetición
+
+Mientras [ves otra vez una de tus partidas](modes.md#registros-de-partidas):
+
+- **Espacio** pausa y reanuda.
+- **←** y **→** saltan 5 segundos atrás y adelante, con **Shift** 30 segundos.
+- **[** y **]** la reproducen más despacio y más rápido.
+- **Home** (Inicio) vuelve al principio.
+- **Tab** sigue al siguiente jugador, **Shift + Tab** al anterior.
+
 ## La barra superior
 
 Fuera de una partida, la barra superior tiene **[?]** (esta Ayuda), **⚙**

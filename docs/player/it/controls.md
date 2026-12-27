@@ -68,6 +68,17 @@ Su un telefono o un tablet, in partita e nel campo di allenamento:
   di te. **Pizzica** per zoomare.
 - **Tocca** un'abilità nella barra per usarla sul tuo bersaglio.
 
+## Guardare un replay
+
+Mentre [guardi di nuovo una delle tue partite](modes.md#registri-delle-partite):
+
+- **Spazio** mette in pausa e riprende.
+- **←** e **→** saltano di 5 secondi indietro e avanti, con **Shift** di 30
+  secondi.
+- **[** e **]** lo riproducono più lentamente e più velocemente.
+- **Home** torna all'inizio.
+- **Tab** segue il giocatore successivo, **Shift + Tab** il precedente.
+
 ## La barra superiore
 
 Fuori dalla partita, la barra superiore contiene **[?]** (questo Aiuto), **⚙** (Opzioni), **Lobby** (il tuo link d'invito, Entra in una lobby, Aperta/Chiusa, Esci e chi c'è nella tua lobby; il badge li conta), **♪** (musica: cosa suona e a che volume), il silenzioso e lo schermo intero. In partita gli stessi pulsanti, tranne Lobby, stanno in **☰** in alto a destra, insieme a **Esci**; **M** continua a silenziare e **F10** continua a uscire anche senza. In una finestra stretta, queste icone e gli altri pulsanti della schermata si raccolgono in **☰**; resta fuori solo il pulsante principale. ⚙ apre Opzioni in una finestra sotto la barra, con la schermata ancora dietro; Esc, × o un clic fuori la chiudono. [?] apre Aiuto allo stesso modo, in una finestra sotto di esso con le sue pagine elencate a sinistra; la partita continua dietro. Aiuto si chiude con la sua ×, con Esc, con un clic fuori o premendo di nuovo [?].

@@ -564,7 +564,10 @@ kaaviot. Ne säilyvät vain tässä selaimessa.
 
 **Katso**, noiden välilehtien vieressä, toistaa ottelun uudelleen
 hahmosi puolelta. Pysäytä ja jatka painamalla **Tauko** tai välilyöntiä,
-ja valitse nopeus: 0.5x, 1x, 2x tai 4x. Tab siirtyy seuraamaan seuraavaa
+ja valitse nopeus: 0.5x, 1x, 2x tai 4x. Napsauta aikajanaa tai vedä sitä
+pitkin, niin pääset mihin tahansa hetkeen; jokainen merkki siinä on
+kuolema, oman joukkueesi kuolemat sen värillä. Taaksepäin hyppääminen
+pitkässä ottelussa voi kestää hetken. Tab siirtyy seuraamaan seuraavaa
 pelaajaa. Lopussa **Katso uudelleen** aloittaa sen alusta ja **Takaisin
 otteluihin** poistuu; ☰-valikosta voi poistua milloin tahansa. Tämä
 selain säilyttää 50 viimeisimmän ottelusi uusinnat. Ottelussa, jolla ei

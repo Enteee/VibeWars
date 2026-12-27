@@ -99,6 +99,17 @@ Telefonon vagy tableten, meccsen és a gyakorlótéren:
   hozzád. **Csíptess** a nagyításhoz.
 - **Koppints** egy képességre a sávon, hogy a célpontodon használd.
 
+## Visszajátszás nézése
+
+Miközben [újra megnézed egy meccsedet](modes.md#meccsjegyzőkönyvek):
+
+- A **szóköz** megállítja és elindítja.
+- A **←** és a **→** 5 másodpercet ugrik vissza és előre, **Shifttel** 30
+  másodpercet.
+- A **[** és a **]** lassítja és gyorsítja a lejátszást.
+- A **Home** visszatér az elejére.
+- A **Tab** a következő játékost követi, a **Shift + Tab** az előzőt.
+
 ## A felső sáv
 
 Meccsen kívül a felső sávon van a **[?]** (ez a Súgó), a **⚙** (Opciók),

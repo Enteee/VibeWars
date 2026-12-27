@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "マッチへ戻る",
   "replay.cutShort": "この記録は途中で終わります：プレイヤーの送信量が上限を超えました。",
+  "replay.diedAt": "{name} が死亡、{time}",
   "replay.error": "このリプレイを再生できませんでした。",
   "replay.inQueue": "リプレイを見るにはキューから抜けてください。",
   "replay.loading": "リプレイを読み込み中…",
@@ -99,8 +100,10 @@ export default {
   "replay.over": "リプレイ終了",
   "replay.pause": "一時停止",
   "replay.play": "再生",
+  "replay.seeking": "移動中… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "速度",
+  "replay.timeline": "タイムライン",
   "replay.title": "リプレイ",
   "replay.watch": "見る",
   "replay.watchAgain": "もう一度見る",

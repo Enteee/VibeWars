@@ -93,6 +93,7 @@ export default {
   "replay.backToMatches": "Πίσω στους αγώνες",
   "replay.cutShort":
     "Αυτή η εγγραφή σταματά νωρίτερα: ένας παίκτης έστειλε περισσότερα από όσα χωράει.",
+  "replay.diedAt": "{name} πέθανε, {time}",
   "replay.error": "Δεν ήταν δυνατή η αναπαραγωγή αυτού του ριπλέι.",
   "replay.inQueue": "Βγες από την ουρά για να δεις ένα ριπλέι.",
   "replay.loading": "Φόρτωση του ριπλέι…",
@@ -101,8 +102,10 @@ export default {
   "replay.over": "Τέλος του ριπλέι",
   "replay.pause": "Παύση",
   "replay.play": "Αναπαραγωγή",
+  "replay.seeking": "Μετάβαση… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Ταχύτητα",
+  "replay.timeline": "Χρονολόγιο",
   "replay.title": "Ριπλέι",
   "replay.watch": "Προβολή",
   "replay.watchAgain": "Προβολή ξανά",

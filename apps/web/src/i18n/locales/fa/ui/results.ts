@@ -94,6 +94,7 @@ export default {
 
   "replay.backToMatches": "بازگشت به مسابقه‌ها",
   "replay.cutShort": "این ضبط زودتر تمام می‌شود: بازیکنی بیش از گنجایش آن فرستاده است.",
+  "replay.diedAt": "{name} مُرد، {time}",
   "replay.error": "این بازپخش پخش نشد.",
   "replay.inQueue": "برای تماشای بازپخش از صف خارج شو.",
   "replay.loading": "در حال بارگذاری بازپخش…",
@@ -101,8 +102,10 @@ export default {
   "replay.over": "پایان بازپخش",
   "replay.pause": "مکث",
   "replay.play": "پخش",
+  "replay.seeking": "در حال جابه‌جایی… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "سرعت",
+  "replay.timeline": "خط زمان",
   "replay.title": "بازپخش",
   "replay.watch": "تماشا",
   "replay.watchAgain": "تماشای دوباره",

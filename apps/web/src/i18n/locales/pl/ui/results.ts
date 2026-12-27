@@ -112,6 +112,7 @@ export default {
   "replay.backToMatches": "Wróć do meczów",
   "replay.cutShort":
     "To nagranie urywa się przed końcem: jeden z graczy wysłał więcej, niż się w nim mieści.",
+  "replay.diedAt": "{name} ginie, {time}",
   "replay.error": "Nie udało się odtworzyć tej powtórki.",
   "replay.inQueue": "Opuść kolejkę, aby obejrzeć powtórkę.",
   "replay.loading": "Wczytywanie powtórki…",
@@ -119,8 +120,10 @@ export default {
   "replay.over": "Koniec powtórki",
   "replay.pause": "Pauza",
   "replay.play": "Odtwórz",
+  "replay.seeking": "Przewijanie… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Prędkość",
+  "replay.timeline": "Oś czasu",
   "replay.title": "Powtórka",
   "replay.watch": "Obejrzyj",
   "replay.watchAgain": "Obejrzyj ponownie",

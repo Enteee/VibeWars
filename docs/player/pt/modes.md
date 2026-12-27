@@ -524,14 +524,17 @@ uma para ver três abas: **Builds**, as equipes com Clonar como acima;
 
 **Assistir**, ao lado dessas abas, reproduz a partida de novo, do lado
 do seu personagem. Aperte **Pausar** ou Espaço para parar e continuar, e
-escolha uma velocidade: 0.5x, 1x, 2x ou 4x. Tab segue o próximo jogador.
-No fim, **Assistir de novo** recomeça do início e **Voltar às partidas**
-sai; o menu ☰ sai a qualquer momento. Este navegador guarda os replays
-das suas últimas 50 partidas. Uma partida sem replay não mostra
-**Assistir**: você saiu antes do fim, ou o replay não existe mais. Um
-replay só funciona na versão do jogo em que foi gravado, então, depois
-de uma atualização, a partida informa em vez disso de qual versão
-precisa. Capas e cosméticos não são gravados.
+escolha uma velocidade: 0.5x, 1x, 2x ou 4x. Clique na linha do tempo ou
+arraste por ela para pular para qualquer momento; cada marca é uma
+morte, as do seu time na cor dele. Voltar em uma partida longa pode
+demorar um pouco. Tab segue o próximo jogador. No fim, **Assistir de
+novo** recomeça do início e **Voltar às partidas** sai; o menu ☰ sai a
+qualquer momento. Este navegador guarda os replays das suas últimas 50
+partidas. Uma partida sem replay não mostra **Assistir**: você saiu
+antes do fim, ou o replay não existe mais. Um replay só funciona na
+versão do jogo em que foi gravado, então, depois de uma atualização, a
+partida informa em vez disso de qual versão precisa. Capas e cosméticos
+não são gravados.
 
 Acima dos filtros, a faixa **Salão dos Heróis** lista os últimos 20 domínios, do mais recente ao mais antigo: quem domina (uma tag de guilda ou o nome do líder), as pessoas da equipe vencedora, quando a vitória mais recente terminou e, a partir de duas vitórias, quantas seguidas. Um domínio é uma sequência ininterrupta de vitórias no Salão de quem domina. A faixa lê os registros desta página, ignora os filtros e fica oculta se nenhum for uma vitória no Salão. Como todo registro, é o que o host de cada partida informou, e nada o verifica.
 

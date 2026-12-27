@@ -95,6 +95,16 @@ På en telefon eller surfplatta, i en match och på träningsplatsen:
   tillbaka till dig. **Nyp** för att zooma.
 - **Tryck** på en förmåga i fältet för att använda den på ditt mål.
 
+## Titta på en repris
+
+När du [tittar på en av dina matcher igen](modes.md#matchprotokoll):
+
+- **Blanksteg** pausar och spelar upp.
+- **←** och **→** hoppar 5 sekunder bakåt och framåt, med **Shift** 30 sekunder.
+- **[** och **]** spelar upp den långsammare och snabbare.
+- **Home** går tillbaka till början.
+- **Tab** följer nästa spelare, **Shift + Tab** den föregående.
+
 ## Den övre raden
 
 Utanför en match innehåller den övre raden **[?]** (den här Hjälpen), **⚙** (Alternativ),

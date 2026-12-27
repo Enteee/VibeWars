@@ -94,6 +94,16 @@ Auf einem Handy oder Tablet, im Match und auf dem Trainingsplatz:
   gleitet zu dir zurück. **Zoome** mit zwei Fingern auseinander oder zusammen.
 - **Tippe** auf einen Skill in der Leiste, um ihn auf dein Ziel zu wirken.
 
+## Ein Replay ansehen
+
+Während du [eines deiner Matches noch einmal ansiehst](modes.md#match-berichte):
+
+- Die **Leertaste** hält an und spielt ab.
+- **←** und **→** springen 5 Sekunden zurück und vor, mit **Shift** 30 Sekunden.
+- **[** und **]** spielen es langsamer und schneller ab.
+- **Home** (Pos1) geht zurück zum Anfang.
+- **Tab** folgt dem nächsten Spieler, **Shift + Tab** dem vorherigen.
+
 ## Die obere Leiste
 
 Außerhalb eines Matches liegen oben **[?]** (diese Hilfe), **⚙** (Optionen),

@@ -97,6 +97,17 @@ Em um celular ou tablet, em uma partida e no campo de treino:
   para você. **Pince** para dar zoom.
 - **Toque** em uma habilidade da barra para usá-la no seu alvo.
 
+## Assistir a um replay
+
+Enquanto você [assiste de novo a uma das suas partidas](modes.md#registros-de-partidas):
+
+- **Espaço** pausa e reproduz.
+- **←** e **→** pulam 5 segundos para trás e para a frente, com **Shift** 30
+  segundos.
+- **[** e **]** reproduzem mais devagar e mais rápido.
+- **Home** volta ao início.
+- **Tab** segue o próximo jogador, **Shift + Tab** o anterior.
+
 ## A barra superior
 
 Fora de uma partida, a barra superior tem **[?]** (esta Ajuda), **⚙** (Opções),

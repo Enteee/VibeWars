@@ -92,6 +92,16 @@ Di ponsel atau tablet, di pertandingan dan di area latihan:
   meluncur kembali padamu. **Cubit** untuk zoom.
 - **Ketuk** skill di bar untuk menggunakannya pada targetmu.
 
+## Menonton tayangan ulang
+
+Saat kamu [menonton lagi salah satu lagamu](modes.md#catatan-laga):
+
+- **Spasi** menjeda dan memutar.
+- **←** dan **→** melompat 5 detik mundur dan maju, dengan **Shift** 30 detik.
+- **[** dan **]** memutarnya lebih lambat dan lebih cepat.
+- **Home** kembali ke awal.
+- **Tab** mengikuti pemain berikutnya, **Shift + Tab** pemain sebelumnya.
+
 ## Bilah atas
 
 Di luar laga, bilah atas berisi **[?]** (Bantuan ini), **⚙** (Opsi),

@@ -95,6 +95,17 @@ Na telefonie lub tablecie, w meczu i na poligonie:
   wraca do ciebie. **Ściągnij palce**, aby przybliżać.
 - **Dotknij** umiejętności na pasku, aby użyć jej na swoim celu.
 
+## Oglądanie powtórki
+
+Gdy [oglądasz ponownie jeden ze swoich meczów](modes.md#zapisy-meczów):
+
+- **Spacja** wstrzymuje i odtwarza.
+- **←** i **→** przeskakują o 5 sekund wstecz i do przodu, z **Shift** o 30
+  sekund.
+- **[** i **]** odtwarzają wolniej i szybciej.
+- **Home** wraca na początek.
+- **Tab** przechodzi do następnego gracza, **Shift + Tab** do poprzedniego.
+
 ## Górny pasek
 
 Poza meczem górny pasek zawiera **[?]** (tę Pomoc), **⚙** (Opcje),

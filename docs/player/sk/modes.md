@@ -518,14 +518,17 @@ tomto prehliadači.
 
 **Sledovať**, vedľa týchto kariet, prehrá zápas znova z pohľadu tvojej
 postavy. Stlač **Pozastaviť** alebo medzerník, ak ho chceš zastaviť a
-znova spustiť, a vyber rýchlosť: 0.5x, 1x, 2x alebo 4x. Tab prejde na
-ďalšieho hráča. Na konci ho **Sledovať znova** spustí od začiatku a
-**Späť na zápasy** odíde; ponukou ☰ odídeš kedykoľvek. Tento prehliadač
-uchováva záznamy tvojich posledných 50 zápasov. Zápas bez záznamu
-**Sledovať** neukazuje: odišiel si pred koncom alebo jeho záznam už
-neexistuje. Záznam sa dá prehrať len vo verzii hry, v ktorej vznikol,
-takže po aktualizácii zápas namiesto toho uvádza, ktorú verziu
-potrebuje. Plášte a kozmetika sa nezaznamenávajú.
+znova spustiť, a vyber rýchlosť: 0.5x, 1x, 2x alebo 4x. Kliknutím na
+časovú os alebo ťahaním po nej skočíš na ktorýkoľvek okamih; každá
+značka na nej je smrť, pri tvojom tíme v jeho farbe. Skok späť v dlhom
+zápase môže chvíľu trvať. Tab prejde na ďalšieho hráča. Na konci ho
+**Sledovať znova** spustí od začiatku a **Späť na zápasy** odíde;
+ponukou ☰ odídeš kedykoľvek. Tento prehliadač uchováva záznamy tvojich
+posledných 50 zápasov. Zápas bez záznamu **Sledovať** neukazuje:
+odišiel si pred koncom alebo jeho záznam už neexistuje. Záznam sa dá
+prehrať len vo verzii hry, v ktorej vznikol, takže po aktualizácii
+zápas namiesto toho uvádza, ktorú verziu potrebuje. Plášte a kozmetika
+sa nezaznamenávajú.
 
 Nad filtrami ukazuje pás **Sieň hrdinov** posledných 20 sérií, od najnovšej: držiteľa (cechová značka alebo meno vodcu), ľudí z víťazného tímu, kedy sa skončila najnovšia výhra a od dvoch výhier, koľko ich bolo v rade. Séria je neprerušený rad výhier v Sieni jedného držiteľa. Pás číta záznamy na tejto stránke, neberie ohľad na filtre a je skrytý, keď žiadny z nich nie je výhrou v Sieni. Ako každý záznam ukazuje to, čo nahlásil hostiteľ každého zápasu, a nič to neoveruje.
 

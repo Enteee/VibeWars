@@ -92,6 +92,7 @@ export default {
   "replay.backToMatches": "Vissza a meccsekhez",
   "replay.cutShort":
     "Ez a felvétel idő előtt véget ér: egy játékos többet küldött, mint amennyi belefér.",
+  "replay.diedAt": "{name} meghalt, {time}",
   "replay.error": "Ezt a visszajátszást nem sikerült lejátszani.",
   "replay.inQueue": "Visszajátszás nézéséhez lépj ki a sorból.",
   "replay.loading": "Visszajátszás betöltése…",
@@ -99,8 +100,10 @@ export default {
   "replay.over": "A visszajátszás vége",
   "replay.pause": "Szünet",
   "replay.play": "Lejátszás",
+  "replay.seeking": "Tekerés… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Sebesség",
+  "replay.timeline": "Idővonal",
   "replay.title": "Visszajátszás",
   "replay.watch": "Megnézem",
   "replay.watchAgain": "Megnézem újra",

@@ -93,6 +93,16 @@ På en telefon eller en tablet, i en kamp og på træningsbanen:
   tilbage til dig. **Knib** for at zoome.
 - **Tryk** på en evne på bjælken for at bruge den på dit mål.
 
+## Se en gengivelse
+
+Mens du [ser en af dine kampe igen](modes.md#kampregistreringer):
+
+- **Mellemrum** sætter på pause og afspiller.
+- **←** og **→** springer 5 sekunder tilbage og frem, med **Shift** 30 sekunder.
+- **[** og **]** afspiller den langsommere og hurtigere.
+- **Home** går tilbage til starten.
+- **Tab** følger den næste spiller, **Shift + Tab** den forrige.
+
 ## Topbjælken
 
 Uden for en kamp rummer topbjælken **[?]** (denne Hjælp), **⚙** (Valg),

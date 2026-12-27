@@ -95,6 +95,7 @@ export default {
 
   "replay.backToMatches": "Voltar às partidas",
   "replay.cutShort": "Esta gravação termina antes do fim: um jogador enviou mais do que cabe nela.",
+  "replay.diedAt": "{name} morreu, {time}",
   "replay.error": "Não foi possível reproduzir este replay.",
   "replay.inQueue": "Saia da fila para assistir a um replay.",
   "replay.loading": "Carregando o replay…",
@@ -102,8 +103,10 @@ export default {
   "replay.over": "Fim do replay",
   "replay.pause": "Pausar",
   "replay.play": "Reproduzir",
+  "replay.seeking": "Buscando… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Velocidade",
+  "replay.timeline": "Linha do tempo",
   "replay.title": "Replay",
   "replay.watch": "Assistir",
   "replay.watchAgain": "Assistir de novo",

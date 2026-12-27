@@ -91,6 +91,16 @@ Na telefonu ili tabletu, u meču i na poligonu za vježbu:
   k tebi. **Stisni** prste za zumiranje.
 - **Dodirni** vještinu na traci da je upotrijebiš na svoju metu.
 
+## Gledanje reprize
+
+Dok [ponovno gledaš neki od svojih mečeva](modes.md#zapisi-mečeva):
+
+- **Razmaknica** pauzira i pušta.
+- **←** i **→** skaču 5 sekundi natrag i naprijed, uz **Shift** 30 sekundi.
+- **[** i **]** puštaju je sporije i brže.
+- **Home** vraća na početak.
+- **Tab** prati sljedećeg igrača, **Shift + Tab** prethodnog.
+
 ## Gornja traka
 
 Izvan meča gornja traka sadrži **[?]** (ova Pomoć), **⚙** (Opcije),

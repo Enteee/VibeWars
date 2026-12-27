@@ -93,6 +93,7 @@ export default {
   "replay.backToMatches": "Zu den Matches",
   "replay.cutShort":
     "Diese Aufzeichnung endet vorzeitig: Ein Spieler hat mehr gesendet, als sie fasst.",
+  "replay.diedAt": "{name} ist gestorben, {time}",
   "replay.error": "Dieses Replay konnte nicht abgespielt werden.",
   "replay.inQueue": "Verlasse die Warteschlange, um ein Replay anzusehen.",
   "replay.loading": "Replay wird geladen…",
@@ -101,8 +102,10 @@ export default {
   "replay.over": "Ende des Replays",
   "replay.pause": "Pause",
   "replay.play": "Abspielen",
+  "replay.seeking": "Spulen… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Tempo",
+  "replay.timeline": "Zeitleiste",
   "replay.title": "Replay",
   "replay.watch": "Ansehen",
   "replay.watchAgain": "Nochmal ansehen",

@@ -99,6 +99,17 @@ Sur un téléphone ou une tablette, en match et sur le terrain d'entraînement :
   revient vers toi en douceur. **Pince** pour zoomer.
 - **Touche** une compétence de la barre pour l'utiliser sur ta cible.
 
+## Regarder un replay
+
+Pendant que tu [regardes à nouveau un de tes matchs](modes.md#historique-des-matchs) :
+
+- **Espace** met en pause et relance.
+- **←** et **→** sautent de 5 secondes en arrière et en avant, avec **Shift** de
+  30 secondes.
+- **[** et **]** ralentissent et accélèrent la lecture.
+- **Home** (Origine) revient au début.
+- **Tab** suit le joueur suivant, **Shift + Tab** le précédent.
+
 ## La barre du haut
 
 Hors match, la barre du haut contient **[?]** (cette Aide), **⚙** (Options),

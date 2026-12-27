@@ -95,6 +95,16 @@ Pe un telefon sau o tabletă, într-un meci și pe terenul de antrenament:
   alunecă înapoi la tine. **Ciupește** ca să dai zoom.
 - **Atinge** o abilitate de pe bară ca s-o folosești pe ținta ta.
 
+## Urmărirea unei reluări
+
+În timp ce [urmărești din nou unul dintre meciurile tale](modes.md#înregistrări-de-meciuri):
+
+- **Spațiu** pune pauză și redă.
+- **←** și **→** sar 5 secunde înapoi și înainte, cu **Shift** 30 de secunde.
+- **[** și **]** o redau mai încet și mai repede.
+- **Home** revine la început.
+- **Tab** urmărește jucătorul următor, **Shift + Tab** pe cel anterior.
+
 ## Bara de sus
 
 În afara unui meci, bara de sus conține **[?]** (acest Ajutor), **⚙** (Opțiuni),

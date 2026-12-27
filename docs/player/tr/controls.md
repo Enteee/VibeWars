@@ -96,6 +96,16 @@ Telefonda veya tablette, maçta ve eğitim alanında:
   doğru kayarak döner. Yakınlaştırmak için **parmaklarını sıkıştır**.
 - Hedefinde kullanmak için çubuktaki bir yeteneğe **dokun**.
 
+## Tekrar izleme
+
+[Maçlarından birini yeniden izlerken](modes.md#maç-kayıtları):
+
+- **Boşluk** duraklatır ve oynatır.
+- **←** ve **→** 5 saniye geri ve ileri atlar, **Shift** ile 30 saniye.
+- **[** ve **]** daha yavaş ve daha hızlı oynatır.
+- **Home** başa döner.
+- **Tab** sonraki oyuncuyu, **Shift + Tab** öncekini izler.
+
 ## Üst çubuk
 
 Maç dışında üst çubukta **[?]** (bu Yardım), **⚙** (Ayarlar), **Lobi**

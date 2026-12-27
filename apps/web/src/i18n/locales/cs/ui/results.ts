@@ -111,6 +111,7 @@ export default {
 
   "replay.backToMatches": "Zpět na zápasy",
   "replay.cutShort": "Tento záznam končí předčasně: některý hráč poslal víc, než se do něj vejde.",
+  "replay.diedAt": "{name} zemřel, {time}",
   "replay.error": "Tento záznam se nepodařilo přehrát.",
   "replay.inQueue": "Chceš-li sledovat záznam, opusť frontu.",
   "replay.loading": "Načítání záznamu…",
@@ -118,8 +119,10 @@ export default {
   "replay.over": "Konec záznamu",
   "replay.pause": "Pozastavit",
   "replay.play": "Přehrát",
+  "replay.seeking": "Přetáčení… {percent} %",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Rychlost",
+  "replay.timeline": "Časová osa",
   "replay.title": "Záznam",
   "replay.watch": "Sledovat",
   "replay.watchAgain": "Sledovat znovu",

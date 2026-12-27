@@ -119,6 +119,7 @@ export default {
 
   "replay.backToMatches": "العودة إلى المباريات",
   "replay.cutShort": "يتوقف هذا التسجيل مبكرًا: أرسل أحد اللاعبين أكثر مما يتسع له.",
+  "replay.diedAt": "مات {name}، {time}",
   "replay.error": "تعذّر تشغيل هذه الإعادة.",
   "replay.inQueue": "غادر قائمة الانتظار لمشاهدة إعادة.",
   "replay.loading": "جارٍ تحميل الإعادة…",
@@ -126,8 +127,10 @@ export default {
   "replay.over": "نهاية الإعادة",
   "replay.pause": "إيقاف مؤقت",
   "replay.play": "تشغيل",
+  "replay.seeking": "جارٍ الانتقال… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "السرعة",
+  "replay.timeline": "المخطط الزمني",
   "replay.title": "إعادة",
   "replay.watch": "مشاهدة",
   "replay.watchAgain": "مشاهدة مجددًا",

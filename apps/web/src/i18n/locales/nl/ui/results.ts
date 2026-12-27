@@ -92,6 +92,7 @@ export default {
 
   "replay.backToMatches": "Naar matches",
   "replay.cutShort": "Deze opname stopt voortijdig: een speler stuurde meer dan erin past.",
+  "replay.diedAt": "{name} is gestorven, {time}",
   "replay.error": "Deze replay kon niet worden afgespeeld.",
   "replay.inQueue": "Verlaat de wachtrij om een replay te bekijken.",
   "replay.loading": "Replay laden…",
@@ -100,8 +101,10 @@ export default {
   "replay.over": "Einde van de replay",
   "replay.pause": "Pauze",
   "replay.play": "Afspelen",
+  "replay.seeking": "Spoelen… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Snelheid",
+  "replay.timeline": "Tijdlijn",
   "replay.title": "Replay",
   "replay.watch": "Bekijken",
   "replay.watchAgain": "Opnieuw bekijken",

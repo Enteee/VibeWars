@@ -107,6 +107,7 @@ export default {
 
   "replay.backToMatches": "Natrag na mečeve",
   "replay.cutShort": "Ova snimka staje prije kraja: igrač je poslao više nego što u nju stane.",
+  "replay.diedAt": "{name} je poginuo, {time}",
   "replay.error": "Ovu reprizu nije bilo moguće pustiti.",
   "replay.inQueue": "Napusti red da bi gledao reprizu.",
   "replay.loading": "Učitavanje reprize…",
@@ -114,8 +115,10 @@ export default {
   "replay.over": "Kraj reprize",
   "replay.pause": "Pauza",
   "replay.play": "Pusti",
+  "replay.seeking": "Premotavanje… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Brzina",
+  "replay.timeline": "Vremenska crta",
   "replay.title": "Repriza",
   "replay.watch": "Gledaj",
   "replay.watchAgain": "Gledaj ponovno",
