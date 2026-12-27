@@ -507,6 +507,18 @@ tab: **Build**, tim-timnya dengan Klon seperti di atas; **Statistik**,
 tabel skor yang ditampilkan panel akhirnya; dan **Diagram**, grafiknya.
 Semuanya hanya disimpan di peramban ini.
 
+**Tonton**, di samping tab-tab itu, memutar laga itu lagi, dari sisi
+karaktermu. Tekan **Jeda** atau Spasi untuk menghentikan dan
+melanjutkannya, dan pilih kecepatan: 0.5x, 1x, 2x, atau 4x. Tab
+mengikuti pemain berikutnya. Di akhir, **Tonton lagi** memulainya dari
+awal dan **Kembali ke Laga** keluar; menu ☰ bisa dipakai keluar kapan
+saja. Peramban ini menyimpan tayangan ulang 50 laga terakhirmu. Laga
+tanpa tayangan ulang tidak menampilkan **Tonton**: kamu keluar sebelum
+laga berakhir, atau tayangan ulangnya sudah tidak ada. Tayangan ulang
+hanya bisa diputar di versi game tempat ia direkam, jadi setelah
+pembaruan laga itu menyebutkan versi yang dibutuhkannya. Jubah dan
+kosmetik tidak direkam.
+
 Di atas chip, strip **Aula Pahlawan** menampilkan 20 penguasaan terakhir, yang terbaru di depan: penguasa (tag guild atau nama pemimpinnya), orang-orang tim pemenang, kapan kemenangan terbarunya berakhir dan, mulai dua kemenangan, berapa kali berturut-turut. Satu penguasaan adalah rangkaian kemenangan Aula tanpa putus oleh satu penguasa. Strip ini membaca catatan di halaman ini, mengabaikan chip, dan disembunyikan kalau tak satu pun catatan itu kemenangan Aula. Seperti setiap catatan, isinya adalah apa yang dilaporkan host setiap laga, dan tak ada yang memeriksanya.
 
 ## Peringkat

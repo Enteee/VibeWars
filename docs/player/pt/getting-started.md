@@ -94,14 +94,15 @@ Quando você vence, a próxima partida vem sozinha. Uma equipe vencedora fica ju
 
 Toda partida termina em suas pontuações, na fila, hospedada ou num lobby, e ao
 lado delas dois gráficos contam a partida ao longo do tempo; a tela da fila
-mostra-os de novo após uma partida na fila.
-**Tu** mostra seu dano causado, dano recebido, cura e Energia; **Equipas**
-mostra a reserva de vida de cada equipe acima do seu dano total. Marcas abaixo
-do eixo do tempo indicam abates, mortes, interrupções, capturas e
-ressurreições: aponte para uma, ou chegue a ela com Tab, para ler o que
-aconteceu. Pressione um item da legenda para ocultar ou mostrar sua linha. No
-celular, os gráficos ficam abaixo das pontuações, que mostram você e mais dois
-até **Mostrar tudo**.
+mostra-os de novo após uma partida na fila. **Assistir**, acima das
+pontuações, sai da partida e a reproduz de novo; mais tarde você também a
+encontra na página **Partidas**. **Tu** mostra seu dano causado, dano
+recebido, cura e Energia; **Equipas** mostra a reserva de vida de cada equipe
+acima do seu dano total. Marcas abaixo do eixo do tempo indicam abates,
+mortes, interrupções, capturas e ressurreições: aponte para uma, ou chegue a
+ela com Tab, para ler o que aconteceu. Pressione um item da legenda para
+ocultar ou mostrar sua linha. No celular, os gráficos ficam abaixo das
+pontuações, que mostram você e mais dois até **Mostrar tudo**.
 
 **Minhas partidas**, na página [Partidas](modes.md#registros-de-partidas), lista suas últimas 50 partidas, da mais nova para a mais antiga: abra uma para ver as builds e, em **Estatísticas** e **Diagrama**, de novo o placar e os gráficos. Elas ficam guardadas só neste navegador, para sua chave de jogador atual.
 

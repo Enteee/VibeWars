@@ -91,14 +91,15 @@ Saat kamu menang, pertandingan berikutnya datang sendiri. Tim yang menang tetap 
 
 Setiap laga berakhir pada skornya, dari antrean, di-host, atau di lobi, dan di
 sampingnya dua grafik menceritakan laga dari waktu ke waktu; layar antrean
-menampilkannya lagi setelah laga dari antrean. **Kamu**
-menggambar damage yang kamu berikan, damage yang kamu terima, penyembuhan, dan
-Energi; **Tim** menggambar kumpulan nyawa setiap tim di atas total damage-nya.
-Tanda di bawah sumbu waktu menunjukkan kill, kematian, interupsi, perebutan,
-dan kebangkitan: arahkan ke salah satunya, atau pindah ke sana dengan Tab,
-untuk membaca apa yang terjadi. Tekan entri legenda untuk menyembunyikan atau
-menampilkan garisnya. Di ponsel grafik ada di bawah skor, yang menampilkan kamu
-dan dua orang lain sampai **Tampilkan semua**.
+menampilkannya lagi setelah laga dari antrean. **Tonton**, di atas skor, keluar
+dari laga dan memutarnya lagi; nanti kamu juga menemukannya di halaman
+**Laga**. **Kamu** menggambar damage yang kamu berikan, damage yang kamu
+terima, penyembuhan, dan Energi; **Tim** menggambar kumpulan nyawa setiap tim
+di atas total damage-nya. Tanda di bawah sumbu waktu menunjukkan kill,
+kematian, interupsi, perebutan, dan kebangkitan: arahkan ke salah satunya, atau
+pindah ke sana dengan Tab, untuk membaca apa yang terjadi. Tekan entri legenda
+untuk menyembunyikan atau menampilkan garisnya. Di ponsel grafik ada di bawah
+skor, yang menampilkan kamu dan dua orang lain sampai **Tampilkan semua**.
 
 **Pertandinganku** di halaman [Laga](modes.md#catatan-laga) menampilkan 50 pertandingan terakhirmu, yang terbaru dulu: buka salah satu untuk melihat build-nya, dan di **Statistik** serta **Diagram** melihat lagi skor dan grafiknya. Semuanya hanya disimpan di peramban ini, untuk kunci pemainmu saat ini.
 

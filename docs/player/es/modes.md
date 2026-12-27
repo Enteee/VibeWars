@@ -500,6 +500,18 @@ Clonar como arriba; **Estadísticas**, la tabla de puntuaciones que
 mostró su panel final; y **Diagrama**, sus gráficos. Solo se guardan en
 este navegador.
 
+**Ver**, junto a esas pestañas, reproduce de nuevo la partida, desde el
+lado de tu personaje. Pulsa **Pausa** o Espacio para detenerla y
+seguir, y elige una velocidad: 0.5x, 1x, 2x o 4x. Tab sigue al
+siguiente jugador. Al final, **Ver otra vez** la empieza de nuevo y
+**Volver a las partidas** sale; el menú ☰ sale en cualquier momento.
+Este navegador guarda las repeticiones de tus últimas 50 partidas. Una
+partida sin repetición no muestra **Ver**: saliste antes de que
+terminara o su repetición ya no está. Una repetición solo funciona en
+la versión del juego en la que se grabó, así que tras una actualización
+la partida indica en su lugar qué versión necesita. Las capas y los
+cosméticos no se graban.
+
 Encima de los filtros, la franja **Salón de los héroes** muestra los últimos 20 dominios, del más reciente al más antiguo: quien domina (una etiqueta de gremio o el nombre del líder), las personas del equipo ganador, cuándo terminó la victoria más reciente y, desde dos victorias, cuántas seguidas. Un dominio es una racha ininterrumpida de victorias en el Salón de quien domina. La franja lee los registros de esta página, ignora los filtros y se oculta si ninguno es una victoria en el Salón. Como todo registro, es lo que informó el anfitrión de cada partida, y nada lo comprueba.
 
 ## Clasificatorias

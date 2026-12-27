@@ -90,14 +90,15 @@ Când câștigi, următorul meci vine singur. O echipă câștigătoare rămâne
 
 Fiecare meci se încheie pe scorurile lui, de la coadă, găzduit sau într-un
 lobby, iar lângă ele două grafice spun povestea meciului în timp; ecranul
-cozii le arată din nou după un meci de la coadă. **Tu** desenează
-daunele tale provocate, daunele primite, vindecarea și Energia; **Echipe**
-desenează rezerva de viață a fiecărei echipe deasupra daunelor ei totale.
-Marcajele de sub axa timpului arată eliminări, morți, întreruperi, capturi și
-învieri: indică unul sau ajungi la el cu Tab ca să citești ce s-a întâmplat.
-Apasă o intrare din legendă ca să ascunzi sau să arăți linia ei. Pe telefon
-graficele stau sub scoruri, care te arată pe tine și pe încă doi până la
-**Arată tot**.
+cozii le arată din nou după un meci de la coadă. **Urmărește**, deasupra
+scorurilor, părăsește meciul și îl redă din nou; îl găsești mai târziu și pe
+pagina **Meciuri**. **Tu** desenează daunele tale provocate, daunele primite,
+vindecarea și Energia; **Echipe** desenează rezerva de viață a fiecărei
+echipe deasupra daunelor ei totale. Marcajele de sub axa timpului arată
+eliminări, morți, întreruperi, capturi și învieri: indică unul sau ajungi la
+el cu Tab ca să citești ce s-a întâmplat. Apasă o intrare din legendă ca să
+ascunzi sau să arăți linia ei. Pe telefon graficele stau sub scoruri, care te
+arată pe tine și pe încă doi până la **Arată tot**.
 
 **Meciurile mele** de pe pagina [Meciuri](modes.md#înregistrări-de-meciuri) îți arată ultimele 50 de meciuri, cele mai noi primele: deschide unul ca să-i vezi buildurile și, la **Statistici** și **Diagramă**, să-i revezi scorurile și graficele. Sunt păstrate doar în acest browser, pentru cheia ta de jucător actuală.
 
