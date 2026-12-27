@@ -117,32 +117,54 @@ export function shaftOf(tip: Point, feet: Point): Shaft {
   return { clasp: on(tip, -CLASP_DOWN, up), up, out };
 }
 
-/** The iron on `shaft`, its gold line `k` 0..1 grown, with the hairline down its outer side for an `elite`. */
+/** The clasp's colours, for a signet that is no Paragon's (#6117). */
+export interface ClaspLook {
+  readonly ring: number;
+  readonly clasp: number;
+  /** The clasp's edge, and the line that grows in it. */
+  readonly shade: number;
+  readonly line: number;
+  /** The elite's hairline, and the star as it lets go. */
+  readonly hair: number;
+  readonly star: number;
+}
+
+export const STEEL_LOOK: ClaspLook = {
+  ring: STEEL,
+  clasp: STEEL,
+  shade: IRON,
+  line: PARAGON_GOLD,
+  hair: ELITE_GOLD,
+  star: SPARK,
+};
+
+/** The clasp on `shaft`, its line `k` 0..1 grown, with the hairline down its outer side for an `elite`. */
 export function paintClasp(
   painter: SignaturePainter,
   { clasp, up, out }: Shaft,
   k: number,
   elite: boolean,
   alpha = 1,
+  look = STEEL_LOOK,
 ): void {
   const run = (share: number): Point[] => [
     on(clasp, -CLASP_HALF * share, up),
     on(clasp, CLASP_HALF * share, up),
   ];
-  stroke(painter, run(1), 5, IRON, alpha);
-  stroke(painter, run(0.8), 3, STEEL, alpha);
+  stroke(painter, run(1), 5, look.shade, alpha);
+  stroke(painter, run(0.8), 3, look.clasp, alpha);
   if (k > 0) {
-    stroke(painter, run(0.7 * k), 1.4, PARAGON_GOLD, alpha);
+    stroke(painter, run(0.7 * k), 1.4, look.line, alpha);
   }
   if (elite) {
     const side = on(clasp, HAIR_OUT * out, up + Math.PI / 2);
     const hair = [on(side, -HAIR_HALF, up), on(side, HAIR_HALF, up)];
-    stroke(painter, hair, CLASP_HAIR, ELITE_GOLD, alpha);
+    stroke(painter, hair, CLASP_HAIR, look.hair, alpha);
   }
 }
 
-/** A Paragon signet's cast: the clasp closing on the spear. */
-function claspCast(elite: boolean): CastArt {
+/** A signet's cast: the clasp closing on the spear, or on the line from the hand to the feet. */
+export function claspCast(elite: boolean, look = STEEL_LOOK): CastArt {
   return {
     paintGround: none,
     paintAir(painter, { beat, hand, feet, reducedMotion }) {
@@ -153,12 +175,12 @@ function claspCast(elite: boolean): CastArt {
       const shaft = shaftOf(hand, feet);
       const { x, y } = shaft.clasp;
       if (k < 1) {
-        painter.lineStyle(1, STEEL, 0.45 + 0.5 * k);
+        painter.lineStyle(1, look.ring, 0.45 + 0.5 * k);
         painter.strokeCircle(x, y, RING_FROM - RING_IN * k);
       }
-      paintClasp(painter, shaft, k, elite);
+      paintClasp(painter, shaft, k, elite, 1, look);
       if (beat.phase === "released") {
-        star(painter, shaft.clasp, CLASP_STAR, SPARK, 0.95);
+        star(painter, shaft.clasp, CLASP_STAR, look.star, 0.95);
       }
     },
   };
