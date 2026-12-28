@@ -209,8 +209,7 @@ export default {
   "session.proposalRefused":
     "لا يمكن اقتراح بنية الفريق هذه: يجب أن تطابق حجم جانبك وأن تكون بناها صالحة.",
   "session.proposalWithdrawn": "حجم الفريق الآن {size}: سُحب اقتراحك",
-  "session.protocolMismatch":
-    "تشغّل علامة التبويب هذه إصدارًا قديمًا من VibeWars. أعد تحميل الصفحة.",
+  "session.protocolMismatch": "تشغّل علامة التبويب هذه إصدارًا قديمًا من VibeWars. أعد تحميل الصفحة.",
   "session.refused": "رفض المضيف ذلك.",
   "session.removeInMatch": "لا يمكن إزالة الأعضاء أثناء المباراة.",
   "session.removed": "أزالك المضيف من الردهة.",
@@ -228,8 +227,7 @@ export default {
     "عدد لاعبي الفريق {team} هو {players}: لا يمكن أن يقل حجم الفريق عن {players}",
   "session.teamSplit": "تفرّق الفريق",
   "session.ticketUsed": "هذه التذكرة موجودة في المباراة بالفعل، في علامة تبويب أخرى.",
-  "session.turnRelayHint":
-    "قد يحل هذا رابط مرحّل TURN من صديق: افتحه، أو أدخل المرحّل في الخيارات.",
+  "session.turnRelayHint": "قد يحل هذا رابط مرحّل TURN من صديق: افتحه، أو أدخل المرحّل في الخيارات.",
   "session.unproven": "تعذّر على الردهة تأكيد مفتاح اللاعب لهذا المتصفح.",
   "session.voteRefused": "لم يعد هذا الاقتراح متاحًا: صوّت لغيره.",
   "session.wrongMatch": "لم تعد هذه المباراة قائمة.",

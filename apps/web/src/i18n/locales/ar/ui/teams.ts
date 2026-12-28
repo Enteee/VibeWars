@@ -65,8 +65,7 @@ export default {
   "guildLink.joinedNoCape": "رمز نقابتك الآن [{tag}].",
   "guildLink.question": "الانضمام إلى النقابة [{tag}]؟",
   "guildLink.questionReplace": "استبدال [{old}] بـ [{tag}]؟",
-  "guildLink.trust":
-    "هذا الرابط يضبط رمز نقابتك وعباءتها. يمكن لأي أحد إرساله، ولا أحد يملك رمزًا.",
+  "guildLink.trust": "هذا الرابط يضبط رمز نقابتك وعباءتها. يمكن لأي أحد إرساله، ولا أحد يملك رمزًا.",
 
   "player.cape": "العباءة",
   "player.emblem": "الشعار",

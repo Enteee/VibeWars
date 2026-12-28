@@ -73,8 +73,7 @@ export default {
   "queue.guildVsGuild": "กิลด์ปะทะกิลด์",
   "queue.hallHeldBy": "{holder} ครองโถงวีรบุรุษ",
   "queue.hallUnheld": "ยังไม่มีผู้ครองโถงวีรบุรุษ",
-  "queue.hardNatHint":
-    "เครือข่ายของคุณอาจบล็อกการแข่งขันโดยตรง {relay} ในตัวเลือก หรือการส่งต่อพอร์ตช่วยได้",
+  "queue.hardNatHint": "เครือข่ายของคุณอาจบล็อกการแข่งขันโดยตรง {relay} ในตัวเลือก หรือการส่งต่อพอร์ตช่วยได้",
   "queue.heroesAscent": "สู่ยอดวีรชน · รอบ {round}",
   "queue.hostLeft": "โฮสต์ออกไปแล้ว",
   "queue.hostOnly": "มีแค่โฮสต์ที่ออกจากคิวได้",
@@ -129,8 +128,7 @@ export default {
   "relay.forget": "ลืมรีเลย์",
   "relay.inviteLink": "ลิงก์เชิญรีเลย์",
   "relay.none": "ไม่มี",
-  "relay.notARelay":
-    "ไม่ใช่รีเลย์: ใส่ URL turn: หรือ turns: 1 ถึง 4 รายการ ชื่อผู้ใช้ และรหัสผ่าน",
+  "relay.notARelay": "ไม่ใช่รีเลย์: ใส่ URL turn: หรือ turns: 1 ถึง 4 รายการ ชื่อผู้ใช้ และรหัสผ่าน",
   "relay.save": "บันทึกรีเลย์",
   "relay.saved": "บันทึกแล้ว",
   "relay.secret": "ซีเคร็ต: จากลิงก์เชิญ",
@@ -151,8 +149,7 @@ export default {
   "relayPrompt.questionReplace": "ใช้รีเลย์ {relay} สำหรับการเชื่อมต่อ แทน {saved} ไหม?",
   "relayPrompt.sharing": "ล็อบบี้ของคุณจะเสนอรีเลย์นี้ให้ผู้เล่น",
   "relayPrompt.toast": "รีเลย์: {relay}",
-  "relayPrompt.trust":
-    "ใช้รีเลย์จากคนที่ไว้ใจเท่านั้น: ผู้ดูแลรีเลย์จะเห็น IP ของคุณและเวลาที่คุณเล่น",
+  "relayPrompt.trust": "ใช้รีเลย์จากคนที่ไว้ใจเท่านั้น: ผู้ดูแลรีเลย์จะเห็น IP ของคุณและเวลาที่คุณเล่น",
   "relayPrompt.use": "ใช้",
 
   "session.ascentLocked": "ล็อกไว้สำหรับรอบสู่ยอดวีรชนนี้: ทีมของคุณชนะด้วยบิลด์นี้",
@@ -175,8 +172,7 @@ export default {
   "session.notPickable": "เฉพาะเกมที่โฮสต์เท่านั้นที่โฮสต์เลือกแมปได้",
   "session.partyFull": "ปาร์ตี้เต็มแล้ว",
   "session.partyTooBig": "ปาร์ตี้ของคุณมี {players} คน: เลือก {sizes}",
-  "session.peerUnreachable":
-    "พบล็อบบี้แล้ว แต่เชื่อมต่อโฮสต์ไม่ได้ เครือข่ายหนึ่งของคุณบล็อกการเชื่อมต่อโดยตรง",
+  "session.peerUnreachable": "พบล็อบบี้แล้ว แต่เชื่อมต่อโฮสต์ไม่ได้ เครือข่ายหนึ่งของคุณบล็อกการเชื่อมต่อโดยตรง",
   "session.proposalRefused": "เสนอทีมบิลด์นี้ไม่ได้: ต้องมีขนาดตรงกับฝั่งคุณและบิลด์ที่ถูกต้อง",
   "session.proposalWithdrawn": "ขนาดทีมตอนนี้คือ {size}: ข้อเสนอของคุณถูกถอนแล้ว",
   "session.protocolMismatch": "แท็บนี้ใช้ VibeWars เวอร์ชันเก่า โหลดหน้าใหม่",
@@ -196,8 +192,7 @@ export default {
   "session.teamSizeTooSmall": "ทีม {team} มี {players} คน: ขนาดทีมต่ำกว่า {players} ไม่ได้",
   "session.teamSplit": "ทีมแยกกันแล้ว",
   "session.ticketUsed": "ตั๋วนี้อยู่ในแมตช์แล้ว ในอีกแท็บหนึ่ง",
-  "session.turnRelayHint":
-    "ลิงก์รีเลย์ TURN จากเพื่อนช่วยได้: เปิดลิงก์นั้น หรือใส่รีเลย์ในตั้งค่า",
+  "session.turnRelayHint": "ลิงก์รีเลย์ TURN จากเพื่อนช่วยได้: เปิดลิงก์นั้น หรือใส่รีเลย์ในตั้งค่า",
   "session.unproven": "ล็อบบี้ยืนยันคีย์ผู้เล่นของเบราว์เซอร์นี้ไม่ได้",
   "session.voteRefused": "ข้อเสนอนั้นหายไปแล้ว: โหวตอันอื่น",
   "session.wrongMatch": "แมตช์นั้นไม่ได้เล่นอยู่แล้ว",

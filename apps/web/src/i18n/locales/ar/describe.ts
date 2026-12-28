@@ -1220,8 +1220,7 @@ export default {
   damageTakenPerRankOfAtMost: (p) =>
     `−${p.now} من الضرر المتلقى (${p.perRank} لكل رتبة في ${p.attribute}، ${p.max} كحد أقصى)`,
   damageTakenMoreEachHit: (p) => `−${p.step} من الضرر المتلقى، و${p.step} إضافية مع كل ضربة`,
-  theNextHitDealsLessDamage: (p) =>
-    `الضربة التالية تُلحق ضررًا أقل بمقدار ${p.nextDamageReduction}`,
+  theNextHitDealsLessDamage: (p) => `الضربة التالية تُلحق ضررًا أقل بمقدار ${p.nextDamageReduction}`,
   damageTakenWhileCastingS: (p) =>
     `−${p.amount} من الضرر المتلقى أثناء إلقاء ${pluralNoun(spaced(p.skillType))}`,
   lessDamage: (p) => `${p.value}% أقل من ${theDamage(p.type)}`,
@@ -1480,8 +1479,7 @@ export default {
   itsAdjacentAllies: () => "حلفاؤه الملاصقون له",
   itsAlliesWithin: (p) => `حلفاؤه ${p.area ?? `ضمن ${p.radius}`}`,
   itsAdjacentAlliesItsAlliesWithin: (p) => (!p.bearerIsFoe ? `${p.foesWithin}${p.only}` : p.value),
-  bearerBlocksMeleeMeleeProjectile: (p) =>
-    p.on === "bearer-blocks-melee" ? "التحاميًا" : "بمقذوف",
+  bearerBlocksMeleeMeleeProjectile: (p) => (p.on === "bearer-blocks-melee" ? "التحاميًا" : "بمقذوف"),
   whenYouBlockYouAndAlliesAre: (p) => `عندما تصدّ، تُشفى أنت والحلفاء ${p.area} بمقدار ${p.amount}`,
   eachBlockCostsYouEnergyOrThis: (p) => `كل صدّ يكلفك ${p.amount} طاقة، وإلا ينتهي هذا`,
   youGainEnergyForEachSuccessfulAttack: (p) =>
@@ -1650,9 +1648,7 @@ export default {
   ifTargetIsAFoe: () => "إذا كان الهدف عدوًا",
   ifTargetIsMovingFasterThanNormal: () => "إذا كان الهدف يتحرك أسرع من المعتاد",
   ifAnyFoeIsKnockedDownIf: (p) =>
-    p.knockedDown === true
-      ? `إذا كان أي عدو ${p.where} مطروحًا أرضًا`
-      : `إذا كان أي عدو ${p.where}`,
+    p.knockedDown === true ? `إذا كان أي عدو ${p.where} مطروحًا أرضًا` : `إذا كان أي عدو ${p.where}`,
   ifYouHitOrMoreFoes: (p) => `إذا أصبت ${counted(p.atLeast, FOES)} أو أكثر`,
   ifNumberOrMore: (p) => `إذا كان عدد ${countPhrase(p.countAll)} ${p.atLeast} أو أكثر`,
   ifAreNoMoreThan: (p) =>
@@ -1815,8 +1811,7 @@ export default {
       : ` عن كل ${removed(CATEGORY[p.perRemoved].one)}`,
   perPointLost: (p) => (p.perEnergyLost === undefined ? "" : " لكل نقطة مفقودة"),
   armorPenetration: (p) => ` (${p.armorPenetration}% اختراق للدرع)`,
-  dealsDamage2: (p) =>
-    `يُلحق ${p.magnitude} ${damageNoun(p.type)}${p.perPointLost}${p.penetration}`,
+  dealsDamage2: (p) => `يُلحق ${p.magnitude} ${damageNoun(p.type)}${p.perPointLost}${p.penetration}`,
   deals: () => "يُلحق",
   damage2: (p) => ` ${damageNoun(p.type)}`,
   composedCountedConditionAmount: (p) => `${p.counted}؛ ${p.condition}: +${p.amount}`,

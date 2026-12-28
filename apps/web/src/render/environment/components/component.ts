@@ -364,13 +364,10 @@ export function* placing<Spec>(
     fail(`scale ${String(transform.scale)} out of range`);
   }
   const local = nothingBuilt();
-  yield* component.build(
-    local,
-    spec,
-    transform.variant,
-    random,
-    turned(light, -transform.rotation),
-  ) ?? [];
+  yield* (
+    component.build(local, spec, transform.variant, random, turned(light, -transform.rotation)) ??
+    []
+  );
   if (local.moving.length > 0 && transform.rotation !== 0) {
     fail("turned, but what moves is drawn upright");
   }

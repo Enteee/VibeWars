@@ -420,10 +420,7 @@ function damageTaken(multiplier: number): string {
 
 /** "ครั้งถัดไปที่คุณบล็อกการโจมตี" answered as "ถ้าสิ่งนั้นเป็นการโจมตี". */
 function blockAnswer(text: string): string {
-  return text.replace(
-    /^ครั้งถัดไปที่(?:คุณ|มัน)บล็อก((?:การโจมตี|กระสุน)\S*)/,
-    "ถ้าสิ่งนั้นเป็น$1",
-  );
+  return text.replace(/^ครั้งถัดไปที่(?:คุณ|มัน)บล็อก((?:การโจมตี|กระสุน)\S*)/, "ถ้าสิ่งนั้นเป็น$1");
 }
 
 const PROFESSION_LIKE = /^(?:ไม่ใช่|อีลิท|อะดรีนาลีน)/;
@@ -583,14 +580,12 @@ export default {
   renewedWheneverAChantOrShoutEnds: (p) =>
     `ต่ออายุทุกครั้งที่บทสวดหรือการตะโกนบนตัว${p.selfOnly ? "คุณ" : "มัน"}สิ้นสุดลง`,
   renewedWheneverYouCastItCastsA: (p) => `ต่ออายุทุกครั้งที่${p.selfOnly ? "คุณ" : "มัน"}ร่ายเวท`,
-  reappliedWheneverYouCastItCastsA: (p) =>
-    `ใส่ซ้ำทุกครั้งที่${p.selfOnly ? "คุณ" : "มัน"}ร่ายเวทใส่ศัตรู`,
+  reappliedWheneverYouCastItCastsA: (p) => `ใส่ซ้ำทุกครั้งที่${p.selfOnly ? "คุณ" : "มัน"}ร่ายเวทใส่ศัตรู`,
   renewedWheneverYouTakeItTakesElemental: (p) =>
     `ต่ออายุทุกครั้งที่${p.selfOnly ? "คุณ" : "มัน"}ได้รับความเสียหายธาตุ`,
   renewedWheneverAnEnchantmentOnYouIt: (p) =>
     `ต่ออายุทุกครั้งที่มนตร์เสริมบนตัว${p.selfOnly ? "คุณ" : "มัน"}สิ้นสุดลง`,
-  gainAdrenalineFasterSlower: (p) =>
-    `ได้รับอะดรีนาลีน${p.faster > 0 ? "เร็วขึ้น" : "ช้าลง"} ${p.shown}`,
+  gainAdrenalineFasterSlower: (p) => `ได้รับอะดรีนาลีน${p.faster > 0 ? "เร็วขึ้น" : "ช้าลง"} ${p.shown}`,
   onTheBearerExpireFaster: (p) => `${p.what}บนตัวผู้ติดสถานะหมดเวลาเร็วขึ้น ${p.stat}`,
   enchantmentsAndStances: () => "มนตร์เสริมและท่าต่อสู้",
   enchantments: () => "มนตร์เสริม",
@@ -615,17 +610,14 @@ export default {
   hex: () => "คำสาป",
   energy: () => "พลังงาน",
   condition: () => "สภาวะผิดปกติ",
-  regenerationForEachOnYou: (p) =>
-    `${p.pips} การฟื้นฟู${p.what}ต่อ${categoryIds(p.each)}แต่ละอันบนตัวคุณ`,
+  regenerationForEachOnYou: (p) => `${p.pips} การฟื้นฟู${p.what}ต่อ${categoryIds(p.each)}แต่ละอันบนตัวคุณ`,
   armorWhileWielding: (p) => `${p.sign}${p.armorModifier} เกราะ${wielding(p.weapon)}`,
   armorWhileNotMoving: (p) => `${p.armorWhileStill} เกราะขณะไม่เคลื่อนที่`,
-  healthPerSecondWhileMoving: (p) =>
-    `${p.healthPerSecondWhileMoving} พลังชีวิตต่อวินาทีขณะเคลื่อนที่`,
+  healthPerSecondWhileMoving: (p) => `${p.healthPerSecondWhileMoving} พลังชีวิตต่อวินาทีขณะเคลื่อนที่`,
   healthPerSecond: (p) => `+${p.healthPerSecond} พลังชีวิตต่อวินาที`,
   healthPerSecondMoreInEarshotOf: (p) =>
     `+${p.healthPerSecondNearSpirit} พลังชีวิตต่อวินาทีเพิ่มเติมเมื่ออยู่ในระยะได้ยินของวิญญาณ`,
-  spellsCastInEarshotOfASpirit: (p) =>
-    `เวทที่ร่ายในระยะได้ยินของวิญญาณคูลดาวน์เร็วขึ้น ${p.faster}%`,
+  spellsCastInEarshotOfASpirit: (p) => `เวทที่ร่ายในระยะได้ยินของวิญญาณคูลดาวน์เร็วขึ้น ${p.faster}%`,
   chanceToDoubleStrikeWhileWielding: (p) => `+${p.chance}% โอกาสโจมตีสองครั้ง${wielding(p.weapon)}`,
   armorNotBelow: (p) => `−${p.amount} เกราะ (ไม่ต่ำกว่า ${p.floor})`,
   movesAtSpeed: (p) => `เคลื่อนที่ด้วยความเร็ว ${p.speed}%`,
@@ -645,8 +637,7 @@ export default {
   yourMinionsDealDamage: (p) => `มินเนียนของคุณสร้างความเสียหาย ${p.minionDamageBonus}`,
   loseMaximumHealthEachTimeAMinion: (p) =>
     `เสีย ${p.minionHitHealthLossPercent}% ของพลังชีวิตสูงสุดทุกครั้งที่มินเนียนของคุณโจมตีโดน`,
-  conditionsYouWouldReceiveGoToYour: () =>
-    "สภาวะผิดปกติที่คุณจะได้รับไปอยู่ที่มินเนียนที่ใกล้ที่สุดของคุณแทน",
+  conditionsYouWouldReceiveGoToYour: () => "สภาวะผิดปกติที่คุณจะได้รับไปอยู่ที่มินเนียนที่ใกล้ที่สุดของคุณแทน",
   healing: (p) => `${p.more ? "+" : "−"}${p.change} การรักษา`,
   weaponDamage: (p) => `${p.change}% ความเสียหายของอาวุธ`,
   dealsDamage: (p) => `สร้างความเสียหาย ${p.more ? "+" : "−"}${p.change}`,
@@ -654,8 +645,7 @@ export default {
   whenTheBearerDiesSoDoesIts: () => "เมื่อผู้ติดสถานะตาย ผู้ร่ายก็ตายด้วย",
   alliesYouResurrectReturnWithHealthAnd: (p) =>
     `พันธมิตรที่คุณชุบชีวิตกลับมาพร้อม +${p.health} พลังชีวิต และ +${p.energy} พลังงาน`,
-  youDieTheBearerDiesWhenIt: (p) =>
-    `${p.selfOnly ? "คุณตาย" : "ผู้ติดสถานะตาย"}เมื่อสิ่งนี้สิ้นสุด`,
+  youDieTheBearerDiesWhenIt: (p) => `${p.selfOnly ? "คุณตาย" : "ผู้ติดสถานะตาย"}เมื่อสิ่งนี้สิ้นสุด`,
   leavesAnExploitedCorpse: () => "ทิ้งศพที่ถูกใช้แล้วไว้",
   takeFromPhysicalDamage: (p) => `ได้รับ ${p.sign}${p.amount} จากความเสียหายกายภาพ`,
   elementalDamageTakenIsDamage: (p) =>
@@ -690,8 +680,7 @@ export default {
   attacksWhileWielding: (p) => `โจมตี${p.way} ${p.change}%${wielding(p.weapon)}`,
   conditionsYouApplyLastLongerWhileWielding: (p) =>
     `สภาวะผิดปกติที่คุณใส่อยู่นานขึ้น ${p.longer}%${wielding(p.weapon)}`,
-  enchantmentsYouMaintainCostTheUpkeep: (p) =>
-    `มนตร์เสริมที่คุณคงไว้ใช้ค่ารักษา ${p.upkeepMultiplier} เท่า`,
+  enchantmentsYouMaintainCostTheUpkeep: (p) => `มนตร์เสริมที่คุณคงไว้ใช้ค่ารักษา ${p.upkeepMultiplier} เท่า`,
   spellsThatCauseOvercastCauseMoreAs: (p) =>
     `เวทที่ทำให้โอเวอร์คาสต์ทำให้โอเวอร์คาสต์เพิ่มอีก ${p.overcastSurcharge} เมื่อร่ายเสร็จ`,
   arrowsMoveAsFast: (p) => `ลูกธนูพุ่งเร็ว ${p.projectileSpeedMultiplier} เท่า`,
@@ -699,22 +688,18 @@ export default {
   cannotAttack: () => "ไม่สามารถโจมตี",
   cannotUseResurrectionSkills: () => "ไม่สามารถใช้สกิลชุบชีวิต",
   cannotBeTheTargetOfEnemySpells: (p) =>
-    p.whileCasting
-      ? "ไม่สามารถถูกเวทของศัตรูเล็งเป้าขณะร่ายเวท"
-      : "ไม่สามารถถูกเวทของศัตรูเล็งเป้า",
+    p.whileCasting ? "ไม่สามารถถูกเวทของศัตรูเล็งเป้าขณะร่ายเวท" : "ไม่สามารถถูกเวทของศัตรูเล็งเป้า",
   cannotBeTheTargetOfSpells: () => "ไม่สามารถถูกเวทเล็งเป้า",
   hostileSpellsTargetingYouFail: () => "เวทของฝ่ายศัตรูที่เล็งคุณล้มเหลว",
   attacksAgainstYouMiss: () => "การโจมตีใส่คุณพลาด",
-  strippedOfAllEnchantmentsAndCannotBe: () =>
-    "ถูกลอกมนตร์เสริมทั้งหมด และไม่สามารถรับมนตร์เสริมได้",
+  strippedOfAllEnchantmentsAndCannotBe: () => "ถูกลอกมนตร์เสริมทั้งหมด และไม่สามารถรับมนตร์เสริมได้",
   cannotBeTheTargetOfEnchantments: () => "ไม่สามารถถูกมนตร์เสริมเล็งเป้า",
   cannotUseShoutsOrChants: () => "ไม่สามารถใช้การตะโกนหรือบทสวด",
   cannotUseSignets: () => "ไม่สามารถใช้ตราผนึก",
   cannotBlockItsCasterSAttacks: () => "ไม่สามารถบล็อกการโจมตีของผู้ร่าย",
   cannotBeBlockedByBlindedFoes: () => "ศัตรูที่ติดตาบอดบล็อกไม่ได้",
   cannotBlock: () => "ไม่สามารถบล็อก",
-  renewedForSecondsIfMovingAsIt: (p) =>
-    `ต่ออายุ ${p.renewsWhileMoving} วินาทีถ้ากำลังเคลื่อนที่ตอนที่จะสิ้นสุด`,
+  renewedForSecondsIfMovingAsIt: (p) => `ต่ออายุ ${p.renewsWhileMoving} วินาทีถ้ากำลังเคลื่อนที่ตอนที่จะสิ้นสุด`,
   cannotBeKnockedDown: () => "ไม่สามารถถูกล้ม",
   cannotBeKnockedDownByAFoe: () => "ไม่สามารถถูกศัตรูทำให้ล้ม",
   endsIfItPreventsAKnockdown: () => "สิ้นสุดถ้าป้องกันการถูกล้มได้",
@@ -749,12 +734,10 @@ export default {
   refreshesEveryTimeYouLandACritical: () => "รีเฟรชทุกครั้งที่คุณโจมตีคริติคอล",
   theNextTimeYouLandACritical: (p) =>
     p.endsWhenFired ? "ครั้งถัดไปที่คุณโจมตีคริติคอล" : "ทุกครั้งที่คุณโจมตีคริติคอล",
-  with: (p) =>
-    p.weapon === undefined ? p.critical : `${p.critical}ด้วย${NEEDED_WEAPON[p.weapon]}`,
+  with: (p) => (p.weapon === undefined ? p.critical : `${p.critical}ด้วย${NEEDED_WEAPON[p.weapon]}`),
   removeStatusFromYourTarget: (p) =>
     p.kind === "remove-status" ? `${p.when}: ${p.text} จากเป้าหมายของคุณ` : `${p.when}: ${p.text}`,
-  ifOneIsRemovedYouLoseEnergy: (p) =>
-    `ถ้ามีอันหนึ่งถูกลบ คุณเสียพลังงาน ${p.energyIfRemoved} หรือสิ่งนี้สิ้นสุด`,
+  ifOneIsRemovedYouLoseEnergy: (p) => `ถ้ามีอันหนึ่งถูกลบ คุณเสียพลังงาน ${p.energyIfRemoved} หรือสิ่งนี้สิ้นสุด`,
   endsAfterIncomingAttackS: (p) =>
     p.endsAfterAttacks2 === 1
       ? "สิ้นสุดหลังถูกโจมตีครั้งถัดไป"
@@ -773,8 +756,7 @@ export default {
   endsAfterHitS: (p) => `สิ้นสุดหลังโจมตีโดน${p.how} ${times(p.count)}`,
   spellSpells: (p) => (p.one ? "เวท" : `เวท ${p.count} ครั้ง`),
   yourNextCostsCostLessEnergy: (p) => `${p.next}ถัดไปของคุณใช้พลังงานน้อยลง ${p.costReduction}`,
-  yourNextRechargesRechargeFaster: (p) =>
-    `${p.next}ถัดไปของคุณคูลดาวน์เร็วขึ้น ${p.rechargeFaster}%`,
+  yourNextRechargesRechargeFaster: (p) => `${p.next}ถัดไปของคุณคูลดาวน์เร็วขึ้น ${p.rechargeFaster}%`,
   forYourNext: (p) => `สำหรับ${p.next}ถัดไปของคุณ`,
   theirProjectilesMoveAsFast: (p) => `กระสุนของมันพุ่งเร็ว ${p.projectileSpeedMultiplier} เท่า`,
   noOvercast: () => "ไม่มีโอเวอร์คาสต์",
@@ -791,16 +773,13 @@ export default {
   damageTaken2: (p) => `−${p.damageReduction} ความเสียหายที่ได้รับ`,
   damageTakenPerRankOfAtMost: (p) =>
     `−${p.now} ความเสียหายที่ได้รับ (${p.perRank} ต่อระดับ${p.attribute} สูงสุด ${p.max})`,
-  damageTakenMoreEachHit: (p) =>
-    `−${p.step} ความเสียหายที่ได้รับ เพิ่มอีก ${p.step} ทุกครั้งที่ถูกโจมตีโดน`,
+  damageTakenMoreEachHit: (p) => `−${p.step} ความเสียหายที่ได้รับ เพิ่มอีก ${p.step} ทุกครั้งที่ถูกโจมตีโดน`,
   theNextHitDealsLessDamage: (p) =>
     `การโจมตีที่โดนครั้งถัดไปสร้างความเสียหายน้อยลง ${p.nextDamageReduction}`,
   damageTakenWhileCastingS: (p) => `−${p.amount} ความเสียหายที่ได้รับขณะร่าย${spaced(p.skillType)}`,
   lessDamage: (p) => `ได้รับ${damageOf(p.type)}น้อยลง ${p.value}%`,
-  lessDamageFromFoesWithAHex: (p) =>
-    `ได้รับความเสียหายน้อยลง ${p.fraction}% จากศัตรูที่มีคำสาป${p.name}`,
-  lessDamageFromFoesSufferingFrom: (p) =>
-    `ได้รับความเสียหายน้อยลง ${p.fraction}% จากศัตรูที่ติด${p.name}`,
+  lessDamageFromFoesWithAHex: (p) => `ได้รับความเสียหายน้อยลง ${p.fraction}% จากศัตรูที่มีคำสาป${p.name}`,
+  lessDamageFromFoesSufferingFrom: (p) => `ได้รับความเสียหายน้อยลง ${p.fraction}% จากศัตรูที่ติด${p.name}`,
   damageTakenFromFoesWithLessHealth: (p) =>
     `−${p.damageReductionFromWeakerFoe} ความเสียหายที่ได้รับจากศัตรูที่มีพลังชีวิตน้อยกว่า`,
   damageTakenFromFoesWithACondition: (p) =>
@@ -823,8 +802,7 @@ export default {
   yourHealthSacrificesAreLarger: (p) => `การสละพลังชีวิตของคุณมากขึ้น ${p.sacrificeMultiplier}%`,
   knockdownsLastAtLeastS: (p) => `การถูกล้มนานอย่างน้อย ${p.knockdownMinSeconds} วินาที`,
   itsSpiritLosesHealthEachTime: (p) => `วิญญาณของมันเสียพลังชีวิต ${p.sourceLosesHealth} ทุกครั้ง`,
-  reappliedAsItWouldEndWhileYou: (p) =>
-    `ใส่ซ้ำเมื่อจะสิ้นสุดขณะที่${p.selfOnly ? "คุณ" : "มัน"}มีคำสาปอื่น`,
+  reappliedAsItWouldEndWhileYou: (p) => `ใส่ซ้ำเมื่อจะสิ้นสุดขณะที่${p.selfOnly ? "คุณ" : "มัน"}มีคำสาปอื่น`,
   chantsAndShoutsLastLongerOnIt: (p) => `บทสวดและการตะโกนอยู่บนตัวมันนานขึ้น ${p.longer}%`,
   attacksDealLessMoreDamage: (p) =>
     `การโจมตีสร้างความเสียหาย${p.attackDamageDelta2 < 0 ? "น้อยลง" : "มากขึ้น"} ${p.attackDamageDelta}`,
@@ -839,12 +817,10 @@ export default {
   once: () => "1 ครั้ง",
   times: (p) => `${p.stat} ครั้ง`,
   endsAfterItTakesEffect: (p) => `สิ้นสุดหลังมีผล ${p.times}`,
-  theNextHexFailsAndItsCaster: (p) =>
-    `คำสาปถัดไปล้มเหลว และผู้ร่ายคำสาปนั้นได้รับความเสียหาย ${p.damage}`,
+  theNextHexFailsAndItsCaster: (p) => `คำสาปถัดไปล้มเหลว และผู้ร่ายคำสาปนั้นได้รับความเสียหาย ${p.damage}`,
   theNextSpellItCastsAtFoe: (p) =>
     `เวทถัดไปที่มันร่ายใส่${p.on === "foe-targeted" ? "ศัตรู" : "พันธมิตร"}ล้มเหลว: ${p.what}`,
-  theNextTouchSkillsUsedAgainstYou: (p) =>
-    `สกิลสัมผัส ${p.failsFoeTouchSkills} ครั้งถัดไปที่ใช้กับคุณล้มเหลว`,
+  theNextTouchSkillsUsedAgainstYou: (p) => `สกิลสัมผัส ${p.failsFoeTouchSkills} ครั้งถัดไปที่ใช้กับคุณล้มเหลว`,
   foesWithinFoes: (p) => (p.area === undefined ? `ศัตรูภายในระยะ ${p.radius}` : `ศัตรู${p.area}`),
   moreEachSecond: (p) => ` เพิ่มขึ้นอีก ${p.growth} ทุกวินาที`,
   eachSecondItAndTakeDamage: (p) =>
@@ -852,10 +828,8 @@ export default {
   second: () => "วินาที",
   seconds2: (p) => `${p.every} วินาที`,
   everySecondSeconds: (p) => `ทุก${/^\d/.test(p.value) ? " " : ""}${p.value}: ${p.what}`,
-  itsSpiritLosesHealthForEachOne: (p) =>
-    `วิญญาณของมันเสียพลังชีวิต ${p.amount} ต่อแต่ละตัวที่ได้รับความเสียหาย`,
-  itsSpiritLosesHealthForEachOne2: (p) =>
-    `วิญญาณของมันเสียพลังชีวิต ${p.amount} ต่อแต่ละตัวที่ได้รับการรักษา`,
+  itsSpiritLosesHealthForEachOne: (p) => `วิญญาณของมันเสียพลังชีวิต ${p.amount} ต่อแต่ละตัวที่ได้รับความเสียหาย`,
+  itsSpiritLosesHealthForEachOne2: (p) => `วิญญาณของมันเสียพลังชีวิต ${p.amount} ต่อแต่ละตัวที่ได้รับการรักษา`,
   everyAttack: () => "ทุกการโจมตี",
   theNextAttack: () => "การโจมตีครั้งถัดไป",
   theNextAttacks: (p) => `การโจมตี ${p.times} ครั้งถัดไป`,
@@ -878,16 +852,14 @@ export default {
   gainMoreStrikeStrikesOfAdrenalinePer: (p) =>
     `ได้รับอะดรีนาลีนเพิ่มอีก ${p.extraStrikesPerHit} ขีดต่อการโจมตีที่โดน`,
   skillsRechargeFaster: (p) => `สกิลคูลดาวน์เร็วขึ้น ${p.skillRechargeFaster}%`,
-  skillsCostMoreLessEnergy: (p) =>
-    `สกิลใช้พลังงาน${p.change2 > 0 ? "มากขึ้น" : "น้อยลง"} ${p.change}%`,
+  skillsCostMoreLessEnergy: (p) => `สกิลใช้พลังงาน${p.change2 > 0 ? "มากขึ้น" : "น้อยลง"} ${p.change}%`,
   spellsAndBindingRitualsRechargeFaster: (p) => `เวทและพิธีผูกมัดคูลดาวน์เร็วขึ้น ${p.faster}%`,
   spellsRechargeFaster: (p) => `เวทคูลดาวน์เร็วขึ้น ${p.spellRechargeFaster}%`,
   bindingRitualsRechargeFaster: (p) => `พิธีผูกมัดคูลดาวน์เร็วขึ้น ${p.faster}%`,
   enchantmentsRechargeFaster: (p) => `มนตร์เสริม${p.name}คูลดาวน์เร็วขึ้น ${p.faster}%`,
   hexTheTargetSYour: (p) => (p.category === "hex" ? "สำหรับเป้าหมาย" : "สำหรับคุณ"),
   skillsHaveArmorPenetration: (p) => `สกิล${p.name}เจาะเกราะ ${p.pierce}%`,
-  yourTheBearerSSkillsCannotBe: (p) =>
-    `สกิลของ${p.selfOnly ? "คุณ" : "ผู้ติดสถานะ"}ไม่สามารถถูกขัดจังหวะ`,
+  yourTheBearerSSkillsCannotBe: (p) => `สกิลของ${p.selfOnly ? "คุณ" : "ผู้ติดสถานะ"}ไม่สามารถถูกขัดจังหวะ`,
   theNextTimeYouWouldBeInterrupted: () => "ครั้งถัดไปที่คุณจะถูกขัดจังหวะ คุณจะไม่ถูกขัดจังหวะ",
   youCannotBeInterruptedEachTimeYou: (p) =>
     `คุณไม่สามารถถูกขัดจังหวะ ทุกครั้งที่จะถูกขัดจังหวะ ให้เสียพลังงาน ${p.amount} หรือสิ่งนี้สิ้นสุด`,
@@ -897,8 +869,7 @@ export default {
   hexesOnExpireFaster: (p) => `คำสาปบนตัว${p.bearer}หมดเวลาเร็วขึ้น ${p.faster}%`,
   theNextHexOnLastsLonger: (p) => `คำสาป${p.of}ถัดไปบนตัว${p.bearer}อยู่นานขึ้น ${p.longer}`,
   hexesCastOnTakeAsLongTo: (p) => `คำสาปที่ร่ายใส่${p.bearer}ใช้เวลาร่าย ${p.times} เท่า`,
-  otherAlliesSpellsOnTakeAsLong: (p) =>
-    `เวทของพันธมิตรอื่นที่ร่ายใส่${p.bearer}ใช้เวลาร่าย ${p.times} เท่า`,
+  otherAlliesSpellsOnTakeAsLong: (p) => `เวทของพันธมิตรอื่นที่ร่ายใส่${p.bearer}ใช้เวลาร่าย ${p.times} เท่า`,
   yourSpellsOnTakeAsLongTo: (p) => `เวทของคุณที่ร่ายใส่${p.bearer}ใช้เวลาร่าย ${p.times} เท่า`,
   enchantmentsCastOnCostLessEnergyMinimum: (p) =>
     `มนตร์เสริมที่ร่ายใส่${p.bearer}ใช้พลังงานน้อยลง ${p.less} ขั้นต่ำ 1`,
@@ -906,9 +877,7 @@ export default {
   failsToHit: () => "โจมตีไม่โดน",
   hitsWithAnAttackSkill: () => "โจมตีโดนด้วยสกิลโจมตี",
   skillEffectEndsIfYouUseA: (p) =>
-    p.selfOnly || p.category === "skill-effect"
-      ? "สิ้นสุดถ้าคุณใช้สกิล"
-      : "สิ้นสุดถ้าผู้ติดสถานะใช้สกิล",
+    p.selfOnly || p.category === "skill-effect" ? "สิ้นสุดถ้าคุณใช้สกิล" : "สิ้นสุดถ้าผู้ติดสถานะใช้สกิล",
   endsIfYouUseAnAdrenalSkill: () => "สิ้นสุดถ้าคุณใช้สกิลอะดรีนาลีน",
   endsIfYouUseANonAdrenal: () => "สิ้นสุดถ้าคุณใช้สกิลที่ไม่ใช่อะดรีนาลีน",
   endsIfYouUseANonSkill: (p) => `สิ้นสุดถ้าคุณใช้สกิลที่ไม่ใช่${spaced(p.kind)}`,
@@ -925,8 +894,7 @@ export default {
       ? `เมื่อผู้ติดสถานะตาย ${p.stands}จะลุกขึ้นตรงที่มันล้มลง โดยไร้นาย`
       : `เมื่อมันตาย ${p.stands}จะลุกขึ้นแทนที่`,
   composedKindBoundWhenOn: (p) => p.kindBoundWhen ?? TRIGGER_WHEN[p.on],
-  endsIfItEndsIfYou: (p) =>
-    p.onFoe ? `สิ้นสุดถ้ามัน${p.when}` : `สิ้นสุดถ้าคุณ${secondPerson(p.when)}`,
+  endsIfItEndsIfYou: (p) => (p.onFoe ? `สิ้นสุดถ้ามัน${p.when}` : `สิ้นสุดถ้าคุณ${secondPerson(p.when)}`),
   all: (p) => (p.once && p.against === "all" ? blockAnswer(p.text) : p.text),
   whileHoldingAnItem: (p) =>
     p.onlyWhileHoldingItem && !p.holdingSaid ? `${p.stats} ขณะถือไอเทม` : p.stats,
@@ -936,8 +904,7 @@ export default {
     `การโจมตี${p.weapon === undefined ? (p.physicalOnly ? "กายภาพ" : "") : weaponKind(p.weapon)}`,
   attackSkillsPhysicalAttacks: (p) =>
     p.attackSkillsOnly ? `สกิลโจมตี${p.weapon === undefined ? "" : weaponKind(p.weapon)}` : p.value,
-  foesYourHitGetFor: (p) =>
-    `ศัตรูที่${p.attacks}ของคุณโจมตีโดนติด${p.statusName} ${p.durationSeconds}`,
+  foesYourHitGetFor: (p) => `ศัตรูที่${p.attacks}ของคุณโจมตีโดนติด${p.statusName} ${p.durationSeconds}`,
   foesYourHitTake: (p) => `ศัตรูที่${p.attacks}ของคุณโจมตีโดนได้รับ${p.riderDamage}`,
   foesYourHitLose: (p) =>
     `ศัตรูที่${p.attacks}ของคุณโจมตีโดนเสีย${CATEGORY[p.category]} ${countOf(p.count)}`,
@@ -950,8 +917,7 @@ export default {
     p.attackSkillsOnly
       ? `สกิลโจมตี${p.weapon === undefined ? "" : weaponKind(p.weapon)}`
       : `การโจมตี${p.weapon === undefined ? "กายภาพ" : weaponKind(p.weapon)}`,
-  foesThatBlockYourGetFor: (p) =>
-    `ศัตรูที่บล็อก${p.attacks}ของคุณติด${p.statusName} ${p.durationSeconds}`,
+  foesThatBlockYourGetFor: (p) => `ศัตรูที่บล็อก${p.attacks}ของคุณติด${p.statusName} ${p.durationSeconds}`,
   foesThatBlockYour: (p) => `ศัตรูที่บล็อก${p.attacks}ของคุณ: ${p.text}`,
   damage: (p) => `${damageOf(typeWord(p.type))} ${p.amount}`,
   physical: () => "กายภาพ",
@@ -989,8 +955,7 @@ export default {
   and2: () => " และ ",
   andAnd: (p) => (p.when === undefined ? p.each : `${p.when}: ${p.each}`),
   youItAnd: (p) => `${p.when}: ${p.bearerIsCaster ? "คุณ" : "มัน"}และ${p.answer}`,
-  youAndAllPartyMembersAreHealed: (p) =>
-    `${DROPPED}: คุณและสมาชิกปาร์ตี้ทุกคนได้รับการรักษา ${p.healed}`,
+  youAndAllPartyMembersAreHealed: (p) => `${DROPPED}: คุณและสมาชิกปาร์ตี้ทุกคนได้รับการรักษา ${p.healed}`,
   composedWhat: (p) => `${DROPPED}: ${p.what}`,
   meleeHitsWithAMeleeAttackHits: (p) =>
     p.weapon === "melee" ? "โจมตีระยะประชิดโดน" : `โจมตีโดนด้วย${NEEDED_WEAPON[p.weapon]}`,
@@ -1012,8 +977,7 @@ export default {
   isStruckForDamageWhileUsingA: (p) => `ถูกโจมตีด้วย${damageOf(p.damageType)}ขณะใช้สกิล`,
   takesDamageFromAFoe: (p) => `ได้รับ${damageOf(p.damageType)}จากศัตรู`,
   takesMoreThanDamageFromAFoe: (p) => `ได้รับความเสียหายมากกว่า ${p.minDamage} จากศัตรู`,
-  hasItsHealthDroppedBelowByDamage: (p) =>
-    `ถูกความเสียหายทำให้พลังชีวิตลดต่ำกว่า ${p.healthBelow}%`,
+  hasItsHealthDroppedBelowByDamage: (p) => `ถูกความเสียหายทำให้พลังชีวิตลดต่ำกว่า ${p.healthBelow}%`,
   isMoreThanFromYou: (p) => `อยู่ห่างจากคุณเกิน ${p.apartBeyond}`,
   hitsWithAAttack: (p) => `โจมตี${chainIds(p.chainRole)}โดน`,
   isHitByAnAttackAAttack: (p) =>
@@ -1050,10 +1014,8 @@ export default {
   itsAdjacentAlliesItsAlliesWithin: (p) => (!p.bearerIsFoe ? `${p.foesWithin}${p.only}` : p.value),
   bearerBlocksMeleeMeleeProjectile: (p) =>
     p.on === "bearer-blocks-melee" ? "ระยะประชิด" : "ด้วยกระสุน",
-  whenYouBlockYouAndAlliesAre: (p) =>
-    `เมื่อคุณบล็อก คุณและพันธมิตร${p.area}ได้รับการรักษา ${p.amount}`,
-  eachBlockCostsYouEnergyOrThis: (p) =>
-    `การบล็อกแต่ละครั้งทำให้คุณเสียพลังงาน ${p.amount} หรือสิ่งนี้สิ้นสุด`,
+  whenYouBlockYouAndAlliesAre: (p) => `เมื่อคุณบล็อก คุณและพันธมิตร${p.area}ได้รับการรักษา ${p.amount}`,
+  eachBlockCostsYouEnergyOrThis: (p) => `การบล็อกแต่ละครั้งทำให้คุณเสียพลังงาน ${p.amount} หรือสิ่งนี้สิ้นสุด`,
   youGainEnergyForEachSuccessfulAttack: (p) =>
     `คุณได้รับพลังงาน ${p.amount} ต่อการโจมตี${weaponKind(p.kind)}แต่ละครั้งที่บล็อกได้`,
   wheneverYouBlockAAttackThisWay: (p) =>
@@ -1119,12 +1081,10 @@ export default {
   composedWhenConditionText: (p) => `${p.when} ${p.condition}: ${p.text}`,
   bearer: (p) => (p.target === "bearer" ? p.bearer : p.text),
   skillTargetAroundItsTarget: (p) => (p.at === "skill-target" ? " (รอบเป้าหมายของมัน)" : ""),
-  withYourNext: (p) =>
-    `ใน${/^\d/.test(p.next) ? " " : ""}${p.next}ถัดไปของคุณ${p.around}: ${p.text}`,
+  withYourNext: (p) => `ใน${/^\d/.test(p.next) ? " " : ""}${p.next}ถัดไปของคุณ${p.around}: ${p.text}`,
   costsCostEnergy: (p) => `ใช้พลังงาน ${p.energyBase}`,
   costsCostLessEnergy: (p) => `ใช้พลังงานน้อยลง ${p.energyPercentOff}`,
-  costsCostLessEnergyMinimum: (p) =>
-    `ใช้พลังงานน้อยลง ${p.energyDiscount} (ขั้นต่ำ ${p.energyFloor})`,
+  costsCostLessEnergyMinimum: (p) => `ใช้พลังงานน้อยลง ${p.energyDiscount} (ขั้นต่ำ ${p.energyFloor})`,
   costsCostMoreEnergy: (p) => `ใช้พลังงานมากขึ้น ${p.energySurcharge}`,
   castsCastInstantly: () => "ร่ายได้ทันที",
   castsCastFaster: (p) => `ร่ายเร็วขึ้น ${p.activationMultiplier}`,
@@ -1236,11 +1196,9 @@ export default {
   ifAnAllyIsDeadWithin: (p) =>
     `ถ้ามีพันธมิตรตายอยู่${AREA_TEXT.get(p.radius) ?? `ภายในระยะ ${p.radius2}`}`,
   ifTargetIsNearACorpseOr: () => "ถ้าเป้าหมายอยู่ใกล้ศพ หรือสัตว์เลี้ยงของมันตายแล้ว",
-  ifTargetIsWithinOfACorpse: (p) =>
-    `ถ้าเป้าหมายอยู่ภายในระยะ ${p.radius} จากศพ หรือสัตว์เลี้ยงของมันตายแล้ว`,
+  ifTargetIsWithinOfACorpse: (p) => `ถ้าเป้าหมายอยู่ภายในระยะ ${p.radius} จากศพ หรือสัตว์เลี้ยงของมันตายแล้ว`,
   composedType: (p) => (p.type === undefined ? "" : typeWord(p.type)),
-  healthForEachAllyMax: (p) =>
-    ` +${p.amount} พลังชีวิตต่อพันธมิตรแต่ละคน${p.area} (สูงสุด ${p.max})`,
+  healthForEachAllyMax: (p) => ` +${p.amount} พลังชีวิตต่อพันธมิตรแต่ละคน${p.area} (สูงสุด ${p.max})`,
   allPartyMembers: () => "สมาชิกปาร์ตี้ทุกคน",
   allItsPartyMembers: () => "สมาชิกปาร์ตี้ของมันทุกคน",
   allAlliedMinions: () => "มินเนียนฝ่ายพันธมิตรทั้งหมด",
@@ -1300,8 +1258,7 @@ export default {
   damageTakeDamageAreHealedForHealth: (p) =>
     p.effect === "damage" ? `ได้รับความเสียหาย ${p.amount}` : `ได้รับการรักษาพลังชีวิต ${p.amount}`,
   max: (p) => ` (สูงสุด ${p.max})`,
-  whenItDiesPerSecondItLived: (p) =>
-    `เมื่อมันตาย ${p.who}${p.what} ต่อวินาทีที่มันมีชีวิตอยู่${p.max}`,
+  whenItDiesPerSecondItLived: (p) => `เมื่อมันตาย ${p.who}${p.what} ต่อวินาทีที่มันมีชีวิตอยู่${p.max}`,
   everySecondsHealsTheMostHurtNon: (p) =>
     `ทุก ${p.everySeconds} วินาที: รักษาพันธมิตรที่ไม่ใช่วิญญาณซึ่งบาดเจ็บมากที่สุด${p.where} ${p.heal} พลังชีวิต`,
   whenANonSpiritDiesInIts: () => "เมื่อสิ่งที่ไม่ใช่วิญญาณตายในระยะของมัน",
@@ -1313,8 +1270,7 @@ export default {
   holdingAnItem: (p) => (p.onlyWhileHoldingItem ? "ที่ถือไอเทม" : ""),
   composedWhoWhereHoldingStatus: (p) => `${p.who}${p.where}${p.holding}: ${p.status}`,
   perFoeHit: (p) => (p.perTarget === undefined ? "" : " ต่อศัตรูที่โจมตีโดนแต่ละตัว"),
-  forEachMeleeAttackSkillOnYour: (p) =>
-    ` ต่อสกิลโจมตีระยะประชิดแต่ละอันบนแถบของคุณ (สูงสุด ${p.max})`,
+  forEachMeleeAttackSkillOnYour: (p) => ` ต่อสกิลโจมตีระยะประชิดแต่ละอันบนแถบของคุณ (สูงสุด ${p.max})`,
   withinEarshot: (p) => (p.radius === AREA_EARSHOT ? "ภายในระยะได้ยิน" : p.area),
   forEverySummonedCreatureYouControlMaximum: (p) =>
     ` ต่อสิ่งมีชีวิตที่อัญเชิญแต่ละตัวที่คุณควบคุม${p.where} (สูงสุด ${p.max} พลังงาน)`,
@@ -1324,8 +1280,7 @@ export default {
   pointOfEnergyGained: () => "แต้มพลังงานที่ได้รับ",
   pointOfEnergyRestrictedByOvercast: () => "แต้มพลังงานที่ถูกโอเวอร์คาสต์จำกัด",
   skillDisabledInThisWay: () => "สกิลที่ถูกปิดใช้งานด้วยวิธีนี้",
-  orCasterOnYou: (p) =>
-    `${categoryIds(p.categories)}${p.on === "caster" ? "บนตัวคุณ" : p.onTarget}`,
+  orCasterOnYou: (p) => `${categoryIds(p.categories)}${p.on === "caster" ? "บนตัวคุณ" : p.onTarget}`,
   ofYourRecharging: (p) => {
     // "Beast Mastery skills" arrives as "<attribute> <kind>": the kind leads in Thai.
     const [first = "", ...rest] = p.rechargingSkillsNoun.split(" ");
@@ -1470,17 +1425,14 @@ export default {
   shadowStepsToTheTarget: () => "ก้าวเงาไปยังเป้าหมาย",
   youAndTheTargetShadowStepTo: () => "คุณและเป้าหมายก้าวเงาสลับตำแหน่งกัน",
   corpseTeleportsYouToThatCorpseShadow: (p) =>
-    p.to === "corpse"
-      ? "เคลื่อนย้ายคุณไปยังศพนั้น"
-      : "ก้าวเงาไปยังจุดใกล้เคียงในทิศตรงข้ามกับเป้าหมายของคุณ",
+    p.to === "corpse" ? "เคลื่อนย้ายคุณไปยังศพนั้น" : "ก้าวเงาไปยังจุดใกล้เคียงในทิศตรงข้ามกับเป้าหมายของคุณ",
   health6: (p) => `พลังชีวิต ${p.percent}%`,
   upToYourCurrentHealthYourHealth: (p) =>
     p.casterLosesFractionOfCurrent === 0
       ? "ไม่เกินพลังชีวิตปัจจุบันของคุณ"
       : `พลังชีวิตของคุณหลังเสีย${shareOfYourHealth(p.casterLosesFractionOfCurrent)}`,
   perPartyMemberWithin: (p) => ` ต่อสมาชิกปาร์ตี้แต่ละคน${within(p.radius, p.radius2)}`,
-  casterAndTeleportsTheTargetToYou: (p) =>
-    p.at === "caster" ? " และเคลื่อนย้ายเป้าหมายมาหาคุณ" : "",
+  casterAndTeleportsTheTargetToYou: (p) => (p.at === "caster" ? " และเคลื่อนย้ายเป้าหมายมาหาคุณ" : ""),
   returnsTheTargetToLifeWithAnd: (p) =>
     `ชุบชีวิตเป้าหมายพร้อม${p.healthText} และพลังงาน ${p.energy}%${p.per}${p.teleport}`,
   returnsEveryDeadAlliedPetToLife: (p) =>
@@ -1493,13 +1445,11 @@ export default {
   destroysTargetAlliedSpirit: () => "ทำลายวิญญาณฝ่ายพันธมิตรที่เป็นเป้าหมาย",
   destroysTargetMinion: () => "ทำลายมินเนียนที่เป็นเป้าหมาย",
   nearestSpiritLosesHealthTargetAllyIs: (p) =>
-    `วิญญาณที่ใกล้ที่สุดเสียพลังชีวิต ${p.magnitude}; ` +
-    `พันธมิตรเป้าหมายได้รับการรักษา ${p.healPerPoint} ต่อแต้ม`,
+    `วิญญาณที่ใกล้ที่สุดเสียพลังชีวิต ${p.magnitude}; ` + `พันธมิตรเป้าหมายได้รับการรักษา ${p.healPerPoint} ต่อแต้ม`,
   nearestSpiritLosesAllEnergyYouGain: (p) =>
     `วิญญาณที่ใกล้ที่สุดเสียพลังงานทั้งหมด คุณได้รับ ${p.magnitude}% ของจำนวนนั้น`,
   itsOwnerGainsHealthEqualToThe: () => "เจ้าของได้รับพลังชีวิตเท่ากับความเสียหายที่มันสร้าง",
-  destroysEveryAlliedSpiritWithin: (p) =>
-    `ทำลายวิญญาณฝ่ายพันธมิตรทุกตัว${within(p.radius, p.radius2)}`,
+  destroysEveryAlliedSpiritWithin: (p) => `ทำลายวิญญาณฝ่ายพันธมิตรทุกตัว${within(p.radius, p.radius2)}`,
   thisSkillRecharges: () => "สกิลนี้คูลดาวน์",
   secondsFaster: () => " วินาทีเร็วขึ้น",
   thisSkillRechargesInstantly: () => "สกิลนี้พร้อมใช้ทันที",
@@ -1526,20 +1476,17 @@ export default {
         : "สร้างเขตป้องกัน",
   forSeconds: (p) => `${p.what}${p.where} เป็นเวลา ${p.magnitude} วินาที`,
   seconds3: (p) => `${p.magnitude} วินาที`,
-  forEachSignetYouHaveEquipped: (p) =>
-    p.perOwnSignet === true ? " ต่อตราผนึกแต่ละอันที่คุณติดตั้ง" : "",
+  forEachSignetYouHaveEquipped: (p) => (p.perOwnSignet === true ? " ต่อตราผนึกแต่ละอันที่คุณติดตั้ง" : ""),
   allOfTheTargetSSkillsAre: (p) => `สกิลทั้งหมดของเป้าหมายถูกปิดใช้งาน ${p.time}`,
   theTargetSEliteSkillIsDisabled: (p) => `สกิลอีลิทของเป้าหมายถูกปิดใช้งาน ${p.time}`,
   oneOfTheTargetSSpellsAt: (p) => `เวทหนึ่งของเป้าหมายแบบสุ่มถูกปิดใช้งาน ${p.time}`,
   allOfTheTargetSAttackSkills: (p) => `สกิลโจมตีทั้งหมดของเป้าหมายถูกปิดใช้งาน ${p.time}`,
-  theInterruptedSkillIsDisabledFor: (p) =>
-    `สกิลที่ถูกขัดจังหวะถูกปิดใช้งาน ${p.time}${p.perSignet}`,
+  theInterruptedSkillIsDisabledFor: (p) => `สกิลที่ถูกขัดจังหวะถูกปิดใช้งาน ${p.time}${p.perSignet}`,
   centreInterruptedHoldingThatSkillHaveIt: (p) =>
     p.which === "centre-interrupted"
       ? `ที่มีสกิลนั้นจะถูกปิดใช้งานสกิลนั้น ${p.time}`
       : `สกิลนั้นและทุกสกิลในคุณสมบัติเดียวกันถูกปิดใช้งาน ${p.time}`,
-  thisSkillBecomesTheOneYouRemoved: (p) =>
-    `สกิลนี้กลายเป็นสิ่งที่คุณลบออกไป เป็นเวลา ${p.seconds} วินาที`,
+  thisSkillBecomesTheOneYouRemoved: (p) => `สกิลนี้กลายเป็นสิ่งที่คุณลบออกไป เป็นเวลา ${p.seconds} วินาที`,
   thisSkillBecomesThatRandomSpellSpell: (p) =>
     `สกิลนี้กลายเป็น${p.which === "random-spell" ? "เวท" : "สกิล"}นั้นตลอดช่วงเวลาเดียวกัน`,
   thisSkillBecomesItsTargetSNon: (p) =>
@@ -1575,8 +1522,7 @@ export default {
   loseHealth: (p) => `เสียพลังชีวิต ${p.amount}`,
   youFromEach: (p) => `คุณ${p.text} จากแต่ละตัว`,
   transferAllTheirConditionsToYou: () => "ย้ายสภาวะผิดปกติทั้งหมดของพวกมันมาที่คุณ",
-  resurrect: (p) =>
-    p.kind === "resurrect" ? p.text.replace(/^ชุบชีวิตเป้าหมาย/, "ถูกชุบชีวิต") : p.text,
+  resurrect: (p) => (p.kind === "resurrect" ? p.text.replace(/^ชุบชีวิตเป้าหมาย/, "ถูกชุบชีวิต") : p.text),
   and5: (p) => (p.length === 0 ? (p.last ?? "") : `${p.parts} และ${p.last2}`),
   perAlliedMinionsOwnMinionsMinionOne: (p) =>
     `; ${p.text} ต่อ${p.hits === "allied-minions" || p.hits === "own-minions" ? "มินเนียน" : ""}แต่ละตัว`,
@@ -1643,8 +1589,7 @@ export default {
   damageOnThem: (p) => `ความเสียหาย +${p.amount} ${p.perCount}`,
   cannotBeBlocked2: () => "บล็อกไม่ได้",
   cannotBeBlocked3: (p) => `${p.condition}: บล็อกไม่ได้`,
-  chanceToMissWithOrLess: (p) =>
-    `โอกาสพลาด ${p.chance}% เมื่อ${p.name}อยู่ที่ ${p.rank} หรือต่ำกว่า`,
+  chanceToMissWithOrLess: (p) => `โอกาสพลาด ${p.chance}% เมื่อ${p.name}อยู่ที่ ${p.rank} หรือต่ำกว่า`,
   resultsInACriticalHit: () => "เป็นการโจมตีคริติคอล",
   resultsInACriticalHit2: (p) => `${p.condition}: เป็นการโจมตีคริติคอล`,
   hitsUpToAdjacentFoesToo: (p) => `โจมตีโดนศัตรูที่ประชิดได้อีกสูงสุด ${p.cleaveTargets} ตัว`,
@@ -1664,8 +1609,7 @@ export default {
   shootsArrowsAtOnce: (p) => `ยิงลูกธนู ${p.count} ดอกพร้อมกัน${p.weaker}${p.fewer}`,
   whileActivating: (p) => `ขณะใช้งาน: ${p.status}`,
   easilyInterrupted: () => "ถูกขัดจังหวะได้ง่าย",
-  failureChanceWithOrLess: (p) =>
-    `โอกาสล้มเหลว ${p.chance}% เมื่อ${p.name}อยู่ที่ ${p.rank} หรือต่ำกว่า`,
+  failureChanceWithOrLess: (p) => `โอกาสล้มเหลว ${p.chance}% เมื่อ${p.name}อยู่ที่ ${p.rank} หรือต่ำกว่า`,
   activatesFasterSlower: (p) =>
     `${p.condition}: ใช้งาน${p.multiplier < 1 ? "เร็วขึ้น" : "ช้าลง"} ${p.value}%`,
   healthGainFromDivineFavorIsDoubled: () => "พลังชีวิตที่ได้จากพรสวรรค์เพิ่มเป็นสองเท่า",
@@ -1673,8 +1617,7 @@ export default {
   aProjectileAtEachFoeEachCan: (p) =>
     p.spread === true ? "กระสุนหนึ่งลูกต่อศัตรูแต่ละตัว: หลบได้ทุกลูก" : "กระสุน: หลบได้",
   halfTheNormalRange: () => "ระยะครึ่งหนึ่งของปกติ",
-  orSacrificesHealthIfNoneIsNear: (p) =>
-    ` หรือสละพลังชีวิต ${p.elseSacrificePercent}% ถ้าไม่มีอยู่ใกล้`,
+  orSacrificesHealthIfNoneIsNear: (p) => ` หรือสละพลังชีวิต ${p.elseSacrificePercent}% ถ้าไม่มีอยู่ใกล้`,
   targetExploitsTheCorpseNearestYourTarget: (p) =>
     (p.near === "target"
       ? "ใช้ศพที่ใกล้เป้าหมายของคุณที่สุด"
