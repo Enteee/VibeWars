@@ -6355,6 +6355,18 @@ body:has(> .splash) #menu-background::after {
   justify-content: center;
 }
 
+/* Eight in a row at any width: they shrink, as there is nothing to press. */
+.replay-bar .hud-skills {
+  flex-wrap: nowrap;
+}
+
+.replay-bar .hud-skill {
+  --slot: min(48px, calc((100vw - 2.8rem - 7 * 6px) / 8));
+
+  width: var(--slot);
+  height: var(--slot);
+}
+
 /* As the summary comes up, like a player's own (#3790). */
 .hud.is-ended ~ .replay-bar > .hud-skill-row {
   display: none;

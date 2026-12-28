@@ -1882,7 +1882,7 @@ export async function startMatchView(
     // Hover is hit-tested every frame, through the camera as it is now, so
     // a body that walks under a still cursor, or a camera that moves under
     // it, shows the right name.
-    partyWindow.update(match);
+    partyWindow.update(match, replay === undefined ? undefined : following.id());
     const arena = withNames(
       toArenaSnapshot(
         match,

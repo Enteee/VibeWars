@@ -133,25 +133,28 @@ export function armedSweep(armedAttack: ArmedAttackSnapshot, now: number): numbe
  * Your team, you first, then your companion (#1110), then the others in
  * seat order; empty when you are alone with no pet, or spectating. With
  * `only`, as in the tutorial (#3221), nobody else is listed.
+ *
+ * A replay lists the team of whom it follows, `followed` (#6135), all in
+ * seat order: a click on a row moves none of them.
  */
 export function partyRows(
   snapshot: MatchSnapshot,
   only?: ReadonlySet<string>,
+  followed?: string,
 ): readonly PartyRow[] {
-  const self = snapshot.players.find((player) => player.sessionId === snapshot.selfSessionId);
+  const selfId = followed ?? snapshot.selfSessionId;
+  const self = snapshot.players.find((player) => player.sessionId === selfId);
   if (self === undefined) {
     return [];
   }
-  const others = snapshot.players.filter(
-    (player) =>
-      player.team === self.team &&
-      player.sessionId !== self.sessionId &&
-      player.creature === undefined,
+  const team = snapshot.players.filter(
+    (player) => player.team === self.team && player.creature === undefined,
   );
+  const others = team.filter((player) => player !== self);
   const companions = snapshot.players.filter(
     (player) => player.creature?.ownerId === self.sessionId && player.creature.mode !== null,
   );
-  const members = [self, ...companions, ...others].filter(
+  const members = (followed === undefined ? [self, ...companions, ...others] : team).filter(
     (player) => only === undefined || only.has(player.sessionId),
   );
   if (members.length === 1) {
@@ -165,7 +168,7 @@ export interface PartyWindow {
   /** The panel, for what it covers of the arena (#1424); no size while hidden. */
   readonly element: HTMLElement;
   /** Paint from this frame's snapshot; the DOM is touched only where a row changed. */
-  update(snapshot: MatchSnapshot): void;
+  update(snapshot: MatchSnapshot, followed?: string): void;
   dispose(): void;
 }
 
@@ -311,7 +314,13 @@ function createRow(
   };
 }
 
-function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, now: number): void {
+function paintRow(
+  elements: RowElements,
+  row: PartyRow,
+  player: PlayerSnapshot,
+  now: number,
+  watched: boolean,
+): void {
   renderPips(elements.pips, row.pips);
   if (elements.armed !== undefined && row.armedAttack !== undefined) {
     // Every frame, but only a hundredth's change touches the DOM.
@@ -343,9 +352,12 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
   setGuildTag(elements.guildTag, row.guildTag);
   setHeroRank(elements.heroRank, row.heroRank);
   elements.botTag.hidden = !row.bot;
-  elements.row.title = row.self
-    ? t("partyWindow.targetSelf")
-    : t("partyWindow.target", { name: row.name });
+  // A replay's click follows, and targets nobody (#6135).
+  elements.row.title = watched
+    ? row.name
+    : row.self
+      ? t("partyWindow.targetSelf")
+      : t("partyWindow.target", { name: row.name });
   elements.row.classList.toggle("is-self", row.self);
   elements.row.classList.toggle("is-dead", row.dead);
   elements.row.classList.toggle("is-targeted", row.targeted);
@@ -417,8 +429,8 @@ export function createPartyWindow(
 
   return {
     element: panel,
-    update(snapshot) {
-      const party = partyRows(snapshot, only);
+    update(snapshot, followed) {
+      const party = partyRows(snapshot, only, followed);
       setHidden(panel, party.length === 0);
       panel.classList.toggle("is-compact", party.length > FULL_ROWS);
       const ids = new Set(party.map((row) => row.id));
@@ -438,7 +450,7 @@ export function createPartyWindow(
           elements = createRow(row.id, row.companionMode !== undefined, onTarget, onCommand);
           rows.set(row.id, elements);
         }
-        paintRow(elements, row, player, snapshot.elapsedSeconds);
+        paintRow(elements, row, player, snapshot.elapsedSeconds, followed !== undefined);
       }
       const nextOrder = party.map((row) => row.id).join(" ");
       if (nextOrder !== order) {
