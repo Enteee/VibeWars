@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-5-6
+model: claude-sonnet-5
 ---
 
 # Role: cicd-engineer
