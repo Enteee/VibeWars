@@ -77,3 +77,4 @@ rewriting history.
 | [0069](0069-map-rendering-2.md)               | Map Rendering 2.0: four systems, art as a library of components              |
 | [0070](0070-signature-skill-visuals.md)       | Signature skill visuals: a skill may have its own look, keyed by skill id    |
 | [0071](0071-replay-playback.md)               | Replays play in the watcher view, over a worker that runs the match again    |
+| [0072](0072-hibernate-on-empty-board.md)      | A company with no work hibernates, and wakes every 6 hours to look for some  |
