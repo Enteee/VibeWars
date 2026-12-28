@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "Denne optagelse stopper før tid: en spiller sendte mere, end den kan rumme.",
   "replay.diedAt": "{name} døde, {time}",
   "replay.error": "Denne gengivelse kunne ikke afspilles.",
+  "replay.following": "Følger {name}",
+  "replay.freeCamera": "Frit kamera",
   "replay.inQueue": "Forlad køen for at se en gengivelse.",
   "replay.loading": "Indlæser gengivelsen…",
   "replay.notWatchable": "Optaget på spilversion {version}: den kan ikke ses på denne.",

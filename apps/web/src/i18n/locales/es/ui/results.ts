@@ -111,6 +111,8 @@ export default {
     "Esta grabación termina antes de tiempo: un jugador envió más de lo que cabe en ella.",
   "replay.diedAt": "{name} murió, {time}",
   "replay.error": "No se pudo reproducir esta repetición.",
+  "replay.following": "Siguiendo a {name}",
+  "replay.freeCamera": "Cámara libre",
   "replay.inQueue": "Sal de la cola para ver una repetición.",
   "replay.loading": "Cargando la repetición…",
   "replay.notWatchable": "Grabada en la versión {version} del juego: no se puede ver en esta.",

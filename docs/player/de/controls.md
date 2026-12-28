@@ -103,6 +103,8 @@ Während du [eines deiner Matches noch einmal ansiehst](modes.md#match-berichte)
 - **[** und **]** spielen es langsamer und schneller ab.
 - **Home** (Pos1) geht zurück zum Anfang.
 - **Tab** folgt dem nächsten Spieler, **Shift + Tab** dem vorherigen.
+- **Klick** oder tippe auf einen Spieler oder auf seine Zeile im Gruppenfenster, um ihm zu folgen. Seine Skill-Leiste, mit dem, was gerade auflädt, liegt über der Zeitleiste.
+- **V** löst die Kamera: Zieh mit der rechten Maustaste oder einem Finger, um überallhin zu schauen. Noch einmal **V**, oder jemandem zu folgen, holt sie zurück.
 
 ## Die obere Leiste
 

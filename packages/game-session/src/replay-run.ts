@@ -8,9 +8,11 @@ import {
   type MatchRules,
 } from "@vibewars/game-core";
 import type {
+  RechargeMessage,
   WireCombat,
   WirePreMatch,
   WireRosterEntry,
+  WireSkillBar,
   WireSnapshot,
   WireSummaryRow,
 } from "@vibewars/game-protocol";
@@ -25,8 +27,9 @@ import {
 } from "./match-frame.js";
 import type { HostMap } from "./match-host.js";
 import { createMatchSimulation, participantSpec, type SeatSetup } from "./match-setup.js";
+import { rechargeState } from "./recharge.js";
 import type { MatchReplay, ReplayInput } from "./replay.js";
-import { wireCombat, type SeatIdentity } from "./wire.js";
+import { skillBarSlots, wireCombat, type SeatIdentity } from "./wire.js";
 
 const TICK_SECONDS = 1 / RULESET.tickRateHz;
 
@@ -50,6 +53,13 @@ export interface ReplayFrame {
   readonly snapshot: WireSnapshot;
 }
 
+/** A seat's skill bar at a tick, as the host tells its player (#6135). */
+export interface ReplayBarState extends WireSkillBar {
+  /** Whose it is. */
+  readonly id: string;
+  readonly recharge: RechargeMessage;
+}
+
 /** A replay being run again, a tick at a time (#6133). */
 export interface ReplayRun {
   /** The ticks run so far. */
@@ -61,6 +71,8 @@ export interface ReplayRun {
   stepTick(): readonly WireCombat[];
   /** The match as it stands, built as the host builds it. */
   frame(): ReplayFrame;
+  /** The skill bar of `id` as it stands; `undefined` for one not in the simulation. */
+  bar(id: string): ReplayBarState | undefined;
   /** The match's totals so far, a line per seat it ever had. */
   summary(): readonly WireSummaryRow[];
   /** Each participant's health, by id. */
@@ -216,6 +228,19 @@ export function createReplayRun(
       return {
         roster: entries,
         snapshot: wireSnapshot(sim, new Set(entries.map(({ id }) => id)), preStart()),
+      };
+    },
+    bar(id) {
+      const participant = sim.get(id);
+      if (participant === undefined) {
+        return undefined;
+      }
+      const { skillBar, combatant } = participant;
+      return {
+        id,
+        slots: skillBarSlots(skillBar, combatant.cast, combatant, sim.elapsedSeconds),
+        ranks: Object.fromEntries(combatant.attributeRanks),
+        recharge: rechargeState(skillBar, combatant.cast),
       };
     },
     summary: () => summaryRows(everSeated, tally),

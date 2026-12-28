@@ -109,6 +109,8 @@ Miközben [újra megnézed egy meccsedet](modes.md#meccsjegyzőkönyvek):
 - A **[** és a **]** lassítja és gyorsítja a lejátszást.
 - A **Home** visszatér az elejére.
 - A **Tab** a következő játékost követi, a **Shift + Tab** az előzőt.
+- **Kattints** vagy koppints egy játékosra, vagy a sorára az osztagablakban, hogy őt kövesd. A készségsávja, azzal együtt, ami épp újratölt, az idővonal fölött van.
+- A **V** elengedi a kamerát: húzd a jobb egérgombbal vagy egy ujjal, hogy bárhová nézz. Az újabb **V**, vagy ha követsz valakit, visszahozza.
 
 ## A felső sáv
 

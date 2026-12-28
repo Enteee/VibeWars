@@ -49,6 +49,9 @@ function obey(command: ReplayCommand): void {
     case "speed":
       player?.setSpeed(command.speed);
       return;
+    case "follow":
+      player?.follow(command.id);
+      return;
     case "seek":
       player?.seek(command.tick, command.seek);
       return;

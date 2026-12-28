@@ -99,6 +99,8 @@ function connect(replay: MatchReplay, chart: WireMatchChart | null = null) {
         player?.pause();
       } else if (heard.kind === "seek") {
         player?.seek(heard.tick, heard.seek);
+      } else if (heard.kind === "follow") {
+        player?.follow(heard.id);
       }
     },
     terminate() {
@@ -232,6 +234,29 @@ describe("connectReplay (#6133)", () => {
     expect(connection.elapsedSeconds()).toBe(0);
     expect(connection.getSnapshot()?.summary).toBeUndefined();
     expect(order).toEqual(["landed", "landed", "over", "landed"]);
+  });
+
+  it("has the followed player's bar, and never another's as theirs (#6135)", () => {
+    const { connection, worker, sent, step } = connect(replayOf(400));
+    // Seated by the first tick played.
+    connection.play();
+    step(3);
+    expect(connection.bar()).toBeNull();
+    connection.follow("me");
+    expect(sent.at(-1)).toBe("follow");
+    const mine = connection.bar();
+    expect(mine?.id).toBe("me");
+    expect(mine?.slots).toHaveLength(8);
+    connection.follow("foe");
+    expect(connection.bar()?.id).toBe("foe");
+    // Posted before the worker heard of the last follow.
+    worker.onmessage?.({ data: { kind: "bar", bar: mine } } as MessageEvent<ReplayMessage>);
+    expect(connection.bar()).toBeNull();
+    connection.seek(100);
+    step(20);
+    expect(connection.bar()?.id).toBe("foe");
+    connection.follow(null);
+    expect(connection.bar()).toBeNull();
   });
 
   it("lands only the last of the seeks asked for, and shows no tick posted before it (#6134)", () => {

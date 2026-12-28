@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "此录像提前结束：有玩家发送的内容超出了可记录的上限。",
   "replay.diedAt": "{name} 阵亡，{time}",
   "replay.error": "无法播放此回放。",
+  "replay.following": "正在跟随 {name}",
+  "replay.freeCamera": "自由镜头",
   "replay.inQueue": "离开队列后才能观看回放。",
   "replay.loading": "正在加载回放…",
   "replay.notWatchable": "录制于游戏版本 {version}：无法在当前版本观看。",

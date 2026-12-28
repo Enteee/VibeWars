@@ -109,6 +109,8 @@ export default {
   "replay.cutShort": "Ova snimka staje prije kraja: igrač je poslao više nego što u nju stane.",
   "replay.diedAt": "{name} je poginuo, {time}",
   "replay.error": "Ovu reprizu nije bilo moguće pustiti.",
+  "replay.following": "Pratiš: {name}",
+  "replay.freeCamera": "Slobodna kamera",
   "replay.inQueue": "Napusti red da bi gledao reprizu.",
   "replay.loading": "Učitavanje reprize…",
   "replay.notWatchable": "Snimljeno na verziji igre {version}: na ovoj se ne može gledati.",

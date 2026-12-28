@@ -103,6 +103,8 @@ Keď [znova sleduješ niektorý zo svojich zápasov](modes.md#záznamy-zápasov)
 - **[** a **]** prehrávanie spomalia a zrýchlia.
 - **Home** sa vráti na začiatok.
 - **Tab** sleduje ďalšieho hráča, **Shift + Tab** predchádzajúceho.
+- **Klikni** alebo ťukni na hráča, alebo na jeho riadok v okne družiny, a budeš ho sledovať. Jeho lišta schopností aj s tým, čo sa dobíja, je nad časovou osou.
+- **V** uvoľní kameru: ťahaj pravým tlačidlom myši alebo prstom a pozri sa kamkoľvek. Ďalšie **V** alebo sledovanie niekoho ju vráti.
 
 ## Horná lišta
 

@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "Bản ghi này dừng sớm: một người chơi đã gửi nhiều hơn mức nó chứa được.",
   "replay.diedAt": "{name} đã chết, {time}",
   "replay.error": "Không thể phát bản xem lại này.",
+  "replay.following": "Đang theo dõi {name}",
+  "replay.freeCamera": "Camera tự do",
   "replay.inQueue": "Rời hàng chờ để xem bản xem lại.",
   "replay.loading": "Đang tải bản xem lại…",
   "replay.notWatchable": "Ghi trên phiên bản game {version}: không thể xem trên phiên bản này.",

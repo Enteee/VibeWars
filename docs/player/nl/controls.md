@@ -103,6 +103,8 @@ Terwijl je [een van je matches opnieuw bekijkt](modes.md#matchrecords):
 - **[** en **]** spelen hem langzamer en sneller af.
 - **Home** gaat terug naar het begin.
 - **Tab** volgt de volgende speler, **Shift + Tab** de vorige.
+- **Klik** of tik op een speler, of op diens rij in het groepsvenster, om die te volgen. De skillbalk van die speler, met wat er herlaadt, staat boven de tijdlijn.
+- **V** maakt de camera los: sleep met de rechtermuisknop, of een vinger, om overal te kijken. Nog eens **V**, of iemand volgen, haalt hem terug.
 
 ## De bovenste balk
 

@@ -97,6 +97,8 @@ export default {
   "replay.cutShort": "Esta gravação termina antes do fim: um jogador enviou mais do que cabe nela.",
   "replay.diedAt": "{name} morreu, {time}",
   "replay.error": "Não foi possível reproduzir este replay.",
+  "replay.following": "Seguindo {name}",
+  "replay.freeCamera": "Câmera livre",
   "replay.inQueue": "Saia da fila para assistir a um replay.",
   "replay.loading": "Carregando o replay…",
   "replay.notWatchable": "Gravado na versão {version} do jogo: não dá para assistir nesta.",

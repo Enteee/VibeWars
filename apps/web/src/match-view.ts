@@ -2,6 +2,7 @@ import type { DeckFootprint, FlagField, RelicField, Segment, Vec2 } from "@vibew
 import {
   ELITE_ZAISHEN_MAP,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
+  SKILL_BAR_SLOTS,
   polygonSides,
   sightOn,
   teamBubble,
@@ -25,12 +26,14 @@ import type {
   WireMatchChart,
 } from "@vibewars/game-protocol";
 import { parseWireEnded } from "@vibewars/game-protocol";
+import { barRanks, slotRecharges } from "@vibewars/game-session";
 import type {
   CombatMessage,
   MatchConnection,
   MatchSnapshot,
   ObserverConnection,
   ConnectionState,
+  PlayerSnapshot,
 } from "@vibewars/game-session";
 
 import { attachMatchSounds } from "./audio/match-sounds.js";
@@ -48,6 +51,7 @@ import { loadKeymap } from "./input/keymap-preference.js";
 import {
   calledTargetIntent,
   callTargetCall,
+  followPick,
   longPressIntents,
   middleClickAction,
   pingCall,
@@ -122,6 +126,7 @@ import {
   renderSkillBar,
   standBoostToast,
   updateFollowed,
+  updateFollowedBar,
   updateHud,
   updateRecharges,
   type HudWarmup,
@@ -183,6 +188,8 @@ import type { MatchRecordFields } from "./storage/match-history.js";
 const PHONE_CHAT_QUERY = "(pointer: coarse) and ((width <= 30rem) or (height <= 30rem))";
 /** A phone's open chat box at its narrowest, rem, as styles.css sets it (#4754). */
 const PHONE_CHAT_REM = 18;
+/** The skill bar of a replay's player whose own has not come yet (#6135). */
+const NO_SKILLS: readonly null[] = Array.from({ length: SKILL_BAR_SLOTS }, () => null);
 
 /**
  * The in-match view: a Phaser viewport for the arena plus the DOM HUD,
@@ -1020,6 +1027,9 @@ export async function startMatchView(
     parent,
     (targetSessionId) => {
       seat?.sendIntent({ kind: "target", targetSessionId });
+      if (replay?.seats.has(targetSessionId) === true) {
+        follow(targetSessionId);
+      }
     },
     // Your pet's Guard, Fight and Heel (#1110).
     (creatureId, mode) => {
@@ -1094,6 +1104,9 @@ export async function startMatchView(
             paceReplay();
             replay.setSpeed(speed);
           },
+          onFreeCamera(free) {
+            camera?.setLeashed(!free);
+          },
           onSeek: (seconds) => {
             replaySeeking = true;
             paceReplay();
@@ -1101,6 +1114,8 @@ export async function startMatchView(
           },
         });
   if (replayBar !== undefined) {
+    // The followed player's skill bar (#6135), on the strip: the HUD it is of stays hidden.
+    replayBar.element.prepend(hud.skillRow);
     parent.appendChild(replayBar.element);
     parent.classList.add("is-replay");
   }
@@ -1140,6 +1155,54 @@ export async function startMatchView(
   };
   /** Whom a watcher's camera and target frame follow (#480). */
   const following = createFollowing(options.kind === "replay" ? options.selfId : undefined);
+  /** Whom the replay was last told of. */
+  let toldFollowed: string | null = null;
+  const tellFollowed = (): void => {
+    const id = following.id() ?? null;
+    if (replay === undefined || id === toldFollowed) {
+      return;
+    }
+    toldFollowed = id;
+    replay.follow(id);
+    replayBar?.following(id === null ? null : (replay.seats.get(id)?.name ?? id));
+  };
+  /** A watcher picked someone (#6135): the camera is theirs again. */
+  const followPicked = (): void => {
+    replayBar?.freeCamera(false);
+    camera?.setLeashed(true);
+    tellFollowed();
+  };
+  const follow = (id: string): void => {
+    following.set(id);
+    followPicked();
+  };
+  /** Whose skill bar is drawn in a replay: `null` for an empty one, `undefined` before any. */
+  let barOf: string | null | undefined;
+  const drawFollowedBar = (followed: PlayerSnapshot | undefined, match: MatchSnapshot): void => {
+    if (replay === undefined) {
+      return;
+    }
+    const bar = replay.bar();
+    const slots = bar?.slots ?? NO_SKILLS;
+    const id = bar?.id ?? null;
+    if (id !== barOf) {
+      barOf = id;
+      renderSkillBar(
+        hud,
+        () => replay.bar()?.slots ?? NO_SKILLS,
+        bar === null ? new Map() : barRanks(bar),
+        null,
+      );
+    }
+    updateFollowedBar(
+      hud,
+      slots,
+      bar === null ? [] : slotRecharges(bar.recharge, slots.length, 0),
+      bar?.recharge.queued ?? undefined,
+      followed,
+      match,
+    );
+  };
   // The arena's edge stops below the target frame and above the bars, not
   // under them (#440, #1042). From the bars, as the lines above them come
   // and go; to the frame's bottom, as its effects row grows.
@@ -1338,6 +1401,7 @@ export async function startMatchView(
     }
     if (action === "target-next") {
       following.next(viewed.getSnapshot()?.players ?? [], isShiftedPlain(keymap, event) ? -1 : 1);
+      followPicked();
     } else if (action === "mute") {
       toggleMute();
     }
@@ -1811,13 +1875,14 @@ export async function startMatchView(
     // another, and keeps to a body that died. One gone, it starts over.
     if (seat === undefined) {
       following.settle(match.players);
+      tellFollowed();
     }
     const followed = match.players.find((p) => p.sessionId === following.id());
     camera?.frame(deltaSeconds, seat === undefined ? followed : self);
     // Hover is hit-tested every frame, through the camera as it is now, so
     // a body that walks under a still cursor, or a camera that moves under
     // it, shows the right name.
-    partyWindow.update(match);
+    partyWindow.update(match, replay === undefined ? undefined : following.id());
     const arena = withNames(
       toArenaSnapshot(
         match,
@@ -1915,6 +1980,7 @@ export async function startMatchView(
         match,
       );
       updateFollowed(hud, followed, match);
+      drawFollowedBar(followed, match);
       return;
     }
     const target = match.players.find((p) => p.sessionId === self?.targetSessionId);
@@ -1994,6 +2060,24 @@ export async function startMatchView(
             }
           }
         });
+  /** A replay's click or tap on a body follows it (#6135). */
+  const followAt = (world: Vec2, slop?: number): void => {
+    const picked =
+      replay === undefined || latestArena === undefined
+        ? undefined
+        : followPick(latestArena, replay.seats, world, slop);
+    if (picked !== undefined) {
+      follow(picked);
+    }
+  };
+  const offFollowClick =
+    replay === undefined
+      ? undefined
+      : viewport?.onButton(({ button, phase, world }) => {
+          if (button === "left" && phase === "down") {
+            followAt(world);
+          }
+        });
   // An RMB drag pans; a click picks (#442).
   camera?.onSecondaryClick((world) => {
     if (seat === undefined || latestArena === undefined) {
@@ -2010,8 +2094,10 @@ export async function startMatchView(
     }
   });
   // A finger taps the ground to walk, a body to pick it, twice to attack
-  // (#3781); a watcher's finger only pans and zooms.
+  // (#3781); a watcher's finger only pans and zooms, and in a replay picks
+  // whom to follow.
   camera?.onTap((world, slop) => {
+    followAt(world, slop);
     if (seat === undefined || latestArena === undefined) {
       return;
     }
@@ -2089,6 +2175,7 @@ export async function startMatchView(
       offFrame();
       guardUnload(false);
       offPointer?.();
+      offFollowClick?.();
       coverObserver.disconnect();
       stopSettling();
       camera?.dispose();

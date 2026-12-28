@@ -653,14 +653,16 @@ export const SKILL_SLOT_ICON_PX = 48;
  * lifetime, and `refreshSkillBar` redraws one whose skill changed (#469).
  * `bar` is read again on each hover, so the tooltip prices and names a
  * slot as the host last sent it, a glyph's discount included (#637).
+ * With no `onUse` the bar is a replay's (#6135): to read, not to press.
  */
 export function renderSkillBar(
   hud: HudElements,
   bar: () => readonly (SkillSlot | null)[],
   ranks: ReadonlyMap<string, number>,
-  onUse: (slot: number) => void,
+  onUse: ((slot: number) => void) | null,
 ): void {
   hud.skillBar.replaceChildren();
+  hud.skillBar.classList.toggle("is-readonly", onUse === null);
   bar().forEach((slot, index) => {
     const button = document.createElement("button");
     button.className = "hud-skill";
@@ -675,17 +677,26 @@ export function renderSkillBar(
       return;
     }
     paintSkillSlot(button, slot);
-    button.addEventListener("click", () => {
-      onUse(index);
-    });
+    let hovered: HTMLElement = button;
+    if (onUse === null) {
+      button.disabled = true;
+      // A disabled button hears no pointer, so what holds it does.
+      hovered = document.createElement("span");
+      hovered.className = "hud-skill-holder";
+      hovered.appendChild(button);
+    } else {
+      button.addEventListener("click", () => {
+        onUse(index);
+      });
+    }
     hud.slotTips.bind(
-      button,
+      hovered,
       index,
       () => bar()[index] ?? null,
       () => ranks,
       () => hud.clock.matchSeconds,
     );
-    hud.skillBar.appendChild(button);
+    hud.skillBar.appendChild(hovered);
   });
 }
 
@@ -2096,6 +2107,38 @@ export function updateFollowed(
   const names = new Map(match.players.map((player) => [player.sessionId, player.name]));
   renderTarget(hud, undefined, followed, match.stand, false, names, [], []);
   renderTargetChain(hud.targetChain, undefined);
+}
+
+/**
+ * A replay's skill bar (#6135), each frame: `slots` as `renderSkillBar`
+ * drew them for `followed`, with what a watcher can know of them: what
+ * recharges, is queued or is cast, and an echo's time.
+ */
+export function updateFollowedBar(
+  hud: HudElements,
+  slots: readonly (SkillSlot | null)[],
+  recharges: readonly SlotRecharge[],
+  queued: number | undefined,
+  followed: PlayerSnapshot | undefined,
+  match: MatchSnapshot,
+): void {
+  const now = matchNow(hud, match.elapsedSeconds);
+  const reducedMotion = prefersReducedMotion();
+  refreshSkillBar(hud, slots);
+  hud.slotTips.refresh();
+  hud.skillBar.classList.toggle("is-dead", followed?.dead === true);
+  const fill = followed === undefined ? undefined : castFill(slots, followed);
+  const buttons = hud.skillBar.querySelectorAll("button");
+  slots.forEach((slot, index) => {
+    const button = buttons[index];
+    if (button === undefined || slot === null) {
+      return;
+    }
+    button.classList.toggle("is-casting", index === fill?.slot);
+    paintCastFill(button, index === fill?.slot ? fill.fraction : undefined);
+    paintEchoStrip(button, slot, now, reducedMotion);
+  });
+  updateRecharges(hud, slots, recharges, queued);
 }
 
 /**

@@ -74,7 +74,9 @@ export {
   HostLeftError,
   MatchRefusedError,
   MatchTimeoutError,
+  barRanks,
   connectMatch,
+  slotRecharges,
 } from "./match-client.js";
 export type { ConnectMatchOptions, PeerMatchConnection } from "./match-client.js";
 export { connectObserver } from "./match-observer.js";
@@ -194,5 +196,11 @@ export {
 } from "./replay.js";
 export type { MatchReplay, RecordedReplay, ReplayInput, Sha256 } from "./replay.js";
 export { createReplayRun, rerun } from "./replay-run.js";
-export type { ReplayFrame, ReplayRun, ReplaySeatName, Rerun } from "./replay-run.js";
+export type {
+  ReplayBarState,
+  ReplayFrame,
+  ReplayRun,
+  ReplaySeatName,
+  Rerun,
+} from "./replay-run.js";
 export type { SeatSetup } from "./match-setup.js";

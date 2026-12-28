@@ -94,6 +94,8 @@ export default {
     "Bu kayıt erken bitiyor: bir oyuncu, kaydın alabileceğinden fazlasını gönderdi.",
   "replay.diedAt": "{name} öldü, {time}",
   "replay.error": "Bu tekrar oynatılamadı.",
+  "replay.following": "İzlenen: {name}",
+  "replay.freeCamera": "Serbest kamera",
   "replay.inQueue": "Tekrar izlemek için sıradan çık.",
   "replay.loading": "Tekrar yükleniyor…",
   "replay.notWatchable": "Oyunun {version} sürümünde kaydedildi: bu sürümde izlenemez.",

@@ -286,6 +286,17 @@ describe("createFollowing", () => {
     expect(following.id()).toBe("foe");
   });
 
+  it("keeps whom a click picked, a dead one too (#6135)", () => {
+    const following = createFollowing("me");
+    const dead = { ...FOE, dead: true };
+    following.settle([BOT, dead]);
+    following.set("foe");
+    following.settle([BOT, dead, ME]);
+    expect(following.id()).toBe("foe");
+    following.settle([BOT, ME]);
+    expect(following.id()).toBe("bot");
+  });
+
   it("starts over at the first seat when the followed player is gone", () => {
     const following = createFollowing();
     following.settle([BOT, FOE]);

@@ -101,6 +101,8 @@ Saat kamu [menonton lagi salah satu lagamu](modes.md#catatan-laga):
 - **[** dan **]** memutarnya lebih lambat dan lebih cepat.
 - **Home** kembali ke awal.
 - **Tab** mengikuti pemain berikutnya, **Shift + Tab** pemain sebelumnya.
+- **Klik** atau ketuk seorang pemain, atau barisnya di jendela party, untuk mengikutinya. Bar skill-nya, dengan apa yang sedang diisi ulang, ada di atas linimasa.
+- **V** membebaskan kamera: seret dengan tombol kanan mouse, atau satu jari, untuk melihat ke mana saja. **V** lagi, atau mengikuti seseorang, mengembalikannya.
 
 ## Bilah atas
 

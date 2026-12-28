@@ -104,6 +104,8 @@ Pe un telefon sau o tabletă, într-un meci și pe terenul de antrenament:
 - **[** și **]** o redau mai încet și mai repede.
 - **Home** revine la început.
 - **Tab** urmărește jucătorul următor, **Shift + Tab** pe cel anterior.
+- Dă **clic** sau atinge un jucător, sau rândul lui din fereastra grupului, ca să-l urmărești. Bara lui de abilități, cu ce se reîncarcă, este deasupra cronologiei.
+- **V** eliberează camera: trage cu butonul drept al mouse-ului sau cu un deget ca să privești oriunde. Încă un **V**, sau urmărirea cuiva, o aduce înapoi.
 
 ## Bara de sus
 

@@ -12,6 +12,7 @@ import {
   type ConnectionState,
   type HostMap,
   type MatchReplay,
+  type ReplayBarState,
   type ObservedSnapshot,
   type ObserverConnection,
   type ReplaySeatName,
@@ -65,6 +66,10 @@ export interface ReplayConnection extends ObserverConnection {
   play(): void;
   pause(): void;
   setSpeed(speed: ReplaySpeed): void;
+  /** Whose skill bar `bar` is from now on (#6135); `null` for nobody's. */
+  follow(id: string | null): void;
+  /** The followed player's skill bar as of the last tick; `null` until it comes. */
+  bar(): ReplayBarState | null;
   /** To `tick`, no further than either end; a later one replaces it. What is shown stands until it lands. */
   seek(tick: number): void;
   /** How much of a seek is done, 0 to 1. */
@@ -137,6 +142,8 @@ export function connectReplay(
   let seek = OPENING_SEEK;
   let seeking: { from: number | undefined } | undefined = { from: undefined };
   let summary: readonly WireSummaryRow[] | undefined;
+  let followed: string | null = null;
+  let bar: ReplayBarState | null = null;
   let lost = false;
 
   const worker = createWorker();
@@ -193,6 +200,7 @@ export function connectReplay(
         }
         tick = data.tick;
         latest = observedSnapshot(data.snapshot, players);
+        ({ bar } = data);
         if (landed) {
           seeking = undefined;
           summary = undefined;
@@ -213,6 +221,9 @@ export function connectReplay(
         }
         return;
       }
+      case "bar":
+        ({ bar } = data);
+        return;
       case "ended":
         ({ summary } = data);
         over();
@@ -248,6 +259,12 @@ export function connectReplay(
     setSpeed(speed) {
       worker.postMessage({ kind: "speed", speed });
     },
+    follow(id) {
+      followed = id;
+      worker.postMessage({ kind: "follow", id });
+    },
+    // One posted before the worker heard of the follow is another's.
+    bar: () => (bar?.id === followed ? bar : null),
     seek(to) {
       seek += 1;
       seeking = { from: undefined };

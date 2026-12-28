@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "บันทึกนี้จบก่อนเวลา: มีผู้เล่นส่งข้อมูลมากกว่าที่บันทึกได้",
   "replay.diedAt": "{name} ตาย, {time}",
   "replay.error": "เล่นรีเพลย์นี้ไม่ได้",
+  "replay.following": "กำลังตาม {name}",
+  "replay.freeCamera": "กล้องอิสระ",
   "replay.inQueue": "ออกจากคิวเพื่อดูรีเพลย์",
   "replay.loading": "กำลังโหลดรีเพลย์…",
   "replay.notWatchable": "บันทึกบนเกมเวอร์ชัน {version}: ดูบนเวอร์ชันนี้ไม่ได้",

@@ -302,6 +302,7 @@ describe("a match's replay (#3572)", () => {
 
       // Stepped a tick at a time, it is the match the player saw, tick for tick (#6133).
       const run = createReplayRun(replay, ARENA, RULES, snapshot.summary ?? []);
+      let recharged = false;
       for (const live of seen) {
         run.stepTick();
         const { roster, snapshot: wire } = run.frame();
@@ -312,7 +313,16 @@ describe("a match's replay (#3572)", () => {
           new Map(),
         );
         expect(shownOf(observedSnapshot(wire, players ?? []))).toEqual(shownOf(live));
+        const bar = run.bar(local.selfSessionId);
+        expect(bar?.slots).toHaveLength(8);
+        recharged ||= (bar?.recharge.slots.length ?? 0) > 0;
       }
+      // The player's bar as the host sent it, and a skill they used recharging (#6135).
+      const last = run.bar(local.selfSessionId);
+      expect(last?.slots).toEqual(local.skillBar);
+      expect(new Map(Object.entries(last?.ranks ?? {}))).toEqual(local.ranks);
+      expect(recharged).toBe(true);
+      expect(run.bar("nobody")).toBeUndefined();
       expect(run.done).toBe(true);
       expect(run.outcome).toEqual(again.outcome);
       expect(run.summary()).toEqual(snapshot.summary);

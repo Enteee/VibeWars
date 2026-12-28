@@ -143,6 +143,15 @@ describe("partyRows (#1055)", () => {
     expect(rows.map((row) => row.self)).toEqual([true, false, false]);
   });
 
+  it("lists the team of whom a replay follows, in seat order whoever that is (#6135)", () => {
+    const seen = match([KAJA, FOE, ME, ODO]);
+    const watched = { ...seen, selfSessionId: "" };
+    expect(partyRows(watched)).toEqual([]);
+    const rows = partyRows(watched, undefined, "odo");
+    expect(rows.map((row) => row.id)).toEqual(["kaja", "me", "odo"]);
+    expect(rows.map((row) => row.self)).toEqual([false, false, true]);
+  });
+
   it("marks your target, the dead and the bleeding", () => {
     const [me, kaja, odo, bleeder] = partyRows(match([ME, KAJA, ODO, BLEEDER]));
     expect(kaja?.targeted).toBe(true);
