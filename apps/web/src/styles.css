@@ -6461,6 +6461,14 @@ body:has(> .splash) #menu-background::after {
   bottom: calc(var(--replay-room, 10rem) + 0.4rem);
 }
 
+/* The closed chat's bar is in the column's band, over its last row (#6139):
+   the column ends above it. A phone on its side has no height to give. */
+@media (height > 30rem) {
+  #viewport.is-replay .hud-end {
+    bottom: calc(var(--replay-room, 10rem) + var(--chat-toggle-size) + 0.8rem);
+  }
+}
+
 #viewport.is-replay > .chat {
   bottom: calc(var(--replay-room, 10rem) + 0.4rem);
 }

@@ -9,6 +9,7 @@ import {
   recordTemplate,
   type MatchRecord,
 } from "../packages/game-session/src/match-record.js";
+import { overlaps, type Box } from "./helpers/boxes.js";
 import { hudCorner, hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, playOwnTeams } from "./helpers/peers.js";
@@ -239,7 +240,7 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
   }
 });
 
-async function boxOf(locator: Locator): Promise<{ y: number; height: number }> {
+async function boxOf(locator: Locator): Promise<Box> {
   const box = await locator.boundingBox();
   if (box === null) {
     throw new Error("nothing drawn to measure");
@@ -356,7 +357,28 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     });
     // A watcher is on no side, so the winner reads by team, not as "you".
     await expect(host.locator(".hud-result")).toContainText("Team 1");
-    await expect(host.locator(".hud-summary .match-summary-panel").first()).toBeVisible();
+    const panels = host.locator(".hud-summary .match-summary-panel");
+    await expect(panels.first()).toBeVisible();
+    // On an upright phone the end screen's whole column ends above the chat's
+    // button, so no table is long enough to reach under it (#6139).
+    for (const width of [390, 360]) {
+      await host.setViewportSize({ width, height: 740 });
+      await expect(async () => {
+        const toggle = await boxOf(host.locator(".chat-toggle"));
+        for (const part of [endLine, ...(await panels.all())]) {
+          expect(overlaps(await boxOf(part), toggle)).toBe(false);
+        }
+        for (const above of [host.locator(".hud-end"), host.locator(".hud-summary")]) {
+          const box = await boxOf(above);
+          expect(box.y + box.height).toBeLessThanOrEqual(toggle.y);
+        }
+        const strip = await boxOf(bar);
+        expect(toggle.y + toggle.height).toBeLessThanOrEqual(strip.y);
+      }).toPass({ timeout: 20_000 });
+    }
+    if (desk !== null) {
+      await host.setViewportSize(desk);
+    }
     await endLine.getByRole("button", { name: en["replay.backToMatches"] }).click();
     await expect(rows).toHaveCount(1);
   } finally {
