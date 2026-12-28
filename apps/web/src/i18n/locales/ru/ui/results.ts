@@ -113,6 +113,8 @@ export default {
   "replay.cutShort": "Эта запись обрывается раньше: игрок отправил больше, чем в неё помещается.",
   "replay.diedAt": "{name} погиб, {time}",
   "replay.error": "Не удалось воспроизвести этот повтор.",
+  "replay.following": "Ты следишь: {name}",
+  "replay.freeCamera": "Свободная камера",
   "replay.inQueue": "Чтобы посмотреть повтор, выйди из очереди.",
   "replay.loading": "Загрузка повтора…",
   "replay.notWatchable": "Записано на версии игры {version}: на этой посмотреть нельзя.",

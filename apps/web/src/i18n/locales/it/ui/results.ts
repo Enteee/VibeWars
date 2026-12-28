@@ -98,6 +98,8 @@ export default {
     "Questa registrazione si interrompe prima: un giocatore ha inviato più di quanto possa contenere.",
   "replay.diedAt": "{name} è morto, {time}",
   "replay.error": "Non è stato possibile riprodurre questo replay.",
+  "replay.following": "Segui {name}",
+  "replay.freeCamera": "Telecamera libera",
   "replay.inQueue": "Esci dalla coda per guardare un replay.",
   "replay.loading": "Caricamento del replay…",
   "replay.notWatchable":

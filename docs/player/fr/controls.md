@@ -109,6 +109,8 @@ Pendant que tu [regardes à nouveau un de tes matchs](modes.md#historique-des-ma
 - **[** et **]** ralentissent et accélèrent la lecture.
 - **Home** (Origine) revient au début.
 - **Tab** suit le joueur suivant, **Shift + Tab** le précédent.
+- **Clique** ou touche un joueur, ou sa ligne dans la fenêtre de groupe, pour le suivre. Sa barre de compétences, avec ce qui se recharge, est au-dessus de la chronologie.
+- **V** libère la caméra : fais glisser avec le bouton droit de la souris, ou un doigt, pour regarder où tu veux. **V** à nouveau, ou suivre quelqu'un, la ramène.
 
 ## La barre du haut
 

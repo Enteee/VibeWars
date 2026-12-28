@@ -121,6 +121,8 @@ export default {
   "replay.cutShort": "يتوقف هذا التسجيل مبكرًا: أرسل أحد اللاعبين أكثر مما يتسع له.",
   "replay.diedAt": "مات {name}، {time}",
   "replay.error": "تعذّر تشغيل هذه الإعادة.",
+  "replay.following": "متابعة {name}",
+  "replay.freeCamera": "كاميرا حرة",
   "replay.inQueue": "غادر قائمة الانتظار لمشاهدة إعادة.",
   "replay.loading": "جارٍ تحميل الإعادة…",
   "replay.notWatchable": "سُجّلت على إصدار اللعبة {version}: لا يمكن مشاهدتها على هذا الإصدار.",

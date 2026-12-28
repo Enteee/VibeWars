@@ -95,6 +95,8 @@ export default {
     "Rekaman ini berhenti lebih awal: seorang pemain mengirim lebih dari yang bisa ditampungnya.",
   "replay.diedAt": "{name} tewas, {time}",
   "replay.error": "Tayangan ulang ini tidak dapat diputar.",
+  "replay.following": "Mengikuti {name}",
+  "replay.freeCamera": "Kamera bebas",
   "replay.inQueue": "Keluar dari antrean untuk menonton tayangan ulang.",
   "replay.loading": "Memuat tayangan ulang…",
   "replay.notWatchable": "Direkam pada versi game {version}: tidak dapat ditonton di versi ini.",

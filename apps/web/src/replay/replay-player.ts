@@ -9,6 +9,7 @@ import type { WireCombat, WireSummaryRow } from "@vibewars/game-protocol";
 import type {
   HostMap,
   MatchReplay,
+  ReplayBarState,
   ReplayFrame,
   ReplayRun,
   ReplaySeatName,
@@ -42,6 +43,8 @@ export type ReplayCommand =
   | { readonly kind: "play" }
   | { readonly kind: "pause" }
   | { readonly kind: "speed"; readonly speed: ReplaySpeed }
+  /** Whose skill bar to send from now on (#6135); `null` for nobody's. */
+  | { readonly kind: "follow"; readonly id: string | null }
   /** To `tick`, forward or back; `seek` numbers it, and a later one replaces it. */
   | { readonly kind: "seek"; readonly tick: number; readonly seek: number };
 
@@ -53,7 +56,11 @@ export type ReplayMessage =
       readonly combat: readonly WireCombat[];
       /** The seek that landed on this tick; `undefined` for one played. */
       readonly landed: number | undefined;
+      /** The followed seat's skill bar; `null` with none followed, or while it is not in the match. */
+      readonly bar: ReplayBarState | null;
     })
+  /** The same between two ticks: someone else is followed, perhaps while paused. */
+  | { readonly kind: "bar"; readonly bar: ReplayBarState | null }
   /** How far `seek` is; nothing else is said until it lands. */
   | {
       readonly kind: "progress";
@@ -77,6 +84,8 @@ export interface ReplayPlayer {
   play(): void;
   pause(): void;
   setSpeed(speed: ReplaySpeed): void;
+  /** Sends the skill bar of `id`, at once and with each tick. */
+  follow(id: string | null): void;
   /** Goes to `tick`, or the last one; plays on from there if it was playing. */
   seek(tick: number, seek: number): void;
 }
@@ -96,14 +105,16 @@ export function createReplayPlayer(
 ): ReplayPlayer {
   let run = startRun();
   let playing = false;
+  let followed: string | null = null;
   let seeking: { readonly target: number; readonly seek: number } | undefined;
   let slot = TICK_MS;
   /** When the next tick is due, ms. */
   let dueAt = 0;
   let stop: (() => void) | undefined;
 
+  const bar = (): ReplayBarState | null => (followed === null ? null : (run.bar(followed) ?? null));
   const show = (combat: readonly WireCombat[], landed?: number): void => {
-    post({ kind: "tick", tick: run.tick, combat, landed, ...run.frame() });
+    post({ kind: "tick", tick: run.tick, combat, landed, bar: bar(), ...run.frame() });
     if (run.done) {
       post(cutShort ? { kind: "cut-short" } : { kind: "ended", summary: run.summary() });
     }
@@ -178,6 +189,13 @@ export function createReplayPlayer(
       slot = TICK_MS / speed;
       dueAt = Math.min(dueAt, timer.now() + slot);
       wait();
+    },
+    follow(id) {
+      followed = id;
+      // The tick a seek lands on brings it.
+      if (seeking === undefined) {
+        post({ kind: "bar", bar: bar() });
+      }
     },
     seek: seekTo,
   };

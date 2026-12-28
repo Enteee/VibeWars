@@ -63,6 +63,7 @@ function play(ticks: number, { cutShort = false, tickCost = 0, openTick = 0 } = 
       },
       frame: () => ({ roster: [], snapshot: {} }),
       summary: () => [],
+      bar: (id: string) => (id === "gone" ? undefined : { id, at: tick }),
     } as unknown as ReplayRun;
   };
   const player = createReplayPlayer(
@@ -91,6 +92,34 @@ describe("createReplayPlayer (#6133)", () => {
     player.play();
     timer.advance(250);
     expect(shown()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("sends the followed seat's bar at once, paused too, with each tick, and where a seek lands (#6135)", () => {
+    const { player, timer, posted } = play(100);
+    const bars = (): unknown[] =>
+      posted
+        .splice(0)
+        .flatMap((message) =>
+          message.kind === "tick" || message.kind === "bar" ? [[message.kind, message.bar]] : [],
+        );
+    timer.advance(0);
+    expect(bars()).toEqual([["tick", null]]);
+    player.follow("me");
+    expect(bars()).toEqual([["bar", { id: "me", at: 0 }]]);
+    player.play();
+    timer.advance(50);
+    expect(bars()).toEqual([["tick", { id: "me", at: 1 }]]);
+    player.pause();
+    player.seek(60, 1);
+    player.follow("foe");
+    timer.advance(0);
+    expect(bars()).toEqual([["tick", { id: "foe", at: 60 }]]);
+    player.follow("gone");
+    player.follow(null);
+    expect(bars()).toEqual([
+      ["bar", null],
+      ["bar", null],
+    ]);
   });
 
   it("stands still while paused, and goes on from there", () => {

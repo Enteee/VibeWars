@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "この記録は途中で終わります：プレイヤーの送信量が上限を超えました。",
   "replay.diedAt": "{name} が死亡、{time}",
   "replay.error": "このリプレイを再生できませんでした。",
+  "replay.following": "{name} を追跡中",
+  "replay.freeCamera": "フリーカメラ",
   "replay.inQueue": "リプレイを見るにはキューから抜けてください。",
   "replay.loading": "リプレイを読み込み中…",
   "replay.notWatchable":

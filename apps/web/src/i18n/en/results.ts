@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "This recording stops early: a player sent more than it holds.",
   "replay.diedAt": "{name} died, {time}",
   "replay.error": "This replay could not be played.",
+  "replay.following": "Following {name}",
+  "replay.freeCamera": "Free camera",
   "replay.inQueue": "Leave the queue to watch a replay.",
   "replay.loading": "Loading the replay…",
   "replay.notWatchable": "Recorded on game version {version}: it can't be watched on this one.",

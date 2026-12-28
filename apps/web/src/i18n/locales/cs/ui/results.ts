@@ -113,6 +113,8 @@ export default {
   "replay.cutShort": "Tento záznam končí předčasně: některý hráč poslal víc, než se do něj vejde.",
   "replay.diedAt": "{name} zemřel, {time}",
   "replay.error": "Tento záznam se nepodařilo přehrát.",
+  "replay.following": "Sleduješ: {name}",
+  "replay.freeCamera": "Volná kamera",
   "replay.inQueue": "Chceš-li sledovat záznam, opusť frontu.",
   "replay.loading": "Načítání záznamu…",
   "replay.notWatchable": "Nahráno ve verzi hry {version}: v této ho nelze přehrát.",

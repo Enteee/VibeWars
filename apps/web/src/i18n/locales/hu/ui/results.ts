@@ -94,6 +94,8 @@ export default {
     "Ez a felvétel idő előtt véget ér: egy játékos többet küldött, mint amennyi belefér.",
   "replay.diedAt": "{name} meghalt, {time}",
   "replay.error": "Ezt a visszajátszást nem sikerült lejátszani.",
+  "replay.following": "Követve: {name}",
+  "replay.freeCamera": "Szabad kamera",
   "replay.inQueue": "Visszajátszás nézéséhez lépj ki a sorból.",
   "replay.loading": "Visszajátszás betöltése…",
   "replay.notWatchable": "A játék {version} verzióján készült: ezen nem nézhető meg.",

@@ -114,6 +114,8 @@ export default {
     "Цей запис уривається раніше: гравець надіслав більше, ніж у нього вміщається.",
   "replay.diedAt": "{name} загинув, {time}",
   "replay.error": "Не вдалося відтворити цей повтор.",
+  "replay.following": "Ти стежиш: {name}",
+  "replay.freeCamera": "Вільна камера",
   "replay.inQueue": "Щоб подивитися повтор, вийди з черги.",
   "replay.loading": "Завантаження повтору…",
   "replay.notWatchable": "Записано на версії гри {version}: на цій переглянути не можна.",

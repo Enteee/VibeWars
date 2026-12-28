@@ -297,6 +297,18 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await expect(time).toHaveText(`0:00 / ${total}`);
     // The countdown, not the wait for players nor the match.
     await expect(host.locator(".hud-pre-match")).toContainText(/\d/);
+    // The followed player's bar is there to read, paused too (#6135).
+    const label = bar.locator(".replay-following");
+    await expect(label).toHaveText(en["replay.following"].replace("{name}", "Host"));
+    await expect(bar.locator("button.hud-skill")).toHaveCount(8);
+    await expect(bar.locator("button.hud-skill:enabled")).toHaveCount(0);
+    // Tab follows the other side's player, V frees the camera and brings it back.
+    await host.keyboard.press("Tab");
+    await expect(label).not.toContainText("Host");
+    await host.keyboard.press("KeyV");
+    await expect(label).toHaveText(en["replay.freeCamera"]);
+    await host.keyboard.press("Tab");
+    await expect(label).toHaveText(/^Following /);
     await host.keyboard.press("Space");
     await expect(bar.locator(".replay-play")).toHaveText(en["replay.pause"]);
     await leaveMatch(host);

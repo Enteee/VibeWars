@@ -78,6 +78,8 @@ Mentre [guardi di nuovo una delle tue partite](modes.md#registri-delle-partite):
 - **[** e **]** lo riproducono più lentamente e più velocemente.
 - **Home** torna all'inizio.
 - **Tab** segue il giocatore successivo, **Shift + Tab** il precedente.
+- **Clicca** o tocca un giocatore, o la sua riga nella finestra del gruppo, per seguirlo. La sua barra abilità, con ciò che si ricarica, è sopra la linea del tempo.
+- **V** libera la telecamera: trascina con il tasto destro del mouse, o con un dito, per guardare ovunque. Di nuovo **V**, o seguire qualcuno, la riporta indietro.
 
 ## La barra superiore
 

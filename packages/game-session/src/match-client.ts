@@ -247,6 +247,30 @@ interface Recharges {
   readonly at: number;
 }
 
+/** The ranks a skill bar came with, by attribute. */
+export function barRanks(bar: WireSkillBar): ReadonlyMap<string, number> {
+  return new Map(Object.entries(bar.ranks));
+}
+
+/** `count` slots' recharges as `message` told them, `passedSeconds` ago on the match clock. */
+export function slotRecharges(
+  message: RechargeMessage,
+  count: number,
+  passedSeconds: number,
+): SlotRecharge[] {
+  return Array.from({ length: count }, (_, slot) => {
+    const entry = message.slots.find((candidate) => candidate.slot === slot);
+    const spent = message.spent.includes(slot);
+    return entry === undefined
+      ? { remaining: 0, total: 0, spent }
+      : {
+          remaining: Math.max(0, entry.remainingSeconds - passedSeconds),
+          total: entry.totalSeconds,
+          spent,
+        };
+  });
+}
+
 export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchConnection> {
   const { transport, hostId, timeoutMs } = options;
   const hello: PeerHello =
@@ -642,7 +666,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
         // The latest the host sent: it sends again when a cost changes (#637).
         return (skillBar ?? bar).slots;
       },
-      ranks: new Map(Object.entries(bar.ranks)),
+      ranks: barRanks(bar),
       get weaponSets() {
         return weaponSets;
       },
@@ -734,18 +758,7 @@ export function connectMatch(options: ConnectMatchOptions): Promise<PeerMatchCon
       },
       getRecharges(): readonly SlotRecharge[] {
         // Counted down on the match clock: no wall time crosses the wire.
-        const passed = elapsed() - recharges.at;
-        return bar.slots.map((_, slot) => {
-          const entry = recharges.message.slots.find((candidate) => candidate.slot === slot);
-          const spent = recharges.message.spent.includes(slot);
-          return entry === undefined
-            ? { remaining: 0, total: 0, spent }
-            : {
-                remaining: Math.max(0, entry.remainingSeconds - passed),
-                total: entry.totalSeconds,
-                spent,
-              };
-        });
+        return slotRecharges(recharges.message, bar.slots.length, elapsed() - recharges.at);
       },
       getQueuedSlot(): number | undefined {
         return recharges.message.queued ?? undefined;

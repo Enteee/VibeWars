@@ -105,6 +105,8 @@ Gdy [oglądasz ponownie jeden ze swoich meczów](modes.md#zapisy-meczów):
 - **[** i **]** odtwarzają wolniej i szybciej.
 - **Home** wraca na początek.
 - **Tab** przechodzi do następnego gracza, **Shift + Tab** do poprzedniego.
+- **Kliknij** lub dotknij gracza albo jego wiersz w oknie grupy, aby go śledzić. Jego pasek umiejętności, z tym, co się odnawia, jest nad osią czasu.
+- **V** uwalnia kamerę: przeciągnij prawym przyciskiem myszy lub palcem, aby patrzeć gdziekolwiek. Ponowne **V** albo śledzenie kogoś przywraca ją.
 
 ## Górny pasek
 

@@ -14,9 +14,11 @@ import {
   frameClock,
   pacedTime,
   panBy,
+  leash,
   releasePan,
   snapView,
   stepCamera,
+  unleash,
   wheelNotch,
   zoomFor,
   type CameraInput,
@@ -214,6 +216,34 @@ describe("the RMB pan (#442)", () => {
     const closed = run({ ...panned, step: 0 }, input(), 120);
     const at = onScreen(input().self, closed.view);
     expect(at.x).toBeGreaterThanOrEqual(LEASH_MARGIN_PX - 1e-6);
+  });
+
+  it("has no leash in the free camera, and holds in the world as the followed body goes (#6135)", () => {
+    const settled = run(createCameraRig(), input(), 120);
+    const zoom = settled.view.zoom;
+    const freed = stepCamera(unleash(settled.rig), input(), FRAME);
+    expect(freed.view).toEqual(settled.view);
+    const panned = releasePan(panBy(freed.rig, { x: 9_000, y: 0 }, VIEWPORT, VIEWPORT));
+    for (const self of [
+      { x: 5_000, y: 5_000 },
+      { x: 5_010, y: 5_000 },
+      { x: 1_000, y: 2_000 },
+    ]) {
+      const { view } = run(panned, input({ self }), 60);
+      expect(view.x).toBeCloseTo(5_000 + 9_000 / zoom, 6);
+      expect(view.y).toBeCloseTo(5_000, 6);
+    }
+  });
+
+  it("glides out of the free camera onto a body near the view, and snaps onto a far one (#6135)", () => {
+    const freed = run(unleash(run(createCameraRig(), input(), 2).rig), input(), 2).rig;
+    const near = { x: 5_100, y: 5_000 };
+    const first = stepCamera(leash(freed, near), input({ self: near }), FRAME);
+    expect(first.view.x).toBeGreaterThan(5_000);
+    expect(first.view.x).toBeLessThan(5_050);
+    expect(run(first.rig, input({ self: near }), 120).view.x).toBeCloseTo(5_100, 0);
+    const far = { x: 8_000, y: 5_000 };
+    expect(stepCamera(leash(freed, far), input({ self: far }), FRAME).view.x).toBe(8_000);
   });
 
   it("pans past the map's corner by the full leash (#721)", () => {

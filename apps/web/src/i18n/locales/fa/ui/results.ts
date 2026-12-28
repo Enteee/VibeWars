@@ -96,6 +96,8 @@ export default {
   "replay.cutShort": "این ضبط زودتر تمام می‌شود: بازیکنی بیش از گنجایش آن فرستاده است.",
   "replay.diedAt": "{name} مُرد، {time}",
   "replay.error": "این بازپخش پخش نشد.",
+  "replay.following": "دنبال کردن {name}",
+  "replay.freeCamera": "دوربین آزاد",
   "replay.inQueue": "برای تماشای بازپخش از صف خارج شو.",
   "replay.loading": "در حال بارگذاری بازپخش…",
   "replay.notWatchable": "با نسخهٔ {version} بازی ضبط شده است: در این نسخه نمی‌توان آن را دید.",

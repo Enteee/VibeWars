@@ -104,6 +104,8 @@ När du [tittar på en av dina matcher igen](modes.md#matchprotokoll):
 - **[** och **]** spelar upp den långsammare och snabbare.
 - **Home** går tillbaka till början.
 - **Tab** följer nästa spelare, **Shift + Tab** den föregående.
+- **Klicka** eller tryck på en spelare, eller på spelarens rad i gruppfönstret, för att följa hen. Spelarens förmågerad, med det som laddas om, finns ovanför tidslinjen.
+- **V** släpper kameran fri: dra med höger musknapp, eller ett finger, för att titta var som helst. **V** igen, eller att följa någon, tar tillbaka den.
 
 ## Den övre raden
 

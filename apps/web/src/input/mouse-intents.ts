@@ -77,6 +77,21 @@ export function tapIntents(
 }
 
 /**
+ * Whom a click or tap at `world` in a replay follows (#6135): the body or
+ * name drawn there, if it is one of `seats`; a creature is no one to
+ * follow. `slop` as `tapIntents`'.
+ */
+export function followPick(
+  arena: ArenaSnapshot,
+  seats: ReadonlyMap<string, unknown>,
+  world: Vec2,
+  slop?: number,
+): string | undefined {
+  const hit = clickableAt(arena, world, { tagBoxes: arena.nameBoxes, slop })?.id;
+  return hit !== undefined && seats.has(hit) ? hit : undefined;
+}
+
+/**
  * What a long-press on a touch screen sends (#3878): the touch Alt+click,
  * a walk to the surface under the one drawn at `world`. It never targets,
  * over a body too.

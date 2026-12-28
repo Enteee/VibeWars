@@ -107,6 +107,8 @@ Enquanto você [assiste de novo a uma das suas partidas](modes.md#registros-de-p
 - **[** e **]** reproduzem mais devagar e mais rápido.
 - **Home** volta ao início.
 - **Tab** segue o próximo jogador, **Shift + Tab** o anterior.
+- **Clique** ou toque em um jogador, ou na linha dele na janela do grupo, para segui-lo. A barra de habilidades dele, com o que está recarregando, fica acima da linha do tempo.
+- **V** solta a câmera: arraste com o botão direito do mouse, ou com um dedo, para olhar qualquer lugar. **V** de novo, ou seguir alguém, traz a câmera de volta.
 
 ## A barra superior
 

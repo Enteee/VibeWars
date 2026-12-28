@@ -95,6 +95,8 @@ export default {
     "Αυτή η εγγραφή σταματά νωρίτερα: ένας παίκτης έστειλε περισσότερα από όσα χωράει.",
   "replay.diedAt": "{name} πέθανε, {time}",
   "replay.error": "Δεν ήταν δυνατή η αναπαραγωγή αυτού του ριπλέι.",
+  "replay.following": "Ακολουθείς: {name}",
+  "replay.freeCamera": "Ελεύθερη κάμερα",
   "replay.inQueue": "Βγες από την ουρά για να δεις ένα ριπλέι.",
   "replay.loading": "Φόρτωση του ριπλέι…",
   "replay.notWatchable":

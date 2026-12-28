@@ -108,6 +108,11 @@ Trong khi bạn [xem lại một trận đấu của mình](modes.md#bản-ghi-t
 - **[** và **]** phát chậm hơn và nhanh hơn.
 - **Home** quay về đầu.
 - **Tab** theo dõi người chơi tiếp theo, **Shift + Tab** người trước đó.
+- **Nhấp** hoặc chạm vào một người chơi, hoặc hàng của họ trong cửa sổ tổ đội,
+  để theo dõi họ. Thanh kỹ năng của họ, cùng những gì đang hồi chiêu, nằm phía
+  trên dòng thời gian.
+- **V** thả camera tự do: kéo bằng nút chuột phải, hoặc một ngón tay, để nhìn
+  bất cứ đâu. **V** lần nữa, hoặc theo dõi ai đó, sẽ đưa nó trở lại.
 
 ## Thanh trên cùng
 

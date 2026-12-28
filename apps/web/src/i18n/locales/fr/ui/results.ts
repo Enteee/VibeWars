@@ -110,6 +110,8 @@ export default {
     "Cet enregistrement s'arrête avant la fin : un joueur a envoyé plus qu'il ne peut contenir.",
   "replay.diedAt": "{name} est mort, {time}",
   "replay.error": "Ce replay n'a pas pu être lu.",
+  "replay.following": "Tu suis {name}",
+  "replay.freeCamera": "Caméra libre",
   "replay.inQueue": "Quitte la file pour regarder un replay.",
   "replay.loading": "Chargement du replay…",
   "replay.notWatchable":

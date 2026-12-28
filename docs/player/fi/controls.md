@@ -110,6 +110,8 @@ Kun [katsot jotakin otteluistasi uudelleen](modes.md#ottelukirjaukset):
 - **[** ja **]** hidastavat ja nopeuttavat toistoa.
 - **Home** palaa alkuun.
 - **Tab** seuraa seuraavaa pelaajaa, **Shift + Tab** edellistä.
+- **Napsauta** tai napauta pelaajaa tai hänen riviään ryhmäikkunassa seurataksesi häntä. Hänen taitopalkkinsa ja latautuvat taidot näkyvät aikajanan yläpuolella.
+- **V** vapauttaa kameran: vedä hiiren oikealla painikkeella tai sormella katsoaksesi minne tahansa. Uusi **V** tai jonkun seuraaminen palauttaa sen.
 
 ## Yläpalkki
 

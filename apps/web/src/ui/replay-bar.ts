@@ -23,6 +23,8 @@ export interface ReplayBarOptions {
   readonly onSpeed: (speed: ReplaySpeed) => void;
   /** To this many seconds past the start. */
   readonly onSeek: (seconds: number) => void;
+  /** The camera is let go (#6135), or is to follow again. */
+  readonly onFreeCamera: (free: boolean) => void;
 }
 
 export interface ReplayBar {
@@ -32,6 +34,10 @@ export interface ReplayBar {
   update(elapsedSeconds: number): void;
   /** Marks `deaths`, and no others. */
   mark(deaths: readonly DeathMark[]): void;
+  /** Whom the camera follows (#6135), by name; `null` while it is nobody. */
+  following(name: string | null): void;
+  /** The camera is free, or follows again, by other means than the bar. */
+  freeCamera(free: boolean): void;
   /** A seek is under way, `done` of it, 0 to 1. */
   seeking(done: number): void;
   /** It has landed: the time is the replay's again, and there may be more to play. */
@@ -60,9 +66,9 @@ export function trackShare(seconds: number, total: number): number {
   return total > 0 ? Math.min(1, Math.max(0, seconds / total)) : 0;
 }
 
-/** A replay's strip (#6133): the timeline (#6134), Play or Pause, the speeds, and how far it is. */
+/** A replay's strip (#6133): the timeline (#6134), Play or Pause, the speeds, whom the camera follows (#6135), and how far it is. */
 export function createReplayBar(options: ReplayBarOptions): ReplayBar {
-  const { totalSeconds, cutShort, onPlaying, onSpeed, onSeek } = options;
+  const { totalSeconds, cutShort, onPlaying, onSpeed, onSeek, onFreeCamera } = options;
   const element = h("div", "replay-bar");
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", t("replay.title"));
@@ -213,6 +219,30 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
     }
   };
 
+  const camera = element.appendChild(h("span", "replay-following"));
+  camera.setAttribute("role", "status");
+  let free = false;
+  let followed: string | null = null;
+  const showCamera = (): void => {
+    const text = free
+      ? t("replay.freeCamera")
+      : followed === null
+        ? ""
+        : t("replay.following", { name: followed });
+    if (camera.textContent !== text) {
+      camera.textContent = text;
+      camera.title = text;
+    }
+    freeButton.setAttribute("aria-pressed", String(free));
+  };
+  const toggleFree = (): void => {
+    free = !free;
+    showCamera();
+    onFreeCamera(free);
+  };
+  const freeButton = element.appendChild(press(t("replay.freeCamera"), "replay-free", toggleFree));
+  showCamera();
+
   const progress = element.appendChild(h("span", "replay-seeking"));
   if (cutShort) {
     element.appendChild(h("span", "replay-cut-short", t("replay.cutShort")));
@@ -250,6 +280,9 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
             shift(1);
           });
           return true;
+        case "KeyV":
+          once(toggleFree);
+          return true;
         case "Home":
           once(() => {
             seek(0);
@@ -278,6 +311,14 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
           return mark;
         }),
       );
+    },
+    following(name) {
+      followed = name;
+      showCamera();
+    },
+    freeCamera(on) {
+      free = on;
+      showCamera();
     },
     seeking(done) {
       progress.textContent = t("replay.seeking", { percent: Math.floor(done * 100) });

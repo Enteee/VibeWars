@@ -14,12 +14,14 @@ function setUp(options: Partial<ReplayBarOptions> = {}) {
   const onPlaying = vi.fn();
   const onSpeed = vi.fn();
   const onSeek = vi.fn();
+  const onFreeCamera = vi.fn();
   const bar = createReplayBar({
     totalSeconds: 125,
     cutShort: false,
     onPlaying,
     onSpeed,
     onSeek,
+    onFreeCamera,
     ...options,
   });
   const element = bar.element as unknown as FakeElement;
@@ -50,7 +52,7 @@ function setUp(options: Partial<ReplayBarOptions> = {}) {
     getBoundingClientRect: () => ({ left: 100, width: 200 }),
     setPointerCapture: () => undefined,
   });
-  return { bar, all, press, key, point, onPlaying, onSpeed, onSeek };
+  return { bar, all, press, key, point, onPlaying, onSpeed, onSeek, onFreeCamera };
 }
 
 const NO_MODIFIER = {
@@ -115,6 +117,37 @@ describe("createReplayBar (#6133)", () => {
     key("BracketRight");
     expect(onPlaying).not.toHaveBeenCalled();
     expect(onSpeed).not.toHaveBeenCalled();
+  });
+});
+
+describe("whom the camera follows (#6135)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("names them, and frees the camera by V or its button until told otherwise", () => {
+    const { bar, all, press, key, onFreeCamera } = setUp();
+    const [label] = all("replay-following");
+    const [free] = all("replay-free");
+    expect(label?.textContent).toBe("");
+    bar.following("Ann");
+    expect(label?.textContent).toBe(t("replay.following", { name: "Ann" }));
+    expect(key("KeyV")).toBe(true);
+    expect(key("KeyV", { repeat: true })).toBe(true);
+    expect(onFreeCamera.mock.calls).toEqual([[true]]);
+    expect(label?.textContent).toBe(t("replay.freeCamera"));
+    expect(free?.getAttribute("aria-pressed")).toBe("true");
+    press(free);
+    expect(onFreeCamera).toHaveBeenLastCalledWith(false);
+    expect(label?.textContent).toBe(t("replay.following", { name: "Ann" }));
+    bar.freeCamera(true);
+    expect(label?.textContent).toBe(t("replay.freeCamera"));
+    bar.freeCamera(false);
+    expect(free?.getAttribute("aria-pressed")).toBe("false");
+    expect(onFreeCamera).toHaveBeenCalledTimes(2);
   });
 });
 

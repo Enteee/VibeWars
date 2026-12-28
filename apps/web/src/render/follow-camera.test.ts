@@ -99,4 +99,48 @@ describe("attachFollowCamera", () => {
     expect(views.at(-1)?.y).toBeCloseTo(6_000);
     camera.dispose();
   });
+
+  it("stays where a drag left it while free, and follows again once leashed (#6135)", () => {
+    const { viewport, views, press } = fakeViewport();
+    const stage = { dataset: {} } as unknown as HTMLElement;
+    const camera = attachFollowCamera(
+      viewport,
+      stage,
+      { width: 10_000, height: 10_000 },
+      () => SIZE,
+    );
+    const rmb = (phase: ButtonEvent["phase"], x: number): void => {
+      press({
+        button: "right",
+        phase,
+        world: { x: 0, y: 0 },
+        altKey: false,
+        screen: { x, y: 300 },
+      });
+    };
+    const followed = { x: 4_000, y: 6_000, dead: false, teleportReadyAt: 0 };
+
+    camera.frame(FRAME, followed);
+    camera.setLeashed(false);
+    rmb("down", 600);
+    rmb("move", 400);
+    rmb("up", 400);
+    camera.frame(FRAME, followed);
+    const left = views.at(-1);
+    expect(left?.x).not.toBeCloseTo(4_000);
+    // They walk off, a seek lands: neither moves a free camera.
+    camera.snap();
+    for (let i = 0; i < 120; i += 1) {
+      camera.frame(FRAME, { ...followed, x: 4_300 });
+    }
+    expect(views.at(-1)).toEqual(left);
+
+    camera.setLeashed(true);
+    for (let i = 0; i < 300; i += 1) {
+      camera.frame(FRAME, { ...followed, x: 4_300 });
+    }
+    expect(views.at(-1)?.x).toBeCloseTo(4_300);
+    expect(views.at(-1)?.y).toBeCloseTo(6_000);
+    camera.dispose();
+  });
 });

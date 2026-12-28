@@ -102,6 +102,10 @@ While you [watch one of your matches again](modes.md#match-records):
 - **[** and **]** play it slower and faster.
 - **Home** goes back to the start.
 - **Tab** follows the next player, **Shift + Tab** the one before.
+- **Click** or tap a player, or their row in the party window, to follow them.
+  Their skill bar, with what recharges, is above the timeline.
+- **V** frees the camera: drag with the right mouse button, or a finger, to look
+  anywhere. **V** again, or following someone, brings it back.
 
 ## The top bar
 

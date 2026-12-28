@@ -76,6 +76,8 @@ export interface CameraRig {
   readonly panning: boolean;
   /** Where `self` was last frame; `undefined` snaps the next one. */
   readonly last: Vec2 | undefined;
+  /** `false` for a replay's free camera (#6135): the view holds where it is in the world, and a pan has no end. */
+  readonly leashed: boolean;
 }
 
 export interface CameraInput {
@@ -104,6 +106,7 @@ export function createCameraRig(): CameraRig {
     offset: { x: 0, y: 0 },
     panning: false,
     last: undefined,
+    leashed: true,
   };
 }
 
@@ -148,12 +151,12 @@ export function clampToLeash(offset: Vec2, viewport: Size, zoom: number): Vec2 {
  */
 export function panBy(rig: CameraRig, deltaPx: Vec2, viewport: Size, scaleTo: Size): CameraRig {
   const zoom = zoomForHeight(rig.height, scaleTo);
-  const offset = clampToLeash(
-    { x: rig.offset.x + deltaPx.x / zoom, y: rig.offset.y + deltaPx.y / zoom },
-    viewport,
-    zoom,
-  );
-  return { ...rig, offset, panning: true };
+  const offset = { x: rig.offset.x + deltaPx.x / zoom, y: rig.offset.y + deltaPx.y / zoom };
+  return {
+    ...rig,
+    offset: rig.leashed ? clampToLeash(offset, viewport, zoom) : offset,
+    panning: true,
+  };
 }
 
 /** RMB let go: the offset glides back to you, or snaps under reduced motion. */
@@ -164,6 +167,25 @@ export function releasePan(rig: CameraRig): CameraRig {
 /** Back on you at once, with no glide: you died. */
 export function dropPan(rig: CameraRig): CameraRig {
   return { ...rig, offset: { x: 0, y: 0 }, panning: false };
+}
+
+/** The free camera (#6135): the view stays where it is, whatever you do. */
+export function unleash(rig: CameraRig): CameraRig {
+  return { ...rig, leashed: false, panning: false };
+}
+
+/** Out of the free camera, onto `self`: the view glides there, or snaps if it is further than a walk. */
+export function leash(rig: CameraRig, self: Vec2): CameraRig {
+  const offset = offsetFrom(rig, self);
+  const far = Math.hypot(offset.x, offset.y) > SNAP_DISTANCE;
+  return { ...rig, leashed: true, panning: false, offset, last: far ? undefined : self };
+}
+
+/** The offset from `self` that keeps the view where it was last frame. */
+function offsetFrom({ last, offset }: CameraRig, self: Vec2): Vec2 {
+  return last === undefined
+    ? { x: 0, y: 0 }
+    : { x: last.x + offset.x - self.x, y: last.y + offset.y - self.y };
 }
 
 /** Seconds: the longest gap between two frames that `frameClock` passes on. */
@@ -218,9 +240,11 @@ export function stepCamera(
   // as a zoom in shrinks the leash. A snap drops it. The pointer never
   // moves the view (#1019): only you and the pan do.
   const held = rig.panning ? 1 : 1 - ease(RETURN_RATE);
-  const offset = snap
-    ? { x: 0, y: 0 }
-    : clampToLeash({ x: rig.offset.x * held, y: rig.offset.y * held }, input.viewport, zoom);
+  const offset = !rig.leashed
+    ? offsetFrom(rig, input.self)
+    : snap
+      ? { x: 0, y: 0 }
+      : clampToLeash({ x: rig.offset.x * held, y: rig.offset.y * held }, input.viewport, zoom);
 
   // Not clamped to the map (#721): dragging toward an edge looks past it,
   // as anywhere else. Only the leash holds you on screen.
@@ -231,7 +255,7 @@ export function stepCamera(
     targetZoom: zoomForHeight(target, input.scaleTo),
   };
   return {
-    rig: { step: rig.step, height, offset, panning: rig.panning, last: input.self },
+    rig: { ...rig, height, offset, last: input.self },
     view,
   };
 }
