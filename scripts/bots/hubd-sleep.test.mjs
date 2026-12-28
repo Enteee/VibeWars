@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 
 import { outboxEntries, readJson, startHubd, until } from "./fixtures/hubd-harness.mjs";
 import { IDLE_QUIET, IDLE_WAKE } from "./hub-sleep.mjs";
-import { ROLES } from "./hub-policy.mjs";
 import { IDLING_FILE } from "./wake-idle.mjs";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -39,15 +38,15 @@ async function idleCompany({ column, files }) {
       );
       const roster = path.join(root, "bus", "roster");
       fs.mkdirSync(roster, { recursive: true });
-      for (const role of ROLES) {
-        fs.mkdirSync(path.join(root, "bus", role), { recursive: true });
+      for (const employee of Object.keys(readJson(path.join(root, "staff.json")).employees)) {
+        fs.mkdirSync(path.join(root, "bus", employee), { recursive: true });
         fs.writeFileSync(
-          path.join(root, "bus", role, IDLING_FILE),
+          path.join(root, "bus", employee, IDLING_FILE),
           String(Date.now() - 9 * 3_600_000),
         );
         // Ahead, as is the poll below: nobody beats in this test.
-        const entry = { employee: role, pid: 1, lastSeen: Date.now() + 600_000, state: "idle" };
-        fs.writeFileSync(path.join(roster, `${role}.json`), JSON.stringify(entry));
+        const entry = { employee, pid: 1, lastSeen: Date.now() + 600_000, state: "idle" };
+        fs.writeFileSync(path.join(roster, `${employee}.json`), JSON.stringify(entry));
       }
       fs.mkdirSync(path.join(root, "link"), { recursive: true });
       fs.writeFileSync(path.join(root, "link", "polled.json"), JSON.stringify({ at: now() + 600 }));
