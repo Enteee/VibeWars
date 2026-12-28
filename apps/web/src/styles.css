@@ -6305,6 +6305,13 @@ body:has(> .splash) #menu-background::after {
   background: var(--ink-dim);
 }
 
+/* The pointer's, wider than the line (#6135). */
+.replay-death::before {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+
 .replay-death.is-own {
   background: var(--friend);
 }

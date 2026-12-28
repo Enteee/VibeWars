@@ -65,7 +65,10 @@ const NO_MODIFIER = {
 
 describe("createReplayBar (#6133)", () => {
   beforeEach(() => {
-    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      documentElement: { clientWidth: 800 },
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -122,7 +125,10 @@ describe("createReplayBar (#6133)", () => {
 
 describe("whom the camera follows (#6135)", () => {
   beforeEach(() => {
-    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      documentElement: { clientWidth: 800 },
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -153,7 +159,10 @@ describe("whom the camera follows (#6135)", () => {
 
 describe("the timeline (#6134)", () => {
   beforeEach(() => {
-    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      documentElement: { clientWidth: 800 },
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -225,6 +234,26 @@ describe("the timeline (#6134)", () => {
     expect(hover?.hidden).toBe(true);
     bar.mark([]);
     expect(all("replay-death")).toEqual([]);
+  });
+
+  it.each([800, 360])("says it inside a window %i px wide, at either end (#6135)", (room) => {
+    vi.stubGlobal("document", {
+      createElement: () => new FakeElement(),
+      documentElement: { clientWidth: room },
+    });
+    const { all, point } = setUp({ totalSeconds: 100 });
+    const [track] = all("replay-track");
+    const [hover] = all("replay-hover");
+    const width = room - 40;
+    Object.assign(track ?? {}, { getBoundingClientRect: () => ({ left: 20, width }) });
+    Object.assign(hover ?? {}, { getBoundingClientRect: () => ({ width: 150 }) });
+    const leftEdge = (clientX: number): number => {
+      point("pointermove", clientX);
+      return 20 + (Number.parseFloat(hover?.style.left ?? "") / 100) * width - 75;
+    };
+    expect(leftEdge(20 + width * 0.005)).toBeCloseTo(4, 0);
+    expect(leftEdge(room / 2)).toBeCloseTo(room / 2 - 75, 0);
+    expect(leftEdge(room - 20) + 150).toBeCloseTo(room - 4, 0);
   });
 
   it("jumps by the arrows, further with Shift, and to the start by Home", () => {

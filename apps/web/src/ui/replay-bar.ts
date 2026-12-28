@@ -7,6 +7,9 @@ import { button, h } from "./kit.js";
 const JUMP_SECONDS = 5;
 const LONG_JUMP_SECONDS = 30;
 
+/** What the pointer's label keeps clear of the window's edges, px. */
+const HOVER_INSET = 4;
+
 /** A death on the timeline (#6134). */
 export interface DeathMark {
   readonly seconds: number;
@@ -64,6 +67,16 @@ export function timeAt(
 /** Where `seconds` is on a track of `total` s, 0 to 1. */
 export function trackShare(seconds: number, total: number): number {
   return total > 0 ? Math.min(1, Math.max(0, seconds / total)) : 0;
+}
+
+/**
+ * Where a label `width` wide that is to be centred on `x` is centred
+ * instead, to stay inside a window `room` wide (#6135). One wider than
+ * the window keeps its start.
+ */
+export function hoverCentre(x: number, width: number, room: number): number {
+  const half = width / 2 + HOVER_INSET;
+  return Math.max(half, Math.min(room - half, x));
 }
 
 /** A replay's strip (#6133): the timeline (#6134), Play or Pause, the speeds, whom the camera follows (#6135), and how far it is. */
@@ -135,8 +148,14 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
     const at = pointedAt(event);
     const death = dragged === undefined ? said.get(event.target) : undefined;
     hover.hidden = false;
-    hover.style.left = percent(at);
     hover.textContent = death ?? formatClock(at);
+    const { left, width } = track.getBoundingClientRect();
+    const centre = hoverCentre(
+      left + trackShare(at, totalSeconds) * width,
+      hover.getBoundingClientRect().width,
+      document.documentElement.clientWidth,
+    );
+    hover.style.left = `${(((centre - left) / width) * 100).toFixed(2)}%`;
   };
   track.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) {
