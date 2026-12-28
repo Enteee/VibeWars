@@ -238,7 +238,9 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
     }
   };
 
-  const camera = element.appendChild(h("span", "replay-following"));
+  // One group, so a narrow strip wraps the name and its button together.
+  const cameraGroup = element.appendChild(h("div", "replay-camera"));
+  const camera = cameraGroup.appendChild(h("span", "replay-following"));
   camera.setAttribute("role", "status");
   let free = false;
   let followed: string | null = null;
@@ -259,7 +261,9 @@ export function createReplayBar(options: ReplayBarOptions): ReplayBar {
     showCamera();
     onFreeCamera(free);
   };
-  const freeButton = element.appendChild(press(t("replay.freeCamera"), "replay-free", toggleFree));
+  const freeButton = cameraGroup.appendChild(
+    press(t("replay.freeCamera"), "replay-free", toggleFree),
+  );
   showCamera();
 
   const progress = element.appendChild(h("span", "replay-seeking"));

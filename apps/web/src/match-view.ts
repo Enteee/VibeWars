@@ -1209,6 +1209,12 @@ export async function startMatchView(
   const measureCover = (): void => {
     // The chat panel (#479) sits just above the HUD, wherever its top is.
     parent.style.setProperty("--hud-height", `${String(hud.root.offsetHeight)}px`);
+    // A replay's strip (#6135) keeps the party window, the chat and the end screen above it.
+    if (replayBar !== undefined) {
+      const room =
+        parent.getBoundingClientRect().bottom - replayBar.element.getBoundingClientRect().top;
+      parent.style.setProperty("--replay-room", `${String(room)}px`);
+    }
     // The chat (#2390) sits at the bottom-left beside the HUD's centred
     // column when the room left of it holds its open box, above the HUD
     // when not: the column holds the bars and the skill bar rows, and is
@@ -1272,6 +1278,9 @@ export async function startMatchView(
   coverObserver.observe(hud.root);
   coverObserver.observe(hud.bars);
   coverObserver.observe(hud.top);
+  if (replayBar !== undefined) {
+    coverObserver.observe(replayBar.element);
+  }
   // The parent is the viewport: a height-only resize re-centres the party
   // window without resizing it.
   coverObserver.observe(parent);
@@ -2185,6 +2194,7 @@ export async function startMatchView(
       delete parent.dataset.spawnBubble;
       delete parent.dataset.calls;
       parent.style.removeProperty("--hud-height");
+      parent.style.removeProperty("--replay-room");
       parent.style.removeProperty("--chat-beside-hud-width");
       parent.style.removeProperty("--chat-room");
       parent.style.removeProperty("--chat-left-of-party-width");

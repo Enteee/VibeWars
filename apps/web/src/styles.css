@@ -6257,7 +6257,8 @@ body:has(> .splash) #menu-background::after {
   align-items: center;
   justify-content: center;
   width: max-content;
-  max-width: calc(100% - 1rem);
+  /* The timeline's 44rem and the strip's own padding: the controls go under it. */
+  max-width: min(calc(100% - 1rem), 45.6rem + 2px);
   padding: 0.4rem 0.8rem;
   background: rgb(14 17 22 / 92%);
   border: 1px solid var(--line);
@@ -6336,8 +6337,17 @@ body:has(> .splash) #menu-background::after {
   pointer-events: none;
 }
 
+/* Over the strip, so a seek moves nothing on it. */
 .replay-seeking {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.6rem;
+  background: rgb(14 17 22 / 92%);
+  border: 1px solid var(--line);
   color: var(--ink-dim);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -6385,6 +6395,13 @@ body:has(> .splash) #menu-background::after {
 
 .hud-skills.is-readonly.is-dead {
   opacity: 0.45;
+}
+
+.replay-camera {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-width: 0;
 }
 
 /* One width whoever is followed, so a Tab moves nothing beside it. */
@@ -6438,9 +6455,63 @@ body:has(> .splash) #menu-background::after {
   color: var(--ink-dim);
 }
 
-/* Its end screen stays clear of the strip. */
+/* Its end screen, the chat and the party window stay clear of the strip:
+   `--replay-room` is from the strip's top to the arena's foot. */
 #viewport.is-replay .hud-end {
-  bottom: 7rem;
+  bottom: calc(var(--replay-room, 10rem) + 0.4rem);
+}
+
+#viewport.is-replay > .chat {
+  bottom: calc(var(--replay-room, 10rem) + 0.4rem);
+}
+
+#viewport.is-replay > .party-dock {
+  bottom: calc(var(--replay-room, 10rem) + 0.4rem);
+}
+
+#viewport.is-replay > .party-dock::after {
+  min-height: 0;
+}
+
+/* A phone on its side has no height left between the compass and the strip:
+   the party window goes to the empty left, above the chat's icon and
+   beside the target frame, and the strip is lower. */
+@media (width > 30rem) and (height <= 30rem) {
+  #viewport.is-replay > .party-dock {
+    top: 0.4rem;
+    right: auto;
+    bottom: calc(var(--replay-room, 10rem) + var(--chat-toggle-size) + 0.8rem);
+    left: 0.9rem;
+    width: min(200px, calc(50vw - 10rem));
+  }
+
+  #viewport.is-replay > .party-dock::before {
+    flex: none;
+    min-height: 0;
+  }
+
+  /* It covers nothing there, so it stays open: no toggle, and eight rows fit. */
+  #viewport.is-replay > .party-dock > .party-toggle {
+    display: none;
+  }
+
+  #viewport.is-replay > .party-dock > .party-window:not([hidden]) {
+    display: flex;
+  }
+
+  #viewport.is-replay .party-row {
+    padding-block: 0.05rem;
+  }
+
+  /* The countdown, left of the column on a phone, is back in it. */
+  #viewport.is-replay .hud-top > .hud-pre-match {
+    position: static;
+    max-inline-size: none;
+  }
+
+  .replay-bar .hud-skill {
+    --slot: 32px;
+  }
 }
 
 /* Over the result banner after a team match (#1997): the countdown to what
