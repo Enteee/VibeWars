@@ -92,6 +92,7 @@ export default {
   "replay.backToMatches": "Maçlara dön",
   "replay.cutShort":
     "Bu kayıt erken bitiyor: bir oyuncu, kaydın alabileceğinden fazlasını gönderdi.",
+  "replay.diedAt": "{name} öldü, {time}",
   "replay.error": "Bu tekrar oynatılamadı.",
   "replay.inQueue": "Tekrar izlemek için sıradan çık.",
   "replay.loading": "Tekrar yükleniyor…",
@@ -99,8 +100,10 @@ export default {
   "replay.over": "Tekrarın sonu",
   "replay.pause": "Duraklat",
   "replay.play": "Oynat",
+  "replay.seeking": "Sarılıyor… %{percent}",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Hız",
+  "replay.timeline": "Zaman çizelgesi",
   "replay.title": "Tekrar",
   "replay.watch": "İzle",
   "replay.watchAgain": "Yeniden izle",

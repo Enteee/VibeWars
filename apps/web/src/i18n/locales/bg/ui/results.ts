@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Към мачовете",
   "replay.cutShort": "Този запис спира по-рано: играч е изпратил повече, отколкото той побира.",
+  "replay.diedAt": "{name} загина, {time}",
   "replay.error": "Този повтор не можа да бъде пуснат.",
   "replay.inQueue": "Напусни опашката, за да гледаш повтор.",
   "replay.loading": "Повторът се зарежда…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "Край на повтора",
   "replay.pause": "Пауза",
   "replay.play": "Пусни",
+  "replay.seeking": "Превъртане… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Скорост",
+  "replay.timeline": "Времева линия",
   "replay.title": "Повтор",
   "replay.watch": "Гледай",
   "replay.watchAgain": "Гледай отново",

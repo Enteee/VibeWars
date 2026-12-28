@@ -93,6 +93,17 @@ Op een telefoon of tablet, in een match en op het trainingsveld:
   terug naar jou. **Knijp** om te zoomen.
 - **Tik** op een skill op de balk om hem op je doel te gebruiken.
 
+## Een replay bekijken
+
+Terwijl je [een van je matches opnieuw bekijkt](modes.md#matchrecords):
+
+- De **spatiebalk** pauzeert en speelt af.
+- **←** en **→** springen 5 seconden terug en vooruit, met **Shift** 30
+  seconden.
+- **[** en **]** spelen hem langzamer en sneller af.
+- **Home** gaat terug naar het begin.
+- **Tab** volgt de volgende speler, **Shift + Tab** de vorige.
+
 ## De bovenste balk
 
 Buiten een match staan in de bovenste balk **[?]** (deze Help), **⚙** (Opties),

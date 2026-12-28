@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Back to Matches",
   "replay.cutShort": "This recording stops early: a player sent more than it holds.",
+  "replay.diedAt": "{name} died, {time}",
   "replay.error": "This replay could not be played.",
   "replay.inQueue": "Leave the queue to watch a replay.",
   "replay.loading": "Loading the replay…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "End of the replay",
   "replay.pause": "Pause",
   "replay.play": "Play",
+  "replay.seeking": "Seeking… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Speed",
+  "replay.timeline": "Timeline",
   "replay.title": "Replay",
   "replay.watch": "Watch",
   "replay.watchAgain": "Watch again",

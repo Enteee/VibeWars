@@ -100,6 +100,17 @@ Puhelimella tai tabletilla, ottelussa ja harjoituskentällä:
   liukuu takaisin luoksesi. **Nipistä** zoomataksesi.
 - **Napauta** palkin taitoa käyttääksesi sitä kohteeseesi.
 
+## Uusinnan katsominen
+
+Kun [katsot jotakin otteluistasi uudelleen](modes.md#ottelukirjaukset):
+
+- **Välilyönti** pysäyttää ja jatkaa.
+- **←** ja **→** hyppäävät 5 sekuntia taakse- ja eteenpäin, **Shift** pohjassa
+  30 sekuntia.
+- **[** ja **]** hidastavat ja nopeuttavat toistoa.
+- **Home** palaa alkuun.
+- **Tab** seuraa seuraavaa pelaajaa, **Shift + Tab** edellistä.
+
 ## Yläpalkki
 
 Ottelun ulkopuolella yläpalkissa ovat **[?]** (tämä Ohje), **⚙** (Asetukset),

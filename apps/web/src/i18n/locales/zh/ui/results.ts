@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "返回对局",
   "replay.cutShort": "此录像提前结束：有玩家发送的内容超出了可记录的上限。",
+  "replay.diedAt": "{name} 阵亡，{time}",
   "replay.error": "无法播放此回放。",
   "replay.inQueue": "离开队列后才能观看回放。",
   "replay.loading": "正在加载回放…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "回放结束",
   "replay.pause": "暂停",
   "replay.play": "播放",
+  "replay.seeking": "正在跳转… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "速度",
+  "replay.timeline": "时间轴",
   "replay.title": "回放",
   "replay.watch": "观看",
   "replay.watchAgain": "再次观看",

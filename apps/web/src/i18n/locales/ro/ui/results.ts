@@ -100,6 +100,7 @@ export default {
   "replay.backToMatches": "Înapoi la meciuri",
   "replay.cutShort":
     "Această înregistrare se oprește mai devreme: un jucător a trimis mai mult decât încape în ea.",
+  "replay.diedAt": "{name} a murit, {time}",
   "replay.error": "Această reluare nu a putut fi redată.",
   "replay.inQueue": "Ieși din coadă ca să urmărești o reluare.",
   "replay.loading": "Se încarcă reluarea…",
@@ -108,8 +109,10 @@ export default {
   "replay.over": "Sfârșitul reluării",
   "replay.pause": "Pauză",
   "replay.play": "Redă",
+  "replay.seeking": "Se derulează… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Viteză",
+  "replay.timeline": "Cronologie",
   "replay.title": "Reluare",
   "replay.watch": "Urmărește",
   "replay.watchAgain": "Urmărește din nou",

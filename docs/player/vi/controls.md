@@ -99,6 +99,16 @@ Trên điện thoại hoặc máy tính bảng, trong trận và ở sân tập:
   **Chụm** hai ngón để thu phóng.
 - **Chạm** vào một kỹ năng trên thanh để dùng nó lên mục tiêu của bạn.
 
+## Xem lại một trận
+
+Trong khi bạn [xem lại một trận đấu của mình](modes.md#bản-ghi-trận-đấu):
+
+- **Phím cách** tạm dừng và phát.
+- **←** và **→** tua lùi và tua tới 5 giây, cùng **Shift** là 30 giây.
+- **[** và **]** phát chậm hơn và nhanh hơn.
+- **Home** quay về đầu.
+- **Tab** theo dõi người chơi tiếp theo, **Shift + Tab** người trước đó.
+
 ## Thanh trên cùng
 
 Ngoài trận, thanh trên cùng chứa **[?]** (trang Hỗ trợ này), **⚙** (Tùy

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-27). Issue #6133, slice A of #6131.
+Accepted (2026-12-27). Issues #6133 and #6134, slices A and B of #6131.
 
 ## Context
 
@@ -29,10 +29,20 @@ runs the match again.**
   and pick a speed.
 - The page hands the worker the built map and rules, not a map id: a map
   file is loaded on the page, and the worker needs no loader of its own.
-- **Time never runs back in a view.** The scene keeps clocks, locks and
-  effects that only go forward. Watch again opens a new view from tick 0.
-  A seek is a rerun too: forward steps on without drawing, back starts
-  over from tick 0. That is slice B (#6134).
+- **A seek is a rerun too.** Forward steps on without posting; back starts
+  a fresh run from tick 0. The worker yields every 30 ms, so a later
+  seek replaces the one under way, and the page only waits: it holds the
+  last frame, still, and shows how far the seek is. A replay opens with
+  such a seek, past the wait for players to its countdown.
+- **A seek's landing is a match's first frame.** The view keeps clocks,
+  locks, effects and memories of the last snapshot that only go forward,
+  so on landing it forgets them all (`ArenaScene.reset` and its like),
+  keeping what is painted of the map and what is baked. A test lists what
+  the scene keeps, and fails for a new field that is neither listed nor
+  forgotten.
+- **The timeline marks the deaths of the match's chart** (#3790), known
+  from the start, to the whole second the chart tells. A death it lacks is
+  marked once it is played.
 - **A replay plays only on the build that recorded it.** Another
   `buildHash` is refused with the version it needs, never adapted
   (ADR-0016): any change to the simulation makes it another match.
@@ -48,7 +58,7 @@ runs the match again.**
 - **Keeping a snapshot per tick.** Seeking would be free, but it costs
   the memory of every body at every tick of the match.
 - **Cloning or serializing the simulation**, for checkpoints to seek
-  from. `MatchSimulation` has no clone, and giving it one touches every
+  from. Seeking back in a long match would be quick. `MatchSimulation` has no clone, and giving it one touches every
   system in it, for the viewer alone.
 
 ## Consequences

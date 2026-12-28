@@ -107,6 +107,7 @@ export default {
 
   "replay.backToMatches": "חזרה למשחקים",
   "replay.cutShort": "ההקלטה הזו נעצרת מוקדם: שחקן שלח יותר ממה שהיא מכילה.",
+  "replay.diedAt": "{name} מת, {time}",
   "replay.error": "לא ניתן היה להפעיל את ההילוך החוזר הזה.",
   "replay.inQueue": "יש לצאת מהתור כדי לצפות בהילוך חוזר.",
   "replay.loading": "ההילוך החוזר נטען…",
@@ -114,8 +115,10 @@ export default {
   "replay.over": "סוף ההילוך החוזר",
   "replay.pause": "השהיה",
   "replay.play": "הפעלה",
+  "replay.seeking": "מדלג… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "מהירות",
+  "replay.timeline": "ציר הזמן",
   "replay.title": "הילוך חוזר",
   "replay.watch": "צפייה",
   "replay.watchAgain": "צפייה חוזרת",

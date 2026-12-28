@@ -93,6 +93,7 @@ export default {
   "replay.backToMatches": "Kembali ke Laga",
   "replay.cutShort":
     "Rekaman ini berhenti lebih awal: seorang pemain mengirim lebih dari yang bisa ditampungnya.",
+  "replay.diedAt": "{name} tewas, {time}",
   "replay.error": "Tayangan ulang ini tidak dapat diputar.",
   "replay.inQueue": "Keluar dari antrean untuk menonton tayangan ulang.",
   "replay.loading": "Memuat tayangan ulang…",
@@ -100,8 +101,10 @@ export default {
   "replay.over": "Akhir tayangan ulang",
   "replay.pause": "Jeda",
   "replay.play": "Putar",
+  "replay.seeking": "Melompat… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Kecepatan",
+  "replay.timeline": "Linimasa",
   "replay.title": "Tayangan ulang",
   "replay.watch": "Tonton",
   "replay.watchAgain": "Tonton lagi",

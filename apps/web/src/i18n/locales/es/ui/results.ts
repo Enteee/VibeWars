@@ -109,6 +109,7 @@ export default {
   "replay.backToMatches": "Volver a las partidas",
   "replay.cutShort":
     "Esta grabación termina antes de tiempo: un jugador envió más de lo que cabe en ella.",
+  "replay.diedAt": "{name} murió, {time}",
   "replay.error": "No se pudo reproducir esta repetición.",
   "replay.inQueue": "Sal de la cola para ver una repetición.",
   "replay.loading": "Cargando la repetición…",
@@ -116,8 +117,10 @@ export default {
   "replay.over": "Fin de la repetición",
   "replay.pause": "Pausa",
   "replay.play": "Reproducir",
+  "replay.seeking": "Buscando… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Velocidad",
+  "replay.timeline": "Línea de tiempo",
   "replay.title": "Repetición",
   "replay.watch": "Ver",
   "replay.watchAgain": "Ver otra vez",

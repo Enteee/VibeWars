@@ -276,6 +276,27 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await expect(bar.locator(".replay-time")).not.toHaveText(/^0:00 /);
     await host.keyboard.press("Space");
     await expect(bar.locator(".replay-play")).toHaveText(en["replay.play"]);
+    // The timeline goes to any moment, forward and back, and pause holds (#6134).
+    const time = bar.locator(".replay-time");
+    const [, total] = (await time.innerText()).split(" / ");
+    const track = bar.locator(".replay-track");
+    const box = await track.boundingBox();
+    if (box === null || total === undefined) {
+      throw new Error("no timeline to drag");
+    }
+    await host.mouse.move(box.x + 1, box.y + box.height / 2);
+    await host.mouse.down();
+    await host.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 4 });
+    await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    await host.mouse.up();
+    await expect(bar.locator(".replay-seeking")).toBeEmpty({ timeout: 60_000 });
+    await expect(time).not.toHaveText(/^0:00 /);
+    await expect(time).not.toHaveText(new RegExp(`^${total} `));
+    await host.keyboard.press("Home");
+    await expect(bar.locator(".replay-seeking")).toBeEmpty({ timeout: 60_000 });
+    await expect(time).toHaveText(`0:00 / ${total}`);
+    // The countdown, not the wait for players nor the match.
+    await expect(host.locator(".hud-pre-match")).toContainText(/\d/);
     await host.keyboard.press("Space");
     await expect(bar.locator(".replay-play")).toHaveText(en["replay.pause"]);
     await leaveMatch(host);

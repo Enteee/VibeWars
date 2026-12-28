@@ -271,4 +271,12 @@ describe("attachMatchSounds", () => {
     kill("e");
     expect(played).toHaveLength(4);
   });
+
+  it("plays nothing for what changed over a jump in time (#6134)", () => {
+    const { played, sounds } = setup();
+    sounds.snapshot(field([["ally", 0, true]], true));
+    sounds.reset();
+    sounds.snapshot(field([["ally", 0, false]], false));
+    expect(played).toEqual([]);
+  });
 });

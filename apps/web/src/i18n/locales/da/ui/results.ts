@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Til kampene",
   "replay.cutShort": "Denne optagelse stopper før tid: en spiller sendte mere, end den kan rumme.",
+  "replay.diedAt": "{name} døde, {time}",
   "replay.error": "Denne gengivelse kunne ikke afspilles.",
   "replay.inQueue": "Forlad køen for at se en gengivelse.",
   "replay.loading": "Indlæser gengivelsen…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "Slut på gengivelsen",
   "replay.pause": "Pause",
   "replay.play": "Afspil",
+  "replay.seeking": "Spoler… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Hastighed",
+  "replay.timeline": "Tidslinje",
   "replay.title": "Gengivelse",
   "replay.watch": "Se",
   "replay.watchAgain": "Se igen",

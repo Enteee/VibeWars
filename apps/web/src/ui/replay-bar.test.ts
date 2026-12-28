@@ -2,16 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
 import { FakeElement } from "./fake-dom.test-support.js";
-import { createReplayBar, type ReplayBarOptions } from "./replay-bar.js";
+import {
+  createReplayBar,
+  timeAt,
+  trackShare,
+  type ReplayBarOptions,
+  type ReplayKey,
+} from "./replay-bar.js";
 
 function setUp(options: Partial<ReplayBarOptions> = {}) {
   const onPlaying = vi.fn();
   const onSpeed = vi.fn();
+  const onSeek = vi.fn();
   const bar = createReplayBar({
     totalSeconds: 125,
     cutShort: false,
     onPlaying,
     onSpeed,
+    onSeek,
     ...options,
   });
   const element = bar.element as unknown as FakeElement;
@@ -25,8 +33,33 @@ function setUp(options: Partial<ReplayBarOptions> = {}) {
       (listener as unknown as (event: { detail: number }) => void)({ detail: 0 });
     }
   };
-  return { bar, all, press, onPlaying, onSpeed };
+  /** Presses a key on the page. */
+  const key = (code: string, held: Partial<ReplayKey> = {}): boolean =>
+    bar.press({ code, ...NO_MODIFIER, ...held });
+  /** A pointer on the timeline, whose track is 200 px wide from 100. */
+  const [track] = all("replay-track");
+  const point = (type: string, clientX: number, over = track, pointerType = "mouse"): void => {
+    for (const listener of track?.listeners.get(type) ?? []) {
+      (listener as unknown as (event: object) => void)({
+        ...{ button: 0, pointerId: 1, pointerType, clientX, target: over },
+        preventDefault: () => undefined,
+      });
+    }
+  };
+  Object.assign(track ?? {}, {
+    getBoundingClientRect: () => ({ left: 100, width: 200 }),
+    setPointerCapture: () => undefined,
+  });
+  return { bar, all, press, key, point, onPlaying, onSpeed, onSeek };
 }
+
+const NO_MODIFIER = {
+  shiftKey: false,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  repeat: false,
+};
 
 describe("createReplayBar (#6133)", () => {
   beforeEach(() => {
@@ -37,12 +70,12 @@ describe("createReplayBar (#6133)", () => {
   });
 
   it("starts playing at 1x; its button and Space pause and play", () => {
-    const { bar, all, press, onPlaying } = setUp();
+    const { all, press, key, onPlaying } = setUp();
     const [play] = all("replay-play");
     expect(play?.textContent).toBe(t("replay.pause"));
     press(play);
     expect(play?.textContent).toBe(t("replay.play"));
-    bar.toggle();
+    expect(key("Space")).toBe(true);
     expect(play?.textContent).toBe(t("replay.pause"));
     expect(onPlaying.mock.calls).toEqual([[false], [true]]);
   });
@@ -73,12 +106,133 @@ describe("createReplayBar (#6133)", () => {
   });
 
   it("has nothing left to press at the end, by Space either", () => {
-    const { bar, all, onPlaying } = setUp();
+    const { bar, all, key, onPlaying, onSpeed } = setUp();
     bar.over();
     expect([...all("replay-play"), ...all("replay-speed")].every((node) => node.disabled)).toBe(
       true,
     );
-    bar.toggle();
+    key("Space");
+    key("BracketRight");
     expect(onPlaying).not.toHaveBeenCalled();
+    expect(onSpeed).not.toHaveBeenCalled();
+  });
+});
+
+describe("the timeline (#6134)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("maps a pointer to a time and a time to a place, at any width, within its ends", () => {
+    for (const width of [200, 731, 1600]) {
+      const track = { left: 40, width };
+      expect(timeAt(40 + width / 4, track, 300)).toBeCloseTo(75);
+      expect(timeAt(0, track, 300)).toBe(0);
+      expect(timeAt(40 + width + 9, track, 300)).toBe(300);
+      expect(timeAt(40 + trackShare(123, 300) * width, track, 300)).toBeCloseTo(123);
+    }
+    expect(timeAt(50, { left: 0, width: 0 }, 300)).toBe(0);
+    expect([trackShare(400, 300), trackShare(-1, 300), trackShare(0, 0)]).toEqual([1, 0, 0]);
+  });
+
+  it("seeks once for a drag, where it is let go, its time shown meanwhile", () => {
+    const { bar, all, point, onSeek } = setUp({ totalSeconds: 100 });
+    point("pointermove", 150);
+    point("pointerdown", 150);
+    point("pointermove", 180);
+    bar.update(3);
+    expect(all("replay-time")[0]?.textContent).toBe("0:40 / 1:40");
+    expect(onSeek).not.toHaveBeenCalled();
+    point("pointermove", 250);
+    point("pointerup", 250);
+    expect(onSeek.mock.calls).toEqual([[75]]);
+    // It stays there until the seek lands, whatever the replay still shows.
+    bar.update(3);
+    bar.seeking(0.426);
+    expect(all("replay-time")[0]?.textContent).toBe("1:15 / 1:40");
+    expect(all("replay-seeking")[0]?.textContent).toBe(t("replay.seeking", { percent: 42 }));
+    bar.landed();
+    bar.update(75);
+    expect(all("replay-seeking")[0]?.textContent).toBe("");
+    expect(all("replay-handle")[0]?.style.left).toBe("75.00%");
+  });
+
+  it("goes nowhere for a drag taken away", () => {
+    const { all, point, onSeek } = setUp();
+    point("pointerdown", 250);
+    point("pointercancel", 250);
+    point("pointerup", 250);
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(all("replay-time")[0]?.textContent).toBe("0:00 / 2:05");
+  });
+
+  it("marks each death by its side, and says whose under the pointer", () => {
+    const { bar, all, point } = setUp({ totalSeconds: 100 });
+    bar.mark([
+      { seconds: 25, name: "Ann", own: true },
+      { seconds: 50, name: "Bo", own: false },
+      { seconds: 50, name: "Cy", own: false },
+    ]);
+    const marks = all("replay-death");
+    expect(marks.map(({ classList }) => classList.contains("is-own"))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(new Set(marks.map(({ style }) => style.left)).size).toBe(3);
+    const [hover] = all("replay-hover");
+    point("pointermove", 150, marks[0]);
+    expect(hover?.textContent).toBe(t("replay.diedAt", { name: "Ann", time: "0:25" }));
+    point("pointermove", 160);
+    expect(hover?.textContent).toBe("0:30");
+    point("pointerleave", 160);
+    expect(hover?.hidden).toBe(true);
+    bar.mark([]);
+    expect(all("replay-death")).toEqual([]);
+  });
+
+  it("jumps by the arrows, further with Shift, and to the start by Home", () => {
+    const { bar, key, onSeek } = setUp();
+    bar.update(60);
+    key("ArrowRight");
+    // From where the last goes, not from what is still shown.
+    key("ArrowRight", { repeat: true });
+    key("ArrowLeft", { shiftKey: true });
+    key("ArrowRight", { shiftKey: true });
+    key("ArrowRight", { shiftKey: true });
+    key("ArrowRight", { shiftKey: true });
+    key("Home");
+    key("ArrowLeft");
+    expect(onSeek.mock.calls.flat()).toEqual([65, 70, 40, 70, 100, 125, 0, 0]);
+  });
+
+  it("steps the speed by the brackets, no further than the last", () => {
+    const { key, onSpeed } = setUp();
+    for (const code of ["BracketRight", "BracketRight", "BracketRight", "BracketLeft"]) {
+      key(code);
+    }
+    expect(onSpeed.mock.calls.flat()).toEqual([2, 4, 2]);
+  });
+
+  it("leaves the browser's own keys and every other alone", () => {
+    const { key, onSeek } = setUp();
+    expect(key("ArrowLeft", { altKey: true })).toBe(false);
+    expect(key("BracketLeft", { metaKey: true })).toBe(false);
+    expect(key("Home", { ctrlKey: true })).toBe(false);
+    expect(key("KeyA")).toBe(false);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
+  it("can be played again after its end once a seek back lands", () => {
+    const { bar, all, key, onPlaying } = setUp();
+    bar.over();
+    key("ArrowLeft");
+    bar.landed();
+    expect(all("replay-play")[0]?.disabled).toBe(false);
+    key("Space");
+    expect(onPlaying.mock.calls).toEqual([[false]]);
   });
 });

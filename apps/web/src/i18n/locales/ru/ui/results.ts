@@ -111,6 +111,7 @@ export default {
 
   "replay.backToMatches": "К матчам",
   "replay.cutShort": "Эта запись обрывается раньше: игрок отправил больше, чем в неё помещается.",
+  "replay.diedAt": "{name} погиб, {time}",
   "replay.error": "Не удалось воспроизвести этот повтор.",
   "replay.inQueue": "Чтобы посмотреть повтор, выйди из очереди.",
   "replay.loading": "Загрузка повтора…",
@@ -118,8 +119,10 @@ export default {
   "replay.over": "Конец повтора",
   "replay.pause": "Пауза",
   "replay.play": "Воспроизвести",
+  "replay.seeking": "Перемотка… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Скорость",
+  "replay.timeline": "Шкала времени",
   "replay.title": "Повтор",
   "replay.watch": "Смотреть",
   "replay.watchAgain": "Смотреть снова",

@@ -92,6 +92,7 @@ export default {
   "replay.backToMatches": "매치로 돌아가기",
   "replay.cutShort":
     "이 기록은 도중에 끝납니다: 한 플레이어가 담을 수 있는 양보다 많이 보냈습니다.",
+  "replay.diedAt": "{name} 사망, {time}",
   "replay.error": "이 리플레이를 재생할 수 없습니다.",
   "replay.inQueue": "리플레이를 보려면 대기열에서 나가세요.",
   "replay.loading": "리플레이 불러오는 중…",
@@ -99,8 +100,10 @@ export default {
   "replay.over": "리플레이 끝",
   "replay.pause": "일시정지",
   "replay.play": "재생",
+  "replay.seeking": "이동 중… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "속도",
+  "replay.timeline": "타임라인",
   "replay.title": "리플레이",
   "replay.watch": "보기",
   "replay.watchAgain": "다시 보기",

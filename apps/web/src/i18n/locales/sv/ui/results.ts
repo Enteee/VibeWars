@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Till matcherna",
   "replay.cutShort": "Den här inspelningen slutar i förtid: en spelare skickade mer än den rymmer.",
+  "replay.diedAt": "{name} dog, {time}",
   "replay.error": "Reprisen kunde inte spelas upp.",
   "replay.inQueue": "Lämna kön för att se en repris.",
   "replay.loading": "Laddar reprisen…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "Slut på reprisen",
   "replay.pause": "Paus",
   "replay.play": "Spela upp",
+  "replay.seeking": "Spolar… {percent} %",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Hastighet",
+  "replay.timeline": "Tidslinje",
   "replay.title": "Repris",
   "replay.watch": "Titta",
   "replay.watchAgain": "Titta igen",

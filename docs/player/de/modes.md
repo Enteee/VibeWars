@@ -410,11 +410,13 @@ Größe filtern sie weiterhin, und dein Team ist mit **Du** markiert. Öffne ein
 **Statistik**, die Punktetabelle, die sein Endpanel zeigte; und **Diagramm**, seine Diagramme. Sie bleiben nur in diesem Browser.
 
 **Ansehen**, neben diesen Tabs, spielt das Match noch einmal ab, aus der Sicht deines Charakters. Drücke **Pause** oder die Leertaste, um es
-anzuhalten und fortzusetzen, und wähle eine Geschwindigkeit: 0.5x, 1x, 2x oder 4x. Tab folgt dem nächsten Spieler. Am Ende startet **Nochmal
-ansehen** es von vorn, und **Zu den Matches** verlässt es; über das ☰-Menü geht das jederzeit. Dieser Browser behält die Replays deiner
-letzten 50 Matches. Ein Match ohne Replay zeigt kein **Ansehen**: Du bist vor dem Ende gegangen, oder das Replay ist nicht mehr da. Ein
-Replay läuft nur mit der Spielversion, mit der es aufgezeichnet wurde; nach einem Update nennt das Match stattdessen die Version, die es
-braucht. Umhänge und Kosmetik werden nicht aufgezeichnet.
+anzuhalten und fortzusetzen, und wähle eine Geschwindigkeit: 0.5x, 1x, 2x oder 4x. Klicke auf die Zeitleiste oder ziehe auf ihr, um zu einem
+beliebigen Moment zu springen; jede Markierung darauf ist ein Tod, die deines Teams in seiner Farbe. In einem langen Match zurückzuspringen
+kann eine Weile dauern. Tab folgt dem nächsten Spieler. Am Ende startet **Nochmal ansehen** es von vorn, und **Zu den Matches** verlässt es;
+über das ☰-Menü geht das jederzeit. Dieser Browser behält die Replays deiner letzten 50 Matches. Ein Match ohne Replay zeigt kein
+**Ansehen**: Du bist vor dem Ende gegangen, oder das Replay ist nicht mehr da. Ein Replay läuft nur mit der Spielversion, mit der es
+aufgezeichnet wurde; nach einem Update nennt das Match stattdessen die Version, die es braucht. Umhänge und Kosmetik werden nicht
+aufgezeichnet.
 
 Über den Chips listet der Streifen **Halle der Helden** die letzten 20 Haltephasen auf, die neueste zuerst: den Halter (ein Gildenkürzel oder den Namen des Anführers), die Spieler des Siegerteams, wann der neueste Sieg endete und ab zwei Siegen, wie viele in Folge. Eine Haltephase ist eine ununterbrochene Reihe von Hallen-Siegen desselben Halters. Der Streifen liest die Berichte auf dieser Seite, ignoriert die Chips und bleibt verborgen, wenn keiner davon ein Hallen-Sieg ist. Wie jeder Bericht zeigt er, was der Host des jeweiligen Matches gemeldet hat, und nichts überprüft das.
 

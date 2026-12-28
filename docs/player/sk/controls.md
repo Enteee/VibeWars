@@ -94,6 +94,16 @@ Na telefóne alebo tablete, v zápase aj na cvičisku:
   k tebe. **Stiahnutím** prstov približuješ.
 - **Ťuknutím** na schopnosť na lište ju použiješ na svoj cieľ.
 
+## Sledovanie záznamu
+
+Keď [znova sleduješ niektorý zo svojich zápasov](modes.md#záznamy-zápasov):
+
+- **Medzerník** pozastaví a prehrá.
+- **←** a **→** skočia o 5 sekúnd späť a dopredu, so **Shift** o 30 sekúnd.
+- **[** a **]** prehrávanie spomalia a zrýchlia.
+- **Home** sa vráti na začiatok.
+- **Tab** sleduje ďalšieho hráča, **Shift + Tab** predchádzajúceho.
+
 ## Horná lišta
 
 Mimo zápasu sú na hornej lište **[?]** (táto Pomoc), **⚙** (Nastavenia),

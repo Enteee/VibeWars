@@ -112,6 +112,7 @@ export default {
   "replay.backToMatches": "До матчів",
   "replay.cutShort":
     "Цей запис уривається раніше: гравець надіслав більше, ніж у нього вміщається.",
+  "replay.diedAt": "{name} загинув, {time}",
   "replay.error": "Не вдалося відтворити цей повтор.",
   "replay.inQueue": "Щоб подивитися повтор, вийди з черги.",
   "replay.loading": "Завантаження повтору…",
@@ -119,8 +120,10 @@ export default {
   "replay.over": "Кінець повтору",
   "replay.pause": "Пауза",
   "replay.play": "Відтворити",
+  "replay.seeking": "Перемотування… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Швидкість",
+  "replay.timeline": "Шкала часу",
   "replay.title": "Повтор",
   "replay.watch": "Дивитися",
   "replay.watchAgain": "Дивитися знову",

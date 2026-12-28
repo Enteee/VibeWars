@@ -67,6 +67,16 @@ Na telefonu nebo tabletu, v zápase i na cvičišti:
   k tobě. **Sevřením** prstů přibližuješ.
 - **Klepnutím** na dovednost na liště ji použiješ na svůj cíl.
 
+## Sledování záznamu
+
+Když [znovu sleduješ některý ze svých zápasů](modes.md#záznamy-zápasů):
+
+- **Mezerník** pozastaví a přehraje.
+- **←** a **→** skočí o 5 sekund zpět a vpřed, se **Shift** o 30 sekund.
+- **[** a **]** přehrávání zpomalí a zrychlí.
+- **Home** se vrátí na začátek.
+- **Tab** sleduje dalšího hráče, **Shift + Tab** předchozího.
+
 ## Horní lišta
 
 Mimo zápas je v horní liště **[?]** (tato Nápověda), **⚙** (Možnosti), **Lobby** (tvůj odkaz na pozvánku, Připojit se k lobby, Otevřeno/Zavřeno, Opustit a kdo je v tvojí lobby; její odznak je počítá), **♪** (hudba: co hraje a jak hlasitě), ztlumení zvuku a celá obrazovka. V zápase jsou tatáž tlačítka, kromě Lobby, v **☰** vpravo nahoře na obrazovce, spolu s **Opustit**; **M** dál ztlumí zvuk a **F10** dál opustí zápas i bez něj. V úzkém okně se tyto ikony a ostatní tlačítka obrazovky složí do **☰**; venku zůstane jen její hlavní tlačítko. ⚙ otevře Možnosti jako okno pod lištou, s obrazovkou stále za ním; zavře ho Esc, × nebo kliknutí mimo. [?] otevře Nápovědu stejně, jako okno pod ním se seznamem svých stránek vlevo; zápas za ním běží dál. Nápověda se zavírá svým křížkem ×, Esc, kliknutím mimo nebo dalším stisknutím [?].

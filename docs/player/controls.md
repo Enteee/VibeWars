@@ -93,6 +93,16 @@ On a phone or a tablet, in a match and in the Training Ground:
   you. **Pinch** to zoom.
 - **Tap** a skill on the bar to use it on your target.
 
+## Watching a replay
+
+While you [watch one of your matches again](modes.md#match-records):
+
+- **Space** pauses and plays.
+- **←** and **→** jump 5 seconds back and forward, with **Shift** 30 seconds.
+- **[** and **]** play it slower and faster.
+- **Home** goes back to the start.
+- **Tab** follows the next player, **Shift + Tab** the one before.
+
 ## The top bar
 
 Outside a match, the top bar holds **[?]** (this Help), **⚙** (Options),

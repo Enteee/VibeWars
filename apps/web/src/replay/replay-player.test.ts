@@ -1,7 +1,12 @@
 import type { ReplayRun } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 
-import { createReplayPlayer, type ReplayMessage, type ReplayTimer } from "./replay-player.js";
+import {
+  OPENING_SEEK,
+  createReplayPlayer,
+  type ReplayMessage,
+  type ReplayTimer,
+} from "./replay-player.js";
 
 /** A clock moved by hand, with the player's one timer on it. */
 function fakeTimer(): ReplayTimer & { advance(ms: number): void; spend(ms: number): void } {
@@ -35,29 +40,47 @@ function fakeTimer(): ReplayTimer & { advance(ms: number): void; spend(ms: numbe
   };
 }
 
-function play(ticks: number, { cutShort = false, tickCost = 0 } = {}) {
+function play(ticks: number, { cutShort = false, tickCost = 0, openTick = 0 } = {}) {
   const timer = fakeTimer();
   const posted: ReplayMessage[] = [];
-  let tick = 0;
-  const run = {
-    get tick() {
-      return tick;
-    },
-    get done() {
-      return tick >= ticks;
-    },
-    stepTick() {
-      tick += 1;
-      timer.spend(tickCost);
-      return [];
-    },
-    frame: () => ({ roster: [], snapshot: {} }),
-    summary: () => [],
-  } as unknown as ReplayRun;
-  const player = createReplayPlayer(run, cutShort, (message) => posted.push(message), timer);
+  /** The ticks stepped by each run started. */
+  const runs: number[] = [];
+  const startRun = (): ReplayRun => {
+    const mine = runs.push(0) - 1;
+    let tick = 0;
+    return {
+      get tick() {
+        return tick;
+      },
+      get done() {
+        return tick >= ticks;
+      },
+      stepTick() {
+        tick += 1;
+        runs[mine] = tick;
+        timer.spend(tickCost);
+        return [];
+      },
+      frame: () => ({ roster: [], snapshot: {} }),
+      summary: () => [],
+    } as unknown as ReplayRun;
+  };
+  const player = createReplayPlayer(
+    startRun,
+    openTick,
+    cutShort,
+    (message) => posted.push(message),
+    timer,
+  );
+  const landings = (): [number, number][] =>
+    posted.flatMap((message): [number, number][] =>
+      message.kind === "tick" && message.landed !== undefined
+        ? [[message.landed, message.tick]]
+        : [],
+    );
   const shown = (): number[] =>
     posted.flatMap((message) => (message.kind === "tick" ? [message.tick] : []));
-  return { player, timer, posted, shown };
+  return { player, timer, posted, shown, runs, landings };
 }
 
 describe("createReplayPlayer (#6133)", () => {
@@ -115,7 +138,110 @@ describe("createReplayPlayer (#6133)", () => {
       expect(posted.at(-1)).toEqual(
         cutShort ? { kind: "cut-short" } : { kind: "ended", summary: [] },
       );
-      expect(posted).toHaveLength(4);
+      expect(posted.filter(({ kind }) => kind !== "progress")).toHaveLength(4);
     }
+  });
+});
+
+describe("createReplayPlayer's seek (#6134)", () => {
+  it("opens at its opening tick, the ticks before it stepped and not shown", () => {
+    const { timer, shown, landings, runs } = play(500, { openTick: 130 });
+    timer.advance(1000);
+    expect(shown()).toEqual([130]);
+    expect(landings()).toEqual([[OPENING_SEEK, 130]]);
+    expect(runs).toEqual([130]);
+  });
+
+  it("goes forward in the same run, and back in a fresh one", () => {
+    const { player, timer, shown, landings, runs } = play(500);
+    timer.advance(0);
+    player.seek(300, 1);
+    timer.advance(0);
+    player.seek(120, 2);
+    timer.advance(1000);
+    expect(shown()).toEqual([0, 300, 120]);
+    expect(landings().slice(1)).toEqual([
+      [1, 300],
+      [2, 120],
+    ]);
+    expect(runs).toEqual([300, 120]);
+  });
+
+  it("plays on from where it lands if it was playing, at the speed chosen", () => {
+    const { player, timer, shown } = play(500);
+    timer.advance(0);
+    player.setSpeed(2);
+    player.play();
+    player.seek(200, 1);
+    timer.advance(100);
+    expect(shown()).toEqual([0, 200, 201, 202, 203, 204]);
+  });
+
+  it("plays on from the end too, and ends again", () => {
+    const { player, timer, posted, shown } = play(3);
+    player.play();
+    timer.advance(1000);
+    player.seek(2, 1);
+    timer.advance(1000);
+    expect(shown()).toEqual([0, 1, 2, 3, 2, 3]);
+    expect(posted.filter(({ kind }) => kind === "ended")).toHaveLength(2);
+  });
+
+  it("lets another seek in every 30 ms, which replaces it", () => {
+    const steps: (() => void)[] = [];
+    const landed: (number | undefined)[] = [];
+    let tick = 0;
+    let now = 0;
+    const run = {
+      get tick() {
+        return tick;
+      },
+      done: false,
+      stepTick() {
+        tick += 1;
+        now += 2;
+        return [];
+      },
+      frame: () => ({ roster: [], snapshot: {} }),
+    } as unknown as ReplayRun;
+    const player = createReplayPlayer(
+      () => run,
+      0,
+      false,
+      (message) => {
+        if (message.kind === "tick") {
+          landed.push(message.landed);
+        }
+      },
+      {
+        now: () => now,
+        after: (_, then) => {
+          steps.push(then);
+          return () => {
+            steps.splice(steps.indexOf(then), 1);
+          };
+        },
+      },
+    );
+    steps.shift()?.();
+    player.seek(5000, 1);
+    steps.shift()?.();
+    expect(tick).toBe(15);
+    player.seek(25, 2);
+    expect(steps).toHaveLength(1);
+    steps.shift()?.();
+    expect(tick).toBe(25);
+    expect(landed).toEqual([OPENING_SEEK, 2]);
+  });
+
+  it("says how far it is every 100 ms of a long one", () => {
+    const { player, timer, posted } = play(1000, { tickCost: 1 });
+    timer.advance(0);
+    posted.length = 0;
+    player.seek(450, 1);
+    timer.advance(1000);
+    expect(
+      posted.flatMap((message) => (message.kind === "progress" ? [message.tick] : [])),
+    ).toEqual([0, 100, 200, 300, 400]);
   });
 });

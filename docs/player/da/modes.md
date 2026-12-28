@@ -552,14 +552,17 @@ som ovenfor; **Statistik**, pointtabellen, som dens slutpanel viste; og
 
 **Se**, ved siden af de faner, afspiller kampen igen, set fra din figur.
 Tryk på **Pause** eller mellemrum for at stoppe og fortsætte, og vælg en
-hastighed: 0.5x, 1x, 2x eller 4x. Tab følger den næste spiller. Til
-sidst starter **Se igen** den forfra, og **Til kampene** forlader den;
-☰-menuen forlader den når som helst. Denne browser gemmer gengivelserne
-af dine seneste 50 kampe. En kamp uden en viser ikke **Se**: du forlod
-den, før den sluttede, eller dens gengivelse er væk. En gengivelse kan
-kun afspilles på den spilversion, den blev optaget på, så efter en
-opdatering står der i stedet, hvilken version kampen kræver. Kapper og
-kosmetik optages ikke.
+hastighed: 0.5x, 1x, 2x eller 4x. Klik på tidslinjen, eller træk i den,
+for at springe til et hvilket som helst øjeblik; hvert mærke på den er
+en død, dit holds i holdets farve. At springe tilbage i en lang kamp kan
+tage lidt tid. Tab følger den næste spiller. Til sidst starter **Se
+igen** den forfra, og **Til kampene** forlader den; ☰-menuen forlader
+den når som helst. Denne browser gemmer gengivelserne af dine seneste 50
+kampe. En kamp uden en viser ikke **Se**: du forlod den, før den
+sluttede, eller dens gengivelse er væk. En gengivelse kan kun afspilles
+på den spilversion, den blev optaget på, så efter en opdatering står der
+i stedet, hvilken version kampen kræver. Kapper og kosmetik optages
+ikke.
 
 Over chipsene viser **Heltenes Hal**-striben de seneste 20 besiddelser, nyeste først: holderen (et laugsmærke eller lederens navn), det vindende holds folk, hvornår den nyeste sejr sluttede og, fra to sejre og op, hvor mange i træk. En besiddelse er en ubrudt række af sejre i Hallen af én holder. Striben læser registreringerne på denne side, ignorerer chipsene og er skjult, når ingen af dem er en sejr i Hallen. Som enhver registrering er den, hvad hver kamps vært rapporterede, og intet tjekker den.
 

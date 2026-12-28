@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Về Trận đấu",
   "replay.cutShort": "Bản ghi này dừng sớm: một người chơi đã gửi nhiều hơn mức nó chứa được.",
+  "replay.diedAt": "{name} đã chết, {time}",
   "replay.error": "Không thể phát bản xem lại này.",
   "replay.inQueue": "Rời hàng chờ để xem bản xem lại.",
   "replay.loading": "Đang tải bản xem lại…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "Hết bản xem lại",
   "replay.pause": "Tạm dừng",
   "replay.play": "Phát",
+  "replay.seeking": "Đang tua… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Tốc độ",
+  "replay.timeline": "Dòng thời gian",
   "replay.title": "Xem lại trận",
   "replay.watch": "Xem",
   "replay.watchAgain": "Xem lần nữa",

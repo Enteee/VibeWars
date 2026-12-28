@@ -593,10 +593,13 @@ tarayıcıda saklanırlar.
 
 Bu sekmelerin yanındaki **İzle**, maçı karakterinin tarafından yeniden
 oynatır. Durdurmak ve sürdürmek için **Duraklat** düğmesine ya da Boşluk
-tuşuna bas ve bir hız seç: 0.5x, 1x, 2x ya da 4x. Tab sonraki oyuncuyu
-izler. Sonunda **Yeniden izle** onu baştan başlatır, **Maçlara dön** ise
-çıkar; ☰ menüsünden istediğin zaman çıkabilirsin. Bu tarayıcı son 50
-maçının tekrarlarını saklar. Tekrarı olmayan bir maç **İzle** düğmesini
+tuşuna bas ve bir hız seç: 0.5x, 1x, 2x ya da 4x. Herhangi bir ana
+atlamak için zaman çizelgesine tıkla ya da üzerinde sürükle; üzerindeki
+her işaret bir ölümdür, takımınınkiler takımının rengindedir. Uzun bir
+maçta geri atlamak biraz sürebilir. Tab sonraki oyuncuyu izler. Sonunda
+**Yeniden izle** onu baştan başlatır, **Maçlara dön** ise çıkar; ☰
+menüsünden istediğin zaman çıkabilirsin. Bu tarayıcı son 50 maçının
+tekrarlarını saklar. Tekrarı olmayan bir maç **İzle** düğmesini
 göstermez: bitmeden çıkmışsındır ya da tekrarı artık yoktur. Bir tekrar
 yalnızca kaydedildiği oyun sürümünde oynar; bu yüzden bir güncellemeden
 sonra maç bunun yerine hangi sürümü gerektirdiğini söyler. Pelerinler ve

@@ -512,13 +512,16 @@ pokazala njegova završna ploča; i **Dijagram**, njegovi grafikoni.
 
 **Gledaj**, pokraj tih kartica, ponovno pušta meč, sa strane tvog lika.
 Pritisni **Pauza** ili razmaknicu za zaustavljanje i nastavak, i odaberi
-brzinu: 0.5x, 1x, 2x ili 4x. Tab prati sljedećeg igrača. Na kraju ga
-**Gledaj ponovno** pokreće ispočetka, a **Natrag na mečeve** izlazi;
-izbornik ☰ izlazi u bilo kojem trenutku. Ovaj preglednik čuva reprize
-tvojih zadnjih 50 mečeva. Meč bez reprize ne prikazuje **Gledaj**:
-izašao si prije kraja ili njegove reprize više nema. Repriza radi samo
-na verziji igre na kojoj je snimljena, pa nakon ažuriranja meč umjesto
-toga navodi koju verziju treba. Plaštevi i kozmetika se ne snimaju.
+brzinu: 0.5x, 1x, 2x ili 4x. Klikni vremensku crtu ili povuci po njoj za
+skok na bilo koji trenutak; svaka oznaka na njoj je smrt, a one tvog
+tima su u njegovoj boji. Skok natrag u dugom meču može potrajati. Tab
+prati sljedećeg igrača. Na kraju ga **Gledaj ponovno** pokreće
+ispočetka, a **Natrag na mečeve** izlazi; izbornik ☰ izlazi u bilo kojem
+trenutku. Ovaj preglednik čuva reprize tvojih zadnjih 50 mečeva. Meč bez
+reprize ne prikazuje **Gledaj**: izašao si prije kraja ili njegove
+reprize više nema. Repriza radi samo na verziji igre na kojoj je
+snimljena, pa nakon ažuriranja meč umjesto toga navodi koju verziju
+treba. Plaštevi i kozmetika se ne snimaju.
 
 Iznad filtara traka **Dvorana junaka** prikazuje zadnjih 20 nizova, od najnovijeg: držatelja (oznaka ceha ili ime vođe), ljude iz pobjedničkog tima, kada je završila najnovija pobjeda i, od dvije pobjede, koliko ih je zaredom. Niz je neprekinuti slijed pobjeda u Dvorani jednog držatelja. Traka čita zapise s ove stranice, zanemaruje filtre i skrivena je kada nijedan od njih nije pobjeda u Dvorani. Kao i svaki zapis, to je ono što je prijavio domaćin svakog meča, i ništa to ne provjerava.
 

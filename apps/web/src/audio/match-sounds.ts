@@ -36,6 +36,8 @@ export interface MatchSounds {
    * drop are not replayed.
    */
   connectionChanged(state: ConnectionState): void;
+  /** The match jumped to another time (#6134): the next snapshot is a fresh start. */
+  reset(): void;
   /** A connection cannot unsubscribe, so this silences its handlers instead. */
   dispose(): void;
 }
@@ -98,6 +100,9 @@ export function attachMatchSounds(
     },
     connectionChanged(state) {
       online = state === "online";
+      prev = undefined;
+    },
+    reset() {
       prev = undefined;
     },
     dispose() {

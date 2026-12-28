@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "Takaisin otteluihin",
   "replay.cutShort": "Tämä tallenne loppuu kesken: pelaaja lähetti enemmän kuin siihen mahtuu.",
+  "replay.diedAt": "{name} kuoli, {time}",
   "replay.error": "Tätä uusintaa ei voitu toistaa.",
   "replay.inQueue": "Poistu jonosta katsoaksesi uusinnan.",
   "replay.loading": "Ladataan uusintaa…",
@@ -99,8 +100,10 @@ export default {
   "replay.over": "Uusinta päättyi",
   "replay.pause": "Tauko",
   "replay.play": "Toista",
+  "replay.seeking": "Siirrytään… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "Nopeus",
+  "replay.timeline": "Aikajana",
   "replay.title": "Uusinta",
   "replay.watch": "Katso",
   "replay.watchAgain": "Katso uudelleen",

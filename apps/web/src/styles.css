@@ -137,6 +137,7 @@ h3 {
 .training-bar,
 .vital-pips,
 .paper-doll,
+.replay-timeline,
 .beat-editor-code {
   direction: ltr;
 }
@@ -6263,6 +6264,80 @@ body:has(> .splash) #menu-background::after {
   color: var(--ink);
 }
 
+/* The timeline (#6134) is as wide as the strip may be: the thinner the time
+   it holds, the nearer a press lands. */
+.replay-timeline {
+  flex: none;
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  width: min(44rem, 100vw - 3.6rem);
+}
+
+.replay-track {
+  position: relative;
+  flex: 1;
+  height: 1.6rem;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* The line itself; the track around it is the finger's. */
+.replay-track::before,
+.replay-played {
+  position: absolute;
+  inset-block: 0.65rem;
+  inset-inline-start: 0;
+  background: var(--accent);
+}
+
+.replay-track::before {
+  content: "";
+  width: 100%;
+  background: var(--line);
+}
+
+.replay-death {
+  position: absolute;
+  inset-block: 0.3rem;
+  width: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--ink-dim);
+}
+
+.replay-death.is-own {
+  background: var(--friend);
+}
+
+.replay-handle {
+  position: absolute;
+  inset-block: 0.2rem;
+  width: 0.5rem;
+  margin-inline-start: -0.25rem;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.replay-hover {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.4rem;
+  background: rgb(14 17 22 / 92%);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.replay-seeking {
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.replay-seeking:empty {
+  display: none;
+}
+
 .replay-play,
 .replay-speed {
   background: transparent;
@@ -6305,7 +6380,7 @@ body:has(> .splash) #menu-background::after {
 
 /* Its end screen stays clear of the strip. */
 #viewport.is-replay .hud-end {
-  bottom: 5rem;
+  bottom: 7rem;
 }
 
 /* Over the result banner after a team match (#1997): the countdown to what

@@ -1917,3 +1917,88 @@ describe("ArenaScene an attack skill's shot (#5472, #5756, #5932)", () => {
     expect(drawn(undefined, { noSprite: true })).toEqual(["image", "image", "shadow"]);
   });
 });
+
+describe("ArenaScene.reset, as a replay's seek lands (#6134)", () => {
+  /** What a jump in time leaves standing. A field that remembers the match goes in `reset`, not here. */
+  const KEPT = new Set([
+    // What the map and the page are, not the match.
+    ...["ground", "zoneBakes", "zonesDone", "structurePainter", "drawnMap", "env2", "groundLoads"],
+    ...["environment", "mapOccluders", "occluders", "bands", "decorMoving", "decorBaked"],
+    ...["decorSheets", "staticCull", "liftFrames", "waterShapes", "waterSplitFrom", "zoneSplit"],
+    ...["waterOverTunnels", "zonesOverTunnels", "atmosphereDrawn", "zoneGrounds", "zoneLit"],
+    ...["breakableStyle", "props", "matchMap", "lightingPass", "vignette", "arena"],
+    ...["alt", "cover", "screenVignette", "reducedMotion", "pace", "frameAt", "now", "view"],
+    ...["figureFill", "groundDepth", "fixedMarkers", "creatureFigures", "characterDefinitions"],
+    // What is baked, and how far the baking is.
+    ...["stackAtlas", "stackTextures", "rosterBaking", "warmup", "warming", "warm", "rosterDone"],
+    ...["inViewWaiters", "shownUnbaked", "warmupGeneration", "warmedUpDone", "bodyFigures"],
+    ...["figures", "capeFigures", "heldAtlas", "heldTexture", "heldTextures", "signetsAdding"],
+    // Drawn over every frame, from the snapshot alone.
+    ...["groundGraphics", "groundIcons", "deckGroundGraphics", "deckGroundIcons", "mapGraphics"],
+    ...["hiddenOutlines", "liftGraphics", "rippleGraphics", "cosmeticGraphics", "zoneGraphics"],
+    ...["fogGraphics", "plumeGraphics", "shaftGraphics", "weatherGraphics", "markGraphics"],
+    ...["signatureAir", "signatureGround", "barrierGraphics", "markerGraphics", "nameUnderline"],
+    ...["eliteGlow", "goalGraphics", "gateTeamGraphics", "spawnBubbleGraphics", "propGraphics"],
+    ...["shotTrails", "shotCores", "nameLabels", "nameBoxes", "nameTitles", "nameCosmetics"],
+    ...["nameGlyphs", "nameSignets", "nameLeads", "bodyGlyphs", "heldImages", "heldDraws"],
+    ...["castBadges", "viewerTunnels", "lastViewZoom"],
+    // The next snapshot replaces the one, and sets the other.
+    ...["snapshot", "clock"],
+    // Which of several looks alike comes next.
+    ...["strikeSeed", "minionBlowSeed", "particleSeed", "spiritSeed"],
+    // Written before each read.
+    ...["lightSample", "mote", "streak", "swirl", "wisp", "flameDisc", "glowRing", "domeLayer"],
+    ...["corner", "nextCorner"],
+  ]);
+
+  const newScene = () => new ArenaScene() as unknown as Record<string, unknown> & { reset(): void };
+
+  it("forgets every field that is not kept for a reason said here", () => {
+    const scene = newScene();
+    const fresh = newScene();
+    const destroy = vi.fn();
+    const drawing = { destroy };
+    /** Has whatever a drawing is made of. */
+    const seen = {
+      destroy,
+      ...{ image: drawing, team: drawing, glow: undefined, graphics: drawing },
+      ...{ ground: drawing, plinth: drawing, vessel: drawing, base: drawing, top: drawing },
+    };
+    const helpers = new Map<string, () => void>();
+    const forgotten = Object.keys(scene).filter(
+      (field) => !KEPT.has(field) && typeof scene[field] !== "function",
+    );
+    for (const field of forgotten) {
+      const value = scene[field];
+      if (value instanceof Map) {
+        scene[field] = new Map([["seen", seen]]);
+      } else if (value instanceof Set) {
+        scene[field] = new Set(["seen"]);
+      } else if (Array.isArray(value)) {
+        scene[field] = [seen];
+      } else if (value === undefined) {
+        scene[field] = 1;
+      } else if (typeof value === "object" && value !== null && "clear" in value) {
+        helpers.set(field, vi.spyOn(value as { clear(): void }, "clear"));
+      }
+    }
+    scene.shrines = { map: {}, drawings: [seen], occluders: [seen] };
+    scene.places = { map: {}, stand: seen, altar: seen, shrines: [seen], occluders: [seen] };
+    scene.teleportCooling = { cooling: true, endedAt: 1 };
+    scene.reset();
+    for (const field of forgotten) {
+      const cleared = helpers.get(field);
+      if (cleared === undefined) {
+        expect(scene[field], field).toEqual(fresh[field]);
+      } else {
+        expect(cleared, field).toHaveBeenCalled();
+      }
+    }
+    expect(destroy).toHaveBeenCalled();
+  });
+
+  it("keeps no name in its list that the scene no longer has", () => {
+    const fields = new Set(Object.keys(newScene()));
+    expect([...KEPT].filter((field) => !fields.has(field))).toEqual([]);
+  });
+});

@@ -91,6 +91,7 @@ export default {
 
   "replay.backToMatches": "กลับไปที่แมตช์",
   "replay.cutShort": "บันทึกนี้จบก่อนเวลา: มีผู้เล่นส่งข้อมูลมากกว่าที่บันทึกได้",
+  "replay.diedAt": "{name} ตาย, {time}",
   "replay.error": "เล่นรีเพลย์นี้ไม่ได้",
   "replay.inQueue": "ออกจากคิวเพื่อดูรีเพลย์",
   "replay.loading": "กำลังโหลดรีเพลย์…",
@@ -98,8 +99,10 @@ export default {
   "replay.over": "จบรีเพลย์",
   "replay.pause": "หยุดชั่วคราว",
   "replay.play": "เล่น",
+  "replay.seeking": "กำลังเลื่อน… {percent}%",
   "replay.speed": "{speed}x",
   "replay.speedLabel": "ความเร็ว",
+  "replay.timeline": "ไทม์ไลน์",
   "replay.title": "รีเพลย์",
   "replay.watch": "ดู",
   "replay.watchAgain": "ดูอีกครั้ง",

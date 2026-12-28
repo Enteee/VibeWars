@@ -502,10 +502,13 @@ este navegador.
 
 **Ver**, junto a esas pestañas, reproduce de nuevo la partida, desde el
 lado de tu personaje. Pulsa **Pausa** o Espacio para detenerla y
-seguir, y elige una velocidad: 0.5x, 1x, 2x o 4x. Tab sigue al
-siguiente jugador. Al final, **Ver otra vez** la empieza de nuevo y
-**Volver a las partidas** sale; el menú ☰ sale en cualquier momento.
-Este navegador guarda las repeticiones de tus últimas 50 partidas. Una
+seguir, y elige una velocidad: 0.5x, 1x, 2x o 4x. Haz clic en la línea
+de tiempo o arrastra sobre ella para saltar a cualquier momento; cada
+marca es una muerte, las de tu equipo en su color. Saltar hacia atrás
+en una partida larga puede tardar un poco. Tab sigue al siguiente
+jugador. Al final, **Ver otra vez** la empieza de nuevo y **Volver a
+las partidas** sale; el menú ☰ sale en cualquier momento. Este
+navegador guarda las repeticiones de tus últimas 50 partidas. Una
 partida sin repetición no muestra **Ver**: saliste antes de que
 terminara o su repetición ya no está. Una repetición solo funciona en
 la versión del juego en la que se grabó, así que tras una actualización
