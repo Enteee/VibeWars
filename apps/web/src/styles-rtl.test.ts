@@ -17,10 +17,11 @@ const CSS = fs.readFileSync(
 
 /**
  * The places that keep their physical side: the arena's widgets, fitted
- * around the HUD the same way in every language, and offscreen hosts.
+ * around the HUD the same way in every language, the end's column beside
+ * the pinned chat (#6141), and offscreen hosts.
  */
 const PINNED_PLACE =
-  /\.hud-skill-row|\.weapon-set|\.compass|\.party-dock|^\.hud-controls|^\.hud-jukebox|#viewport > \.chat|\.music-host|\.skill-drag-image|\.recharge-seconds|^\.hud-top$|^\.hud-top > \.hud-pre-match$/;
+  /\.hud-skill-row|\.weapon-set|\.compass|\.party-dock|^\.hud-controls|^\.hud-jukebox|#viewport > \.chat|\.music-host|\.skill-drag-image|\.recharge-seconds|^#viewport > \.hud\.is-ended ~ \.hud-end$|^\.hud-top$|^\.hud-top > \.hud-pre-match$/;
 
 /** Each declaration in the sheet, with the selector of its rule. */
 function declarations(): { selector: string; property: string; value: string }[] {

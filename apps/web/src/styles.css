@@ -6455,20 +6455,8 @@ body:has(> .splash) #menu-background::after {
   color: var(--ink-dim);
 }
 
-/* Its end screen, the chat and the party window stay clear of the strip:
+/* Its chat and party window stay clear of the strip:
    `--replay-room` is from the strip's top to the arena's foot. */
-#viewport.is-replay .hud-end {
-  bottom: calc(var(--replay-room, 10rem) + 0.4rem);
-}
-
-/* The closed chat's bar is in the column's band, over its last row (#6139):
-   the column ends above it. A phone on its side has no height to give. */
-@media (height > 30rem) {
-  #viewport.is-replay .hud-end {
-    bottom: calc(var(--replay-room, 10rem) + var(--chat-toggle-size) + 0.8rem);
-  }
-}
-
 #viewport.is-replay > .chat {
   bottom: calc(var(--replay-room, 10rem) + 0.4rem);
 }
@@ -6536,6 +6524,43 @@ body:has(> .splash) #menu-background::after {
   width: max-content;
   max-width: 100%;
   pointer-events: auto;
+}
+
+/* What the end of a match stands on (#6141): the arena's foot, or a replay's strip. */
+#viewport {
+  --end-foot: var(--chat-inset);
+}
+
+#viewport.is-replay {
+  --end-foot: calc(var(--replay-room, 10rem) + 0.4rem);
+}
+
+/* The bars the chat stood above on a narrow screen are hidden at the end
+   (#6141): it drops into their place. It may be mounted before the HUD. */
+#viewport:has(> .hud.is-ended) > .chat {
+  bottom: var(--end-foot);
+}
+
+/* The closed chat's bar is in the column's band, over its last row (#6139):
+   the column ends above it. */
+#viewport > .hud.is-ended ~ .hud-end {
+  bottom: calc(var(--end-foot) + var(--chat-toggle-size) + 0.4rem);
+}
+
+/* A phone on its side has no height to give (#6141): the column starts beside
+   the chat's icon instead, on the left in every language as the icon is. */
+@media (width > 30rem) and (height <= 30rem) {
+  #viewport > .hud.is-ended ~ .hud-end {
+    bottom: var(--end-foot);
+    left: var(--chat-reserve);
+  }
+}
+
+/* Nothing is followed once a replay is over (#6141): its label and frame go,
+   as the strip's skill row does, and the summary takes their height. */
+#viewport.is-replay > .hud.is-ended ~ .hud-top > .hud-watching,
+#viewport.is-replay > .hud.is-ended ~ .hud-top > .hud-target {
+  display: none;
 }
 
 /* In the match, under the result banner: it scrolls inside what the column

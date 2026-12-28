@@ -274,6 +274,50 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     const watch = endLine.getByRole("button", { name: en["replay.watch"], exact: true });
     await expect(watch).toBeVisible();
     await guest.close();
+
+    // The live end first (#6141): upright the chat's button is under the whole
+    // column, on a phone on its side left of it.
+    const desk = host.viewportSize();
+    const chatToggle = host.locator(".chat-toggle");
+    const endColumn = host.locator(".hud-end");
+    const summary = host.locator(".hud-summary");
+    const panels = summary.locator(".match-summary-panel");
+    const expectEndClearsChat = async (): Promise<void> => {
+      const toggle = await boxOf(chatToggle);
+      expect(overlaps(await boxOf(endLine), toggle)).toBe(false);
+      for (const above of [endColumn, summary]) {
+        const box = await boxOf(above);
+        expect(box.y + box.height).toBeLessThanOrEqual(toggle.y);
+      }
+    };
+    const expectEndBesideChat = async (): Promise<void> => {
+      const toggle = await boxOf(chatToggle);
+      expect(toggle.x + toggle.width).toBeLessThanOrEqual((await boxOf(endColumn)).x);
+    };
+    await expect(panels.first()).toBeVisible();
+    // The way back to the lobby counts down by Date.now: it stands still while
+    // the layout is measured, however slow the frames, and runs on after.
+    const resumeCountdown = await host.evaluateHandle(() => {
+      const now = Date.now.bind(Date);
+      const held = now();
+      Date.now = () => held;
+      return () => {
+        const late = now() - held;
+        Date.now = () => now() - late;
+      };
+    });
+    for (const width of [390, 360]) {
+      await host.setViewportSize({ width, height: 740 });
+      await expect(expectEndClearsChat).toPass({ timeout: 20_000 });
+    }
+    await host.setViewportSize({ width: 740, height: 360 });
+    await expect(expectEndBesideChat).toPass({ timeout: 20_000 });
+    if (desk !== null) {
+      await host.setViewportSize(desk);
+    }
+    await resumeCountdown.evaluate((resume) => {
+      resume();
+    });
     await watch.click();
 
     const bar = host.locator(".replay-bar");
@@ -312,7 +356,6 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await expect(bar.locator("button.hud-skill")).toHaveCount(8);
     await expect(bar.locator("button.hud-skill:enabled")).toHaveCount(0);
     // On a desktop and a phone held either way, nothing is under the strip.
-    const desk = host.viewportSize();
     for (const size of [
       { width: 1280, height: 720 },
       { width: 740, height: 360 },
@@ -357,23 +400,37 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     });
     // A watcher is on no side, so the winner reads by team, not as "you".
     await expect(host.locator(".hud-result")).toContainText("Team 1");
-    const panels = host.locator(".hud-summary .match-summary-panel");
     await expect(panels.first()).toBeVisible();
     // On an upright phone the end screen's whole column ends above the chat's
     // button, so no table is long enough to reach under it (#6139).
     for (const width of [390, 360]) {
       await host.setViewportSize({ width, height: 740 });
       await expect(async () => {
-        const toggle = await boxOf(host.locator(".chat-toggle"));
-        for (const part of [endLine, ...(await panels.all())]) {
-          expect(overlaps(await boxOf(part), toggle)).toBe(false);
-        }
-        for (const above of [host.locator(".hud-end"), host.locator(".hud-summary")]) {
-          const box = await boxOf(above);
-          expect(box.y + box.height).toBeLessThanOrEqual(toggle.y);
+        await expectEndClearsChat();
+        const toggle = await boxOf(chatToggle);
+        for (const panel of await panels.all()) {
+          expect(overlaps(await boxOf(panel), toggle)).toBe(false);
         }
         const strip = await boxOf(bar);
         expect(toggle.y + toggle.height).toBeLessThanOrEqual(strip.y);
+      }).toPass({ timeout: 20_000 });
+    }
+    // On its side, the scoreboard alone is above the column: a table shows
+    // whole, the next by scrolling (#6141).
+    for (const size of [
+      { width: 740, height: 360 },
+      { width: 667, height: 375 },
+    ]) {
+      await host.setViewportSize(size);
+      await expect(async () => {
+        await expectEndBesideChat();
+        await expect(host.locator(".hud-target")).toBeHidden();
+        await expect(host.locator(".hud-watching")).toBeHidden();
+        const room = await boxOf(summary);
+        expect(room.y + room.height).toBeLessThanOrEqual((await boxOf(bar)).y);
+        const table = await boxOf(panels.first());
+        expect(table.y).toBeGreaterThanOrEqual(room.y);
+        expect(table.y + table.height).toBeLessThanOrEqual(room.y + room.height);
       }).toPass({ timeout: 20_000 });
     }
     if (desk !== null) {
