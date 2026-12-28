@@ -31,6 +31,16 @@ export const MIN_WAKE = MIN_SLEEP - 60;
 export const DEFAULT_WAKE_MARGIN = 5;
 /** The furthest ahead the root oneshot accepts a wake time, in seconds. */
 export const MAX_SLEEP = 7 * 24 * 60 * 60 + 60 * 60;
+/** The company must have had no work for this long before an idle sleep (#6152), in seconds. */
+export const IDLE_QUIET = 30 * 60;
+/** An idle sleep wakes this long after it began, to check for work, in seconds. */
+export const IDLE_WAKE = 6 * 60 * 60;
+/** How long a cancelled idle sleep holds, in seconds. */
+export const IDLE_CANCEL_HOLD = 6 * 60 * 60;
+/** What GitHub said longer ago than this is not known, in seconds. */
+export const IDLE_GITHUB_STALE = 15 * 60;
+/** A sidecar with no `getUpdates` answer for this long is down, in seconds. */
+export const IDLE_POLL_STALE = 3 * 60;
 /** A wall clock that moved this much between two looks was asleep, in ms. */
 export const WAKE_JUMP_MS = 2 * 60_000;
 /** A daemon that exits this soon after a wake is no crash, in ms. */
@@ -75,8 +85,23 @@ export function parseLimitPause(text) {
 }
 
 /**
- * @typedef {{ id: string, sleepAt: number, wakeAt: number, reset: number }} SleepPlan
- *   every time in unix seconds
+ * @typedef {{ id: string, reason: "limit", sleepAt: number, wakeAt: number, reset: number }} LimitPlan
+ * @typedef {{ id: string, reason: "idle", sleepAt: number, wakeAt: number, reset: null, since: number }} IdlePlan
+ *   `since`: when the company was first seen without work
+ * @typedef {LimitPlan | IdlePlan} SleepPlan every time in unix seconds
+ */
+
+/**
+ * @typedef {{ reset: number | null, until: number }} SleepCancel
+ */
+
+/**
+ * `idle-cycle.json` (#6152): there while the company has no work, and agent
+ * timers and nudges are held. The sleep times are `null` until the first
+ * idle sleep: only the quiet is being waited out.
+ *
+ * @typedef {{ since: number, sleptAt: number, wakeAt: number }
+ *   | { since: number, sleptAt: null, wakeAt: null }} IdleCycle
  */
 
 /**
@@ -97,27 +122,55 @@ export function parseSleepPlan(value) {
   if (typeof value !== "object" || value === null) {
     return null;
   }
-  const { id, sleepAt, wakeAt, reset } = /** @type {Record<string, unknown>} */ (value);
-  return isSleepId(id) &&
-    typeof sleepAt === "number" &&
-    typeof wakeAt === "number" &&
-    typeof reset === "number"
-    ? { id, sleepAt, wakeAt, reset }
+  const { id, reason, sleepAt, wakeAt, reset, since } = /** @type {Record<string, unknown>} */ (
+    value
+  );
+  if (!isSleepId(id) || typeof sleepAt !== "number" || typeof wakeAt !== "number") {
+    return null;
+  }
+  if (reason === "limit" && typeof reset === "number") {
+    return { id, reason, sleepAt, wakeAt, reset };
+  }
+  return reason === "idle" && reset === null && typeof since === "number"
+    ? { id, reason, sleepAt, wakeAt, reset, since }
     : null;
 }
 
 /**
- * `link/sleep-cancel.json`, or `null` if it is not one.
+ * `link/sleep-cancel.json`, or `null` if it is not one. A `reset` of
+ * `null` cancels idle sleeps; either holds until `until`.
  *
  * @param {unknown} value
- * @returns {{ id: string, reset: number } | null}
+ * @returns {SleepCancel | null}
  */
 export function parseSleepCancel(value) {
   if (typeof value !== "object" || value === null) {
     return null;
   }
-  const { id, reset } = /** @type {Record<string, unknown>} */ (value);
-  return isSleepId(id) && typeof reset === "number" ? { id, reset } : null;
+  const { reset, until } = /** @type {Record<string, unknown>} */ (value);
+  return (typeof reset === "number" || reset === null) && typeof until === "number"
+    ? { reset, until }
+    : null;
+}
+
+/**
+ * `idle-cycle.json`, or `null` if it is not one.
+ *
+ * @param {unknown} value
+ * @returns {IdleCycle | null}
+ */
+export function parseIdleCycle(value) {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const { since, sleptAt, wakeAt } = /** @type {Record<string, unknown>} */ (value);
+  if (typeof since !== "number") {
+    return null;
+  }
+  if (typeof sleptAt === "number" && typeof wakeAt === "number") {
+    return { since, sleptAt, wakeAt };
+  }
+  return sleptAt === null && wakeAt === null ? { since, sleptAt, wakeAt } : null;
 }
 
 /**
@@ -143,9 +196,9 @@ export function sleepInhibitors(listing) {
  * @property {boolean} runnersBusy
  * @property {boolean} rebootPending
  * @property {number} inhibitors
- * @property {{ reset: number } | null} cancel
+ * @property {SleepCancel | null} cancel
  * @property {number | null} sleptFor the reset a sleep was already carried out for
- * @property {SleepPlan | null} plan
+ * @property {LimitPlan | null} plan
  */
 
 /**
@@ -234,6 +287,156 @@ export function sleepDecision(input) {
     wakeAt: reset - hibernate.wakeMarginMinutes * 60,
     sleepAt: now + SLEEP_WARNING,
     reset,
+  };
+}
+
+/**
+ * @typedef {object} IdleInput
+ * @property {number} now unix seconds, like every time here
+ * @property {boolean} hibernate
+ * @property {{ employee: string, role: string, state: "idle" | "working" | "down" | "firing",
+ *   since: number, mail: boolean }[]} agents `since`: when an idle one went
+ *   idle; `mail`: unread mail that would wake it
+ * @property {{ number: number | null, column: string }[]} cards the board without release trackers
+ * @property {number[]} pulls the open pull requests the company may see
+ * @property {number} githubAt when the board and the pull requests were last read, the older of the two
+ * @property {number} polledAt when the sidecar last had an answer from Telegram
+ * @property {number} wokeAt when the host last woke, or hubd started
+ * @property {boolean} runnersBusy
+ * @property {boolean} rebootPending
+ * @property {number} inhibitors
+ * @property {SleepCancel | null} cancel
+ * @property {IdleCycle | null} cycle
+ * @property {IdlePlan | null} plan
+ */
+
+/** A card in one of these is work; Blocked waits on something outside the company. */
+const WORK_COLUMNS = ["Backlog", "Ready", "In Progress", "In Review", "QA"];
+
+/**
+ * The first work found, as the operator is told it, or `null`.
+ *
+ * @param {IdleInput} input
+ * @returns {string | null}
+ */
+function workFound({ agents, cards, pulls, githubAt, wokeAt, cycle }) {
+  // What GitHub said before the host slept is not what it says now.
+  if (githubAt >= wokeAt) {
+    const card = cards.find(({ column }) => WORK_COLUMNS.includes(column));
+    if (card !== undefined) {
+      return card.number === null ? "a draft card" : `card #${String(card.number)}`;
+    }
+    if (pulls[0] !== undefined) {
+      return `PR #${String(pulls[0])}`;
+    }
+  }
+  const mailed = agents.find((agent) => agent.mail);
+  if (mailed !== undefined) {
+    return `message for ${mailed.role}`;
+  }
+  // Mail and cards wake an agent within seconds: hubd may see only its turn.
+  const busy = agents.find(
+    ({ state, since }) =>
+      state === "working" || (state === "idle" && cycle !== null && since > cycle.since),
+  );
+  return busy === undefined ? null : `${busy.employee} had a turn`;
+}
+
+/**
+ * @param {IdleInput} input
+ * @returns {string | null} why not to sleep though there is no work
+ */
+function idleBlocker(input) {
+  const { now, agents, githubAt, polledAt, wokeAt, plan } = input;
+  if (agents.length === 0) {
+    return "no agents";
+  }
+  const awake = agents.find((agent) => agent.state !== "idle");
+  if (awake !== undefined) {
+    return `${awake.employee} is not idle`;
+  }
+  if (input.runnersBusy) {
+    return "a CI runner has a job";
+  }
+  if (input.rebootPending) {
+    return "a reboot is pending";
+  }
+  if (input.inhibitors > 0) {
+    return "a systemd inhibitor is held";
+  }
+  if (now - polledAt > IDLE_POLL_STALE && now - wokeAt > IDLE_POLL_STALE) {
+    return "the Telegram sidecar is down";
+  }
+  if (polledAt < wokeAt) {
+    return "Telegram is not read yet";
+  }
+  // The warning gave time for new work: look once more before going down.
+  const due = plan !== null && now >= plan.sleepAt ? plan.sleepAt : 0;
+  if (githubAt < Math.max(wokeAt, due, now - IDLE_GITHUB_STALE)) {
+    return "GitHub is not read yet";
+  }
+  return null;
+}
+
+/**
+ * What hubd does about hibernating a company with no work (#6152), and the
+ * idle cycle from here on. `work` is what was found, if any.
+ *
+ * @param {IdleInput} input
+ * @returns {{ cycle: IdleCycle | null, work: string | null } & (
+ *   { kind: "none" | "abandon", reason: string }
+ *   | { kind: "plan", reason: string, sleepAt: number, wakeAt: number, since: number }
+ *   | { kind: "sleep", reason: string, wakeAt: number })}
+ */
+export function idleDecision(input) {
+  const { now, cancel, plan, wokeAt } = input;
+  const cancelled = cancel !== null && cancel.reset === null && now < cancel.until;
+  const work = workFound(input);
+  /** @type {string | null} */
+  let blocker = work === null ? idleBlocker(input) : `work found (${work})`;
+  if (!input.hibernate) {
+    blocker = "hibernation is off";
+  } else if (cancelled) {
+    blocker = "cancelled";
+  }
+  const slept = input.cycle !== null && input.cycle.sleptAt !== null ? input.cycle : null;
+  /** @type {IdleCycle | null} */
+  let cycle = null;
+  if (blocker === null) {
+    cycle = input.cycle ?? { since: now, sleptAt: null, wakeAt: null };
+  } else if (input.hibernate && !cancelled && work === null) {
+    // Once asleep, only work or the operator ends the cycle.
+    cycle = slept;
+  }
+  if (blocker !== null || cycle === null) {
+    return { kind: plan === null ? "none" : "abandon", reason: blocker ?? "", cycle, work };
+  }
+  if (plan !== null) {
+    return now >= plan.sleepAt
+      ? {
+          kind: "sleep",
+          reason: "",
+          wakeAt: plan.wakeAt,
+          cycle: { since: cycle.since, sleptAt: now, wakeAt: plan.wakeAt },
+          work,
+        }
+      : { kind: "none", reason: "waiting out the warning", cycle, work };
+  }
+  if (slept !== null && wokeAt < slept.sleptAt && now < slept.wakeAt) {
+    return { kind: "none", reason: "already asked for this sleep", cycle, work };
+  }
+  if (slept === null && now - cycle.since < IDLE_QUIET) {
+    return { kind: "none", reason: "quiet for under 30 minutes", cycle, work };
+  }
+  const sleepAt = now + SLEEP_WARNING;
+  return {
+    kind: "plan",
+    reason: "",
+    sleepAt,
+    wakeAt: sleepAt + IDLE_WAKE,
+    since: cycle.since,
+    cycle,
+    work,
   };
 }
 
