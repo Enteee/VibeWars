@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "Den här inspelningen slutar i förtid: en spelare skickade mer än den rymmer.",
   "replay.diedAt": "{name} dog, {time}",
   "replay.error": "Reprisen kunde inte spelas upp.",
+  "replay.following": "Följer {name}",
+  "replay.freeCamera": "Fri kamera",
   "replay.inQueue": "Lämna kön för att se en repris.",
   "replay.loading": "Laddar reprisen…",
   "replay.notWatchable": "Inspelad på spelversion {version}: den kan inte ses på den här.",

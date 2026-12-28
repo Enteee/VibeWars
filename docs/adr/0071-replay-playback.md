@@ -27,6 +27,8 @@ runs the match again.**
 - `connectReplay` is an `ObserverConnection` over that worker. To the
   match view a replay is a match with no delay, plus a bar to play, pause
   and pick a speed.
+- The page tells the worker whom it follows, and each tick posted carries
+  that player's skill bar: a snapshot has everyone's body, but no bar.
 - The page hands the worker the built map and rules, not a map id: a map
   file is loaded on the page, and the worker needs no loader of its own.
 - **A seek is a rerun too.** Forward steps on without posting; back starts

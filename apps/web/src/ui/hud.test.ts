@@ -5,12 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChainRole, StatusId } from "@vibewars/game-core";
 import type { CastRefusedMessage } from "@vibewars/game-protocol";
-import type { MatchSnapshot, PlayerSnapshot, StatusSnapshot } from "@vibewars/game-session";
+import type {
+  MatchSnapshot,
+  PlayerSnapshot,
+  SkillSlot,
+  StatusSnapshot,
+} from "@vibewars/game-session";
 
 import { t } from "../i18n/index.js";
 import type { RenderableBreakable } from "../render/breakable-objects.js";
 
 import { isEliteSkill } from "./icons.js";
+import { FakeElement } from "./fake-dom.test-support.js";
 import { dismissToast, setToastHost, toast } from "./kit.js";
 
 import {
@@ -35,6 +41,7 @@ import {
   muteButtonState,
   refreshSkillBar,
   renderLeave,
+  renderSkillBar,
   scoreboardParts,
   scoreboardText,
   objectiveScoreToast,
@@ -1436,6 +1443,53 @@ describe("isAttackingTarget", () => {
     expect(isAttackingTarget(player("me", "other"), player("dummy"))).toBe(false);
     expect(isAttackingTarget(player("me"), player("dummy"))).toBe(false);
     expect(isAttackingTarget(player("me", "dummy"), undefined)).toBe(false);
+  });
+});
+
+describe("a skill bar to read, not to use (#6135)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const drawn = (onUse: ((slot: number) => void) | null) => {
+    vi.stubGlobal("document", { createElement: () => new FakeElement() });
+    const skillBar = new FakeElement();
+    const tipped: unknown[] = [];
+    const hud = {
+      skillBar,
+      clock: { matchSeconds: 0 },
+      slotTips: { bind: (target: unknown) => tipped.push(target) },
+    } as unknown as HudElements;
+    const slot: SkillSlot = {
+      id: "elementalist.fireball",
+      name: "Fireball",
+      energyCost: 10,
+      adrenalineCost: 0,
+      activationSeconds: 1,
+      rechargeSeconds: 7,
+      copyEndsAt: null,
+      copySeconds: null,
+    };
+    renderSkillBar(hud, () => [slot, null], new Map(), onUse);
+    return { skillBar, tipped, buttons: skillBar.all("hud-skill") };
+  };
+
+  it("has every button disabled, and what holds one carries its tooltip", () => {
+    const { skillBar, tipped, buttons } = drawn(null);
+    expect(skillBar.classList.contains("is-readonly")).toBe(true);
+    expect(buttons.map((button) => button.disabled)).toEqual([true, true]);
+    expect(buttons[0]?.dataset.skillId).toBe("elementalist.fireball");
+    expect(buttons[0]?.listeners.size).toBe(0);
+    expect(tipped).toEqual([buttons[0]?.parent]);
+    expect(tipped).toEqual(skillBar.all("hud-skill-holder"));
+  });
+
+  it("is a bar to press in a match", () => {
+    const { skillBar, tipped, buttons } = drawn(() => undefined);
+    expect(skillBar.classList.contains("is-readonly")).toBe(false);
+    expect(buttons[0]?.disabled).toBe(false);
+    expect(buttons[0]?.listeners.has("click")).toBe(true);
+    expect(tipped).toEqual([buttons[0]]);
   });
 });
 

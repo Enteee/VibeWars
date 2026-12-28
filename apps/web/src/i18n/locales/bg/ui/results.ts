@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "Този запис спира по-рано: играч е изпратил повече, отколкото той побира.",
   "replay.diedAt": "{name} загина, {time}",
   "replay.error": "Този повтор не можа да бъде пуснат.",
+  "replay.following": "Следваш {name}",
+  "replay.freeCamera": "Свободна камера",
   "replay.inQueue": "Напусни опашката, за да гледаш повтор.",
   "replay.loading": "Повторът се зарежда…",
   "replay.notWatchable": "Записан на версия {version} на играта: не може да се гледа на тази.",

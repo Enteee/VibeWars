@@ -95,6 +95,8 @@ export default {
     "Diese Aufzeichnung endet vorzeitig: Ein Spieler hat mehr gesendet, als sie fasst.",
   "replay.diedAt": "{name} ist gestorben, {time}",
   "replay.error": "Dieses Replay konnte nicht abgespielt werden.",
+  "replay.following": "Du folgst {name}",
+  "replay.freeCamera": "Freie Kamera",
   "replay.inQueue": "Verlasse die Warteschlange, um ein Replay anzusehen.",
   "replay.loading": "Replay wird geladen…",
   "replay.notWatchable":

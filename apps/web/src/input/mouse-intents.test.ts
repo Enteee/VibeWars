@@ -19,6 +19,7 @@ import {
   primaryClickIntents,
   secondaryClickIntents,
   tapIntents,
+  followPick,
 } from "./mouse-intents.js";
 
 function player(sessionId: string, team: number, x: number): PlayerSnapshot {
@@ -660,6 +661,28 @@ describe("the call keys (#443)", () => {
     expect(
       calledTargetIntent(targeting(undefined), { target: null, pings: [], strokes: [] }),
     ).toBeUndefined();
+  });
+});
+
+describe("followPick (#6135)", () => {
+  const seats = new Map([
+    ["me", 0],
+    ["foe", 1],
+  ]);
+  const named: ArenaSnapshot = {
+    ...ARENA,
+    nameBoxes: new Map([["foe", { left: 180, top: -40, right: 220, bottom: -24 }]]),
+  };
+
+  it("is whom the body or the name under the click belongs to", () => {
+    expect(followPick(named, seats, vec2(200, 0))).toBe("foe");
+    expect(followPick(named, seats, vec2(185, -30))).toBe("foe");
+    expect(followPick(named, seats, vec2(0, 0))).toBe("me");
+  });
+
+  it("is no one on the ground, or on a body with no seat", () => {
+    expect(followPick(named, seats, vec2(150, 80))).toBeUndefined();
+    expect(followPick(named, seats, vec2(100, 0))).toBeUndefined();
   });
 });
 

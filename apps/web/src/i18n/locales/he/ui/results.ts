@@ -109,6 +109,8 @@ export default {
   "replay.cutShort": "ההקלטה הזו נעצרת מוקדם: שחקן שלח יותר ממה שהיא מכילה.",
   "replay.diedAt": "{name} מת, {time}",
   "replay.error": "לא ניתן היה להפעיל את ההילוך החוזר הזה.",
+  "replay.following": "במעקב אחרי {name}",
+  "replay.freeCamera": "מצלמה חופשית",
   "replay.inQueue": "יש לצאת מהתור כדי לצפות בהילוך חוזר.",
   "replay.loading": "ההילוך החוזר נטען…",
   "replay.notWatchable": "הוקלט בגרסה {version} של המשחק: אי אפשר לצפות בו בגרסה הזו.",

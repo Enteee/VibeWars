@@ -100,6 +100,8 @@ Dok [ponovno gledaš neki od svojih mečeva](modes.md#zapisi-mečeva):
 - **[** i **]** puštaju je sporije i brže.
 - **Home** vraća na početak.
 - **Tab** prati sljedećeg igrača, **Shift + Tab** prethodnog.
+- **Klikni** ili dodirni igrača, ili njegov redak u prozoru grupe, da ga pratiš. Njegova traka vještina, s onim što se obnavlja, iznad je vremenske crte.
+- **V** oslobađa kameru: povuci desnom tipkom miša ili prstom da gledaš bilo kamo. Ponovno **V**, ili praćenje nekoga, vraća je.
 
 ## Gornja traka
 

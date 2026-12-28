@@ -94,6 +94,8 @@ export default {
     "이 기록은 도중에 끝납니다: 한 플레이어가 담을 수 있는 양보다 많이 보냈습니다.",
   "replay.diedAt": "{name} 사망, {time}",
   "replay.error": "이 리플레이를 재생할 수 없습니다.",
+  "replay.following": "{name} 따라가는 중",
+  "replay.freeCamera": "자유 카메라",
   "replay.inQueue": "리플레이를 보려면 대기열에서 나가세요.",
   "replay.loading": "리플레이 불러오는 중…",
   "replay.notWatchable": "게임 버전 {version}에서 기록되어 이 버전에서는 볼 수 없습니다.",

@@ -239,6 +239,14 @@ test("My matches keeps the ended match: builds, scores and charts; not one left 
   }
 });
 
+async function boxOf(locator: Locator): Promise<{ y: number; height: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error("nothing drawn to measure");
+  }
+  return box;
+}
+
 test("Watch plays a kept match again, from its end screen and from Matches (#6133)", async ({
   browser,
 }) => {
@@ -297,6 +305,40 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await expect(time).toHaveText(`0:00 / ${total}`);
     // The countdown, not the wait for players nor the match.
     await expect(host.locator(".hud-pre-match")).toContainText(/\d/);
+    // The followed player's bar is there to read, paused too (#6135).
+    const label = bar.locator(".replay-following");
+    await expect(label).toHaveText(en["replay.following"].replace("{name}", "Host"));
+    await expect(bar.locator("button.hud-skill")).toHaveCount(8);
+    await expect(bar.locator("button.hud-skill:enabled")).toHaveCount(0);
+    // On a desktop and a phone held either way, nothing is under the strip.
+    const desk = host.viewportSize();
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 740, height: 360 },
+      { width: 390, height: 700 },
+    ]) {
+      await host.setViewportSize(size);
+      await expect(async () => {
+        const strip = await boxOf(bar);
+        for (const above of [host.locator(".party-dock"), host.locator(".chat-toggle")]) {
+          const box = await boxOf(above);
+          expect(box.y + box.height).toBeLessThanOrEqual(strip.y);
+        }
+        const name = await boxOf(label);
+        const free = await boxOf(bar.locator(".replay-free"));
+        expect(free.y).toBeLessThan(name.y + name.height);
+      }).toPass({ timeout: 20_000 });
+    }
+    if (desk !== null) {
+      await host.setViewportSize(desk);
+    }
+    // Tab follows the other side's player, V frees the camera and brings it back.
+    await host.keyboard.press("Tab");
+    await expect(label).not.toContainText("Host");
+    await host.keyboard.press("KeyV");
+    await expect(label).toHaveText(en["replay.freeCamera"]);
+    await host.keyboard.press("Tab");
+    await expect(label).toHaveText(/^Following /);
     await host.keyboard.press("Space");
     await expect(bar.locator(".replay-play")).toHaveText(en["replay.pause"]);
     await leaveMatch(host);

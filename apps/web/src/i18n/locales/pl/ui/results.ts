@@ -114,6 +114,8 @@ export default {
     "To nagranie urywa się przed końcem: jeden z graczy wysłał więcej, niż się w nim mieści.",
   "replay.diedAt": "{name} ginie, {time}",
   "replay.error": "Nie udało się odtworzyć tej powtórki.",
+  "replay.following": "Śledzisz: {name}",
+  "replay.freeCamera": "Wolna kamera",
   "replay.inQueue": "Opuść kolejkę, aby obejrzeć powtórkę.",
   "replay.loading": "Wczytywanie powtórki…",
   "replay.notWatchable": "Nagrano w wersji gry {version}: w tej nie da się jej obejrzeć.",

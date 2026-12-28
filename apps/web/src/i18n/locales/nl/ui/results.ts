@@ -94,6 +94,8 @@ export default {
   "replay.cutShort": "Deze opname stopt voortijdig: een speler stuurde meer dan erin past.",
   "replay.diedAt": "{name} is gestorven, {time}",
   "replay.error": "Deze replay kon niet worden afgespeeld.",
+  "replay.following": "Je volgt {name}",
+  "replay.freeCamera": "Vrije camera",
   "replay.inQueue": "Verlaat de wachtrij om een replay te bekijken.",
   "replay.loading": "Replay laden…",
   "replay.notWatchable":

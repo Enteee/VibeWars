@@ -116,12 +116,15 @@ export interface Following {
   settle(players: readonly PlayerSnapshot[]): void;
   /** Tab and Shift-Tab, as `nextFollowed`. */
   next(players: readonly PlayerSnapshot[], step: 1 | -1): void;
+  /** Follows `id` from now on: a replay's click on a body or a party row (#6135). */
+  set(id: string): void;
 }
 
 /**
  * Follows `openOn`, a replay's own player (#6133), whenever they are
  * seated: that may be after others, and again after a rejoin. While they are
- * not, and with none, team 0's first seat. Once Tab picks, it is the pick.
+ * not, and with none, team 0's first seat. Once Tab or a click picks, it is
+ * the pick.
  */
 export function createFollowing(openOn?: string): Following {
   let wanted = openOn;
@@ -143,6 +146,10 @@ export function createFollowing(openOn?: string): Following {
         current = next;
         wanted = undefined;
       }
+    },
+    set(id) {
+      current = id;
+      wanted = undefined;
     },
   };
 }

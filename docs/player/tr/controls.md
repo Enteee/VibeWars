@@ -105,6 +105,8 @@ Telefonda veya tablette, maçta ve eğitim alanında:
 - **[** ve **]** daha yavaş ve daha hızlı oynatır.
 - **Home** başa döner.
 - **Tab** sonraki oyuncuyu, **Shift + Tab** öncekini izler.
+- Bir oyuncuyu izlemek için ona ya da grup penceresindeki satırına **tıkla** veya dokun. Beceri çubuğu, yeniden dolanlarla birlikte, zaman çizelgesinin üstündedir.
+- **V** kamerayı serbest bırakır: istediğin yere bakmak için sağ fare tuşuyla ya da parmağınla sürükle. Yeniden **V** ya da birini izlemek onu geri getirir.
 
 ## Üst çubuk
 

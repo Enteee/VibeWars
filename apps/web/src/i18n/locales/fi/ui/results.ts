@@ -93,6 +93,8 @@ export default {
   "replay.cutShort": "Tämä tallenne loppuu kesken: pelaaja lähetti enemmän kuin siihen mahtuu.",
   "replay.diedAt": "{name} kuoli, {time}",
   "replay.error": "Tätä uusintaa ei voitu toistaa.",
+  "replay.following": "Seurataan: {name}",
+  "replay.freeCamera": "Vapaa kamera",
   "replay.inQueue": "Poistu jonosta katsoaksesi uusinnan.",
   "replay.loading": "Ladataan uusintaa…",
   "replay.notWatchable":

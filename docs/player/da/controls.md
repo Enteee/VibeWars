@@ -102,6 +102,8 @@ Mens du [ser en af dine kampe igen](modes.md#kampregistreringer):
 - **[** og **]** afspiller den langsommere og hurtigere.
 - **Home** går tilbage til starten.
 - **Tab** følger den næste spiller, **Shift + Tab** den forrige.
+- **Klik** eller tryk på en spiller, eller på spillerens række i gruppevinduet, for at følge vedkommende. Spillerens evnebjælke, med det der genoplades, er over tidslinjen.
+- **V** frigør kameraet: træk med højre museknap eller en finger for at se hvor som helst. **V** igen, eller at følge nogen, bringer det tilbage.
 
 ## Topbjælken
 

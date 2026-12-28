@@ -9,9 +9,11 @@ import {
   VIEW_STEPS,
   createCameraRig,
   dropPan,
+  leash,
   panBy,
   releasePan,
   stepCamera,
+  unleash,
   wheelNotch,
   type CameraView,
   type Cover,
@@ -68,8 +70,13 @@ export interface FollowCamera {
    * `Default`, and the view snaps there with no glide.
    */
   restart(arena: Size): void;
-  /** The match jumped to another time (#6134): the view snaps to the body, its zoom kept. */
+  /** The match jumped to another time (#6134): the view snaps to the body, its zoom kept; a free one stays. */
   snap(): void;
+  /**
+   * `false` frees the camera (#6135): a pan takes the view anywhere, and
+   * it stays there. `true` brings it back to the body of the next frame.
+   */
+  setLeashed(leashed: boolean): void;
   /** What it shows as of the last frame, or nothing before the first. */
   look(): CameraLook | undefined;
   /** What the HUD covers from now on, kept clear by the edge markers; none until this is called. */
@@ -88,6 +95,8 @@ export function attachFollowCamera(
   let cover = NO_COVER;
   let teleportReadyAt: number | undefined;
   let shown: CameraView | undefined;
+  /** Back on the leash with the next frame, which knows whose. */
+  let leashing = false;
   viewport.setArenaBounds(arena.width, arena.height);
   const offWheel = viewport.onWheelNotch((direction) => {
     rig = wheelNotch(rig, direction);
@@ -156,10 +165,19 @@ export function attachFollowCamera(
       if (self === undefined) {
         return;
       }
-      if (self.dead) {
+      if (leashing) {
+        leashing = false;
+        rig = leash(rig, self);
+        teleportReadyAt = undefined;
+      }
+      if (self.dead && rig.leashed) {
         rig = dropPan(rig);
       }
-      if (teleportReadyAt !== undefined && self.teleportReadyAt !== teleportReadyAt) {
+      if (
+        rig.leashed &&
+        teleportReadyAt !== undefined &&
+        self.teleportReadyAt !== teleportReadyAt
+      ) {
         rig = { ...rig, last: undefined };
       }
       teleportReadyAt = self.teleportReadyAt;
@@ -197,11 +215,21 @@ export function attachFollowCamera(
     restart(next) {
       viewport.setArenaBounds(next.width, next.height);
       rig = createCameraRig();
+      leashing = false;
       teleportReadyAt = undefined;
     },
     snap() {
+      if (!rig.leashed) {
+        return;
+      }
       rig = { ...dropPan(rig), last: undefined };
       teleportReadyAt = undefined;
+    },
+    setLeashed(leashed) {
+      leashing = leashed && !rig.leashed;
+      if (!leashed) {
+        rig = unleash(rig);
+      }
     },
     setCover(next) {
       cover = next;
