@@ -19,7 +19,7 @@
 
 import { WORKDAY, clock, isProposalId, proposalName } from "./reboot.mjs";
 import { deletingLine, formatBranchProposal } from "./hub-branch-proposal.mjs";
-import { isSleepId } from "./hub-sleep.mjs";
+import { IDLE_CANCEL_HOLD, isSleepId } from "./hub-sleep.mjs";
 import { roleOf } from "./staff.mjs";
 
 /**
@@ -1209,7 +1209,10 @@ export function parseProposalNotice(raw) {
  */
 export function formatSleepPlan(plan, closed = null) {
   const at = (/** @type {number} */ seconds) => clock(seconds * 1000);
-  const text = `💤 Sleeping at ${at(plan.sleepAt)}, waking at ${at(plan.wakeAt)} for the reset at ${at(plan.reset)}`;
+  const text =
+    plan.reason === "idle"
+      ? `Board empty since ${at(plan.since)}: hibernating at ${at(plan.sleepAt)}, waking ${at(plan.wakeAt)} to check for work.`
+      : `💤 Sleeping at ${at(plan.sleepAt)}, waking at ${at(plan.wakeAt)} for the reset at ${at(plan.reset)}`;
   if (closed === null) {
     return {
       text,
@@ -1315,7 +1318,7 @@ export function parseSleepNotice(raw) {
  *   paced: Omit<Queued, "topicId">[],
  *   answered: { n: number, question: Question } | null,
  *   decision: { id: string, decision: "approve" | "reject" } | null,
- *   sleepCancel?: { id: string, reset: number },
+ *   sleepCancel?: import("./hub-sleep.mjs").SleepCancel,
  *   branchDecision?: { id: string, decision: "approve" | "reject" },
  * } | null} `null` when the update is not for the Operator topic
  */
@@ -1443,7 +1446,10 @@ export function routeAnswer(raw, store, context) {
       return {
         ...none,
         immediate: [ack(undefined)],
-        sleepCancel: { id: plan.plan.id, reset: plan.plan.reset },
+        sleepCancel: {
+          reset: plan.plan.reset,
+          until: plan.plan.reset ?? Math.floor(context.now / 1000) + IDLE_CANCEL_HOLD,
+        },
       };
     }
     const data = typeof query.data === "string" ? /^q:(\d+):(\d+)$/.exec(query.data) : null;

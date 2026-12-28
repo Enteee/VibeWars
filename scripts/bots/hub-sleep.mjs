@@ -1,12 +1,16 @@
 /**
  * Hibernating the company host while every agent waits out Claude's usage
- * limit (#2794): the decision hubd acts on, and the shapes it reads.
+ * limit (#2794), or while there is no work (#6152, ADR-0072): the decisions
+ * hubd acts on, and the shapes it reads.
  *
  * An agent's loop holds `<state>/limit-pause` for as long as its limit pause
  * lasts, with the wall-clock reset in it; that file and not `limited-until`
  * or `usage-limit.json`, which outlive the limit. Before sleeping hubd
  * writes `sleep-plan.json`, the sidecar posts it with a Cancel button, and a
  * press comes back as `link/sleep-cancel.json`.
+ *
+ * With no work hubd keeps `idle-cycle.json`, which holds the agents' timers
+ * and the nudges, and sleeps `IDLE_WAKE` at a time to look for work.
  *
  * Pure functions only, so the decisions are tested without a machine to
  * hibernate.

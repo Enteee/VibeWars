@@ -386,7 +386,7 @@ export function hasWaking(dir, employee) {
  * every `IDLE_BEAT_MS` after: the heartbeat that says the employee is idle,
  * not down (#4293). With `areas`, only an arrival whose card carries one of
  * them wakes it (#5131); a skipped card stays known, so it never wakes the
- * wait later.
+ * wait later. While `held` (#6152) the time running out starts it again.
  *
  * @param {{
  *   seconds: number,
@@ -394,6 +394,7 @@ export function hasWaking(dir, employee) {
  *   areas?: readonly string[] | null,
  *   mail: () => boolean,
  *   rebooting: () => boolean,
+ *   held: () => boolean,
  *   changes: (since: string | null) => Record<string, unknown> | null,
  *   beat: () => void,
  *   now?: () => number,
@@ -407,12 +408,13 @@ export async function idleWait({
   areas = null,
   mail,
   rebooting,
+  held,
   changes,
   beat,
   now = Date.now,
   pause = sleep,
 }) {
-  const until = now() + limit * 1000;
+  let until = now() + limit * 1000;
   let beaten = Number.NEGATIVE_INFINITY;
   const start = column === null ? null : changes(null);
   let watch =
@@ -444,11 +446,13 @@ export async function idleWait({
         watch = { ...watch, token: String(next.token), known: seen.known };
       }
     }
-    const left = until - now();
-    if (left <= 0) {
-      return { by: "timer" };
+    if (now() >= until) {
+      if (!held()) {
+        return { by: "timer" };
+      }
+      until = now() + limit * 1000;
     }
-    await pause(Math.min(POLL_MS, left));
+    await pause(Math.min(POLL_MS, until - now()));
   }
 }
 
@@ -630,6 +634,7 @@ async function main() {
         areas: WAKE_AREAS[roleOf(employee) ?? ""] ?? null,
         mail: () => hasWaking(dir, employee),
         rebooting: () => fs.existsSync(path.join(root, "reboot.json")),
+        held: () => fs.existsSync(path.join(root, "idle-cycle.json")),
         changes: boardChanges(root),
         beat: () => {
           fs.mkdirSync(path.join(root, "bus", "roster"), { recursive: true });

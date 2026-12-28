@@ -163,14 +163,15 @@ export function parseNudgeClock(json) {
 /**
  * The nudges due now: those whose interval has run since they were last
  * sent. An entry never sent counts from `since`, hubd's start, so the first
- * nudge comes one interval after a (re)start.
+ * nudge comes one interval after a (re)start. In an idle cycle (#6152) none
+ * is; each that fell due meanwhile is due once when it ends.
  *
- * @param {{ now: number, schedule: readonly Nudge[], lastSent: ReadonlyMap<string, number>, since: number }} context
+ * @param {{ now: number, schedule: readonly Nudge[], lastSent: ReadonlyMap<string, number>, since: number, idle: boolean }} context
  * @returns {Nudge[]}
  */
-export function dueNudges({ now, schedule, lastSent, since }) {
+export function dueNudges({ now, schedule, lastSent, since, idle }) {
   return schedule.filter(
-    (nudge) => now - (lastSent.get(nudge.id) ?? since) >= nudge.everyMinutes * 60_000,
+    (nudge) => !idle && now - (lastSent.get(nudge.id) ?? since) >= nudge.everyMinutes * 60_000,
   );
 }
 

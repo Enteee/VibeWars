@@ -115,7 +115,8 @@ import {
   supersededMessage,
   WATCH_CAP_MS,
 } from "./hub-watch.mjs";
-import { SYSTEM, obj } from "./protocol.mjs";
+import { SYSTEM, obj, wakes } from "./protocol.mjs";
+import { unreadOf } from "./unread.mjs";
 import { isTakingComment } from "./context.mjs";
 import { IDLING_FILE, WAKE_CHECK_MS, sentKey, wakeText, wakeTargets } from "./wake-idle.mjs";
 import {
@@ -168,7 +169,10 @@ import {
 } from "./kpi.mjs";
 import { idleWaitsDir, parseWaits, WAITS_FILE } from "./waits.mjs";
 import {
+  IDLE_CANCEL_HOLD,
   hibernateSetting,
+  idleDecision,
+  parseIdleCycle,
   parseLimitPause,
   parseSleepCancel,
   parseSleepPlan,
@@ -330,6 +334,12 @@ const PROPOSAL = path.join(ROOT, "reboot-proposal.json");
 const DECISION = path.join(ROOT, "link", "reboot-decision.json");
 const SLEEP_PLAN = path.join(ROOT, "sleep-plan.json");
 const SLEEP_CANCEL = path.join(ROOT, "link", "sleep-cancel.json");
+/** There while the company has no work (#6152): agent timers and nudges are held. */
+const IDLE_CYCLE = path.join(ROOT, "idle-cycle.json");
+/** When the sidecar last had an answer from Telegram, `{ at }` in unix seconds. */
+const POLLED = path.join(ROOT, "link", "polled.json");
+/** Where the wake time goes. HUBD_SLEEP_REQUEST is for a test, which must not hibernate its host. */
+const SLEEP_REQUEST_FILE = process.env.HUBD_SLEEP_REQUEST ?? SLEEP_REQUEST;
 /** Who is employed (#62): hubd is its only writer. */
 const STAFF = path.join(ROOT, "staff.json");
 /** The heartbeat, `{ ts, inFlight }`: see `heartbeat`. */
@@ -2625,13 +2635,30 @@ function tellSidecar(name, notice) {
   );
 }
 
-/* Hibernating the host while every agent waits on the usage limit (#2794). */
+/* Hibernating the host while every agent waits on the usage limit (#2794), or has no work (#6152). */
 
 /** The reset the last sleep was carried out for: not planned again if it failed. */
 let sleptFor = /** @type {number | null} */ (null);
 /** A sleep was carried out and its wake is yet to be seen. */
 let awaitingWake = false;
 let lastWallClock = Date.now();
+/** When the host last woke, or this hubd started, in unix seconds, not rounded. */
+let wokeAt = Date.now() / 1000;
+/** An idle sleep that could not be asked for is not planned again before this, in unix seconds. */
+let idleHeldUntil = 0;
+/**
+ * What GitHub last said that the board copy does not hold: the open pull
+ * requests the company may see, and its release trackers.
+ *
+ * @type {{ at: number, pulls: number[], trackers: number[] } | null} `at` in ms
+ */
+let idleGitHub = null;
+/** When `readIdleGitHub` last asked, in ms. */
+let idleGitHubAsked = 0;
+/** What GitHub said is asked again after this, in ms: well inside `IDLE_GITHUB_STALE`. */
+const IDLE_GITHUB_TTL_MS = 10 * 60_000;
+/** A read that failed is not tried again sooner, in ms. */
+const IDLE_GITHUB_RETRY_MS = 60_000;
 
 /**
  * @param {string} file
@@ -2685,62 +2712,259 @@ function heldInhibitors() {
 }
 
 /**
- * Decide about hibernating, and act on it: announce a plan, drop one that
- * no longer holds, or hand the wake time to the root oneshot.
+ * Decide about hibernating, and act on it. The usage limit goes first: the
+ * empty board (#6152) counts only while the limit has nothing to say.
  *
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function considerSleep() {
+async function considerSleep() {
   try {
     const cfg = company();
     const plan = parseSleepPlan(readJsonFile(SLEEP_PLAN));
     if (cfg.hibernate === null && plan === null) {
+      fs.rmSync(IDLE_CYCLE, { force: true });
       return;
     }
-    const now = Math.floor(Date.now() / 1000);
     const cancel = parseSleepCancel(readJsonFile(SLEEP_CANCEL));
-    if (cancel !== null && cancel.reset < now) {
+    if (cancel !== null && cancel.until < Date.now() / 1000) {
       fs.rmSync(SLEEP_CANCEL, { force: true });
     }
-    const pauses = limitPauses();
-    const decision = sleepDecision({
-      now,
-      hibernate: cfg.hibernate,
-      pauses,
-      runnersBusy: runnersBusy(cfg.maxRunners),
-      rebootPending: readReboot() !== null || readProposal() !== null,
-      inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : 0,
-      cancel,
-      sleptFor,
-      plan,
-    });
-    if (decision.kind === "plan") {
-      const id = randomBytes(16).toString("hex");
-      const { sleepAt, wakeAt, reset } = decision;
-      writeAtomic(SLEEP_PLAN, JSON.stringify({ id, sleepAt, wakeAt, reset }));
-      tellSidecar("sleep-plan", { sleepPlan: id });
-    } else if (plan !== null && decision.kind === "abandon") {
-      closeSleepPlan(
-        plan,
-        decision.reason === "cancelled" ? "cancelled" : "abandoned",
-        decision.reason,
-      );
-    } else if (plan !== null && decision.kind === "sleep") {
-      try {
-        writeAtomic(SLEEP_REQUEST, `${String(decision.wakeAt)}\n`);
-      } catch (error) {
-        sleptFor = plan.reset;
-        const why = error instanceof Error ? error.message : "failed";
-        closeSleepPlan(plan, "abandoned", `could not ask for it (${why})`);
-        return;
-      }
-      sleptFor = plan.reset;
-      awaitingWake = true;
-      closeSleepPlan(plan, "slept", "");
+    if (considerLimitSleep(cfg, plan, cancel)) {
+      fs.rmSync(IDLE_CYCLE, { force: true });
+    } else {
+      await considerIdleSleep(cfg, plan?.reason === "idle" ? plan : null, cancel);
     }
   } catch (error) {
     console.error(`hubd: sleep: ${error instanceof Error ? error.message : "failed"}`);
   }
+}
+
+/**
+ * Announce a plan for a usage limit, drop one that no longer holds, or hand
+ * the wake time to the root oneshot.
+ *
+ * @param {ReturnType<typeof company>} cfg
+ * @param {import("./hub-sleep.mjs").SleepPlan | null} open the open plan, whatever its reason
+ * @param {import("./hub-sleep.mjs").SleepCancel | null} cancel
+ * @returns {boolean} whether the limit has a plan, or had one until now
+ */
+function considerLimitSleep(cfg, open, cancel) {
+  const plan = open?.reason === "limit" ? open : null;
+  const now = Math.floor(Date.now() / 1000);
+  const pauses = limitPauses();
+  const decision = sleepDecision({
+    now,
+    hibernate: cfg.hibernate,
+    pauses,
+    runnersBusy: runnersBusy(cfg.maxRunners),
+    rebootPending: readReboot() !== null || readProposal() !== null,
+    inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : 0,
+    cancel,
+    sleptFor,
+    plan,
+  });
+  if (decision.kind === "plan") {
+    // Before the new one is announced: the sidecar holds one plan's message.
+    if (open !== null) {
+      closeSleepPlan(open, "abandoned", "the reason changed");
+    }
+    const id = randomBytes(16).toString("hex");
+    const { sleepAt, wakeAt, reset } = decision;
+    writeSleepPlan({ id, reason: "limit", sleepAt, wakeAt, reset });
+  } else if (plan !== null && decision.kind === "abandon") {
+    closeSleepPlan(
+      plan,
+      decision.reason === "cancelled" ? "cancelled" : "abandoned",
+      decision.reason,
+    );
+  } else if (plan !== null && decision.kind === "sleep") {
+    try {
+      writeAtomic(SLEEP_REQUEST_FILE, `${String(decision.wakeAt)}\n`);
+    } catch (error) {
+      sleptFor = plan.reset;
+      const why = error instanceof Error ? error.message : "failed";
+      closeSleepPlan(plan, "abandoned", `could not ask for it (${why})`);
+      return true;
+    }
+    sleptFor = plan.reset;
+    awaitingWake = true;
+    closeSleepPlan(plan, "slept", "");
+  }
+  return plan !== null || decision.kind !== "none";
+}
+
+/**
+ * The same for a company with no work (#6152), and keep `idle-cycle.json`,
+ * which holds the agents' timers and the nudges for as long as there is none.
+ *
+ * @param {ReturnType<typeof company>} cfg
+ * @param {import("./hub-sleep.mjs").IdlePlan | null} plan
+ * @param {import("./hub-sleep.mjs").SleepCancel | null} cancel
+ * @returns {Promise<void>}
+ */
+async function considerIdleSleep(cfg, plan, cancel) {
+  const cycle = parseIdleCycle(readJsonFile(IDLE_CYCLE));
+  const hold = idleHeldUntil > Date.now() / 1000 ? { reset: null, until: idleHeldUntil } : cancel;
+  const agents = idleAgents();
+  // An agent that is down hides no card once the host has slept: its nudges
+  // and timer are held, so only this read finds the work.
+  const quiet = agents.every(
+    ({ state, mail }) =>
+      !mail && (state === "idle" || (state === "down" && typeof cycle?.sleptAt === "number")),
+  );
+  const cancelled = hold !== null && hold.reset === null;
+  if (cfg.hibernate !== null && quiet && !cancelled) {
+    const due = plan !== null && Date.now() / 1000 >= plan.sleepAt ? plan.sleepAt : 0;
+    await readIdleGitHub(cfg, Math.max(wokeAt, due) * 1000);
+  }
+  /** @type {import("./hub-sleep.mjs").IdleInput} */
+  const input = {
+    now: Math.floor(Date.now() / 1000),
+    hibernate: cfg.hibernate !== null,
+    agents,
+    cards: idleCards(cfg),
+    pulls: idleGitHub?.pulls ?? [],
+    githubAt: Math.min(board?.sweptAt ?? 0, idleGitHub?.at ?? 0) / 1000,
+    polledAt: Number(obj(readJsonFile(POLLED)).at ?? 0),
+    wokeAt,
+    runnersBusy: runnersBusy(cfg.maxRunners),
+    rebootPending: readReboot() !== null || readProposal() !== null,
+    inhibitors: 0,
+    cancel: hold,
+    cycle,
+    plan,
+  };
+  let decision = idleDecision(input);
+  if (decision.cycle !== null) {
+    decision = idleDecision({ ...input, inhibitors: heldInhibitors() });
+  }
+  // Before the request: agents look at it the moment their timers run out,
+  // which is at the wake.
+  if (decision.cycle === null) {
+    fs.rmSync(IDLE_CYCLE, { force: true });
+  } else if (JSON.stringify(decision.cycle) !== JSON.stringify(cycle)) {
+    writeAtomic(IDLE_CYCLE, JSON.stringify(decision.cycle));
+  }
+  if (decision.work !== null && typeof cycle?.sleptAt === "number" && wokeAt > cycle.sleptAt) {
+    tellSidecar("idle-woke", {
+      operatorNotice: `Woke ${clock(wokeAt * 1000)}: work found (${decision.work})`,
+    });
+  }
+  if (decision.kind === "plan") {
+    const { sleepAt, wakeAt, since } = decision;
+    const id = randomBytes(16).toString("hex");
+    writeSleepPlan({ id, reason: "idle", sleepAt, wakeAt, reset: null, since });
+  } else if (plan !== null && decision.kind === "abandon") {
+    const cancelledNow = decision.reason === "cancelled";
+    closeSleepPlan(plan, cancelledNow ? "cancelled" : "abandoned", decision.reason);
+  } else if (plan !== null && decision.kind === "sleep") {
+    try {
+      writeAtomic(SLEEP_REQUEST_FILE, `${String(decision.wakeAt)}\n`);
+    } catch (error) {
+      idleHeldUntil = input.now + IDLE_CANCEL_HOLD;
+      fs.rmSync(IDLE_CYCLE, { force: true });
+      const why = error instanceof Error ? error.message : "failed";
+      closeSleepPlan(plan, "abandoned", `could not ask for it (${why})`);
+      return;
+    }
+    closeSleepPlan(plan, "slept", "");
+  }
+}
+
+/**
+ * Every employee as `idleDecision` wants it. An idle one has both its
+ * `idling` file and an idle roster entry: a `tg wait` inside a turn has only
+ * the latter.
+ *
+ * @returns {import("./hub-sleep.mjs").IdleInput["agents"]}
+ */
+function idleAgents() {
+  const staff = readStaffFile(ROOT);
+  const { live, idle } = readPresence(ROOT, staff, Date.now());
+  const bus = path.join(ROOT, "bus");
+  return Object.entries(staff?.employees ?? {}).map(([employee, { role, state: hired }]) => {
+    const since = idlingSince(employee);
+    /** @type {import("./hub-sleep.mjs").IdleInput["agents"][number]["state"]} */
+    let state = "working";
+    if (hired === "firing") {
+      state = "firing";
+    } else if (!live.has(employee)) {
+      state = "down";
+    } else if (idle.has(employee) && since !== null) {
+      state = "idle";
+    }
+    return {
+      employee,
+      role,
+      state,
+      since: Math.floor((since ?? 0) / 1000),
+      mail: unreadOf(bus, employee).some((line) => wakes(line, employee)),
+    };
+  });
+}
+
+/**
+ * The board copy as `idleDecision` wants it: a release tracker in Backlog
+ * waits for its release, and is no work.
+ *
+ * @param {ReturnType<typeof company>} cfg
+ * @returns {import("./hub-sleep.mjs").IdleInput["cards"]}
+ */
+function idleCards(cfg) {
+  return (board?.cards ?? []).flatMap(({ item }) => {
+    const number = itemNumber(item, cfg.repo);
+    const column = typeof item.status === "string" ? item.status : "";
+    const tracker = number !== null && idleGitHub?.trackers.includes(number) === true;
+    return column === "Backlog" && tracker ? [] : [{ number, column }];
+  });
+}
+
+/**
+ * Read the board, the open pull requests and the release trackers again, if
+ * what is known is from before `after` or has grown old. What cannot be read
+ * leaves the old answer, with its old time.
+ *
+ * @param {ReturnType<typeof company>} cfg
+ * @param {number} after in ms
+ * @returns {Promise<void>}
+ */
+async function readIdleGitHub(cfg, after) {
+  const asked = Date.now();
+  const oldest = Math.max(after, asked - IDLE_GITHUB_TTL_MS);
+  if (
+    asked < limitedUntil ||
+    (idleGitHubAsked >= after && asked - idleGitHubAsked < IDLE_GITHUB_RETRY_MS) ||
+    (idleGitHub !== null && Math.min(idleGitHub.at, board?.sweptAt ?? 0) >= oldest)
+  ) {
+    return;
+  }
+  idleGitHubAsked = asked;
+  await freshBoard(cfg, oldest);
+  const seen = await viewer(cfg);
+  const pulls = await openPulls(cfg);
+  const trackers = await openTrackings(cfg);
+  if (seen === null || pulls === undefined || trackers === null) {
+    return;
+  }
+  idleGitHub = {
+    at: asked,
+    pulls: pulls.flatMap((row) => {
+      const pull = obj(row);
+      const number = Number(pull.number);
+      const author = { login: String(obj(pull.user).login) };
+      return isVisible({ number, url: String(pull.html_url), author }, seen) ? [number] : [];
+    }),
+    trackers: trackers.map((tracker) => tracker.number),
+  };
+}
+
+/**
+ * @param {import("./hub-sleep.mjs").SleepPlan} plan
+ * @returns {void}
+ */
+function writeSleepPlan(plan) {
+  writeAtomic(SLEEP_PLAN, JSON.stringify(plan));
+  tellSidecar("sleep-plan", { sleepPlan: plan.id });
 }
 
 /**
@@ -2754,9 +2978,12 @@ function closeSleepPlan(plan, outcome, note) {
   tellSidecar("sleep-closed", { sleepClosed: plan.id, outcome, note });
 }
 
-/** Say once that the host is back, after a sleep this hubd carried out. */
+/** Note a wake, and say once that the host is back after a usage limit's sleep. */
 function noticeWake() {
   const now = Date.now();
+  if (wallClockJumped(lastWallClock, now)) {
+    wokeAt = now / 1000;
+  }
   if (awaitingWake && sleptFor !== null && !wallClockJumped(lastWallClock, now)) {
     // The reset came with no wake seen: the machine never went down.
     awaitingWake = now < sleptFor * 1000;
@@ -2886,10 +3113,12 @@ function loadBoard(cfg) {
  * unreachable or the budget is gone, the last copy is served.
  *
  * @param {ReturnType<typeof company>} cfg
+ * @param {number} [after] a sweep from before this is due too, in ms
  * @returns {Promise<import("./hub-board.mjs").BoardState | null>}
  */
-async function freshBoard(cfg) {
-  if (needsSweep(board, Date.now()) && Date.now() >= limitedUntil) {
+async function freshBoard(cfg, after = 0) {
+  const due = needsSweep(board, Date.now()) || (board !== null && board.sweptAt < after);
+  if (due && Date.now() >= limitedUntil) {
     const items = await boardListing(cfg);
     if (items !== null) {
       const epoch = `${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`;
@@ -3496,6 +3725,7 @@ function serveLoad(cfg) {
     usage: readUsage(usage, now, null)?.summary ?? null,
     kpis: lastSnapshot,
     disk: readDiskReport(),
+    idleCycle: parseIdleCycle(readJsonFile(IDLE_CYCLE)),
   });
   return { code: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
 }
@@ -6163,7 +6393,7 @@ function noteClaim(employee, selector) {
  */
 function sendWakes() {
   const now = Date.now();
-  if (board === null || fs.existsSync(REBOOT)) {
+  if (board === null || fs.existsSync(REBOOT) || fs.existsSync(IDLE_CYCLE)) {
     return;
   }
   const repo = company().repo;
@@ -6185,13 +6415,9 @@ function sendWakes() {
   /** @type {Map<string, number>} */
   const idle = new Map();
   for (const employee of staffed.keys()) {
-    try {
-      const since = Number(fs.readFileSync(path.join(ROOT, "bus", employee, IDLING_FILE), "utf8"));
-      if (Number.isFinite(since)) {
-        idle.set(employee, since);
-      }
-    } catch {
-      // not idle
+    const since = idlingSince(employee);
+    if (since !== null) {
+      idle.set(employee, since);
     }
   }
   for (const target of wakeTargets({ cards, staff: staffed, idle, claims, sent: wokenFor, now })) {
@@ -6204,6 +6430,19 @@ function sendWakes() {
 }
 
 /**
+ * @param {string} employee
+ * @returns {number | null} when it went idle, in ms; `null` while it is not
+ */
+function idlingSince(employee) {
+  try {
+    const since = Number(fs.readFileSync(path.join(ROOT, "bus", employee, IDLING_FILE), "utf8"));
+    return Number.isFinite(since) ? since : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Send the nudges that are due (#537). link decides per employee whether one
  * is still unread; hubd only keeps the clock.
  *
@@ -6212,7 +6451,14 @@ function sendWakes() {
 function sendNudges() {
   const schedule = [...readSchedule(), ...ownNudges(ownSchedules)];
   const now = Date.now();
-  for (const nudge of dueNudges({ now, schedule, lastSent: nudgesSent, since: nudgesSince })) {
+  const idle = fs.existsSync(IDLE_CYCLE);
+  for (const nudge of dueNudges({
+    now,
+    schedule,
+    lastSent: nudgesSent,
+    since: nudgesSince,
+    idle,
+  })) {
     nudgesSent.set(nudge.id, now);
     tellCompany(`nudge-${nudge.id}`, nudge.text, { to: nudge.to, nudge: nudge.id });
     writeNudges();
@@ -6674,7 +6920,7 @@ async function main() {
       lastNudgeCheck = Date.now();
       sendNudges();
       relayRunnersAlert();
-      considerSleep();
+      await considerSleep();
     }
     if (Date.now() - lastWakeCheck > WAKE_CHECK_MS) {
       lastWakeCheck = Date.now();

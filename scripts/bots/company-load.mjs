@@ -29,6 +29,7 @@ const STATE_TEXT = { turn: "in turn", between: "between", limited: "usage limit"
  * @property {import("./claude-usage.mjs").UsageSummary | null} usage null with no usage logs
  * @property {import("./kpi.mjs").Kpis | null} kpis hubd's last KPI snapshot, null before its first
  * @property {import("./disk-report.mjs").DiskReport | null} disk the last `clean.mjs` report, null with none
+ * @property {import("./hub-sleep.mjs").IdleCycle | null} idleCycle null while the company has work (#6152)
  */
 
 /**
@@ -171,6 +172,18 @@ function activity(id, facts, staff) {
 }
 
 /**
+ * The idle cycle, once the host has slept in it: before that no check is set.
+ *
+ * @param {LoadFacts["idleCycle"]} cycle
+ * @returns {string[]}
+ */
+function idleLine(cycle) {
+  return typeof cycle?.wakeAt !== "number"
+    ? []
+    : [`idle cycle since ${hhmm(cycle.since * 1000)}, next check ${hhmm(cycle.wakeAt * 1000)}`];
+}
+
+/**
  * The `company load` table, one string per line.
  *
  * @param {LoadFacts} facts
@@ -218,5 +231,6 @@ export function loadLines(facts) {
     ...(usage === null ? ["tokens  unknown (no usage logs)"] : []),
     ...ciLines(facts.kpis),
     diskLine(facts.disk, facts.now),
+    ...idleLine(facts.idleCycle),
   ].map(visible);
 }

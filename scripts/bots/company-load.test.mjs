@@ -66,6 +66,7 @@ const facts = () => ({
   },
   kpis: null,
   disk: null,
+  idleCycle: null,
 });
 
 /** @type {import("./kpi.mjs").JobStats} */
@@ -90,6 +91,16 @@ describe("loadLines (#747)", () => {
     expect(loadLines({ ...facts(), disk }).at(-1)).toBe(
       "disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120G · cleaned 6.3G 2h00m ago",
     );
+  });
+
+  it("says since when the company idles and when it is next checked, once the host slept (#6152)", () => {
+    const at = (/** @type {number} */ minutes) => (NOW + minutes * MIN) / 1000;
+    const slept = { since: at(-60), sleptAt: at(-25), wakeAt: at(335) };
+    expect(loadLines({ ...facts(), idleCycle: slept }).at(-1)).toBe(
+      "idle cycle since 22:10, next check 04:45",
+    );
+    const waiting = { since: at(-5), sleptAt: null, wakeAt: null };
+    expect(loadLines({ ...facts(), idleCycle: waiting })).toEqual(loadLines(facts()));
   });
 
   it("prints the board's queues, each employee's activity and each role's tokens", () => {

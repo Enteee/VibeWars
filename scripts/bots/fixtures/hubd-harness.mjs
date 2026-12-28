@@ -173,13 +173,16 @@ fs.writeFileSync(path.join(state, "remaining"), String(remaining - 1));
 if (group === "api" && sub === "graphql" && argv.some((word) => word.includes("node(id: $project)"))) {
   const later = argv.includes("cursor=c1");
   const issue = later ? 10 : 8;
+  // Both cards are in Ready, or in the column a test planted (#6152).
+  const column = path.join(state, "board-column");
+  const status = { name: fs.existsSync(column) ? fs.readFileSync(column, "utf8") : "Ready" };
   const resetAt = new Date(Number(fs.readFileSync(path.join(state, "reset"), "utf8")) * 1000).toISOString();
   console.log(JSON.stringify({ data: {
     rateLimit: { cost: 1, remaining: remaining - 1, resetAt },
     node: { items: {
       totalCount: 2,
       pageInfo: { hasNextPage: !later, endCursor: later ? null : "c1" },
-      nodes: [{ id: "PVTI_" + issue, status: { name: "Ready" }, content: { __typename: "Issue", number: issue, title: "item " + issue, url: "https://github.com/Enteee/VibeWars/issues/" + issue, repository: { nameWithOwner: "Enteee/VibeWars" } } }],
+      nodes: [{ id: "PVTI_" + issue, status, content: { __typename: "Issue", number: issue, title: "item " + issue, url: "https://github.com/Enteee/VibeWars/issues/" + issue, repository: { nameWithOwner: "Enteee/VibeWars" } } }],
     } },
   } }));
   process.exit(0);

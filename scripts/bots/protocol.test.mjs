@@ -32,6 +32,7 @@ import {
   deliverSystem,
   formatMirror,
   formatProposal,
+  formatSleepPlan,
   formatQuestion,
   inboxesOf,
   parseQuestions,
@@ -1042,6 +1043,31 @@ const PROPOSAL = {
   },
 };
 
+describe("formatSleepPlan (#6152)", () => {
+  it("says since when the board is empty, with the Cancel button", () => {
+    const at = (/** @type {number} */ hour, /** @type {number} */ minute) =>
+      new Date(2026, 11, 28, hour, minute).getTime() / 1000;
+    const id = "c".repeat(32);
+    const plan = {
+      id,
+      reason: /** @type {const} */ ("idle"),
+      since: at(9, 5),
+      sleepAt: at(9, 40),
+      wakeAt: at(15, 40),
+      reset: null,
+    };
+    const text = "Board empty since 09:05: hibernating at 09:40, waking 15:40 to check for work.";
+    expect(formatSleepPlan(plan)).toEqual({
+      text,
+      entities: [],
+      replyMarkup: { inline_keyboard: [[{ text: "Cancel", callback_data: `s:${id}:cancel` }]] },
+    });
+    expect(formatSleepPlan(plan, { outcome: "cancelled", note: "", at: 0 }).text).toBe(
+      `${text}\nSleep cancelled`,
+    );
+  });
+});
+
 describe("formatProposal", () => {
   it("shows why, onto what, what it loads, and two buttons bound to the proposal", () => {
     const posted = formatProposal(PROPOSAL);
@@ -1406,12 +1432,25 @@ describe("routeAnswer", () => {
     });
 
     it("turns the operator's tap on Cancel into a cancel for that reset (#2794)", () => {
-      const plan = { id: "b".repeat(32), sleepAt: 1, wakeAt: 2, reset: 3 };
+      const plan = {
+        id: "b".repeat(32),
+        reason: /** @type {const} */ ("limit"),
+        sleepAt: 1,
+        wakeAt: 2,
+        reset: 3,
+      };
       const open = { ...withOpen, sleepPlan: { plan, messageId: PROPOSAL_MESSAGE } };
       const data = `s:${plan.id}:cancel`;
       expect(routeAnswer(press(data), store(false), open)?.sleepCancel).toEqual({
-        id: plan.id,
         reset: 3,
+        until: 3,
+      });
+      // An idle sleep has no reset: its cancel holds for 6 h (#6152).
+      const idle = { ...plan, reason: /** @type {const} */ ("idle"), reset: null, since: 0 };
+      const idling = { ...open, sleepPlan: { plan: idle, messageId: PROPOSAL_MESSAGE } };
+      expect(routeAnswer(press(data), store(false), idling)?.sleepCancel).toEqual({
+        reset: null,
+        until: Math.floor(open.now / 1000) + 6 * 60 * 60,
       });
       for (const update of [
         press(data, { messageId: 999 }),
