@@ -272,6 +272,7 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     await leaveMatch(guest);
     const endLine = host.locator(".hud-end-line");
     const watch = endLine.getByRole("button", { name: en["replay.watch"], exact: true });
+    const now = endLine.getByRole("button", { name: en["queue.now"], exact: true });
     await expect(watch).toBeVisible();
     await guest.close();
 
@@ -309,6 +310,11 @@ test("Watch plays a kept match again, from its end screen and from Matches (#613
     for (const width of [390, 360]) {
       await host.setViewportSize({ width, height: 740 });
       await expect(expectEndClearsChat).toPass({ timeout: 20_000 });
+      // The compass is gone, so both buttons take the click (#6144).
+      await expect(host.locator(".compass")).toHaveCSS("visibility", "hidden");
+      for (const button of [now, watch]) {
+        await button.click({ trial: true });
+      }
     }
     await host.setViewportSize({ width: 740, height: 360 });
     await expect(expectEndBesideChat).toPass({ timeout: 20_000 });
