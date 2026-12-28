@@ -72,7 +72,7 @@ in
     # scripts/music-stress.mjs (#519): Firefox is the browser that crackles,
     # and its Playwright build only talks to the Playwright release it was
     # made for, so package.json pins @playwright/test to nixpkgs' version
-    # (1.63.0). Firefox only: the e2e suite stays Chromium-only. No browser is
+    # (1.64.1). Firefox only: the e2e suite stays Chromium-only. No browser is
     # ever downloaded at runtime. PulseAudio gives both browsers a null sink,
     # so they render to a real-time stream (`music-stress.mjs --pulse`).
     playwrightFirefox
