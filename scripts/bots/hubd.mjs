@@ -2725,18 +2725,23 @@ async function considerSleep() {
       fs.rmSync(IDLE_CYCLE, { force: true });
       return;
     }
-    const cancel = parseSleepCancel(readJsonFile(SLEEP_CANCEL));
+    const cancel = readSleepCancel();
     if (cancel !== null && cancel.until < Date.now() / 1000) {
       fs.rmSync(SLEEP_CANCEL, { force: true });
     }
     if (considerLimitSleep(cfg, plan, cancel)) {
       fs.rmSync(IDLE_CYCLE, { force: true });
     } else {
-      await considerIdleSleep(cfg, plan?.reason === "idle" ? plan : null, cancel);
+      await considerIdleSleep(plan?.reason === "idle" ? plan : null);
     }
   } catch (error) {
     console.error(`hubd: sleep: ${error instanceof Error ? error.message : "failed"}`);
   }
+}
+
+/** @returns {import("./hub-sleep.mjs").SleepCancel | null} */
+function readSleepCancel() {
+  return parseSleepCancel(readJsonFile(SLEEP_CANCEL));
 }
 
 /**
@@ -2797,31 +2802,23 @@ function considerLimitSleep(cfg, open, cancel) {
  * The same for a company with no work (#6152), and keep `idle-cycle.json`,
  * which holds the agents' timers and the nudges for as long as there is none.
  *
- * @param {ReturnType<typeof company>} cfg
  * @param {import("./hub-sleep.mjs").IdlePlan | null} plan
- * @param {import("./hub-sleep.mjs").SleepCancel | null} cancel
  * @returns {Promise<void>}
  */
-async function considerIdleSleep(cfg, plan, cancel) {
+async function considerIdleSleep(plan) {
   const cycle = parseIdleCycle(readJsonFile(IDLE_CYCLE));
-  const hold = idleHeldUntil > Date.now() / 1000 ? { reset: null, until: idleHeldUntil } : cancel;
-  const agents = idleAgents();
-  // An agent that is down hides no card once the host has slept: its nudges
-  // and timer are held, so only this read finds the work.
-  const quiet = agents.every(
-    ({ state, mail }) =>
-      !mail && (state === "idle" || (state === "down" && typeof cycle?.sleptAt === "number")),
-  );
-  const cancelled = hold !== null && hold.reset === null;
-  if (cfg.hibernate !== null && quiet && !cancelled) {
+  if (idleMayAskGitHub(cycle)) {
     const due = plan !== null && Date.now() / 1000 >= plan.sleepAt ? plan.sleepAt : 0;
-    await readIdleGitHub(cfg, Math.max(wokeAt, due) * 1000);
+    await readIdleGitHub(company(), Math.max(wokeAt, due) * 1000);
   }
+  // Read after the wait for GitHub, with no wait from here to the request: a
+  // Cancel or a message that came meanwhile must count.
+  const cfg = company();
   /** @type {import("./hub-sleep.mjs").IdleInput} */
   const input = {
     now: Math.floor(Date.now() / 1000),
     hibernate: cfg.hibernate !== null,
-    agents,
+    agents: idleAgents(),
     cards: idleCards(cfg),
     pulls: idleGitHub?.pulls ?? [],
     githubAt: Math.min(board?.sweptAt ?? 0, idleGitHub?.at ?? 0) / 1000,
@@ -2830,7 +2827,7 @@ async function considerIdleSleep(cfg, plan, cancel) {
     runnersBusy: runnersBusy(cfg.maxRunners),
     rebootPending: readReboot() !== null || readProposal() !== null,
     inhibitors: 0,
-    cancel: hold,
+    cancel: idleHold(),
     cycle,
     plan,
   };
@@ -2869,6 +2866,38 @@ async function considerIdleSleep(cfg, plan, cancel) {
     }
     closeSleepPlan(plan, "slept", "");
   }
+}
+
+/**
+ * What holds idle sleeps off: a failed request, or the operator's cancel.
+ *
+ * @returns {import("./hub-sleep.mjs").SleepCancel | null}
+ */
+function idleHold() {
+  return idleHeldUntil > Date.now() / 1000
+    ? { reset: null, until: idleHeldUntil }
+    : readSleepCancel();
+}
+
+/**
+ * Is only GitHub left to say whether there is work? Decides about asking it,
+ * and nothing else.
+ *
+ * @param {import("./hub-sleep.mjs").IdleCycle | null} cycle
+ * @returns {boolean}
+ */
+function idleMayAskGitHub(cycle) {
+  const hold = idleHold();
+  // An agent that is down hides no card once the host has slept: its nudges
+  // and timer are held, so only this read finds the work.
+  return (
+    company().hibernate !== null &&
+    hold?.reset !== null &&
+    idleAgents().every(
+      ({ state, mail }) =>
+        !mail && (state === "idle" || (state === "down" && typeof cycle?.sleptAt === "number")),
+    )
+  );
 }
 
 /**

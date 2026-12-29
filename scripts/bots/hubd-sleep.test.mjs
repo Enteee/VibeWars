@@ -17,10 +17,11 @@ const now = () => Math.floor(Date.now() / 1000);
  * hubd on a host that may hibernate, every agent idle for hours and
  * Telegram read: only GitHub is left to hold work.
  *
- * @param {{ column: string, files: Record<string, unknown> }} planted the
- *   column of the board's two cards, and more files in the company's root
+ * @param {{ column: string, files: Record<string, unknown>, held?: boolean }} planted
+ *   the column of the board's two cards, more files in the company's root,
+ *   and whether GitHub's pull requests are held back
  */
-async function idleCompany({ column, files }) {
+async function idleCompany({ column, files, held = false }) {
   /** @param {string} root */
   const request = (root) => path.join(root, "..", "sleep-request");
   const hubd = await startHubd(
@@ -29,6 +30,9 @@ async function idleCompany({ column, files }) {
       const dir = path.join(root, "..");
       fs.writeFileSync(path.join(dir, "bin", "systemd-inhibit"), "#!/bin/sh\n", { mode: 0o755 });
       fs.writeFileSync(path.join(dir, "state", "board-column"), column);
+      if (held) {
+        fs.writeFileSync(path.join(dir, "state", "pulls-hold"), "");
+      }
       fs.writeFileSync(
         path.join(root, "company.json"),
         JSON.stringify({
@@ -63,6 +67,24 @@ async function idleCompany({ column, files }) {
     cycle: path.join(hubd.root, "idle-cycle.json"),
     /** What the sidecar was told. */
     told: () => outboxEntries(hubd).map(({ message }) => message),
+  };
+}
+
+/** An idle plan whose warning is over, and its cycle. */
+function due() {
+  const since = now() - IDLE_QUIET - 300;
+  const sleepAt = now() - 1;
+  const plan = {
+    id: "e".repeat(32),
+    reason: "idle",
+    sleepAt,
+    wakeAt: sleepAt + IDLE_WAKE,
+    reset: null,
+    since,
+  };
+  return {
+    plan,
+    files: { "idle-cycle.json": { since, sleptAt: null, wakeAt: null }, "sleep-plan.json": plan },
   };
 }
 
@@ -116,22 +138,8 @@ describe("hubd hibernating on an empty board (#6152)", () => {
   }, 40_000);
 
   it("asks for the sleep when the warning is over, with the cycle written down", async () => {
-    const since = now() - IDLE_QUIET - 300;
-    const plan = {
-      id: "e".repeat(32),
-      reason: "idle",
-      sleepAt: now() - 1,
-      wakeAt: now() - 1 + IDLE_WAKE,
-      reset: null,
-      since,
-    };
-    const at = await idleCompany({
-      column: "Blocked",
-      files: {
-        "idle-cycle.json": { since, sleptAt: null, wakeAt: null },
-        "sleep-plan.json": plan,
-      },
-    });
+    const { plan, files } = due();
+    const at = await idleCompany({ column: "Blocked", files });
 
     await until(
       () => at.told().some((m) => m.sleepClosed === plan.id),
@@ -140,7 +148,54 @@ describe("hubd hibernating on an empty board (#6152)", () => {
     );
     expect(at.told().find((m) => m.sleepClosed === plan.id)?.outcome).toBe("slept");
     expect(fs.readFileSync(at.request, "utf8")).toBe(`${String(plan.wakeAt)}\n`);
-    expect(readJson(at.cycle)).toMatchObject({ since, wakeAt: plan.wakeAt });
+    expect(readJson(at.cycle)).toMatchObject({ since: plan.since, wakeAt: plan.wakeAt });
     expect(Number(readJson(at.cycle).sleptAt)).toBeGreaterThanOrEqual(plan.sleepAt);
   }, 30_000);
+
+  it.each([
+    {
+      came: "a cancel",
+      outcome: "cancelled",
+      file: path.join("link", "sleep-cancel.json"),
+      content: () => ({ reset: null, until: now() + 3600 }),
+    },
+    {
+      came: "a message",
+      outcome: "abandoned",
+      file: path.join("bus", "lead-dev", "inbox.jsonl"),
+      content: () => ({
+        ts: Date.now(),
+        from: "operator",
+        kind: "human",
+        text: "hello",
+        topicId: null,
+        messageId: 1,
+        broadcast: false,
+        nudge: null,
+      }),
+    },
+  ])(
+    "does not sleep over $came that comes while it reads GitHub",
+    async ({ outcome, file, content }) => {
+      const { plan, files } = due();
+      const at = await idleCompany({ column: "Blocked", files, held: true });
+      const state = path.join(at.hubd.root, "..", "state");
+      await until(
+        () => fs.existsSync(path.join(state, "pulls-held")),
+        "the read",
+        () => at.hubd.stderr(),
+      );
+      fs.writeFileSync(path.join(at.hubd.root, file), `${JSON.stringify(content())}\n`);
+      fs.rmSync(path.join(state, "pulls-hold"));
+
+      await until(
+        () => at.told().some((m) => m.sleepClosed === plan.id),
+        "the plan to close",
+        () => at.hubd.stderr(),
+      );
+      expect(at.told().find((m) => m.sleepClosed === plan.id)?.outcome).toBe(outcome);
+      expect(fs.existsSync(at.request)).toBe(false);
+    },
+    30_000,
+  );
 });
