@@ -2965,19 +2965,20 @@ function idleHold() {
  * Is it worth asking GitHub whether there is work? Not while mail or the
  * board copy already says so. A card in Backlog may be a release tracker,
  * which only the read tells apart, and what the copy held before a wake may
- * be gone. Agents in a turn do not matter: the cycle starts without them
+ * be gone. A card counts as work only once the pull requests are read after
+ * the wake too, so a read that failed halfway is asked again. Agents in a turn do not matter: the cycle starts without them
  * (#6154).
  *
  * @returns {boolean}
  */
 function idleMayAskGitHub() {
   const cfg = company();
-  const swept = (board?.sweptAt ?? 0) / 1000;
+  const read = Math.min(board?.sweptAt ?? 0, idleGitHub?.at ?? 0) / 1000;
   return (
     cfg.hibernate !== null &&
     idleHold()?.reset !== null &&
     !idleAgents().some(({ mail }) => mail) &&
-    (swept < wokeAt ||
+    (read < wokeAt ||
       !idleCards(cfg).some(({ column }) => column !== "Backlog" && WORK_COLUMNS.includes(column)))
   );
 }

@@ -135,6 +135,29 @@ describe("hubd hibernating on an empty board (#6152)", () => {
     expect(fs.existsSync(at.plan)).toBe(false);
   }, 30_000);
 
+  it("asks again when the board was read after a wake but the pull requests were not (#6154)", async () => {
+    const at = await idleCompany({
+      column: "Ready",
+      // Not a list: the read of the pull requests fails.
+      files: { "idle-cycle.json": slept(), "../state/pulls.json": {} },
+    });
+    await until(
+      () => at.line().endsWith("blocked: GitHub is not read yet (the pull requests)"),
+      "the failed read",
+      () => at.hubd.stderr(),
+    );
+    expect(fs.existsSync(at.cycle)).toBe(true);
+
+    fs.rmSync(path.join(at.hubd.root, "..", "state", "pulls.json"));
+    // The next read comes a minute after the one that failed.
+    await until(
+      () => !fs.existsSync(at.cycle),
+      "the cycle to end",
+      () => at.hubd.stderr(),
+    );
+    expect(at.told().some((m) => String(m.operatorNotice).includes("card #8"))).toBe(true);
+  }, 120_000);
+
   it("plans the next sleep when there is still no work, and drops it on a cancel", async () => {
     const cycle = slept();
     const at = await idleCompany({ column: "Blocked", files: { "idle-cycle.json": cycle } });

@@ -475,7 +475,6 @@ describe("companyLines", () => {
         target: 2,
         max: 3,
         runners: [{ name: "a", started: 1, busy: true }],
-        sleep: null,
         variable: true,
         reason: "not starting a runner: host memory is short",
         alert: null,
