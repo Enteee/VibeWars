@@ -66,7 +66,7 @@ const facts = () => ({
   },
   kpis: null,
   disk: null,
-  idleCycle: null,
+  sleep: null,
 });
 
 /** @type {import("./kpi.mjs").JobStats} */
@@ -93,14 +93,31 @@ describe("loadLines (#747)", () => {
     );
   });
 
-  it("says since when the company idles and when it is next checked, once the host slept (#6152)", () => {
+  it("says what blocks sleep, or when it comes (#6154)", () => {
     const at = (/** @type {number} */ minutes) => (NOW + minutes * MIN) / 1000;
-    const slept = { since: at(-60), sleptAt: at(-25), wakeAt: at(335) };
-    expect(loadLines({ ...facts(), idleCycle: slept }).at(-1)).toBe(
-      "idle cycle since 22:10, next check 04:45",
+    const cycle = { since: at(-20), waiting: [], settled: {}, sleptAt: null, wakeAt: null };
+    const line = (
+      /** @type {import("./company-load.mjs").SleepFacts["cycle"]} */ current,
+      /** @type {string} */ reason,
+    ) => loadLines({ ...facts(), sleep: { cycle: current, reason } }).at(-1);
+    const quiet = `sleep    quiet since ${hhmm(NOW - 5 * MIN)}`;
+    const settled = { ...cycle, settled: { manager: at(-5) } };
+
+    expect(line(null, "work found (card #6154)")).toBe(
+      "sleep    not counting: work found (card #6154)",
     );
-    const waiting = { since: at(-5), sleptAt: null, wakeAt: null };
-    expect(loadLines({ ...facts(), idleCycle: waiting })).toEqual(loadLines(facts()));
+    expect(line({ ...settled, waiting: ["developer"] }, "waiting for developer")).toBe(
+      `${quiet}, waiting for developer`,
+    );
+    expect(line(settled, "quiet for under 30 minutes")).toBe(
+      `${quiet}, sleeps ${hhmm(NOW + 30 * MIN)}`,
+    );
+    expect(line(settled, "developer is not idle")).toBe(`${quiet}, blocked: developer is not idle`);
+    const slept = { ...cycle, since: at(-60), sleptAt: at(-25), wakeAt: at(335) };
+    expect(line(slept, "already asked for this sleep")).toBe(
+      `idle cycle since ${hhmm(NOW - 60 * MIN)}, next check ${hhmm(NOW + 335 * MIN)}`,
+    );
+    expect(loadLines(facts()).filter((row) => /^(sleep|idle)/.test(row))).toEqual([]);
   });
 
   it("prints the board's queues, each employee's activity and each role's tokens", () => {

@@ -365,6 +365,7 @@ export function boardScreenLines(snapshot, boardColumns, live, nudgeFacts, { row
  * @property {{ line: string, stale: boolean } | null} build the build the company runs, against the checkout; null when the dashboard runs from the checkout (#557)
  * @property {{ file: Record<string, unknown> | null, now: number }} kpi `kpis.json` as read, null when missing or unreadable (#892)
  * @property {{ status: import("./runners-state.mjs").RunnersStatus | null, max: number | null }} runners
+ * @property {string | null} sleep hubd's line about hibernating, null with it off (#6154)
  *   the runner supervisor's status, null before it ran, and the operator's max (#1890)
  */
 
@@ -488,6 +489,7 @@ function staffSection(facts, width) {
       );
       return mine.length === 0 ? paint(row, "2") : row;
     }),
+    ...(facts.sleep === null ? [] : [cut(visible(facts.sleep), width)]),
   ];
 }
 

@@ -432,6 +432,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 30, width: 40 },
     ).map(plain);
@@ -463,6 +464,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners,
+          sleep: null,
         },
         { rows: 40, width: 60 },
       ).map(plain);
@@ -502,6 +504,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       ).find((line) => plain(line).startsWith("hub "));
@@ -527,6 +530,7 @@ describe("companyLines", () => {
           telegram,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -555,6 +559,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 30, width: 72 },
     ).map(plain);
@@ -598,6 +603,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 40, width: 72 },
     ).map(plain);
@@ -659,6 +665,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 40, width: 72 },
     );
@@ -718,6 +725,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width: 120 },
       );
@@ -850,6 +858,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width: 160 },
       );
@@ -960,6 +969,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 4, width: 40 },
     );
@@ -991,6 +1001,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 40, width },
       );
@@ -1175,6 +1186,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: { file, now },
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width },
       );
@@ -1285,6 +1297,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -1341,6 +1354,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows, width },
       ).map(plain);
@@ -1400,6 +1414,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -1444,6 +1459,7 @@ describe("companyLines", () => {
             telegram: telegramUp,
             kpi: noKpi,
             runners: noRunners,
+            sleep: null,
           },
           { rows: 30, width: 200 },
         ).map(plain);
@@ -1470,6 +1486,32 @@ describe("companyLines", () => {
         expect(columnsOf(line)).toBeLessThanOrEqual(30);
       }
     });
+  });
+
+  it("shows hubd's sleep line with the staff, and none with hibernation off (#6154)", () => {
+    const linesOf = (/** @type {string | null} */ sleep) =>
+      companyLines(
+        {
+          roles,
+          live: new Set(["manager"]),
+          idle: new Set(),
+          stale: new Map(),
+          staff: staffFacts({ manager: {} }),
+          budget,
+          hub,
+          reboot: null,
+          build: null,
+          claude: null,
+          telegram: telegramUp,
+          kpi: noKpi,
+          runners: noRunners,
+          sleep,
+        },
+        { rows: 60, width: 60 },
+      ).map(plain);
+    const line = "sleep    not counting: a reboot is pending";
+    expect(linesOf(line)).toContain(line);
+    expect(linesOf(null).filter((row) => row.startsWith("sleep"))).toEqual([]);
   });
 });
 

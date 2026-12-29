@@ -84,13 +84,18 @@ function due() {
   };
   return {
     plan,
-    files: { "idle-cycle.json": { since, sleptAt: null, wakeAt: null }, "sleep-plan.json": plan },
+    files: {
+      "idle-cycle.json": { since, waiting: [], settled: {}, sleptAt: null, wakeAt: null },
+      "sleep-plan.json": plan,
+    },
   };
 }
 
 /** A cycle whose sleep ended before this hubd started. */
 const slept = () => ({
   since: now() - 8 * 3600,
+  waiting: [],
+  settled: {},
   sleptAt: now() - IDLE_WAKE - 60,
   wakeAt: now() - 60,
 });
@@ -136,6 +141,36 @@ describe("hubd hibernating on an empty board (#6152)", () => {
     expect(fs.existsSync(at.cycle)).toBe(false);
     expect(fs.existsSync(at.request)).toBe(false);
   }, 40_000);
+
+  it("logs why it does not sleep once per change, and shows it to the dashboard (#6154)", async () => {
+    const at = await idleCompany({ column: "Ready", files: {} });
+    const shown = path.join(at.hubd.root, "hub", "sleep.json");
+    const reason = "work found (card #8)";
+
+    await until(
+      () => fs.existsSync(shown) && String(readJson(shown).line).includes(reason),
+      "the line",
+      () => at.hubd.stderr(),
+    );
+    const logged = () => at.hubd.stderr().split(`hubd: sleep: ${reason}`).length - 1;
+    const first = fs.statSync(shown).mtimeMs;
+    await new Promise((resolve) => setTimeout(resolve, 12_000));
+    expect(logged()).toBe(1);
+    expect(fs.statSync(shown).mtimeMs).toBe(first);
+  }, 40_000);
+
+  it("keeps the decision of an early return too: hibernation off shows no line (#6154)", async () => {
+    const hubd = await startHubd(5000);
+    const shown = path.join(hubd.root, "hub", "sleep.json");
+
+    await until(
+      () => fs.existsSync(shown),
+      "the line",
+      () => hubd.stderr(),
+    );
+    expect(readJson(shown)).toEqual({ line: null });
+    expect(hubd.stderr()).toContain("hubd: sleep: hibernation is off");
+  }, 30_000);
 
   it("asks for the sleep when the warning is over, with the cycle written down", async () => {
     const { plan, files } = due();

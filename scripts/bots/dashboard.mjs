@@ -309,6 +309,12 @@ function sectionOf(arg) {
 }
 
 /** @returns {import("./dashboard-view.mjs").Budget | null} */
+/** @returns {string | null} hubd's line about hibernating (#6154) */
+function sleepLine() {
+  const line = obj(hubFile("sleep.json")).line;
+  return typeof line === "string" ? line : null;
+}
+
 /**
  * hubd's health, from its heartbeat and its runner's restarts: local files,
  * never a GitHub call (#23).
@@ -416,6 +422,7 @@ function linesOf(section, pane) {
           telegram: telegram(),
           kpi: { file: hubFile("kpis.json"), now },
           runners: readRunners(process.env, company()?.maxRunners ?? null),
+          sleep: sleepLine(),
         },
         pane,
       );

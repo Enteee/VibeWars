@@ -7,6 +7,7 @@
  */
 import { formatCount } from "./claude-usage.mjs";
 import { hhmm, staffNote } from "./dashboard-view.mjs";
+import { IDLE_QUIET, quietSince, SLEEP_WARNING } from "./hub-sleep.mjs";
 import { visible } from "./protocol.mjs";
 
 /** The columns a staffing review weighs; Backlog and Done are not load. */
@@ -29,7 +30,7 @@ const STATE_TEXT = { turn: "in turn", between: "between", limited: "usage limit"
  * @property {import("./claude-usage.mjs").UsageSummary | null} usage null with no usage logs
  * @property {import("./kpi.mjs").Kpis | null} kpis hubd's last KPI snapshot, null before its first
  * @property {import("./disk-report.mjs").DiskReport | null} disk the last `clean.mjs` report, null with none
- * @property {import("./hub-sleep.mjs").IdleCycle | null} idleCycle null while the company has work (#6152)
+ * @property {SleepFacts | null} sleep null with hibernation off
  */
 
 /**
@@ -172,15 +173,40 @@ function activity(id, facts, staff) {
 }
 
 /**
- * The idle cycle, once the host has slept in it: before that no check is set.
- *
- * @param {LoadFacts["idleCycle"]} cycle
- * @returns {string[]}
+ * @typedef {object} SleepFacts
+ * @property {import("./hub-sleep.mjs").IdleCycle | null} cycle null while the company has work (#6152)
+ * @property {string} reason what hubd last decided, and why
  */
-function idleLine(cycle) {
-  return typeof cycle?.wakeAt !== "number"
-    ? []
-    : [`idle cycle since ${hhmm(cycle.since * 1000)}, next check ${hhmm(cycle.wakeAt * 1000)}`];
+
+/** The reasons that are only the quiet being waited out. */
+const COUNTING = new Set([
+  "quiet for under 30 minutes",
+  "waiting out the warning",
+  "plan",
+  "sleep",
+]);
+
+/**
+ * Where the company is on its way to sleep, or what blocks it (#6154).
+ *
+ * @param {SleepFacts} sleep
+ * @returns {string}
+ */
+export function sleepLine({ cycle, reason }) {
+  if (cycle === null) {
+    return `sleep    not counting: ${reason}`;
+  }
+  if (cycle.sleptAt !== null) {
+    return `idle cycle since ${hhmm(cycle.since * 1000)}, next check ${hhmm(cycle.wakeAt * 1000)}`;
+  }
+  const quiet = quietSince(cycle);
+  const head = `sleep    quiet since ${hhmm(quiet * 1000)}`;
+  if (reason.startsWith("waiting for ")) {
+    return `${head}, ${reason}`;
+  }
+  return COUNTING.has(reason)
+    ? `${head}, sleeps ${hhmm((quiet + IDLE_QUIET + SLEEP_WARNING) * 1000)}`
+    : `${head}, blocked: ${reason}`;
 }
 
 /**
@@ -231,6 +257,6 @@ export function loadLines(facts) {
     ...(usage === null ? ["tokens  unknown (no usage logs)"] : []),
     ...ciLines(facts.kpis),
     diskLine(facts.disk, facts.now),
-    ...idleLine(facts.idleCycle),
+    ...(facts.sleep === null ? [] : [sleepLine(facts.sleep)]),
   ].map(visible);
 }

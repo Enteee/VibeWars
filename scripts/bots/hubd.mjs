@@ -181,7 +181,7 @@ import {
   wallClockJumped,
 } from "./hub-sleep.mjs";
 import { SLEEP_REQUEST } from "./hub-sleep-units.mjs";
-import { loadLines } from "./company-load.mjs";
+import { loadLines, sleepLine } from "./company-load.mjs";
 import { parseDiskReport } from "./disk-report.mjs";
 import { peekRows } from "./peek.mjs";
 import {
@@ -336,6 +336,8 @@ const SLEEP_PLAN = path.join(ROOT, "sleep-plan.json");
 const SLEEP_CANCEL = path.join(ROOT, "link", "sleep-cancel.json");
 /** There while the company has no work (#6152): agent timers and nudges are held. */
 const IDLE_CYCLE = path.join(ROOT, "idle-cycle.json");
+/** The dashboard's sleep line (#6154). */
+const SLEEP_LINE = path.join(HUB, "sleep.json");
 /** When the sidecar last had an answer from Telegram, `{ at }` in unix seconds. */
 const POLLED = path.join(ROOT, "link", "polled.json");
 /** Where the wake time goes. HUBD_SLEEP_REQUEST is for a test, which must not hibernate its host. */
@@ -2694,21 +2696,26 @@ function limitPauses() {
  * supervisor counts as yes: not knowing is no reason to pull the plug.
  *
  * @param {number | null} max `company.json`'s `maxRunners`
- * @returns {boolean}
+ * @returns {boolean | null} `null` when runners should be up and say nothing
  */
 function runnersBusy(max) {
   const status = readRunnersStatus(RUNNERS_STATE);
-  return status === null ? (max ?? 0) > 0 : status.runners.some((runner) => runner.busy);
+  if (status === null) {
+    return (max ?? 0) > 0 ? null : false;
+  }
+  return status.runners.some((runner) => runner.busy);
 }
 
-/** @returns {number} held sleep inhibitors; one when they cannot be listed */
+/** @returns {import("./hub-sleep.mjs").Inhibitors} */
 function heldInhibitors() {
   const listed = spawnSync(
     "systemd-inhibit",
     ["--list", "--mode=block", "--no-legend", "--no-pager"],
     { encoding: "utf8", timeout: 5_000 },
   );
-  return listed.status === 0 ? sleepInhibitors(listed.stdout) : 1;
+  return listed.status === 0
+    ? sleepInhibitors(listed.stdout)
+    : { failed: listed.error?.message ?? `exit ${String(listed.status ?? listed.signal)}` };
 }
 
 /**
@@ -2723,6 +2730,7 @@ async function considerSleep() {
     const plan = parseSleepPlan(readJsonFile(SLEEP_PLAN));
     if (cfg.hibernate === null && plan === null) {
       fs.rmSync(IDLE_CYCLE, { force: true });
+      noteSleep("hibernation is off");
       return;
     }
     const cancel = readSleepCancel();
@@ -2731,12 +2739,52 @@ async function considerSleep() {
     }
     if (considerLimitSleep(cfg, plan, cancel)) {
       fs.rmSync(IDLE_CYCLE, { force: true });
+      noteSleep("a usage limit goes first");
     } else {
       await considerIdleSleep(plan?.reason === "idle" ? plan : null);
     }
   } catch (error) {
-    console.error(`hubd: sleep: ${error instanceof Error ? error.message : "failed"}`);
+    noteSleep(error instanceof Error ? error.message : "failed");
   }
+}
+
+/** The last decision about hibernating, for `company load` (#6154). */
+let lastSleep = { at: 0, reason: "not decided yet", work: /** @type {string | null} */ (null) };
+
+/** What `hub/sleep.json` holds, as last written. */
+let sleepShown = "";
+
+/**
+ * Keep the decision, log it when its reason changes, and hand the dashboard,
+ * another process, the line it shows.
+ *
+ * @param {string} reason
+ * @param {string | null} [work]
+ * @returns {void}
+ */
+function noteSleep(reason, work = null) {
+  if (reason !== lastSleep.reason) {
+    console.error(`hubd: sleep: ${reason}`);
+  }
+  lastSleep = { at: Date.now(), reason, work };
+  // Also called with what went wrong: it must not throw over it again.
+  try {
+    const facts = sleepFacts();
+    const shown = JSON.stringify({ line: facts === null ? null : sleepLine(facts) });
+    if (shown !== sleepShown) {
+      writeAtomic(SLEEP_LINE, shown);
+      sleepShown = shown;
+    }
+  } catch (error) {
+    console.error(`hubd: sleep line: ${error instanceof Error ? error.message : "failed"}`);
+  }
+}
+
+/** @returns {import("./company-load.mjs").SleepFacts | null} null with hibernation off */
+function sleepFacts() {
+  return company().hibernate === null
+    ? null
+    : { cycle: parseIdleCycle(readJsonFile(IDLE_CYCLE)), reason: lastSleep.reason };
 }
 
 /** @returns {import("./hub-sleep.mjs").SleepCancel | null} */
@@ -2763,7 +2811,7 @@ function considerLimitSleep(cfg, open, cancel) {
     pauses,
     runnersBusy: runnersBusy(cfg.maxRunners),
     rebootPending: readReboot() !== null || readProposal() !== null,
-    inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : 0,
+    inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : [],
     cancel,
     sleptFor,
     plan,
@@ -2807,7 +2855,7 @@ function considerLimitSleep(cfg, open, cancel) {
  */
 async function considerIdleSleep(plan) {
   const cycle = parseIdleCycle(readJsonFile(IDLE_CYCLE));
-  if (idleMayAskGitHub(cycle)) {
+  if (idleMayAskGitHub()) {
     const due = plan !== null && Date.now() / 1000 >= plan.sleepAt ? plan.sleepAt : 0;
     await readIdleGitHub(company(), Math.max(wokeAt, due) * 1000);
   }
@@ -2821,12 +2869,13 @@ async function considerIdleSleep(plan) {
     agents: idleAgents(),
     cards: idleCards(cfg),
     pulls: idleGitHub?.pulls ?? [],
-    githubAt: Math.min(board?.sweptAt ?? 0, idleGitHub?.at ?? 0) / 1000,
+    boardAt: (board?.sweptAt ?? 0) / 1000,
+    pullsAt: (idleGitHub?.at ?? 0) / 1000,
     polledAt: Number(obj(readJsonFile(POLLED)).at ?? 0),
     wokeAt,
     runnersBusy: runnersBusy(cfg.maxRunners),
     rebootPending: readReboot() !== null || readProposal() !== null,
-    inhibitors: 0,
+    inhibitors: [],
     cancel: idleHold(),
     cycle,
     plan,
@@ -2866,6 +2915,7 @@ async function considerIdleSleep(plan) {
     }
     closeSleepPlan(plan, "slept", "");
   }
+  noteSleep(decision.reason || decision.kind, decision.work);
 }
 
 /**
@@ -2883,20 +2933,14 @@ function idleHold() {
  * Is only GitHub left to say whether there is work? Decides about asking it,
  * and nothing else.
  *
- * @param {import("./hub-sleep.mjs").IdleCycle | null} cycle
  * @returns {boolean}
  */
-function idleMayAskGitHub(cycle) {
+function idleMayAskGitHub() {
   const hold = idleHold();
-  // An agent that is down hides no card once the host has slept: its nudges
-  // and timer are held, so only this read finds the work.
+  // An agent in a turn may still be waited for (#6154), so only mail is work
+  // enough to leave GitHub alone.
   return (
-    company().hibernate !== null &&
-    hold?.reset !== null &&
-    idleAgents().every(
-      ({ state, mail }) =>
-        !mail && (state === "idle" || (state === "down" && typeof cycle?.sleptAt === "number")),
-    )
+    company().hibernate !== null && hold?.reset !== null && idleAgents().every(({ mail }) => !mail)
   );
 }
 
@@ -3754,7 +3798,7 @@ function serveLoad(cfg) {
     usage: readUsage(usage, now, null)?.summary ?? null,
     kpis: lastSnapshot,
     disk: readDiskReport(),
-    idleCycle: parseIdleCycle(readJsonFile(IDLE_CYCLE)),
+    sleep: sleepFacts(),
   });
   return { code: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
 }

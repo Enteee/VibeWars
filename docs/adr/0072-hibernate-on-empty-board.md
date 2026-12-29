@@ -22,8 +22,10 @@ to look for some.**
   employee idle, with no unread mail that would wake it; no busy runner, no
   reboot pending, no sleep inhibitor. Blocked cards wait on something outside
   the company, so they are not work.
-- **Timers and nudges are held** from the moment only the 30 minutes are
-  missing until there is work. An overdue nudge then comes once.
+- **Timers and nudges are held** from the moment there is no work and nothing
+  but an agent still in a turn is in the way, until there is work. An overdue
+  nudge then comes once. That turn is waited for and is not work; the 30
+  minutes start when the last such agent is idle (#6154).
 - **The operator can cancel.** A line with a Cancel button comes 5 minutes
   ahead, and a cancel holds for 6 hours. With the Telegram sidecar down
   there is no idle sleep.
@@ -49,6 +51,10 @@ to look for some.**
 - **Holding timers and nudges only after the first sleep.** The groom nudge
   and the staggered timers keep starting turns, so the 30 quiet minutes never
   come.
+- **Starting the hold only once everyone is idle.** It was what the code did:
+  on 2026-12-29 the board stayed empty for over an hour and a half and the
+  host never slept, with timers and nudges still firing. Staggered turns can
+  keep all agents from ever being idle at one instant.
 - **Counting any unread mail as work.** A plain broadcast stays unread while
   everyone is idle.
 - **Waking the agents at each check.** Each would run a turn for nothing.

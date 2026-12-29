@@ -50,7 +50,7 @@ function input(over = {}) {
     ],
     runnersBusy: false,
     rebootPending: false,
-    inhibitors: 0,
+    inhibitors: [],
     cancel: null,
     sleptFor: null,
     plan: null,
@@ -95,7 +95,9 @@ describe("sleepDecision (#2794)", () => {
       ["a reset past the cap", { pauses: [{ employee: "m", until: NOW + MAX_SLEEP + 3600 }] }],
       ["a busy runner", { runnersBusy: true }],
       ["a pending reboot", { rebootPending: true }],
-      ["an inhibitor", { inhibitors: 1 }],
+      ["an inhibitor", { inhibitors: [{ who: "a", why: "b" }] }],
+      ["inhibitors it cannot list", { inhibitors: { failed: "exit 1" } }],
+      ["a runners' state it does not know", { runnersBusy: null }],
       ["a cancel for this reset", { cancel: { reset: RESET, until: RESET } }],
       [
         "a sleep already carried out for this reset",
@@ -163,9 +165,20 @@ describe("sleepDecision (#2794)", () => {
 });
 
 /** Quiet for long enough, not slept yet. */
-const QUIET = { since: NOW - IDLE_QUIET, sleptAt: null, wakeAt: null };
+const QUIET = {
+  since: NOW - IDLE_QUIET,
+  waiting: [],
+  settled: {},
+  sleptAt: null,
+  wakeAt: null,
+};
 /** A cycle whose last sleep has just ended on its alarm. */
-const SLEPT = { since: NOW - 8 * 3600, sleptAt: NOW - IDLE_WAKE - 60, wakeAt: NOW - 60 };
+const SLEPT = {
+  ...QUIET,
+  since: NOW - 8 * 3600,
+  sleptAt: NOW - IDLE_WAKE - 60,
+  wakeAt: NOW - 60,
+};
 const IDLE_PLAN = {
   id: "d".repeat(32),
   reason: /** @type {const} */ ("idle"),
@@ -203,12 +216,13 @@ const idleInput = (over = {}) => ({
   agents: [agent({ employee: "manager", role: "manager" }), agent()],
   cards: [{ number: 3, column: "Blocked" }],
   pulls: [],
-  githubAt: NOW - 5,
+  boardAt: NOW - 5,
+  pullsAt: NOW - 5,
   polledAt: NOW - 5,
   wokeAt: NOW - 50_000,
   runnersBusy: false,
   rebootPending: false,
-  inhibitors: 0,
+  inhibitors: [],
   cancel: null,
   cycle: QUIET,
   plan: null,
@@ -220,7 +234,7 @@ describe("idleDecision (#6152)", () => {
     const start = idleDecision(idleInput({ cycle: null }));
     expect(start).toMatchObject({
       kind: "none",
-      cycle: { since: NOW, sleptAt: null, wakeAt: null },
+      cycle: { ...QUIET, since: NOW },
     });
     const young = { ...QUIET, since: QUIET.since + 1 };
     expect(idleDecision(idleInput({ cycle: young }))).toMatchObject({ kind: "none", cycle: young });
@@ -264,13 +278,31 @@ describe("idleDecision (#6152)", () => {
   it.each(
     /** @type {[string, Partial<IdleInput>, string][]} */ ([
       ["no agents", { agents: [] }, "no agents"],
-      ["an agent down", { agents: [agent({ state: "down" })] }, "developer@2 is not idle"],
-      ["one being fired", { agents: [agent({ state: "firing" })] }, "developer@2 is not idle"],
       ["a busy runner", { runnersBusy: true }, "a CI runner has a job"],
       ["a pending reboot", { rebootPending: true }, "a reboot is pending"],
-      ["an inhibitor", { inhibitors: 1 }, "a systemd inhibitor is held"],
+      [
+        "an inhibitor",
+        { inhibitors: [{ who: "gdm", why: "upgrading" }] },
+        "a sleep inhibitor is held (gdm: upgrading)",
+      ],
+      [
+        "inhibitors it cannot list",
+        { inhibitors: { failed: "exit 1" } },
+        "sleep inhibitors cannot be listed (exit 1)",
+      ],
+      ["a runners' state it does not know", { runnersBusy: null }, "the runners' state is unknown"],
       ["no sidecar", { polledAt: NOW - IDLE_POLL_STALE - 1 }, "the Telegram sidecar is down"],
-      ["an old GitHub", { githubAt: NOW - IDLE_GITHUB_STALE - 1 }, "GitHub is not read yet"],
+      [
+        "an old board",
+        { boardAt: NOW - IDLE_GITHUB_STALE - 1 },
+        "GitHub is not read yet (the board)",
+      ],
+      ["pull requests never read", { pullsAt: 0 }, "GitHub is not read yet (the pull requests)"],
+      [
+        "neither read",
+        { boardAt: 0, pullsAt: 0 },
+        "GitHub is not read yet (the board and the pull requests)",
+      ],
     ]),
   )("does not sleep with %s; a cycle that slept goes on", (_name, over, reason) => {
     expect(idleDecision(idleInput(over))).toMatchObject({ kind: "none", reason, cycle: null });
@@ -295,9 +327,10 @@ describe("idleDecision (#6152)", () => {
     });
     // Not work either: the card may be gone.
     const cards = [{ number: 7, column: "Ready" }];
-    expect(idleDecision(idleInput({ ...woken, githubAt: NOW - 11, cards }))).toMatchObject({
+    const stale = { boardAt: NOW - 11, pullsAt: NOW - 11 };
+    expect(idleDecision(idleInput({ ...woken, ...stale, cards }))).toMatchObject({
       kind: "none",
-      reason: "GitHub is not read yet",
+      reason: "GitHub is not read yet (the board and the pull requests)",
       cycle: SLEPT,
       work: null,
     });
@@ -312,17 +345,18 @@ describe("idleDecision (#6152)", () => {
     });
     expect(idleDecision(idleInput(due))).toMatchObject({
       kind: "abandon",
-      reason: "GitHub is not read yet",
+      reason: "GitHub is not read yet (the board and the pull requests)",
     });
-    expect(idleDecision(idleInput({ ...due, githubAt: IDLE_PLAN.sleepAt }))).toMatchObject({
+    const read = { boardAt: IDLE_PLAN.sleepAt, pullsAt: IDLE_PLAN.sleepAt };
+    expect(idleDecision(idleInput({ ...due, ...read }))).toMatchObject({
       kind: "sleep",
       wakeAt: IDLE_PLAN.wakeAt,
-      cycle: { since: QUIET.since, sleptAt: IDLE_PLAN.sleepAt, wakeAt: IDLE_PLAN.wakeAt },
+      cycle: { ...QUIET, sleptAt: IDLE_PLAN.sleepAt, wakeAt: IDLE_PLAN.wakeAt },
     });
   });
 
   it("asks for a sleep once: again only after a wake, or past its alarm", () => {
-    const cycle = { since: QUIET.since, sleptAt: NOW - 20, wakeAt: NOW - 20 + IDLE_WAKE };
+    const cycle = { ...QUIET, sleptAt: NOW - 20, wakeAt: NOW - 20 + IDLE_WAKE };
     expect(idleDecision(idleInput({ cycle }))).toMatchObject({
       kind: "none",
       reason: "already asked for this sleep",
@@ -354,6 +388,92 @@ describe("idleDecision (#6152)", () => {
         cycle: null,
       });
     }
+  });
+});
+
+describe("idleDecision while agents are still in a turn (#6154)", () => {
+  it.each(["down", "firing"])("starts the cycle with an agent %s, but plans no sleep", (state) => {
+    const gone = agent({ state: /** @type {IdleAgent["state"]} */ (state) });
+    const agents = [agent({ employee: "manager" }), gone];
+    const start = idleDecision(idleInput({ agents, cycle: null }));
+    expect(start).toMatchObject({
+      reason: "developer@2 is not idle",
+      cycle: { waiting: ["developer@2"] },
+    });
+    expect(idleDecision(idleInput({ agents, plan: IDLE_PLAN }))).toMatchObject({
+      kind: "abandon",
+      reason: "developer@2 is not idle",
+      cycle: QUIET,
+    });
+  });
+
+  it("waits for a turn without calling it work, and drops one that left the staff", () => {
+    const cycle = { ...QUIET, waiting: ["developer@2", "fired"] };
+    const working = idleDecision(idleInput({ cycle, agents: [agent({ state: "working" })] }));
+    expect(working).toMatchObject({
+      reason: "waiting for developer@2",
+      work: null,
+      cycle: { waiting: ["developer@2"] },
+    });
+    // Its own turn's end is not a turn since it left.
+    const settled = idleDecision(
+      idleInput({ cycle: working.cycle, agents: [agent({ since: NOW - 1 })] }),
+    );
+    expect(settled).toMatchObject({
+      reason: "quiet for under 30 minutes",
+      work: null,
+      cycle: { waiting: [], settled: { "developer@2": NOW } },
+    });
+    for (const again of [{ state: "working" }, { since: NOW + 1 }]) {
+      const agents = [agent(/** @type {Partial<IdleAgent>} */ (again))];
+      expect(idleDecision(idleInput({ cycle: settled.cycle, agents }))).toMatchObject({
+        work: "developer@2 had a turn",
+        cycle: null,
+      });
+    }
+  });
+
+  it("sleeps 30 min after the last of seven staggered agents goes idle", () => {
+    // 2026-12-29: 9 minute timer turns, staggered over 50, so never all idle.
+    const names = Array.from({ length: 7 }, (_, i) => `agent${String(i)}`);
+    const TURN = 9 * 60;
+    const PERIOD = 50 * 60;
+    /** Timers are held once there is a cycle, so only turns begun before run. */
+    const at = (/** @type {number} */ now, /** @type {number | null} */ heldAt) =>
+      names.map((employee, i) => {
+        const offset = i * 7 * 60;
+        const last = Math.min(now, heldAt ?? now);
+        const start = offset + Math.floor((last - offset) / PERIOD) * PERIOD;
+        const state = /** @type {const} */ (now < start + TURN ? "working" : "idle");
+        return agent({ employee, state, since: state === "idle" ? start + TURN : 0 });
+      });
+    /** @type {IdleInput["cycle"]} */
+    let cycle = null;
+    let lastSettled = 0;
+    let plannedAt = 0;
+    const t0 = NOW;
+    expect(at(t0, null).some(({ state }) => state === "working")).toBe(true);
+    for (let now = t0; now < t0 + 2 * 3600 && plannedAt === 0; now += 30) {
+      const decision = idleDecision(
+        idleInput({
+          now,
+          agents: at(now, cycle?.since ?? null),
+          cycle,
+          boardAt: now,
+          pullsAt: now,
+          polledAt: now,
+        }),
+      );
+      expect(decision.work).toBeNull();
+      if (cycle !== null && cycle.waiting.length > 0 && decision.cycle?.waiting.length === 0) {
+        lastSettled = now;
+      }
+      cycle = decision.cycle;
+      expect(cycle?.since).toBe(t0);
+      plannedAt = decision.kind === "plan" ? now : 0;
+    }
+    expect(lastSettled).toBeGreaterThan(t0);
+    expect(plannedAt).toBe(lastSettled + IDLE_QUIET);
   });
 });
 
@@ -393,21 +513,32 @@ describe("the shapes hubd reads (#2794)", () => {
     }
     expect(parseSleepCancel({ reset: 4 })).toBeNull();
     expect(parseSleepCancel({ until: 5 })).toBeNull();
-    for (const cycle of [QUIET, SLEPT]) {
+    for (const cycle of [QUIET, SLEPT, { ...QUIET, waiting: ["a"], settled: { b: 1 } }]) {
       expect(parseIdleCycle(cycle)).toEqual(cycle);
     }
+    expect(parseIdleCycle({ since: 1, sleptAt: null, wakeAt: null })).toBeNull();
+    expect(parseIdleCycle({ ...QUIET, waiting: [1] })).toBeNull();
+    expect(parseIdleCycle({ ...QUIET, settled: { a: "1" } })).toBeNull();
     expect(parseIdleCycle({ ...SLEPT, wakeAt: null })).toBeNull();
     expect(parseIdleCycle({ sleptAt: null, wakeAt: null })).toBeNull();
     expect(parseIdleCycle(null)).toBeNull();
   });
 
-  it("counts only inhibitors of sleep", () => {
+  it("names only inhibitors of sleep, by who and why", () => {
     const listing = [
       "gdm 0 root 1 x shutdown:sleep why block",
       "x 0 root 2 y idle:handle-lid-switch mentions sleep-ish things block",
       "",
     ].join("\n");
-    expect(sleepInhibitors(listing)).toBe(1);
+    expect(sleepInhibitors(listing)).toEqual([{ who: "gdm", why: "why" }]);
+    const real = [
+      "ModemManager                 0 root 1157 ModemManager    sleep ModemManager needs to reset devices block",
+      "Unattended Upgrades Shutdown 0 root 1200 unattended-upgr shutdown:sleep Stop ongoing upgrades block",
+    ].join("\n");
+    expect(sleepInhibitors(real)).toEqual([
+      { who: "ModemManager", why: "ModemManager needs to reset devices" },
+      { who: "Unattended Upgrades Shutdown", why: "Stop ongoing upgrades" },
+    ]);
   });
 });
 

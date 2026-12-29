@@ -274,8 +274,10 @@ The same setting covers a company with no work. That is all of these, for
   at most release trackers. `Blocked` does not count.
 - No open pull request hub shows. An outsider's does not count until you put
   it on the board.
-- Every employee is idle, with no unread message that would wake it. A
-  question of theirs you have not answered does not count.
+- No employee has an unread message that would wake it. A question of theirs
+  you have not answered does not count. An employee still in a turn when
+  there is no other work is waited for, and the 30 minutes start when the
+  last of them is idle. A turn taken after that is work.
 - No CI runner has a job, no reboot is pending and no systemd inhibitor holds
   off sleep.
 
@@ -289,10 +291,13 @@ What you send while the host is down is read at the next wake.
 A cancel holds for 6 hours. With the Telegram sidecar down the host stays up,
 unlike in a usage limit: a message of yours could be waiting.
 
-From the start of the 30 minutes until there is work, the agents' 50-minute
-timers and the scheduled nudges are held. After that, an overdue nudge comes
-once. The state is in `.bots/idle-cycle.json`, and `company load` shows
-the next check once the host has slept.
+From the moment there is no work, with agents perhaps still finishing a turn,
+until there is some, the agents' 50-minute timers and the scheduled nudges
+are held. After that, an overdue nudge comes once. The state is in
+`.bots/idle-cycle.json`. `company load` and the dashboard, under the staff,
+show one line about it: what blocks the sleep, whom it waits for, when it
+sleeps, or once it has slept the next check. hubd's log has each change of
+the reason as `hubd: sleep: ...`.
 
 ## Scaling the company by hand
 

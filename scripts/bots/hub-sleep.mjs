@@ -102,10 +102,16 @@ export function parseLimitPause(text) {
 /**
  * `idle-cycle.json` (#6152): there while the company has no work, and agent
  * timers and nudges are held. The sleep times are `null` until the first
- * idle sleep: only the quiet is being waited out.
+ * idle sleep: only the quiet is being waited out. `waiting` are the
+ * employees who were not idle when it started, or since (#6154): their turn
+ * is not work. `settled` says when each of them left `waiting`.
  *
- * @typedef {{ since: number, sleptAt: number, wakeAt: number }
- *   | { since: number, sleptAt: null, wakeAt: null }} IdleCycle
+ * @typedef {{ since: number, waiting: string[], settled: Record<string, number> }
+ *   & ({ sleptAt: number, wakeAt: number } | { sleptAt: null, wakeAt: null })} IdleCycle
+ *
+ * A held inhibitor of sleep, or why they cannot be listed.
+ *
+ * @typedef {{ who: string, why: string }[] | { failed: string }} Inhibitors
  */
 
 /**
@@ -167,28 +173,69 @@ export function parseIdleCycle(value) {
   if (typeof value !== "object" || value === null) {
     return null;
   }
-  const { since, sleptAt, wakeAt } = /** @type {Record<string, unknown>} */ (value);
-  if (typeof since !== "number") {
+  const { since, sleptAt, wakeAt, waiting, settled } = /** @type {Record<string, unknown>} */ (
+    value
+  );
+  if (
+    typeof since !== "number" ||
+    !Array.isArray(waiting) ||
+    !waiting.every((employee) => typeof employee === "string") ||
+    typeof settled !== "object" ||
+    settled === null ||
+    !Object.values(settled).every((at) => typeof at === "number")
+  ) {
     return null;
   }
+  const rest = { since, waiting, settled: /** @type {Record<string, number>} */ (settled) };
   if (typeof sleptAt === "number" && typeof wakeAt === "number") {
-    return { since, sleptAt, wakeAt };
+    return { ...rest, sleptAt, wakeAt };
   }
-  return sleptAt === null && wakeAt === null ? { since, sleptAt, wakeAt } : null;
+  return sleptAt === null && wakeAt === null ? { ...rest, sleptAt, wakeAt } : null;
 }
 
 /**
- * How many inhibitors in `systemd-inhibit --list --mode=block --no-legend`
- * hold off sleep: its WHAT column is a colon-separated list.
+ * The inhibitors in `systemd-inhibit --list --mode=block --no-legend` that
+ * hold off sleep: its WHAT column is a colon-separated list. The columns are
+ * WHO UID USER PID COMM WHAT WHY MODE; a row that does not split that way is
+ * named whole rather than dropped.
  *
  * @param {string} listing
- * @returns {number}
+ * @returns {{ who: string, why: string }[]}
  */
 export function sleepInhibitors(listing) {
   return listing
     .split("\n")
     .filter((line) => line.split(/\s+/).some((word) => /^([a-z-]+:)*sleep(:[a-z-]+)*$/.test(word)))
-    .length;
+    .map((line) => {
+      const row =
+        /^(.*?)\s+\d+\s+\S+\s+\d+\s+.+?\s+(?:[a-z-]+:)*sleep(?::[a-z-]+)*\s+(.*?)\s+block\S*\s*$/.exec(
+          line,
+        );
+      return { who: row?.[1] ?? line.trim(), why: row?.[2] ?? "" };
+    });
+}
+
+/**
+ * @param {Inhibitors} inhibitors
+ * @returns {string | null} why they hold off sleep, if they do
+ */
+function inhibitorBlocker(inhibitors) {
+  if (!Array.isArray(inhibitors)) {
+    return `sleep inhibitors cannot be listed (${inhibitors.failed})`;
+  }
+  const first = inhibitors[0];
+  return first === undefined ? null : `a sleep inhibitor is held (${first.who}: ${first.why})`;
+}
+
+/**
+ * @param {boolean | null} runnersBusy `null`: no status to read
+ * @returns {string | null}
+ */
+function runnerBlocker(runnersBusy) {
+  if (runnersBusy === null) {
+    return "the runners' state is unknown";
+  }
+  return runnersBusy ? "a CI runner has a job" : null;
 }
 
 /**
@@ -197,9 +244,9 @@ export function sleepInhibitors(listing) {
  * @property {{ wakeMarginMinutes: number } | null} hibernate
  * @property {{ employee: string, until: number | null }[]} pauses one per
  *   employee; `until` is `null` for one not paused or with an unknown reset
- * @property {boolean} runnersBusy
+ * @property {boolean | null} runnersBusy
  * @property {boolean} rebootPending
- * @property {number} inhibitors
+ * @property {Inhibitors} inhibitors
  * @property {SleepCancel | null} cancel
  * @property {number | null} sleptFor the reset a sleep was already carried out for
  * @property {LimitPlan | null} plan
@@ -237,14 +284,16 @@ function assess({ now, hibernate, pauses, runnersBusy, rebootPending, inhibitors
   if (reset - hibernate.wakeMarginMinutes * 60 - now > MAX_SLEEP) {
     return blocked("the reset is further away than the wake alarm may be set");
   }
-  if (runnersBusy) {
-    return blocked("a CI runner has a job");
+  const runners = runnerBlocker(runnersBusy);
+  if (runners !== null) {
+    return blocked(runners);
   }
   if (rebootPending) {
     return blocked("a reboot is pending");
   }
-  if (inhibitors > 0) {
-    return blocked("a systemd inhibitor is held");
+  const inhibited = inhibitorBlocker(inhibitors);
+  if (inhibited !== null) {
+    return blocked(inhibited);
   }
   return { reset, blocker: null };
 }
@@ -303,12 +352,13 @@ export function sleepDecision(input) {
  *   idle; `mail`: unread mail that would wake it
  * @property {{ number: number | null, column: string }[]} cards the board without release trackers
  * @property {number[]} pulls the open pull requests the company may see
- * @property {number} githubAt when the board and the pull requests were last read, the older of the two
+ * @property {number} boardAt when the board was last read, 0 for never
+ * @property {number} pullsAt when the pull requests were last read, 0 for never
  * @property {number} polledAt when the sidecar last had an answer from Telegram
  * @property {number} wokeAt when the host last woke, or hubd started
- * @property {boolean} runnersBusy
+ * @property {boolean | null} runnersBusy
  * @property {boolean} rebootPending
- * @property {number} inhibitors
+ * @property {Inhibitors} inhibitors
  * @property {SleepCancel | null} cancel
  * @property {IdleCycle | null} cycle
  * @property {IdlePlan | null} plan
@@ -323,9 +373,9 @@ const WORK_COLUMNS = ["Backlog", "Ready", "In Progress", "In Review", "QA"];
  * @param {IdleInput} input
  * @returns {string | null}
  */
-function workFound({ agents, cards, pulls, githubAt, wokeAt, cycle }) {
+function workFound({ agents, cards, pulls, boardAt, pullsAt, wokeAt, cycle }) {
   // What GitHub said before the host slept is not what it says now.
-  if (githubAt >= wokeAt) {
+  if (Math.min(boardAt, pullsAt) >= wokeAt) {
     const card = cards.find(({ column }) => WORK_COLUMNS.includes(column));
     if (card !== undefined) {
       return card.number === null ? "a draft card" : `card #${String(card.number)}`;
@@ -338,35 +388,42 @@ function workFound({ agents, cards, pulls, githubAt, wokeAt, cycle }) {
   if (mailed !== undefined) {
     return `message for ${mailed.role}`;
   }
+  // Before the cycle, a turn is not work: it may only be a timer's (#6154).
+  if (cycle === null) {
+    return null;
+  }
   // Mail and cards wake an agent within seconds: hubd may see only its turn.
   const busy = agents.find(
-    ({ state, since }) =>
-      state === "working" || (state === "idle" && cycle !== null && since > cycle.since),
+    ({ employee, state, since }) =>
+      !cycle.waiting.includes(employee) &&
+      (state === "working" ||
+        (state === "idle" && since > (cycle.settled[employee] ?? cycle.since))),
   );
   return busy === undefined ? null : `${busy.employee} had a turn`;
 }
 
 /**
+ * What keeps the cycle from starting, or ends one that has not slept. An
+ * agent that is not idle is not among these: see `agentBlocker`.
+ *
  * @param {IdleInput} input
  * @returns {string | null} why not to sleep though there is no work
  */
 function idleBlocker(input) {
-  const { now, agents, githubAt, polledAt, wokeAt, plan } = input;
+  const { now, agents, boardAt, pullsAt, polledAt, wokeAt, plan } = input;
   if (agents.length === 0) {
     return "no agents";
   }
-  const awake = agents.find((agent) => agent.state !== "idle");
-  if (awake !== undefined) {
-    return `${awake.employee} is not idle`;
-  }
-  if (input.runnersBusy) {
-    return "a CI runner has a job";
+  const runners = runnerBlocker(input.runnersBusy);
+  if (runners !== null) {
+    return runners;
   }
   if (input.rebootPending) {
     return "a reboot is pending";
   }
-  if (input.inhibitors > 0) {
-    return "a systemd inhibitor is held";
+  const inhibited = inhibitorBlocker(input.inhibitors);
+  if (inhibited !== null) {
+    return inhibited;
   }
   if (now - polledAt > IDLE_POLL_STALE && now - wokeAt > IDLE_POLL_STALE) {
     return "the Telegram sidecar is down";
@@ -376,10 +433,61 @@ function idleBlocker(input) {
   }
   // The warning gave time for new work: look once more before going down.
   const due = plan !== null && now >= plan.sleepAt ? plan.sleepAt : 0;
-  if (githubAt < Math.max(wokeAt, due, now - IDLE_GITHUB_STALE)) {
-    return "GitHub is not read yet";
+  const oldest = Math.max(wokeAt, due, now - IDLE_GITHUB_STALE);
+  const unread = [
+    ...(boardAt < oldest ? ["the board"] : []),
+    ...(pullsAt < oldest ? ["the pull requests"] : []),
+  ];
+  return unread.length === 0 ? null : `GitHub is not read yet (${unread.join(" and ")})`;
+}
+
+/**
+ * What holds a plan off, though not the cycle: an agent that is not idle.
+ *
+ * @param {IdleInput["agents"]} agents
+ * @param {string[]} waiting
+ * @returns {string | null}
+ */
+function agentBlocker(agents, waiting) {
+  const gone = agents.find(({ state }) => state === "down" || state === "firing");
+  if (gone !== undefined) {
+    return `${gone.employee} is not idle`;
   }
-  return null;
+  return waiting.length === 0 ? null : `waiting for ${waiting.join(", ")}`;
+}
+
+/**
+ * The cycle as of now: a new one waits for every agent that is not idle, and
+ * one that is waited for leaves once it is, or once it is no longer staff.
+ *
+ * @param {IdleInput} input
+ * @returns {IdleCycle}
+ */
+function settledCycle({ now, agents, cycle }) {
+  if (cycle === null) {
+    const waiting = agents.filter(({ state }) => state !== "idle").map(({ employee }) => employee);
+    return { since: now, waiting, settled: {}, sleptAt: null, wakeAt: null };
+  }
+  const settled = { ...cycle.settled };
+  const waiting = cycle.waiting.filter((employee) => {
+    const found = agents.find((agent) => agent.employee === employee);
+    if (found?.state === "idle") {
+      settled[employee] = now;
+    }
+    return found !== undefined && found.state !== "idle";
+  });
+  return { ...cycle, waiting, settled };
+}
+
+/**
+ * When the company went quiet: the cycle's start, or the last agent it
+ * waited for going idle.
+ *
+ * @param {IdleCycle} cycle
+ * @returns {number}
+ */
+export function quietSince(cycle) {
+  return Math.max(cycle.since, ...Object.values(cycle.settled));
 }
 
 /**
@@ -407,7 +515,8 @@ export function idleDecision(input) {
   /** @type {IdleCycle | null} */
   let cycle = null;
   if (blocker === null) {
-    cycle = input.cycle ?? { since: now, sleptAt: null, wakeAt: null };
+    cycle = settledCycle(input);
+    blocker = agentBlocker(input.agents, cycle.waiting);
   } else if (input.hibernate && !cancelled && work === null) {
     // Once asleep, only work or the operator ends the cycle.
     cycle = slept;
@@ -421,7 +530,7 @@ export function idleDecision(input) {
           kind: "sleep",
           reason: "",
           wakeAt: plan.wakeAt,
-          cycle: { since: cycle.since, sleptAt: now, wakeAt: plan.wakeAt },
+          cycle: { ...cycle, sleptAt: now, wakeAt: plan.wakeAt },
           work,
         }
       : { kind: "none", reason: "waiting out the warning", cycle, work };
@@ -429,7 +538,7 @@ export function idleDecision(input) {
   if (slept !== null && wokeAt < slept.sleptAt && now < slept.wakeAt) {
     return { kind: "none", reason: "already asked for this sleep", cycle, work };
   }
-  if (slept === null && now - cycle.since < IDLE_QUIET) {
+  if (slept === null && now - quietSince(cycle) < IDLE_QUIET) {
     return { kind: "none", reason: "quiet for under 30 minutes", cycle, work };
   }
   const sleepAt = now + SLEEP_WARNING;
