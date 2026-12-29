@@ -432,6 +432,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 30, width: 40 },
     ).map(plain);
@@ -463,6 +464,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners,
+          sleep: null,
         },
         { rows: 40, width: 60 },
       ).map(plain);
@@ -473,6 +475,7 @@ describe("companyLines", () => {
         target: 2,
         max: 3,
         runners: [{ name: "a", started: 1, busy: true }],
+        sleep: null,
         variable: true,
         reason: "not starting a runner: host memory is short",
         alert: null,
@@ -482,6 +485,33 @@ describe("companyLines", () => {
     const at = lines.indexOf("runners: 1/2 (busy 1, max 3)");
     expect(at).toBeGreaterThan(0);
     expect(lines[at + 1]).toBe("  not starting a runner: host memory is short");
+  });
+
+  it("shows hubd's line about sleeping under the staff, and none with hibernation off (#6154)", () => {
+    /** @param {string | null} sleep */
+    const linesWith = (sleep) =>
+      companyLines(
+        {
+          roles,
+          live: new Set(),
+          idle: new Set(),
+          stale: new Map(),
+          staff: null,
+          budget: null,
+          hub,
+          reboot: null,
+          build: null,
+          claude: null,
+          telegram: telegramUp,
+          kpi: noKpi,
+          runners: noRunners,
+          sleep,
+        },
+        { rows: 30, width: 80 },
+      ).map(plain);
+    const line = "sleep    not counting: work found (card #6154)";
+    expect(linesWith(line).indexOf(line)).toBe(2);
+    expect(linesWith(null).some((text) => text.startsWith("sleep"))).toBe(false);
   });
 
   it("paints the hub line red unless hubd is up (#23)", () => {
@@ -502,6 +532,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       ).find((line) => plain(line).startsWith("hub "));
@@ -527,6 +558,7 @@ describe("companyLines", () => {
           telegram,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -555,6 +587,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 30, width: 72 },
     ).map(plain);
@@ -598,6 +631,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 40, width: 72 },
     ).map(plain);
@@ -659,6 +693,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 40, width: 72 },
     );
@@ -718,6 +753,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width: 120 },
       );
@@ -850,6 +886,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width: 160 },
       );
@@ -960,6 +997,7 @@ describe("companyLines", () => {
         telegram: telegramUp,
         kpi: noKpi,
         runners: noRunners,
+        sleep: null,
       },
       { rows: 4, width: 40 },
     );
@@ -991,6 +1029,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 40, width },
       );
@@ -1175,6 +1214,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: { file, now },
           runners: noRunners,
+          sleep: null,
         },
         { rows: 60, width },
       );
@@ -1285,6 +1325,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -1341,6 +1382,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows, width },
       ).map(plain);
@@ -1400,6 +1442,7 @@ describe("companyLines", () => {
           telegram: telegramUp,
           kpi: noKpi,
           runners: noRunners,
+          sleep: null,
         },
         { rows: 30, width: 80 },
       );
@@ -1444,6 +1487,7 @@ describe("companyLines", () => {
             telegram: telegramUp,
             kpi: noKpi,
             runners: noRunners,
+            sleep: null,
           },
           { rows: 30, width: 200 },
         ).map(plain);

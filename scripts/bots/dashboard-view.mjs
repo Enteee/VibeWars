@@ -366,6 +366,7 @@ export function boardScreenLines(snapshot, boardColumns, live, nudgeFacts, { row
  * @property {{ file: Record<string, unknown> | null, now: number }} kpi `kpis.json` as read, null when missing or unreadable (#892)
  * @property {{ status: import("./runners-state.mjs").RunnersStatus | null, max: number | null }} runners
  *   the runner supervisor's status, null before it ran, and the operator's max (#1890)
+ * @property {string | null} sleep hubd's line about hibernating (#6154), null with hibernation off
  */
 
 /**
@@ -454,6 +455,17 @@ export function staffNote(id, { live, idle, stale }, { staff, now }) {
 function runnersSection({ runners: { status, max } }, width) {
   const [line = "", ...reason] = runnersLines(status, max);
   return [cut(line, width), ...reason.map((text) => paint(cut(text, width), WARN))];
+}
+
+/**
+ * What keeps the host up, or when it sleeps (#6154), as hubd wrote it.
+ *
+ * @param {CompanyFacts} facts
+ * @param {number} width
+ * @returns {string[]}
+ */
+function sleepSection({ sleep }, width) {
+  return sleep === null ? [] : [cut(visible(sleep), width)];
 }
 
 /**
@@ -1082,6 +1094,7 @@ export const COMPANY_SECTIONS = [
   rebootSection,
   buildSection,
   staffSection,
+  sleepSection,
   runnersSection,
   kpiSection,
   hubSection,

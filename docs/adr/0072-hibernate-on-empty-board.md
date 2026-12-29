@@ -22,8 +22,14 @@ to look for some.**
   employee idle, with no unread mail that would wake it; no busy runner, no
   reboot pending, no sleep inhibitor. Blocked cards wait on something outside
   the company, so they are not work.
-- **Timers and nudges are held** from the moment only the 30 minutes are
-  missing until there is work. An overdue nudge then comes once.
+- **Timers and nudges are held** from the moment there is no card, no pull
+  request and no mail that wakes someone, until there is work (#6154). Agents
+  may still be finishing a turn then: that turn is not work, and the 30
+  minutes run from the end of the last one. A busy runner, an inhibitor or a
+  Telegram sidecar that is down holds off the sleep, not the hold. An overdue
+  nudge comes once.
+- **What keeps the host up is visible**: in `company load`, on the dashboard
+  and in hubd's log (#6154).
 - **The operator can cancel.** A line with a Cancel button comes 5 minutes
   ahead, and a cancel holds for 6 hours. With the Telegram sidecar down
   there is no idle sleep.
@@ -49,6 +55,10 @@ to look for some.**
 - **Holding timers and nudges only after the first sleep.** The groom nudge
   and the staggered timers keep starting turns, so the 30 quiet minutes never
   come.
+- **Starting the hold only once everyone is idle.** It was built that way. On
+  2026-12-29 the board was empty for hours and the host stayed up: a timer's
+  turn takes about 9 minutes, and with seven agents staggered over 50 there
+  need be no instant at which all are idle (#6154).
 - **Counting any unread mail as work.** A plain broadcast stays unread while
   everyone is idle.
 - **Waking the agents at each check.** Each would run a turn for nothing.

@@ -170,6 +170,7 @@ import {
 import { idleWaitsDir, parseWaits, WAITS_FILE } from "./waits.mjs";
 import {
   IDLE_CANCEL_HOLD,
+  WORK_COLUMNS,
   hibernateSetting,
   idleDecision,
   parseIdleCycle,
@@ -178,6 +179,7 @@ import {
   parseSleepPlan,
   sleepDecision,
   sleepInhibitors,
+  sleepLine,
   wallClockJumped,
 } from "./hub-sleep.mjs";
 import { SLEEP_REQUEST } from "./hub-sleep-units.mjs";
@@ -336,6 +338,8 @@ const SLEEP_PLAN = path.join(ROOT, "sleep-plan.json");
 const SLEEP_CANCEL = path.join(ROOT, "link", "sleep-cancel.json");
 /** There while the company has no work (#6152): agent timers and nudges are held. */
 const IDLE_CYCLE = path.join(ROOT, "idle-cycle.json");
+/** What keeps the host up, `{ line }`, for the dashboard (#6154). Host-only; hubd never reads it. */
+const SLEEP_LINE = path.join(ROOT, "sleep-line.json");
 /** When the sidecar last had an answer from Telegram, `{ at }` in unix seconds. */
 const POLLED = path.join(ROOT, "link", "polled.json");
 /** Where the wake time goes. HUBD_SLEEP_REQUEST is for a test, which must not hibernate its host. */
@@ -2655,6 +2659,14 @@ let idleHeldUntil = 0;
 let idleGitHub = null;
 /** When `readIdleGitHub` last asked, in ms. */
 let idleGitHubAsked = 0;
+/**
+ * The last decision about sleeping (#6154), null before the first; `at` in ms.
+ *
+ * @type {{ at: number, reason: string, blocked: boolean, work: string | null } | null}
+ */
+let lastSleep = null;
+/** The line in `sleep-line.json`, null for no file, undefined before hubd touched it. */
+let shownSleepLine = /** @type {string | null | undefined} */ (undefined);
 /** What GitHub said is asked again after this, in ms: well inside `IDLE_GITHUB_STALE`. */
 const IDLE_GITHUB_TTL_MS = 10 * 60_000;
 /** A read that failed is not tried again sooner, in ms. */
@@ -2690,25 +2702,84 @@ function limitPauses() {
 }
 
 /**
- * Is a CI runner on a job? A company with runners and no status from their
- * supervisor counts as yes: not knowing is no reason to pull the plug.
+ * Is a CI runner on a job? `null`, not known, for a company with runners and
+ * no status from their supervisor.
  *
  * @param {number | null} max `company.json`'s `maxRunners`
- * @returns {boolean}
+ * @returns {boolean | null}
  */
 function runnersBusy(max) {
   const status = readRunnersStatus(RUNNERS_STATE);
-  return status === null ? (max ?? 0) > 0 : status.runners.some((runner) => runner.busy);
+  if (status === null) {
+    return (max ?? 0) > 0 ? null : false;
+  }
+  return status.runners.some((runner) => runner.busy);
 }
 
-/** @returns {number} held sleep inhibitors; one when they cannot be listed */
+/** @returns {import("./hub-sleep.mjs").Inhibitors} */
 function heldInhibitors() {
   const listed = spawnSync(
     "systemd-inhibit",
     ["--list", "--mode=block", "--no-legend", "--no-pager"],
     { encoding: "utf8", timeout: 5_000 },
   );
-  return listed.status === 0 ? sleepInhibitors(listed.stdout) : 1;
+  if (listed.error !== undefined) {
+    return { error: listed.error.message };
+  }
+  return listed.status === 0
+    ? sleepInhibitors(listed.stdout)
+    : { error: `status ${String(listed.status ?? listed.signal)}` };
+}
+
+/**
+ * Keep the last decision about sleeping, and log its reason when it changes.
+ *
+ * @param {string} reason
+ * @param {{ blocked?: boolean, work?: string | null }} [decision]
+ * @returns {void}
+ */
+function noteSleep(reason, { blocked = true, work = null } = {}) {
+  if (reason !== lastSleep?.reason) {
+    console.error(`hubd: sleep: ${reason}`);
+  }
+  lastSleep = { at: Date.now(), reason, blocked, work };
+}
+
+/** @returns {string | null} `company load`'s line about sleeping; none with hibernation off */
+function currentSleepLine() {
+  if (company().hibernate === null) {
+    return null;
+  }
+  const plan = parseSleepPlan(readJsonFile(SLEEP_PLAN));
+  const facts = {
+    now: Math.floor(Date.now() / 1000),
+    last: lastSleep,
+    cycle: parseIdleCycle(readJsonFile(IDLE_CYCLE)),
+    plan: plan?.reason === "idle" ? plan : null,
+  };
+  return sleepLine(facts, clock);
+}
+
+/**
+ * Write that line down for the dashboard, when it changed.
+ *
+ * @returns {void}
+ */
+function showSleepLine() {
+  try {
+    const line = currentSleepLine();
+    if (line === shownSleepLine) {
+      return;
+    }
+    if (line === null) {
+      fs.rmSync(SLEEP_LINE, { force: true });
+    } else {
+      writeAtomic(SLEEP_LINE, JSON.stringify({ line }));
+    }
+    shownSleepLine = line;
+  } catch (error) {
+    console.error(`hubd: sleep line: ${error instanceof Error ? error.message : "failed"}`);
+  }
 }
 
 /**
@@ -2722,6 +2793,7 @@ async function considerSleep() {
     const cfg = company();
     const plan = parseSleepPlan(readJsonFile(SLEEP_PLAN));
     if (cfg.hibernate === null && plan === null) {
+      noteSleep("hibernation is off");
       fs.rmSync(IDLE_CYCLE, { force: true });
       return;
     }
@@ -2730,13 +2802,15 @@ async function considerSleep() {
       fs.rmSync(SLEEP_CANCEL, { force: true });
     }
     if (considerLimitSleep(cfg, plan, cancel)) {
+      noteSleep("a usage limit goes first");
       fs.rmSync(IDLE_CYCLE, { force: true });
     } else {
       await considerIdleSleep(plan?.reason === "idle" ? plan : null);
     }
   } catch (error) {
-    console.error(`hubd: sleep: ${error instanceof Error ? error.message : "failed"}`);
+    noteSleep(error instanceof Error ? error.message : "failed");
   }
+  showSleepLine();
 }
 
 /** @returns {import("./hub-sleep.mjs").SleepCancel | null} */
@@ -2763,7 +2837,7 @@ function considerLimitSleep(cfg, open, cancel) {
     pauses,
     runnersBusy: runnersBusy(cfg.maxRunners),
     rebootPending: readReboot() !== null || readProposal() !== null,
-    inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : 0,
+    inhibitors: pauses.every((pause) => pause.until !== null) ? heldInhibitors() : [],
     cancel,
     sleptFor,
     plan,
@@ -2807,7 +2881,7 @@ function considerLimitSleep(cfg, open, cancel) {
  */
 async function considerIdleSleep(plan) {
   const cycle = parseIdleCycle(readJsonFile(IDLE_CYCLE));
-  if (idleMayAskGitHub(cycle)) {
+  if (idleMayAskGitHub()) {
     const due = plan !== null && Date.now() / 1000 >= plan.sleepAt ? plan.sleepAt : 0;
     await readIdleGitHub(company(), Math.max(wokeAt, due) * 1000);
   }
@@ -2821,12 +2895,13 @@ async function considerIdleSleep(plan) {
     agents: idleAgents(),
     cards: idleCards(cfg),
     pulls: idleGitHub?.pulls ?? [],
-    githubAt: Math.min(board?.sweptAt ?? 0, idleGitHub?.at ?? 0) / 1000,
+    boardAt: (board?.sweptAt ?? 0) / 1000,
+    pullsAt: (idleGitHub?.at ?? 0) / 1000,
     polledAt: Number(obj(readJsonFile(POLLED)).at ?? 0),
     wokeAt,
     runnersBusy: runnersBusy(cfg.maxRunners),
     rebootPending: readReboot() !== null || readProposal() !== null,
-    inhibitors: 0,
+    inhibitors: [],
     cancel: idleHold(),
     cycle,
     plan,
@@ -2835,6 +2910,12 @@ async function considerIdleSleep(plan) {
   if (decision.cycle !== null) {
     decision = idleDecision({ ...input, inhibitors: heldInhibitors() });
   }
+  noteSleep(
+    decision.reason === "cancelled" && idleHeldUntil > input.now
+      ? "the last sleep could not be asked for"
+      : decision.reason,
+    decision,
+  );
   // Before the request: agents look at it the moment their timers run out,
   // which is at the wake.
   if (decision.cycle === null) {
@@ -2862,6 +2943,7 @@ async function considerIdleSleep(plan) {
       fs.rmSync(IDLE_CYCLE, { force: true });
       const why = error instanceof Error ? error.message : "failed";
       closeSleepPlan(plan, "abandoned", `could not ask for it (${why})`);
+      noteSleep(`could not ask for it (${why})`);
       return;
     }
     closeSleepPlan(plan, "slept", "");
@@ -2880,23 +2962,23 @@ function idleHold() {
 }
 
 /**
- * Is only GitHub left to say whether there is work? Decides about asking it,
- * and nothing else.
+ * Is it worth asking GitHub whether there is work? Not while mail or the
+ * board copy already says so. A card in Backlog may be a release tracker,
+ * which only the read tells apart, and what the copy held before a wake may
+ * be gone. Agents in a turn do not matter: the cycle starts without them
+ * (#6154).
  *
- * @param {import("./hub-sleep.mjs").IdleCycle | null} cycle
  * @returns {boolean}
  */
-function idleMayAskGitHub(cycle) {
-  const hold = idleHold();
-  // An agent that is down hides no card once the host has slept: its nudges
-  // and timer are held, so only this read finds the work.
+function idleMayAskGitHub() {
+  const cfg = company();
+  const swept = (board?.sweptAt ?? 0) / 1000;
   return (
-    company().hibernate !== null &&
-    hold?.reset !== null &&
-    idleAgents().every(
-      ({ state, mail }) =>
-        !mail && (state === "idle" || (state === "down" && typeof cycle?.sleptAt === "number")),
-    )
+    cfg.hibernate !== null &&
+    idleHold()?.reset !== null &&
+    !idleAgents().some(({ mail }) => mail) &&
+    (swept < wokeAt ||
+      !idleCards(cfg).some(({ column }) => column !== "Backlog" && WORK_COLUMNS.includes(column)))
   );
 }
 
@@ -3754,7 +3836,7 @@ function serveLoad(cfg) {
     usage: readUsage(usage, now, null)?.summary ?? null,
     kpis: lastSnapshot,
     disk: readDiskReport(),
-    idleCycle: parseIdleCycle(readJsonFile(IDLE_CYCLE)),
+    sleep: currentSleepLine(),
   });
   return { code: 0, stdout: `${lines.join("\n")}\n`, stderr: "" };
 }
