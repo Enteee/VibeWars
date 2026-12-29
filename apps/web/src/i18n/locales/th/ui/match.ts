@@ -44,8 +44,7 @@ export default {
   "combat.hitCritical": "{by} โจมตี {target} {amount} คริติคอล",
   "combat.interruptMissed": "{by} ไม่พบสิ่งที่จะขัดจังหวะบน {target}",
   "combat.interruptRefusedNotSpell": "{by} ขัด {skill} ของ {target} ไม่ได้: ไม่ใช่เวท",
-  "combat.interruptRefusedNotSpellOrChant":
-    "{by} ขัด {skill} ของ {target} ไม่ได้: ไม่ใช่เวทหรือบทสวด",
+  "combat.interruptRefusedNotSpellOrChant": "{by} ขัด {skill} ของ {target} ไม่ได้: ไม่ใช่เวทหรือบทสวด",
   "combat.interrupted": "{by} ขัดจังหวะ {skill} ของ {target}",
   "combat.invulnerable": "{by}: {target} เป็นอมตะ",
   "combat.knockedDown": "{by} ทำให้ {target} ล้ม ({seconds} วิ)",

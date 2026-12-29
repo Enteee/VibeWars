@@ -60,8 +60,7 @@ export default {
   "guildLink.joinedNoCape": "แท็กกิลด์ของคุณตอนนี้คือ [{tag}]",
   "guildLink.question": "เข้าร่วมกิลด์ [{tag}] ไหม",
   "guildLink.questionReplace": "แทนที่ [{old}] ด้วย [{tag}] ไหม",
-  "guildLink.trust":
-    "ลิงก์นี้ตั้งแท็กกิลด์และผ้าคลุมกิลด์ของคุณ ใครก็ส่งได้ และไม่มีใครเป็นเจ้าของแท็ก",
+  "guildLink.trust": "ลิงก์นี้ตั้งแท็กกิลด์และผ้าคลุมกิลด์ของคุณ ใครก็ส่งได้ และไม่มีใครเป็นเจ้าของแท็ก",
 
   "player.cape": "ผ้าคลุม",
   "player.emblem": "ตรา",
@@ -123,8 +122,7 @@ export default {
   "teamBuilder.counterRemovalTitle": "สกิลที่ลบสภาวะผิดปกติหรือคำสาป",
   "teamBuilder.memberCount": { other: "สมาชิก {count} คน" },
   "teamBuilder.memberIllegal": "ช่อง {slot}, {name}, ไม่ใช่บิลด์ที่ถูกต้อง: เปิดเพื่อดูเหตุผล",
-  "teamBuilder.memberIllegalSentence":
-    "ช่อง {slot}, {name}, ไม่ใช่บิลด์ที่ถูกต้อง: เปิดเพื่อดูเหตุผล",
+  "teamBuilder.memberIllegalSentence": "ช่อง {slot}, {name}, ไม่ใช่บิลด์ที่ถูกต้อง: เปิดเพื่อดูเหตุผล",
   "teamBuilder.nameEmpty": "ชื่อทีมต้องไม่ว่าง",
   "teamBuilder.nameEmptySentence": "ตั้งชื่อทีมก่อน",
   "teamBuilder.sizeWrong": "ทีม {size} คนต้องมีสมาชิก {size} คน ไม่ใช่ {members}",

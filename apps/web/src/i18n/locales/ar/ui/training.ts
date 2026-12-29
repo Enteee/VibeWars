@@ -49,8 +49,7 @@ export default {
   "training.scenario.obstacles-and-los.teaches":
     "أن رؤية العدو ليست بلوغه: مهارة على من خلف العمود تدور حوله، وعلى من هو خارج المدى تتقدم إليه.",
   "training.scenario.block.label": "الصد",
-  "training.scenario.block.teaches":
-    "أن الحارس يصدّ نصف ضرباتك، وأن التعويذة تنفذ من خلاله (#534).",
+  "training.scenario.block.teaches": "أن الحارس يصدّ نصف ضرباتك، وأن التعويذة تنفذ من خلاله (#534).",
   "training.scenario.survivability.label": "الصمود",
   "training.scenario.survivability.teaches":
     "كم تصمد أمام ثلاثة سحرة، وأن الدرع أكبر روافعك: عند 80 تنزع كرة النار أقل بـ30% مما عند 60.",

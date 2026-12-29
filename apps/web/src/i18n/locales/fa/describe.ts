@@ -1881,8 +1881,7 @@ export default {
     `متحدی که هدف گرفته${Z}ای به ازای هر واحد ${p.healPerPoint} درمان می${Z}شود`,
   nearestSpiritLosesAllEnergyYouGain: (p) =>
     `نزدیک‌ترین روح همهٔ انرژی${Z}اش را از دست می${Z}دهد؛ ${p.magnitude}% آن را ${YOU_GAIN}`,
-  itsOwnerGainsHealthEqualToThe: () =>
-    `صاحبش به اندازهٔ آسیبی که وارد می${Z}کند سلامتی ${IT_GAINS}`,
+  itsOwnerGainsHealthEqualToThe: () => `صاحبش به اندازهٔ آسیبی که وارد می${Z}کند سلامتی ${IT_GAINS}`,
   destroysEveryAlliedSpiritWithin: (p) =>
     `همهٔ ارواح متحد ${within(p.radius, p.radius2)} را نابود می${Z}کند`,
   thisSkillRecharges: () => `این مهارت ${SLOT} شارژ می${Z}شود`,
@@ -1968,8 +1967,7 @@ export default {
     p.hits === "foes" || p.hits === "foe-creatures"
       ? p.suffered
       : `${p.sufferedWhat} به دست می${Z}آورند`,
-  gainHealthEqualToThisSpellS2: () =>
-    `به اندازهٔ پاداش لطف الهی این طلسم سلامتی به دست می${Z}آورند`,
+  gainHealthEqualToThisSpellS2: () => `به اندازهٔ پاداش لطف الهی این طلسم سلامتی به دست می${Z}آورند`,
   gain3: (p) => `${healedAmount(p.text)} به دست می${Z}آورند`,
   gainHealth: (p) => `${p.amount} سلامتی به دست می${Z}آورند`,
   loseHealth: (p) => `${p.amount} سلامتی از دست می${Z}دهند`,
