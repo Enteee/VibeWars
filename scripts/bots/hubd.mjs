@@ -2657,8 +2657,8 @@ let idleHeldUntil = 0;
  * @type {{ at: number, pulls: number[], trackers: number[] } | null} `at` in ms
  */
 let idleGitHub = null;
-/** When `readIdleGitHub` last asked, in ms. */
-let idleGitHubAsked = 0;
+/** When `readIdleGitHub` last gave up on a read, in ms. */
+let idleGitHubFailed = 0;
 /**
  * The last decision about sleeping (#6154), null before the first; `at` in ms.
  *
@@ -2669,8 +2669,8 @@ let lastSleep = null;
 let shownSleepLine = /** @type {string | null | undefined} */ (undefined);
 /** What GitHub said is asked again after this, in ms: well inside `IDLE_GITHUB_STALE`. */
 const IDLE_GITHUB_TTL_MS = 10 * 60_000;
-/** A read that failed is not tried again sooner, in ms. */
-const IDLE_GITHUB_RETRY_MS = 60_000;
+/** The pause after a read that failed, in ms: the main loop serves agents in it. */
+const IDLE_GITHUB_RETRY_MS = Number(process.env.HUBD_IDLE_RETRY_MS ?? 60_000);
 
 /**
  * @param {string} file
@@ -3036,6 +3036,9 @@ function idleCards(cfg) {
  * what is known is from before `after` or has grown old. What cannot be read
  * leaves the old answer, with its old time.
  *
+ * The main loop waits for this, so while GitHub hangs no agent is served: the
+ * first read that fails ends it, and the pause counts from there (#6154).
+ *
  * @param {ReturnType<typeof company>} cfg
  * @param {number} after in ms
  * @returns {Promise<void>}
@@ -3045,21 +3048,43 @@ async function readIdleGitHub(cfg, after) {
   const oldest = Math.max(after, asked - IDLE_GITHUB_TTL_MS);
   if (
     asked < limitedUntil ||
-    (idleGitHubAsked >= after && asked - idleGitHubAsked < IDLE_GITHUB_RETRY_MS) ||
+    (idleGitHubFailed >= after && asked - idleGitHubFailed < IDLE_GITHUB_RETRY_MS) ||
     (idleGitHub !== null && Math.min(idleGitHub.at, board?.sweptAt ?? 0) >= oldest)
   ) {
     return;
   }
-  idleGitHubAsked = asked;
-  await freshBoard(cfg, oldest);
-  const seen = await viewer(cfg);
-  const pulls = await openPulls(cfg);
-  const trackers = await openTrackings(cfg);
-  if (seen === null || pulls === undefined || trackers === null) {
-    return;
+  const read = await askIdleGitHub(cfg, oldest);
+  if (read === null) {
+    idleGitHubFailed = Date.now();
+  } else {
+    idleGitHub = { at: asked, ...read };
   }
-  idleGitHub = {
-    at: asked,
+}
+
+/**
+ * @param {ReturnType<typeof company>} cfg
+ * @param {number} oldest a board copy from before this is read again, in ms
+ * @returns {Promise<{ pulls: number[], trackers: number[] } | null>} `null`
+ *   at the first read that fails
+ */
+async function askIdleGitHub(cfg, oldest) {
+  const state = await freshBoard(cfg, oldest);
+  if (state === null || state.sweptAt < oldest) {
+    return null;
+  }
+  const seen = await viewer(cfg);
+  if (seen === null) {
+    return null;
+  }
+  const pulls = await openPulls(cfg);
+  if (pulls === undefined) {
+    return null;
+  }
+  const trackers = await openTrackings(cfg);
+  if (trackers === null) {
+    return null;
+  }
+  return {
     pulls: pulls.flatMap((row) => {
       const pull = obj(row);
       const number = Number(pull.number);

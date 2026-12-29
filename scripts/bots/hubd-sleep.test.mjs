@@ -20,12 +20,13 @@ const now = () => Math.floor(Date.now() / 1000);
  * @param {{ column: string, files: Record<string, unknown>, held?: boolean }} planted
  *   the column of the board's two cards, more files in the company's root,
  *   and whether GitHub's pull requests are held back
- * @param {{ inTurn?: string, hibernate?: boolean, inhibit?: string }} [host] an
- *   employee in a turn, the setting, and what `systemd-inhibit` runs
+ * @param {{ inTurn?: string, hibernate?: boolean, inhibit?: string, env?: Record<string, string> }} [host]
+ *   an employee in a turn, the setting, what `systemd-inhibit` runs, and more
+ *   of hubd's environment
  */
 async function idleCompany(
   { column, files, held = false },
-  { inTurn, hibernate = true, inhibit = "" } = {},
+  { inTurn, hibernate = true, inhibit = "", env = {} } = {},
 ) {
   /** @param {string} root */
   const request = (root) => path.join(root, "..", "sleep-request");
@@ -67,7 +68,12 @@ async function idleCompany(
         fs.writeFileSync(path.join(root, name), JSON.stringify(value));
       }
     },
-    ({ root }) => ({ HUBD_SLEEP_REQUEST: request(root) }),
+    ({ root }) => ({
+      HUBD_SLEEP_REQUEST: request(root),
+      // Short, so a read that failed is tried again within the test.
+      HUBD_IDLE_RETRY_MS: "3000",
+      ...env,
+    }),
   );
   return {
     hubd,
@@ -149,14 +155,42 @@ describe("hubd hibernating on an empty board (#6152)", () => {
     expect(fs.existsSync(at.cycle)).toBe(true);
 
     fs.rmSync(path.join(at.hubd.root, "..", "state", "pulls.json"));
-    // The next read comes a minute after the one that failed.
     await until(
       () => !fs.existsSync(at.cycle),
       "the cycle to end",
       () => at.hubd.stderr(),
     );
     expect(at.told().some((m) => String(m.operatorNotice).includes("card #8"))).toBe(true);
-  }, 120_000);
+  }, 40_000);
+
+  it("serves agents between two reads while GitHub hangs (#6154)", async () => {
+    const at = await idleCompany(
+      { column: "Blocked", files: { "../state/pulls.json": {} } },
+      // Over both the pause between decisions and the one after a failed read.
+      { inTurn: "lead-dev", env: { HUBD_CHILD_TIMEOUT_MS: "11000" } },
+    );
+    const pulls = () => at.hubd.calls("api repos/Enteee/VibeWars/pulls?state=open");
+    const trackers = () => at.hubd.calls("api repos/Enteee/VibeWars/issues?state=open&creator=");
+    await until(
+      () => at.line().endsWith("GitHub is not read yet (the pull requests)"),
+      "the failed read",
+      () => at.hubd.stderr(),
+    );
+    // Answered on a later pass: the reads of hubd's start are over.
+    await at.hubd.request("lead-dev", "note", ["ls"]);
+    const trackersBefore = trackers();
+
+    const state = path.join(at.hubd.root, "..", "state");
+    fs.writeFileSync(path.join(state, "pulls-hold"), "");
+    await until(() => fs.existsSync(path.join(state, "pulls-held")), "a read that hangs");
+    const pullsBefore = pulls();
+    for (let count = 0; count < 5; count += 1) {
+      await at.hubd.request("lead-dev", "note", ["ls"]);
+    }
+    expect(pulls()).toBe(pullsBefore);
+    // Nothing more was asked after the read that failed.
+    expect(trackers()).toBe(trackersBefore);
+  }, 60_000);
 
   it("plans the next sleep when there is still no work, and drops it on a cancel", async () => {
     const cycle = slept();
