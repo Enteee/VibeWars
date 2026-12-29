@@ -328,6 +328,20 @@ function hub() {
 }
 
 /**
+ * hubd's line about hibernating (#6154).
+ *
+ * @returns {string | null}
+ */
+function sleep() {
+  try {
+    const { line } = obj(JSON.parse(fs.readFileSync(path.join(ROOT, "sleep-line.json"), "utf8")));
+    return typeof line === "string" ? line : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The Telegram sidecar (#583): down if no `link.mjs serve` runs, or if
  * its heartbeat is too old, which is a hung one.
  *
@@ -416,6 +430,7 @@ function linesOf(section, pane) {
           telegram: telegram(),
           kpi: { file: hubFile("kpis.json"), now },
           runners: readRunners(process.env, company()?.maxRunners ?? null),
+          sleep: sleep(),
         },
         pane,
       );

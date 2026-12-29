@@ -289,10 +289,20 @@ What you send while the host is down is read at the next wake.
 A cancel holds for 6 hours. With the Telegram sidecar down the host stays up,
 unlike in a usage limit: a message of yours could be waiting.
 
-From the start of the 30 minutes until there is work, the agents' 50-minute
-timers and the scheduled nudges are held. After that, an overdue nudge comes
-once. The state is in `.bots/idle-cycle.json`, and `company load` shows
-the next check once the host has slept.
+The agents' 50-minute timers and the scheduled nudges are held as soon as
+there is no card, no pull request and no message that wakes someone, until
+there is work. Agents may still be finishing a turn then; the 30 minutes run
+from the end of the last one. After that, an overdue nudge comes once. The
+state is in `.bots/idle-cycle.json`.
+
+`company load` and the dashboard say what keeps the host up:
+
+- `sleep    not counting: <reason>`: there is work, or a cancel holds.
+- `sleep    quiet since HH:MM, …`: then `waiting for <employees>` still in a
+  turn (or down), `blocked: <reason>`, or `sleeps HH:MM`.
+- `idle cycle since HH:MM, next check HH:MM`: the host has slept.
+
+hubd logs each new reason as `hubd: sleep: <reason>`.
 
 ## Scaling the company by hand
 
