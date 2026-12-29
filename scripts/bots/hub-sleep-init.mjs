@@ -316,10 +316,13 @@ export async function askHibernate({ previous, host }) {
     }
   }
   host.say("  The company can hibernate this machine while every agent waits on the");
-  host.say("  usage limit, and wake it before the reset. Automatic wake depends on the");
+  host.say("  usage limit, and wake it before the reset. With no work at all it hibernates");
+  host.say("  too, and wakes every 6 hours to look for some. Automatic wake depends on the");
   host.say("  hardware (a firmware RTC alarm from hibernate), and the machine needs");
   host.say("  unattended disk unlock, or it sits at the passphrase prompt until someone comes.");
-  if (!(await yes(host, "Hibernate this machine during usage limits?"))) {
+  if (
+    !(await yes(host, "Hibernate this machine during usage limits and while there is no work?"))
+  ) {
     return null;
   }
   const can = host.canHibernate();

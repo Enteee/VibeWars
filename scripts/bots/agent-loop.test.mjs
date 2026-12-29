@@ -243,6 +243,7 @@ describe("idleWait (#1694)", () => {
    *   areas?: string[] | null,
    *   mail?: (t: number) => boolean,
    *   rebooting?: (t: number) => boolean,
+   *   held?: (t: number) => boolean,
    *   board?: boolean,
    * }} options
    * @param {number[]} [beats] filled with the time of each heartbeat
@@ -256,6 +257,7 @@ describe("idleWait (#1694)", () => {
       areas = null,
       mail = () => false,
       rebooting = () => false,
+      held = () => false,
       board = true,
     },
     beats = [],
@@ -271,6 +273,7 @@ describe("idleWait (#1694)", () => {
       areas,
       mail: () => mail(t),
       rebooting: () => rebooting(t),
+      held: () => held(t),
       beat: () => {
         beats.push(t);
       },
@@ -288,6 +291,24 @@ describe("idleWait (#1694)", () => {
     });
     return { woken, t, polls };
   }
+
+  it("starts the 50 min again while the idle cycle holds them, and ends once it does not (#6152)", async () => {
+    const pause = IDLE_PAUSE * 1000;
+    const { woken, t } = await idle({ held: (now) => now < 2.5 * pause });
+    expect(woken).toEqual({ by: "timer" });
+    expect(t).toBe(3 * pause);
+  });
+
+  it("wakes for a message or a card while the idle cycle holds the timer (#6152)", async () => {
+    const at = 1.5 * IDLE_PAUSE * 1000;
+    const held = () => true;
+    expect((await idle({ held, mail: (now) => now >= at })).woken).toEqual({ by: "message" });
+    expect((await idle({ held, column: "Ready", later: [item(5, "Ready")], at })).woken).toEqual({
+      by: "card",
+      number: 5,
+      column: "Ready",
+    });
+  });
 
   it("sleeps the whole IDLE_PAUSE, 50 min, when nothing comes", async () => {
     const { woken, t } = await idle({});

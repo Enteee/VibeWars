@@ -265,6 +265,35 @@ default: leaving it out is an evaluation error, never root. The module reads
 the script when the system is built, so a newer script needs a new pin (run
 init again) and a `nixos-rebuild`.
 
+## Hibernating on an empty board
+
+The same setting covers a company with no work. That is all of these, for
+30 minutes:
+
+- `Ready`, `In Progress`, `In Review` and `QA` are empty, and `Backlog` holds
+  at most release trackers. `Blocked` does not count.
+- No open pull request hub shows. An outsider's does not count until you put
+  it on the board.
+- Every employee is idle, with no unread message that would wake it. A
+  question of theirs you have not answered does not count.
+- No CI runner has a job, no reboot is pending and no systemd inhibitor holds
+  off sleep.
+
+hubd then posts `Board empty since …` in the Operator topic with a **Cancel**
+button, waits 5 minutes, and hibernates for 6 hours. After the wake it reads
+the board, the pull requests and Telegram again, and wakes no agent for it.
+If there is work it says what it found, and that work wakes its agent as
+usual. If there is none, it posts the line again and sleeps another 6 hours.
+What you send while the host is down is read at the next wake.
+
+A cancel holds for 6 hours. With the Telegram sidecar down the host stays up,
+unlike in a usage limit: a message of yours could be waiting.
+
+From the start of the 30 minutes until there is work, the agents' 50-minute
+timers and the scheduled nudges are held. After that, an overdue nudge comes
+once. The state is in `.bots/idle-cycle.json`, and `company load` shows
+the next check once the host has slept.
+
 ## Scaling the company by hand
 
 `claude-llc hire <role> [reason]` and `claude-llc fire <employee> [reason]`

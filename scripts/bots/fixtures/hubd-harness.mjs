@@ -92,6 +92,9 @@ if (group === "api" && sub !== "graphql") {
   if (rel === "pulls/9") { console.log(JSON.stringify(pull9)); process.exit(0); }
   // The open pull requests, for the In Review gate (#736): what the test planted, or none.
   if (rel.startsWith("pulls?")) {
+    // Held while pulls-hold exists, so a test can act in the middle of the read (#6152).
+    if (fs.existsSync(path.join(state, "pulls-hold"))) { fs.writeFileSync(path.join(state, "pulls-held"), ""); }
+    while (fs.existsSync(path.join(state, "pulls-hold"))) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); }
     const planted = path.join(state, "pulls.json");
     console.log(fs.existsSync(planted) ? fs.readFileSync(planted, "utf8") : "[]");
     process.exit(0);
@@ -173,13 +176,16 @@ fs.writeFileSync(path.join(state, "remaining"), String(remaining - 1));
 if (group === "api" && sub === "graphql" && argv.some((word) => word.includes("node(id: $project)"))) {
   const later = argv.includes("cursor=c1");
   const issue = later ? 10 : 8;
+  // Both cards are in Ready, or in the column a test planted (#6152).
+  const column = path.join(state, "board-column");
+  const status = { name: fs.existsSync(column) ? fs.readFileSync(column, "utf8") : "Ready" };
   const resetAt = new Date(Number(fs.readFileSync(path.join(state, "reset"), "utf8")) * 1000).toISOString();
   console.log(JSON.stringify({ data: {
     rateLimit: { cost: 1, remaining: remaining - 1, resetAt },
     node: { items: {
       totalCount: 2,
       pageInfo: { hasNextPage: !later, endCursor: later ? null : "c1" },
-      nodes: [{ id: "PVTI_" + issue, status: { name: "Ready" }, content: { __typename: "Issue", number: issue, title: "item " + issue, url: "https://github.com/Enteee/VibeWars/issues/" + issue, repository: { nameWithOwner: "Enteee/VibeWars" } } }],
+      nodes: [{ id: "PVTI_" + issue, status, content: { __typename: "Issue", number: issue, title: "item " + issue, url: "https://github.com/Enteee/VibeWars/issues/" + issue, repository: { nameWithOwner: "Enteee/VibeWars" } } }],
     } },
   } }));
   process.exit(0);

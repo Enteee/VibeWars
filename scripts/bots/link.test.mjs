@@ -394,6 +394,24 @@ describe("the company sidecar", () => {
     expect(fs.existsSync(heartbeat)).toBe(false);
   }, 20_000);
 
+  it("writes when it last asked Telegram and was answered (#6152)", async () => {
+    const telegram = await fakeTelegram();
+    const co = company(telegram.url);
+    const polled = path.join(co.root, "link", "polled.json");
+    const before = Date.now() / 1000;
+    const { child, exited } = co.start();
+
+    await until(() => fs.existsSync(polled), "the first poll");
+    /** @type {unknown} */
+    const written = JSON.parse(fs.readFileSync(polled, "utf8"));
+    const { at } = /** @type {{ at: number }} */ (written);
+    expect(at).toBeGreaterThanOrEqual(before);
+    expect(at).toBeLessThanOrEqual(Date.now() / 1000);
+
+    child.kill("SIGTERM");
+    await exited;
+  }, 20_000);
+
   it("delivers a peer message straight into the inbox, then mirrors it to Bots", async () => {
     const telegram = await fakeTelegram();
     const co = company(telegram.url);

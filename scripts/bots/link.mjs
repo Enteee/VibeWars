@@ -124,7 +124,7 @@ function required(name) {
  * @returns {{
  *   root: string, bus: string, link: string, registry: string, company: string,
  *   questions: string, staff: string, proposal: string, proposalMessage: string,
- *   decision: string, sleepPlan: string, sleepMessage: string, sleepCancel: string, branchProposal: string, branchMessage: string,
+ *   decision: string, sleepPlan: string, sleepMessage: string, sleepCancel: string, polled: string, branchProposal: string, branchMessage: string,
  *   branchDecision: string, boot: string, reboot: string,
  * }}
  */
@@ -149,6 +149,8 @@ function paths() {
     sleepPlan: path.join(root, "sleep-plan.json"),
     sleepMessage: path.join(root, "link", "sleep-message.json"),
     sleepCancel: path.join(root, "link", "sleep-cancel.json"),
+    // When Telegram was last read (#6152), for hubd to know no message waits.
+    polled: path.join(root, "link", "polled.json"),
     // A proposal to delete branches (#4507): hubd's, the message and the
     // operator's decision this file's, as for a reboot proposal.
     branchProposal: path.join(root, "branch-proposal.json"),
@@ -769,6 +771,8 @@ async function pollInbound(company, mirror) {
   let flood;
   for (;;) {
     try {
+      // The start: an answer that sat out a hibernation is from before it.
+      const asked = Date.now() / 1000;
       const updates = /** @type {unknown[]} */ (
         await api(company.token, "getUpdates", {
           offset: company.registry.offset,
@@ -857,6 +861,7 @@ async function pollInbound(company, mirror) {
         // So a restart does not hand everyone the same messages again.
         company.save();
       }
+      writeAtomically(company.at.polled, { at: asked });
       backoff = 1000;
     } catch (error) {
       const retryAfter = error instanceof TelegramError ? error.retryAfter : undefined;

@@ -67,12 +67,27 @@ describe("dueNudges (#537)", () => {
   it("counts from the last send, or from the start for one never sent", () => {
     const schedule = [entry, other];
     const due = (/** @type {number} */ now, /** @type {Map<string, number>} */ lastSent) =>
-      dueNudges({ now, schedule, lastSent, since: 0 }).map((nudge) => nudge.id);
+      dueNudges({ now, schedule, lastSent, since: 0, idle: false }).map((nudge) => nudge.id);
 
     expect(due(9 * minute, new Map())).toEqual([]);
     expect(due(10 * minute, new Map())).toEqual(["other"]);
     expect(due(31 * minute, new Map())).toEqual(["groom-backlog", "other"]);
     expect(due(31 * minute, new Map([["groom-backlog", 25 * minute]]))).toEqual(["other"]);
+  });
+
+  it("holds every nudge in an idle cycle, and sends each overdue one once after it (#6152)", () => {
+    const schedule = [entry, other];
+    const lastSent = new Map([["groom-backlog", 0]]);
+    const at = { schedule, lastSent, since: 0 };
+    const after = 10 * 60 * minute;
+    expect(dueNudges({ ...at, now: after, idle: true })).toEqual([]);
+
+    const due = dueNudges({ ...at, now: after, idle: false });
+    expect(due.map((nudge) => nudge.id)).toEqual(["groom-backlog", "other"]);
+    for (const nudge of due) {
+      lastSent.set(nudge.id, after);
+    }
+    expect(dueNudges({ ...at, now: after + minute, idle: false })).toEqual([]);
   });
 });
 
@@ -142,9 +157,9 @@ describe("parseNudgeClock (#640)", () => {
         sent: { workday: now - 20 * MIN, "groom-backlog": now - 721 * MIN },
       }),
     );
-    expect(dueNudges({ now, schedule, lastSent: sent, since }).map((n) => n.id)).toEqual([
-      "groom-backlog",
-    ]);
+    expect(
+      dueNudges({ now, schedule, lastSent: sent, since, idle: false }).map((n) => n.id),
+    ).toEqual(["groom-backlog"]);
   });
 });
 
